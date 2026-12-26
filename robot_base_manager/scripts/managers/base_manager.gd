@@ -59,6 +59,39 @@ func build_room(type: RoomData.RoomType, position: Vector2i, connect_to: int = -
 	return room_id
 
 
+## Perché la stanza non si può demolire adesso ("" se si può).
+func demolish_error(room_id: int) -> String:
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(room_id):
+		return "Seleziona una stanza da demolire"
+	var room: RoomData = graph.nodes[room_id]
+	if room.type == RoomData.RoomType.GENERATORE and _count_rooms(room.type) == 1:
+		return "È l'ultimo Generatore: senza, la base si spegne per sempre"
+	if room.type == RoomData.RoomType.HANGAR and WorldManager.is_alarm():
+		return "C'è un attacco in corso: l'Hangar serve adesso"
+	return ""
+
+
+## Demolisce la stanza: libera le sue caselle (lo scavo resta) e toglie i collegamenti.
+## Ritorna le Leghe recuperate, o -1 se non si può.
+func demolish_room(room_id: int) -> int:
+	if demolish_error(room_id) != "":
+		return -1
+	var graph: BaseGraph = GameState.base_graph
+	var refund: int = graph.nodes[room_id].demolition_refund()
+	StaffManager.release_room(room_id)
+	graph.remove_room(room_id)
+	GameState.resources["leghe"] += refund
+	GameState.resources_changed.emit()
+	GameState.staff_changed.emit()
+	GameState.room_changed.emit()
+	return refund
+
+
+func _count_rooms(type: RoomData.RoomType) -> int:
+	return GameState.base_graph.nodes.values().filter(func(r): return r.type == type).size()
+
+
 ## Costruisce a mano un corridoio, una scala o un ascensore tra due stanze, con il
 ## suo cavo (GDD §2.2: i cavi passano nei corridoi), oppure un tubo pneumatico (senza cavo). Ritorna "" se costruito,
 ## altrimenti il motivo per cui non si può.

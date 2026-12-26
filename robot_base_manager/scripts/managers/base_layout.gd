@@ -12,7 +12,7 @@ extends RefCounted
 
 const GRID_SIZE := Vector2i(16, 8)
 ## Fortezza Itinerante: griglia fissa e piccola, già tutta disponibile
-const FORTEZZA_GRID_SIZE := Vector2i(10, 3)
+const FORTEZZA_GRID_SIZE := Vector2i(12, 4)
 ## Caverna già scavata a inizio partita: basta per la base minima
 const START_CAVERN := Rect2i(0, 0, 8, 3)
 const DIG_HORIZONTAL := 2        # Leghe per casella su un piano già aperto

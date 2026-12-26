@@ -1,7 +1,9 @@
 # console_crisis.gd - Guasti della console e imprevisti delle Tesi nello scontro col Boss
-# (GDD §5.2, "Gestione Crisi" e "Imprevisti Energia"). Una crisi resta finché il giocatore
-# non la ripara e intanto pesa sugli scambi; ripararla in fretta (entro FAST_FIX_SECONDS)
-# potenzia i sistemi per i due scambi seguenti, così in media si pareggia.
+# (GDD §5.2, "Gestione Crisi" e "Imprevisti Energia"). Una crisi va a scambi, non a tempo:
+# resta finché il giocatore non la risolve e intanto pesa sullo scontro. La maggior parte si
+# risolve scegliendo «Ripara il guasto» al posto della difesa; il panico e la risonanza con
+# la frase giusta alla radio; l'inversione passa da sola. Risolverla subito, nello scambio in
+# cui scoppia, potenzia i sistemi per i due scambi seguenti.
 # Guasti: cavo staccato, reattore surriscaldato, pilota in panico. Imprevisti: sfiato del
 # vapore (Nucleare), comandi invertiti (Quantistica), polarità invertita (Magnetica),
 # blackout di luce (Fotonica), risonanza psichica (Psicotronica), infezione (Xenobiologia).
@@ -10,29 +12,19 @@ extends RefCounted
 
 enum Kind { CAVO, REATTORE, PANICO, VAPORE, INVERSIONE, POLARITA, BLACKOUT, RISONANZA, INFEZIONE }
 
-const FAST_FIX_SECONDS := 4.0
-const BOOST_EXCHANGES := 2
 const BOOST_AIM := 1.15        # potenziamento dopo una riparazione rapida: danno inflitto
 const BOOST_GUARD := 0.85      # e danno subito
 const CABLE_SYSTEMS := ["scudo", "evasione", "calibrazione"]
-const CABLE_COLORS := ["rosso", "verde", "blu"]
-const HEAT_RATE := 0.12        # reattore: calore al secondo
-const COOL_RATE := 0.4         # raffreddamento al secondo tenendo premuto
-const HEAT_RED := 0.75         # sopra: Attacco ridotto
-const HEAT_SAFE := 0.35        # sotto: riparato
-const HEAT_ATTACK := 0.8
-const OVERHEAT_DAMAGE := 0.1   # frazione degli HP massimi del Robot
-const PRESSURE_RATE := 0.15    # vapore: pressione al secondo
-const VENT_FROM := 0.6         # finestra giusta per lo sfiato
-const VENT_EARLY_AIM := 0.8    # sfiato troppo presto: potenza persa per uno scambio
-const BURST_DAMAGE := 0.12     # pressione al massimo: il Robot si danneggia
+const HEAT_ATTACK := 0.8       # reattore surriscaldato: Attacco ridotto
+const OVERHEAT_AFTER := 2      # scambi prima che il calore danneggi il Robot
+const OVERHEAT_DAMAGE := 0.08  # frazione degli HP massimi, a ogni scambio
+const BURST_AFTER := 3         # vapore: scambi prima dello scoppio
+const BURST_DAMAGE := 0.15
 const INVERSION_EXCHANGES := 2
 const BLACKOUT_CHARGE := 20.0  # carica degli Accumulatori per deviare la luce
-const BLACKOUT_EXCHANGES := 3  # senza Accumulatori il buio passa da solo
-const INFECTION_SPOTS := 3
-const INFECTION_DRAIN := 0.02  # frazione degli HP massimi per chiazza a ogni scambio
+const BLACKOUT_EXCHANGES := 3  # senza riparazione il buio passa da solo
+const INFECTION_DRAIN := 0.05  # frazione degli HP massimi a ogni scambio
 const PANIC_STRESS := 10       # Stress in più per una frase sbagliata
-const PANIC_COOLDOWN := 1.5
 ## Frasi alla radio: quella giusta dipende dal carattere del Pilota
 const PHRASES := {
 	StaffData.Trait.AGGRESSIVO: "Fagli vedere chi sei!",
@@ -44,7 +36,7 @@ const PHRASES := {
 }
 const NAMES := {
 	Kind.CAVO: "Cavo staccato", Kind.REATTORE: "Reattore surriscaldato", Kind.PANICO: "Pilota in panico",
-	Kind.VAPORE: "Sfiato del vapore", Kind.INVERSIONE: "Comandi invertiti", Kind.POLARITA: "Polarità invertita",
+	Kind.VAPORE: "Vapore sotto pressione", Kind.INVERSIONE: "Comandi invertiti", Kind.POLARITA: "Polarità invertita",
 	Kind.BLACKOUT: "Blackout di luce", Kind.RISONANZA: "Risonanza psichica", Kind.INFEZIONE: "Infezione organica",
 }
 ## Imprevisto di ciascuna Tesi
@@ -58,27 +50,17 @@ const THESIS_INCIDENT := {
 }
 
 var kind := Kind.CAVO
-var time := 0.0
 var resolved := false
-var fast := false              # riparata entro FAST_FIX_SECONDS
+var fast := false              # risolta nello scambio in cui è scoppiata
+var rewarded := false          # il potenziamento è già stato dato
 var message := ""
 var exchanges := 0             # scambi passati con la crisi attiva
-# Cavo
-var system := "scudo"
-var sockets: Array[String] = []    # colori delle prese, in ordine sullo schermo
-var connected: Array[String] = []  # colori già ricollegati
-var selected_plug := ""
-# Reattore e vapore
-var level := 0.5
-var cooling := false
-var vented_early := false
+var system := "scudo"          # cavo: il sistema offline
 # Panico e risonanza
 var pilot: StaffData
 var phrases: Array[String] = []
 var answers_needed := 1
-var _cooldown := 0.0
-# Infezione
-var spots: Array[Vector2] = []
+var answered := false          # una frase sola a ogni scambio
 var _rng: RandomNumberGenerator
 
 
@@ -89,61 +71,54 @@ func setup(crisis_kind: Kind, lead: StaffData, rng: RandomNumberGenerator) -> vo
 	match kind:
 		Kind.CAVO:
 			system = CABLE_SYSTEMS[rng.randi() % CABLE_SYSTEMS.size()]
-			sockets.assign(CABLE_COLORS.duplicate())
-			_shuffle(sockets)
-		Kind.REATTORE:
-			level = HEAT_RED
-		Kind.VAPORE:
-			level = 0.1
 		Kind.PANICO, Kind.RISONANZA:
 			answers_needed = 2 if kind == Kind.RISONANZA else 1
 			_new_phrases()
-		Kind.INFEZIONE:
-			for i in INFECTION_SPOTS:
-				spots.append(Vector2(rng.randf_range(0.1, 0.9), rng.randf_range(0.15, 0.85)))
 	message = description()
 
 
+## Che cosa succede e che cosa fare.
 func description() -> String:
 	match kind:
 		Kind.CAVO:
-			return "Cavo staccato: %s offline. Ricollega le spine ai colori giusti." % system.capitalize()
+			return "%s non funziona finché non ripari il cavo." % system.capitalize()
 		Kind.REATTORE:
-			return "Reattore surriscaldato: Attacco −20%. Tieni premuto Raffredda (R) finché torna nella zona sicura."
+			return "Attacco −20%. Se non lo ripari, tra poco il calore danneggia il Robot."
 		Kind.PANICO:
-			return "%s è in panico e non ascolta gli ordini: calmalo alla radio con la frase giusta." % _pilot_name()
+			return "%s non ascolta gli ordini: calmalo alla radio con la frase adatta al suo carattere." % _pilot_name()
 		Kind.RISONANZA:
-			return "Risonanza psichica: %s sente voci. Servono due frasi giuste di fila." % _pilot_name()
+			return "%s sente voci e non ascolta gli ordini: servono due frasi giuste, una a scambio." % _pilot_name()
 		Kind.VAPORE:
-			return "Pressione del vapore in salita: sfiata (V) quando è nella zona gialla."
+			return "La pressione sale: ripara entro %d scambi o il vapore scoppia (−%d%% HP)." % [BURST_AFTER, int(BURST_DAMAGE * 100)]
 		Kind.INVERSIONE:
-			return "Anomalia quantistica: Scudo ed Evasione sono invertiti per due scambi!"
+			return "Per due scambi Scudo ed Evasione sono scambiati: scegli l'uno per avere l'altra."
 		Kind.POLARITA:
-			return "Polarità invertita: la zona di calibrazione si sposta e il Colpo Finale è offline. Inverti la polarità (F)."
+			return "Colpo Finale bloccato e zona verde dimezzata finché non ripari."
 		Kind.BLACKOUT:
-			return "Blackout di luce: la zona di calibrazione si vede a lampi. Devia la carica degli Accumulatori."
+			return "Non vedi più che cosa prepara il Boss. Ripara, devia gli Accumulatori o aspetta tre scambi."
 		Kind.INFEZIONE:
-			return "Infezione organica: ogni chiazza drena HP. Ripuliscile tutte."
+			return "A ogni scambio il Robot perde il %d%% degli HP finché non ripari." % int(INFECTION_DRAIN * 100)
 	return ""
 
 
 # --- Effetti sugli scambi ---
 
+## Si risolve scegliendo «Ripara il guasto» al posto della difesa.
+func can_repair() -> bool:
+	return not resolved and kind not in [Kind.PANICO, Kind.RISONANZA, Kind.INVERSIONE]
+
+
 ## Moltiplicatore del danno inflitto per la crisi in corso.
 func attack_factor() -> float:
-	if resolved:
-		return 1.0
-	if kind == Kind.REATTORE and level >= HEAT_RED:
-		return HEAT_ATTACK
-	return 1.0
+	return HEAT_ATTACK if not resolved and kind == Kind.REATTORE else 1.0
 
 
-## La risposta all'allarme del Boss funziona? (cavo staccato su Scudo o Evasione)
+## La difesa scelta non funziona (cavo staccato su Scudo o Evasione).
 func defense_offline(answer: String) -> bool:
 	return not resolved and kind == Kind.CAVO and system == answer
 
 
-## Inversione quantistica: S ed E si scambiano.
+## Inversione quantistica: Scudo ed Evasione si scambiano.
 func inverts_defense() -> bool:
 	return not resolved and kind == Kind.INVERSIONE
 
@@ -153,9 +128,9 @@ func calibration_offline() -> bool:
 	return not resolved and kind == Kind.CAVO and system == "calibrazione"
 
 
-## Zona di calibrazione visibile in questo istante (Fotonica: a lampi).
-func zone_visible(t: float) -> bool:
-	return resolved or kind != Kind.BLACKOUT or fposmod(t, 1.2) < 0.25
+## Non si vede che cosa prepara il Boss (Fotonica: al buio).
+func hides_intent() -> bool:
+	return not resolved and kind == Kind.BLACKOUT
 
 
 ## Il Pilota in panico ignora gli ordini.
@@ -163,24 +138,32 @@ func ignores_orders() -> bool:
 	return not resolved and kind in [Kind.PANICO, Kind.RISONANZA]
 
 
+## Polarità invertita: Colpo Finale bloccato e zona verde dimezzata.
 func blocks_finisher() -> bool:
 	return not resolved and kind == Kind.POLARITA
 
 
-## La zona di calibrazione deriva (polarità invertita).
-func drifting_zone() -> bool:
-	return not resolved and kind == Kind.POLARITA
-
-
-## A ogni scambio: drenaggio dell'infezione, fine dell'inversione o del buio.
-## Ritorna i danni da applicare al Robot.
+## Fine di uno scambio con la crisi ancora attiva: le sue conseguenze. Ritorna i danni da
+## applicare al Robot.
 func on_exchange(max_hp: int) -> int:
 	if resolved:
 		return 0
 	exchanges += 1
+	if answered:
+		answered = false
+		_new_phrases()
 	match kind:
+		Kind.REATTORE:
+			if exchanges >= OVERHEAT_AFTER:
+				message = "SURRISCALDAMENTO! Il Robot subisce danni: ripara il reattore."
+				return int(max_hp * OVERHEAT_DAMAGE)
+		Kind.VAPORE:
+			if exchanges >= BURST_AFTER:
+				_resolve(false, "Il vapore è scoppiato: il Robot subisce danni.")
+				return int(max_hp * BURST_DAMAGE)
+			message = "La pressione sale: ancora %d scambi allo scoppio." % (BURST_AFTER - exchanges)
 		Kind.INFEZIONE:
-			return int(max_hp * INFECTION_DRAIN * spots.size())
+			return int(max_hp * INFECTION_DRAIN)
 		Kind.INVERSIONE:
 			if exchanges >= INVERSION_EXCHANGES:
 				_resolve(false, "Le linee quantistiche si riallineano.")
@@ -190,76 +173,30 @@ func on_exchange(max_hp: int) -> int:
 	return 0
 
 
-## Avanza la crisi. Ritorna i danni al Robot (surriscaldamento o scoppio del vapore).
-func step(delta: float, max_hp: int) -> int:
-	if resolved:
-		return 0
-	time += delta
-	_cooldown = maxf(_cooldown - delta, 0.0)
-	match kind:
-		Kind.REATTORE:
-			level += (-COOL_RATE if cooling else HEAT_RATE) * delta
-			if level <= HEAT_SAFE:
-				_resolve(true, "Reattore di nuovo nella zona sicura.")
-			elif level >= 1.0:
-				level = HEAT_RED
-				message = "SURRISCALDAMENTO! Il Robot subisce danni."
-				return int(max_hp * OVERHEAT_DAMAGE)
-		Kind.VAPORE:
-			level += PRESSURE_RATE * delta
-			if level >= 1.0:
-				_resolve(false, "Scoppio del vapore! Il Robot subisce danni.")
-				return int(max_hp * BURST_DAMAGE)
-	return 0
-
-
 # --- Riparazioni ---
 
-func select_plug(color: String) -> void:
-	if not resolved and kind == Kind.CAVO and color not in connected:
-		selected_plug = color
-
-
-func plug_into(socket: int) -> bool:
-	if resolved or kind != Kind.CAVO or selected_plug == "" or socket < 0 or socket >= sockets.size():
+## «Ripara il guasto»: la squadra risolve la crisi in questo scambio.
+func repair() -> bool:
+	if not can_repair():
 		return false
-	var ok := sockets[socket] == selected_plug
-	if ok:
-		connected.append(selected_plug)
-		message = "Spina %s collegata." % selected_plug
-		if connected.size() == sockets.size():
-			_resolve(true, "Cavo ricollegato: %s di nuovo online." % system.capitalize())
-	else:
-		message = "Presa sbagliata!"
-	selected_plug = ""
-	return ok
+	_resolve(true, {
+		Kind.CAVO: "Cavo ricollegato: %s di nuovo online." % system.capitalize(),
+		Kind.REATTORE: "Reattore raffreddato.",
+		Kind.VAPORE: "Vapore sfiatato in tempo.",
+		Kind.POLARITA: "Polarità riallineata.",
+		Kind.BLACKOUT: "Luce ripristinata.",
+		Kind.INFEZIONE: "Infezione debellata.",
+	}.get(kind, "Guasto riparato."))
+	return true
 
 
-func set_cooling(on: bool) -> void:
-	cooling = on and not resolved and kind == Kind.REATTORE
-
-
-func vent() -> void:
-	if resolved or kind != Kind.VAPORE:
-		return
-	if level < VENT_FROM:
-		vented_early = true
-		_resolve(false, "Sfiato troppo presto: il Robot perde potenza per uno scambio.")
-	else:
-		_resolve(true, "Sfiato perfetto.")
-
-
-func flip_polarity() -> void:
-	if not resolved and kind == Kind.POLARITA:
-		_resolve(true, "Polarità riallineata.")
-
-
-## Devia la carica degli Accumulatori per riaccendere le luci (Fotonica).
+## Devia la carica degli Accumulatori per riaccendere le luci (Fotonica), senza rinunciare
+## alla difesa.
 func divert_batteries() -> bool:
 	if resolved or kind != Kind.BLACKOUT:
 		return false
 	if battery_charge() < BLACKOUT_CHARGE:
-		message = "Accumulatori troppo scarichi: il buio passerà da solo."
+		message = "Accumulatori troppo scarichi: ripara, o il buio passerà da solo."
 		return false
 	var need := BLACKOUT_CHARGE
 	for room in GameState.base_graph.nodes.values():
@@ -279,32 +216,21 @@ static func battery_charge() -> float:
 	return total
 
 
-func clean(spot: int) -> void:
-	if resolved or kind != Kind.INFEZIONE or spot < 0 or spot >= spots.size():
-		return
-	spots.remove_at(spot)
-	message = "Chiazza ripulita (%d rimaste)." % spots.size()
-	if spots.is_empty():
-		_resolve(true, "Infezione debellata.")
-
-
-## Frase alla radio (indice tra phrases). Ritorna true se era quella giusta.
+## Frase alla radio (indice tra phrases), una a scambio. Ritorna true se era quella giusta.
 func say(index: int) -> bool:
-	if resolved or kind not in [Kind.PANICO, Kind.RISONANZA] or _cooldown > 0.0 or index < 0 or index >= phrases.size():
+	if resolved or answered or kind not in [Kind.PANICO, Kind.RISONANZA] or index < 0 or index >= phrases.size():
 		return false
+	answered = true
 	if phrases[index] == right_phrase():
 		answers_needed -= 1
 		if answers_needed <= 0:
 			_resolve(true, "%s si calma." % _pilot_name())
 		else:
-			message = "Funziona… ancora una frase."
-			_new_phrases()
+			message = "Funziona… ancora una frase al prossimo scambio."
 		return true
 	if pilot != null:
 		pilot.stress = clampi(pilot.stress + PANIC_STRESS, 0, 100)
-	message = "Frase sbagliata: %s si agita di più." % _pilot_name()
-	_cooldown = PANIC_COOLDOWN
-	_new_phrases()
+	message = "Frase sbagliata: %s si agita di più. Riprova al prossimo scambio." % _pilot_name()
 	return false
 
 
@@ -323,9 +249,8 @@ func _new_phrases() -> void:
 
 func _resolve(repaired: bool, text: String) -> void:
 	resolved = true
-	cooling = false
-	fast = repaired and time <= FAST_FIX_SECONDS
-	message = text + (" Riparazione rapida: sistemi potenziati!" if fast else "")
+	fast = repaired and exchanges == 0
+	message = text + (" Risolto subito: sistemi potenziati per due scambi!" if fast else "")
 
 
 func _pilot_name() -> String:

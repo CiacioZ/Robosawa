@@ -48,7 +48,7 @@ func _ready() -> void:
 ## Stato della pausa sul pulsante (senza riemettere il segnale).
 func show_paused(paused: bool) -> void:
 	pause_button.set_pressed_no_signal(paused)
-	pause_button.text = "▶ IN PAUSA — riprendi" if paused else "⏸ Pausa"
+	pause_button.text = "▶ IN PAUSA — riprendi" if paused else "⏸ Pausa (P)"
 	if paused:
 		pause_button.add_theme_color_override("font_color", UiPalette.WARNING)
 		pause_button.add_theme_color_override("font_pressed_color", UiPalette.WARNING)

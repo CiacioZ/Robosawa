@@ -332,6 +332,40 @@ func _build_options_panel() -> VBoxContainer:
 		scales.add_child(btn)
 	box.add_child(scales)
 	box.add_child(_note("In partita anche dal pulsante «Aa» nella barra in alto, o con Cmd/Ctrl + e Cmd/Ctrl −."))
+	box.add_child(_section("Combattimenti"))
+	var speeds := HBoxContainer.new()
+	speeds.name = "CombatSpeeds"
+	speeds.add_theme_constant_override("separation", 8)
+	var speed_label := Label.new()
+	speed_label.text = "Velocità"
+	speeds.add_child(speed_label)
+	var speed_group := ButtonGroup.new()
+	for id in UiSettings.COMBAT_SPEEDS:
+		var btn := Button.new()
+		btn.name = id
+		btn.text = UiSettings.COMBAT_SPEED_NAMES[id]
+		btn.toggle_mode = true
+		btn.button_group = speed_group
+		btn.custom_minimum_size = Vector2(110, 40)
+		btn.button_pressed = id == UiSettings.combat_speed
+		btn.tooltip_text = "Velocità dei minigiochi"
+		btn.pressed.connect(func(): UiSettings.set_combat_speed(id))
+		speeds.add_child(btn)
+	box.add_child(speeds)
+	var quick := CheckBox.new()
+	quick.name = "QuickFights"
+	quick.text = "Scontri comuni rapidi: dai un ordine e il Pilota fa il resto"
+	quick.tooltip_text = "Nemesi, Black Robot, duello e assalto finale si giocano sempre per intero"
+	quick.button_pressed = UiSettings.quick_fights
+	quick.toggled.connect(func(on): UiSettings.set_quick_fights(on))
+	box.add_child(quick)
+	var calibrate := CheckBox.new()
+	calibrate.name = "Calibration"
+	calibrate.text = "Calibrazione dei colpi contro il Boss (ferma l'ago)"
+	calibrate.tooltip_text = "Senza, i colpi partono sempre con la potenza normale"
+	calibrate.button_pressed = UiSettings.calibration
+	calibrate.toggled.connect(func(on): UiSettings.set_calibration(on))
+	box.add_child(calibrate)
 	box.add_child(_section("Istruzioni prima delle fasi del combattimento"))
 	for phase in CombatBriefings.PHASES:
 		var check := CheckBox.new()

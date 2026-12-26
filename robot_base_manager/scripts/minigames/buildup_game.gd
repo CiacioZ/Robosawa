@@ -11,9 +11,10 @@ const LAUNCHER := Vector2(0.08, 0.92)
 const GRAVITY := 1.2
 const MIN_SPEED := 0.6
 const MAX_SPEED := 1.8
-const HIT_RADIUS := 0.07
+const HIT_RADIUS := 0.09
 const ROBOT_Y := 0.35
-const LAUNCH_SECONDS := 6.0    # tempo per lanciare ogni pezzo, poi è perso
+const ROBOT_SPEED := 0.5       # radianti al secondo
+const LAUNCH_SECONDS := 12.0   # tempo per lanciare ogni pezzo, poi è perso
 
 var time := 0.0
 var finished := false
@@ -36,12 +37,12 @@ func setup(technicians: Array, rng: RandomNumberGenerator) -> void:
 		for t in technicians:
 			precision += t.stats.get("precisione", 5)
 		precision /= technicians.size()
-	preview_seconds = 0.25 + 0.05 * precision
+	preview_seconds = 0.5 + 0.06 * precision
 	_phase = rng.randf() * TAU
 
 
 func robot_pos() -> Vector2:
-	return Vector2(0.62 + 0.25 * sin(time * 0.9 + _phase), ROBOT_Y)
+	return Vector2(0.62 + 0.25 * sin(time * ROBOT_SPEED + _phase), ROBOT_Y)
 
 
 func current_piece() -> String:

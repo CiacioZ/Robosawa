@@ -6,11 +6,11 @@
 class_name DockingGame
 extends RefCounted
 
-const DESCENT_SECONDS := 6.0
-const DOCK_ZONE := 0.75        # da qui in giù si può agganciare
+const DESCENT_SECONDS := 10.0
+const DOCK_ZONE := 0.7         # da qui in giù si può agganciare
 const STEER_SPEED := 0.45      # frazioni del campo al secondo
 const SWAY := 0.12             # ampiezza dell'ondeggiamento dell'aggancio
-const SWAY_SPEED := 1.6        # radianti al secondo
+const SWAY_SPEED := 0.9        # radianti al secondo
 const COLD_SWAY := 1.4
 const LATE_PENALTY := 0.5      # aggancio d'emergenza a fine corsa: punteggio dimezzato
 

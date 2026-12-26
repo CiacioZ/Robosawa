@@ -13,8 +13,8 @@ const START_PANIC := 10
 const WITHDRAW_PANIC := 100
 const RETURN_PANIC := 50
 const CALM_PERIOD := 12            # cicli (1 minuto) per −1 Panico in tutte le regioni
-const ATTACK_INTERVAL := 36        # cicli (3 minuti) tra un attacco e il successivo
-const ATTACK_COUNTDOWN := 12       # cicli (60 s) per lanciare il Robot (+30 s con il Radar Lv3)
+const ATTACK_INTERVAL := 60        # cicli (5 minuti) tra un attacco e il successivo
+const ATTACK_COUNTDOWN := 18       # cicli (90 s) per lanciare il Robot (+30 s con il Radar Lv3)
 const DILEMMA_CHANCE := 0.25
 const VICTORY_PANIC := -15
 const DEFEAT_PANIC := 15
@@ -182,10 +182,15 @@ static func start_mission(type: int = -1, roll_region: int = -1) -> void:
 		MissionType.VINCI:
 			mission["text"] = "Vinci il prossimo scontro"
 		MissionType.CATTURA:
-			mission["text"] = "Cattura un alieno vivo: vinci senza usare il Colpo Finale"
+			mission["text"] = "Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale"
 		MissionType.CALMA:
 			mission["text"] = "Mantieni il Panico medio sotto %d fino alla scadenza" % CALM_TARGET
 	GameState.mission = mission
+
+
+## Missioni che si decidono al prossimo scontro, senza scadenza a tempo.
+static func decided_by_fight(type: int) -> bool:
+	return type in [MissionType.VINCI, MissionType.CATTURA]
 
 
 ## Uno scontro concluso: chiude le missioni che dipendono dagli scontri.
@@ -194,14 +199,11 @@ static func on_combat_for_mission(victory: bool, command_log: Dictionary) -> Str
 	var mission: Dictionary = GameState.mission
 	if mission.is_empty():
 		return ""
-	if mission["type"] == MissionType.VINCI:
-		return _complete_mission(victory)
-	if not victory:
-		return ""
 	match mission["type"]:
+		MissionType.VINCI:
+			return _complete_mission(victory)
 		MissionType.CATTURA:
-			if not command_log.has("colpo_finale"):
-				return _complete_mission(true)
+			return _complete_mission(victory and not command_log.has("colpo_finale"))
 	return ""
 
 
@@ -272,7 +274,7 @@ func on_cycle(in_combat: bool, roll: float = randf()) -> Dictionary:
 				GameState.attack["defending"] = ""
 				report["undefended"] = resolve_attack(false)
 				# Allarme lasciato scadere: lo scontro da vincere è perso
-				if GameState.mission.get("type", -1) == MissionType.VINCI:
+				if decided_by_fight(GameState.mission.get("type", -1)):
 					report["mission"] = _complete_mission(false)
 	else:
 		GameState.attack_timer -= 1
@@ -287,9 +289,9 @@ func on_cycle(in_combat: bool, roll: float = randf()) -> Dictionary:
 		if GameState.mission_timer <= 0:
 			start_mission()
 			report["mission"] = "🇺🇳 Nuova missione del Consiglio ONU: %s (%s)." % [GameState.mission["text"],
-				"al prossimo scontro" if GameState.mission["type"] == MissionType.VINCI
+				"al prossimo scontro" if decided_by_fight(GameState.mission["type"])
 				else "%d s" % (MISSION_DEADLINE * ResourceManager.BASE_PRODUCTION_INTERVAL)]
-	elif GameState.mission["type"] != MissionType.VINCI:   # Vinci si decide al prossimo scontro
+	elif not decided_by_fight(GameState.mission["type"]):
 		GameState.mission["cycles_left"] -= 1
 		if GameState.mission["cycles_left"] <= 0:
 			report["mission"] = _complete_mission(_mission_met_at_deadline())

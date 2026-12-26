@@ -152,7 +152,9 @@ func test_mission_appears_and_rewards():
 
 func test_capture_mission_needs_no_finisher():
 	WorldManager.start_mission(MissionType.CATTURA)
-	assert_eq(WorldManager.on_combat_for_mission(true, { "colpo_finale": 1 }), "")
+	assert_string_contains(WorldManager.on_combat_for_mission(true, { "colpo_finale": 1 }), "fallita",
+		"The next fight decides")
+	WorldManager.start_mission(MissionType.CATTURA)
 	assert_string_contains(WorldManager.on_combat_for_mission(true, { "maglio_perforante": 5 }), "compiuta")
 
 

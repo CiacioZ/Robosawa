@@ -90,9 +90,9 @@ func test_mountain_digs_cheap_sideways_and_expensive_downwards():
 func test_fortress_has_a_small_ready_grid():
 	_new_game(GameData.BaseType.FORTEZZA_ITINERANTE)
 	assert_eq(BaseLayout.grid_size(), BaseLayout.FORTEZZA_GRID_SIZE)
-	assert_eq(BaseLayout.placement_cost(RoomData.RoomType.ALLOGGI, Vector2i(8, 2)),
+	assert_eq(BaseLayout.placement_cost(RoomData.RoomType.ALLOGGI, Vector2i(10, 3)),
 		RoomData.BASE_COSTS[RoomData.RoomType.ALLOGGI], "Nothing to dig")
-	assert_ne(BaseLayout.placement_error(RoomData.RoomType.ALLOGGI, Vector2i(0, 3)), "", "Only three floors")
+	assert_ne(BaseLayout.placement_error(RoomData.RoomType.ALLOGGI, Vector2i(0, 4)), "", "Only four floors")
 
 
 func test_suggested_cell_is_next_to_the_room():

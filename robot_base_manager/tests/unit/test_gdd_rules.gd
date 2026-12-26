@@ -91,7 +91,7 @@ func test_payroll_unpaid_when_funds_short():
 
 func test_victory_rewards_funds():
 	var rewards := _cm._calculate_rewards(3)
-	assert_eq(rewards["fondi"], 15 + 5 * 3)
+	assert_eq(rewards["fondi"], (15 + 5 * 3) * StoryData.FIGHT_WEIGHT)
 
 
 # --- Effetti di combattimento delle Tesi ---

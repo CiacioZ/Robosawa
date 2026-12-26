@@ -122,13 +122,7 @@ func _destroy_room(room_id: int) -> void:
 	if graph == null:
 		return
 
-	# Libera il personale assegnato
-	for staff in GameState.staff:
-		if staff.assigned_room_id == room_id:
-			staff.assigned_room_id = -1
-		if staff.post_room_id == room_id:
-			staff.post_room_id = -1
-
+	StaffManager.release_room(room_id)
 	graph.remove_room(room_id)
 	GameState.room_changed.emit()
 

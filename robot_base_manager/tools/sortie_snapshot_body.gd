@@ -28,6 +28,9 @@ func _ready() -> void:
 		sm.assign_to_room(sm.recruit("TECNICO_HANGAR"), GameState.base_graph.nodes.keys()[0])
 	var cm := CombatManager.new()
 	add_child(cm)
+	if opts.has("rapido"):
+		cm.plan = FightPlan.new()
+		cm.plan.quick = true
 	cm.start_combat()
 	if opts.get("fase", "sortita") == "aggancio":
 		await _docking(cm, opts)
@@ -39,6 +42,8 @@ func _ready() -> void:
 	add_child(view)
 	view.set_process(false)
 	view.set_combat_manager(cm)
+	if not opts.has("istruzioni") and view.briefing.is_open():
+		view.briefing.start()
 	cm.sortie_auto = true
 	for i in int(float(opts.get("secondi", "6")) * 10):
 		var res := cm.sortie_step(0.1)
@@ -69,6 +74,8 @@ func _docking(cm: CombatManager, opts: Dictionary) -> void:
 	view.set_process(false)
 	await get_tree().process_frame
 	view.set_combat_manager(cm)
+	if not opts.has("istruzioni") and view.briefing.is_open():
+		view.briefing.start()
 	var g: RefCounted = view.game
 	for i in 30:
 		if g is DockingGame:
@@ -90,13 +97,13 @@ func _docking(cm: CombatManager, opts: Dictionary) -> void:
 	get_tree().quit()
 
 
-## fase=boss stadio=calibra|difesa: lo scontro col Boss a metà, fermo nello stadio scelto.
+## fase=boss stadio=decidi|calibra|esito|sicure|anelli: lo scontro col Boss a metà, fermo nello stadio scelto.
 func _boss(cm: CombatManager, opts: Dictionary) -> void:
 	for e in cm.enemies:
 		e["hp"] = 0
 	cm.enemies[0]["hp"] = 1
 	cm.fire_barrage(cm.enemy_pos(cm.enemies[0]))
-	var stadio: String = opts.get("stadio", "calibra")
+	var stadio: String = opts.get("stadio", "decidi")
 	cm.boss["hp"] = int(cm.boss["max_hp"] * (0.2 if stadio in ["sicure", "anelli"] else 0.62))
 	GameState.robot.hp = int(GameState.robot.max_hp * 0.7)
 	var view: Control = load("res://scenes/combat/combat_phase_robot.tscn").instantiate()
@@ -104,18 +111,21 @@ func _boss(cm: CombatManager, opts: Dictionary) -> void:
 	view.set_process(false)
 	await get_tree().process_frame
 	view.set_combat_manager(cm)
+	if not opts.has("istruzioni") and view.briefing.is_open():
+		view.briefing.start()
 	var d: BossDuel = view.duel
 	if opts.has("crisi"):
 		d.crisis = ConsoleCrisis.new()
 		d.crisis.setup(ConsoleCrisis.Kind[opts["crisi"]], cm.lead_pilot(), RandomNumberGenerator.new())
 	d.crisis_at = -1 if not opts.has("crisi") else d.crisis_at
-	var target := BossDuel.Stage.CALIBRATE
-	if stadio == "difesa":
-		target = BossDuel.Stage.DEFEND
-	elif stadio in ["sicure", "anelli"]:
-		target = BossDuel.Stage.FINISHER
-	while d.stage != target:
-		d.step(0.05)
+	if opts.has("intento"):
+		d.intent = opts["intento"]
+	if stadio != "decidi":
+		d.confirm()
+	if stadio == "esito":
+		d.needle = d.zone_center
+		d.calibrate()
+		d.step(0.35)
 	if stadio == "sicure":
 		d.finisher_key(d.finisher.code[0])
 		d.step(0.5)
@@ -123,11 +133,9 @@ func _boss(cm: CombatManager, opts: Dictionary) -> void:
 		for key in d.finisher.code:
 			d.finisher_key(key)
 		d.step(0.55)
-		d.finisher_key(d.finisher.rings[0]["key"])
-	elif target == BossDuel.Stage.CALIBRATE:
+		d.step(0.7)
+	elif stadio == "calibra":
 		d.step(0.4)
-	else:
-		d.step(0.3)
 	view._refresh()
 	for i in 4:
 		await get_tree().process_frame

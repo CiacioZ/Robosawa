@@ -177,12 +177,9 @@ func test_pilots_improve_with_battles():
 	p.name = "Kai"
 	p.role = StaffData.Role.PILOTA
 	p.stats = { "attacco": 7, "difesa": 2, "tecnica": 5 }
-	assert_eq(p.gain_experience(true), "")
-	assert_eq(p.gain_experience(false), "")
-	assert_eq(p.experience, StaffData.XP_VICTORY + StaffData.XP_DEFEAT)
-	var text := ""
-	while text == "":
-		text = p.gain_experience(true)
+	assert_eq(p.gain_experience(false), "", "A defeat teaches less")
+	assert_eq(p.experience, StaffData.XP_DEFEAT)
+	var text := p.gain_experience(true)
 	assert_eq(p.stats["difesa"], 3, "The weakest stat improves")
 	assert_string_contains(text, "difesa")
 	assert_eq(p.promotions, 1)

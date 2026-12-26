@@ -9,7 +9,7 @@ signal research_started(tech_id: String)
 signal project_stage_requested
 
 @onready var scraps_label := $VBox/ScrapsLabel
-@onready var columns := $VBox/Columns
+@onready var columns := $VBox/Scroll/Columns
 @onready var close_button := $VBox/Header/CloseButton
 
 

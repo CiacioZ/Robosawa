@@ -14,7 +14,18 @@ enum Fight { NORMAL, RACE, DUEL, FINAL }
 static func new_story() -> Dictionary:
 	return { "act": 1, "act2_combats": 0, "glory": 0, "rival": "none", "duel_pending": false,
 		"countdown": 0, "project_stage": 0, "project_progress": 0.0, "project_active": false,
-		"reactor_built": false, "had_pilot": false, "intro_pending": false, "fight": Fight.NORMAL, "ending": "" }
+		"reactor_built": false, "had_pilot": false, "intro_pending": false, "fight": Fight.NORMAL, "ending": "",
+		"fight_weight": StoryData.FIGHT_WEIGHT }
+
+
+## Partite salvate quando gli scontri erano il doppio (fino al 2026-12-26): i contatori si
+## dimezzano, così livello dei nemici e atti restano dov'erano.
+static func convert_old_pace() -> void:
+	var ratio := float(StoryData.FIGHT_WEIGHT)
+	GameState.combat_count = ceili(GameState.combat_count / ratio)
+	GameState.story["act2_combats"] = int(GameState.story["act2_combats"] / ratio)
+	GameState.story["countdown"] = ceili(GameState.story["countdown"] / ratio)
+	GameState.story["fight_weight"] = StoryData.FIGHT_WEIGHT
 
 
 static func new_stats() -> Dictionary:

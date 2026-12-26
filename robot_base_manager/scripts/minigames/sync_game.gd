@@ -5,9 +5,9 @@
 class_name SyncGame
 extends RefCounted
 
-const DURATION := 8.0
+const DURATION := 10.0
 const BAND := 0.3              # fascia di sintonia: |valore| ≤ BAND
-const DRIFT := 1.6             # forza delle spinte casuali
+const DRIFT := 1.0             # forza delle spinte casuali
 const DAMPING := 0.6
 const PUSH := 1.4              # velocità verso il centro data da un clic
 const BOND := 0.8              # attrazione tra amici, repulsione tra rivali

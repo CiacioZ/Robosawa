@@ -10,13 +10,16 @@ const TITLES := {
 	GameData.RobotArchetype.MODULARE_MAGNETICO: "AGGANCIO — Build-Up dei componenti",
 }
 const HELP := {
-	GameData.RobotArchetype.TITANO_SOLITARIO: "←/→ allinea il Pilder all'aggancio che ondeggia; Spazio o clic per agganciare quando è nella zona in basso. Precisione = Attacco e Difesa contro il Boss.",
-	GameData.RobotArchetype.SQUADRA_COMBINATA: "Clicca una barra (o premi il suo numero) per riportarla nella fascia verde. Tieni tutta la squadra in sintonia per 8 secondi: Attacco, Difesa e Velocità contro il Boss.",
+	GameData.RobotArchetype.TITANO_SOLITARIO: "←/→ allinea il Pilder all'aggancio che ondeggia; Spazio o clic per agganciare sotto la linea gialla. Precisione = Attacco e Difesa contro il Boss.",
+	GameData.RobotArchetype.SQUADRA_COMBINATA: "Clicca un cerchio (o premi Spazio per il più lontano) per riportarlo nella fascia verde. Tieni la squadra in sintonia per 10 secondi: Attacco, Difesa e Velocità contro il Boss.",
 	GameData.RobotArchetype.MODULARE_MAGNETICO: "Mira col mouse e clicca per lanciare: più lontano punti, più forte lanci. Braccia = Attacco, gambe = Difesa e Velocità; ogni pezzo mancato va ricostruito con le Leghe (%d a questo livello).",
 }
 
 var combat_manager: CombatManager
 var game: RefCounted
+var paused := false
+var prompt: KeyPrompt
+var pause_button: Button
 var _rng := RandomNumberGenerator.new()
 ## Istruzioni prima della fase: finché sono aperte il minigioco è fermo
 var briefing: PhaseBriefing
@@ -35,6 +38,17 @@ func _ready() -> void:
 	continue_button.pressed.connect(_finish)
 	auto_button.pressed.connect(_auto)
 	continue_button.visible = false
+	CombatConsole.pad($VBox/Console)
+	prompt = KeyPrompt.new()
+	prompt.pressed.connect(_main_action)
+	$VBox.add_child(prompt)
+	$VBox.move_child(prompt, arena.get_index() + 1)
+	pause_button = Button.new()
+	pause_button.text = "⏸ Pausa (P)"
+	pause_button.focus_mode = Control.FOCUS_NONE
+	pause_button.pressed.connect(_toggle_pause)
+	auto_button.get_parent().add_child(pause_button)
+	auto_button.get_parent().add_child(UiSettings.make_speed_button())
 
 
 func set_combat_manager(cm: CombatManager) -> void:
@@ -80,24 +94,79 @@ func _briefing_open() -> bool:
 
 
 func _process(delta: float) -> void:
-	if game == null or game.finished or _briefing_open():
+	if game == null or game.finished or paused or _briefing_open():
 		return
 	if game is DockingGame:
 		game.steer(int(Input.is_action_pressed("ui_right")) - int(Input.is_action_pressed("ui_left")))
-	game.step(delta)
+	game.step(delta * UiSettings.combat_time_scale())
 	_refresh()
+
+
+func _toggle_pause() -> void:
+	paused = not paused
+	pause_button.text = "▶ Riprendi (P)" if paused else "⏸ Pausa (P)"
+
+
+## Spazio: aggancia (Titano), riporta al centro il cerchio più lontano (Squadra), lancia il
+## pezzo verso il mouse (Modulare); a gioco finito, si va dal Boss.
+func _main_action() -> void:
+	if game == null or paused or _briefing_open():
+		return
+	if game.finished:
+		_finish()
+		return
+	if game is DockingGame:
+		game.dock()
+	elif game is SyncGame:
+		game.push(_farthest_ring(game))
+	elif game is BuildUpGame and arena.mouse.x >= 0.0:
+		var aim := DockingArena.aim_from(arena.mouse)
+		game.launch(aim.x, aim.y)
+	_refresh()
+
+
+static func _farthest_ring(sync: SyncGame) -> int:
+	var best := 0
+	for i in sync.values.size():
+		if absf(sync.values[i]) > absf(sync.values[best]):
+			best = i
+	return best
+
+
+## Il suggerimento del momento per il minigioco in corso.
+func _refresh_prompt() -> void:
+	if game.finished:
+		prompt.show_prompt("SPAZIO", "Al Boss!")
+	elif game is DockingGame:
+		var offset: float = game.pilder.x - game.port_x()
+		if game.in_zone() and absf(offset) <= game.tolerance:
+			prompt.show_prompt("SPAZIO", "ORA! Aggancia", true)
+		elif absf(offset) > game.tolerance:
+			prompt.show_prompt("→" if offset < 0.0 else "←", "Allinea il Pilder con la testa del Robot", game.in_zone())
+		else:
+			prompt.show_prompt("", "Allineato: seguilo, si aggancia sotto la linea gialla")
+	elif game is SyncGame:
+		var far := _farthest_ring(game)
+		if game.in_band(far):
+			prompt.show_prompt("", "Squadra in sintonia: tieni d'occhio i cerchi")
+		else:
+			prompt.show_prompt("SPAZIO", "%s è fuori sintonia: riportalo al centro" % game.names[far], true)
+	elif game is BuildUpGame:
+		if game.projectile.is_empty():
+			prompt.show_prompt("CLIC", "Mira col mouse e lancia: %s" % game.current_piece(), false)
+		else:
+			prompt.show_prompt("", "Pezzo in volo…")
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or game == null or _briefing_open():
 		return
-	if game.finished:
-		if event.keycode in [KEY_ENTER, KEY_SPACE, KEY_KP_ENTER]:
-			_finish()
-			get_viewport().set_input_as_handled()
+	if event.keycode == KEY_P:
+		_toggle_pause()
+	elif event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+		_main_action()
+	elif paused or game.finished:
 		return
-	if game is DockingGame and event.keycode == KEY_SPACE:
-		game.dock()
 	elif game is SyncGame and event.keycode >= KEY_1 and event.keycode <= KEY_9:
 		game.push(event.keycode - KEY_1)
 	else:
@@ -107,7 +176,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _on_arena_clicked(pos: Vector2) -> void:
-	if game == null or game.finished or _briefing_open():
+	if game == null or game.finished or paused or _briefing_open():
 		return
 	if game is DockingGame:
 		game.dock()
@@ -123,6 +192,7 @@ func _refresh() -> void:
 	arena.queue_redraw()
 	if game == null:
 		return
+	_refresh_prompt()
 	if game is DockingGame:
 		status_label.text = game.message if game.message != "" else ("In zona: aggancia!" if game.in_zone() else "Discesa in corso…")
 	elif game is SyncGame:
@@ -139,7 +209,6 @@ func _refresh() -> void:
 		var effect := CombatManager.docking_multipliers(game.result())
 		status_label.text += "  →  ATK ×%.2f · DEF ×%.2f · VEL ×%.2f" % [effect["attacco"], effect["difesa"], effect["velocita"]]
 		continue_button.visible = true
-		continue_button.grab_focus()
 
 
 func _finish() -> void:

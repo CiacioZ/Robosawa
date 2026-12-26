@@ -94,7 +94,7 @@ func test_squad_has_one_ring_per_pilot():
 
 func test_modular_adds_the_technicians_ring():
 	var g := _game(GameData.RobotArchetype.MODULARE_MAGNETICO, [_pilot("Kai")], [])
-	assert_eq(g.rings.map(func(r): return r["key"]), ["SPAZIO", "T"])
+	assert_eq(g.rings.map(func(r): return r["key"]), ["SPAZIO", "SPAZIO"], "Space presses both, one after the other")
 	_unlock(g)
 	_press_on_time(g, g.rings[0])
 	while g.stage != FinisherGame.Stage.DONE:
@@ -139,7 +139,10 @@ func _boss_fight() -> BossDuel:
 func test_finisher_replaces_the_calibration():
 	var d := _boss_fight()
 	assert_eq(d.command, "colpo_finale")
-	d.step(BossDuel.ANNOUNCE_SECONDS)
+	d.intent = "carica"
+	d.choose_stance("scudo")
+	var hp: int = _cm.boss["hp"]
+	d.confirm()
 	assert_eq(d.stage, BossDuel.Stage.FINISHER)
 	for key in d.finisher.code:
 		d.finisher_key(key)
@@ -147,40 +150,49 @@ func test_finisher_replaces_the_calibration():
 	while d.finisher._sync_time + 0.01 < ring["close"]:
 		d.step(0.01)
 	d.finisher_key("SPAZIO")
-	assert_eq(d.stage, BossDuel.Stage.DEFEND)
+	assert_eq(d.stage, BossDuel.Stage.AFTER)
 	assert_gt(d.aim, 1.3, "A perfect finisher hits much harder")
-	var hp: int = _cm.boss["hp"]
-	d.defend(BossDuel.BLOWS[d.blow]["answer"])
 	assert_lt(_cm.boss["hp"], hp)
 	assert_eq(_cm.last_command, "colpo_finale")
 
 
 func test_aborted_finisher_costs_half_the_energy():
 	var d := _boss_fight()
-	d.step(BossDuel.ANNOUNCE_SECONDS)
+	d.confirm()
 	var energy: float = GameState.resources["energia"]
 	var hp: int = _cm.boss["hp"]
 	while d.stage == BossDuel.Stage.FINISHER:
 		d.step(0.1)
 	assert_eq(d.command, "colpo_annullato")
 	assert_eq(GameState.resources["energia"], energy - CombatManager.COMMAND_ENERGY["colpo_finale"] / 2.0)
-	while d.stage == BossDuel.Stage.DEFEND:
-		d.step(0.1)
 	assert_eq(_cm.boss["hp"], hp, "No damage to the Boss")
-	_until_announce(d)
+	d.step(BossDuel.AFTER_SECONDS)
 	assert_eq(d.command, "colpo_finale", "The pilot tries again")
-
-
-func _until_announce(d: BossDuel) -> void:
-	var guard := 0
-	while d.stage != BossDuel.Stage.ANNOUNCE and guard < 200:
-		d.step(0.05)
-		guard += 1
 
 
 func test_autopilot_skips_the_finisher():
 	var d := _boss_fight()
 	d.auto = true
-	d.step(BossDuel.ANNOUNCE_SECONDS)
+	d.step(BossDuel.AUTO_SECONDS)
 	assert_ne(d.stage, BossDuel.Stage.FINISHER)
 	assert_eq(_cm.last_command, "colpo_finale")
+
+
+func test_finisher_waits_for_its_introduction():
+	var d := _boss_fight()
+	d.finisher_enabled = false
+	d.confirm()
+	assert_eq(d.stage, BossDuel.Stage.AFTER, "Resolved at normal power in the first fights")
+	assert_eq(_cm.last_command, "colpo_finale")
+
+
+func test_space_follows_the_rings_in_order():
+	var g := _game(GameData.RobotArchetype.SQUADRA_COMBINATA, [_pilot("A"), _pilot("B"), _pilot("C")])
+	_unlock(g)
+	while g.stage != FinisherGame.Stage.DONE:
+		var ring := g.next_ring()
+		if g._sync_time >= ring["close"]:
+			g.press_ring("SPAZIO")
+		else:
+			g.step(0.02)
+	assert_gt(g.score(), 0.9, "One key is enough for the whole Squad")

@@ -33,7 +33,7 @@ const RADAR_WARNING := 3           # preavviso: più tempo per lanciare il Robot
 const RADAR_EXTRA_COUNTDOWN := 6   # cicli (30 s) in più sul conto alla rovescia dell'allarme
 const RADAR_HELP := "Radar Lv1: famiglia e livello del nemico · Lv2: abilità e adattamenti · Lv3: +30 s per lanciare il Robot"
 
-## Crescita del livello nemico: 1 + LEVEL_GROWTH × √vittorie
+## Crescita del livello nemico: 1 + LEVEL_GROWTH × √(vittorie × FIGHT_WEIGHT)
 const LEVEL_GROWTH := 2.5
 
 
@@ -41,7 +41,7 @@ const LEVEL_GROWTH := 2.5
 ## così una partita lunga resta vincibile ma impegnativa con il Robot al massimo:
 ## ~10 a fine Atto I, ~16 a fine Atto II, ~21 a fine Atto III.
 static func level_for(victories: int) -> int:
-	return 1 + int(LEVEL_GROWTH * sqrt(float(victories)))
+	return 1 + int(LEVEL_GROWTH * sqrt(float(victories * StoryData.FIGHT_WEIGHT)))
 
 
 static func current_level() -> int:
@@ -100,8 +100,8 @@ static func record_combat(command_log: Dictionary) -> void:
 	GameState.adaptations = adaptations
 
 
-## Rottami lasciati dal Boss: tipo della famiglia o della nemesi; una nemesi vale un
-## livello in più, i Ferrofagi ne lasciano due.
+## Rottami lasciati dal Boss: uno del tipo della famiglia o della nemesi (che vale un
+## livello in più; i Ferrofagi ne lasciano due) e uno di tipo casuale.
 static func scraps_for(encounter: Dictionary) -> Array:
 	var level: int = encounter.get("level", 1)
 	var branch: int
@@ -113,6 +113,8 @@ static func scraps_for(encounter: Dictionary) -> Array:
 	var scraps := [ResearchManager.add_scrap(level, branch)]
 	if encounter.get("ability", "") == "ferrofagi":
 		scraps.append(ResearchManager.add_scrap(level, branch))
+	for i in StoryData.FIGHT_WEIGHT - 1:
+		scraps.append(ResearchManager.add_scrap(level))
 	return scraps
 
 

@@ -1,8 +1,8 @@
 # boss_duel_panel.gd - Pannello della console nello scontro col Boss, disegnato con _draw
-# In calibrazione: barra delle frequenze con la zona verde (critico al centro) e l'ago che
-# scorre. In difesa: l'allarme col tipo di colpo del Boss e il tempo per rispondere.
-# Con i disegni in pixel art (CombatArt, "boss") sotto la console c'è la scena: il Robot
-# e il Boss al tramonto sulla città, che eseguono le mosse dello scambio.
+# In attesa della decisione: il Boss mostra che cosa prepara e il Robot la difesa scelta.
+# In calibrazione: la barra delle frequenze con la zona verde (critico al centro) e l'ago che
+# scorre. Poi l'esito dello scambio. Sotto la console, in pixel art (CombatArt, "boss"), il
+# Robot e il Boss al tramonto sulla città eseguono le mosse dello scambio.
 class_name BossDuelPanel
 extends Control
 
@@ -45,14 +45,11 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	match duel.stage:
 		BossDuel.Stage.CALIBRATE:
-			_draw_calibration(font)
+			_draw_calibration(font, 1.0)
 		BossDuel.Stage.FINISHER:
 			_draw_finisher(font)
-		BossDuel.Stage.DEFEND:
-			_draw_alarm(font)
-		BossDuel.Stage.ANNOUNCE:
-			draw_string(font, Vector2(16, size.y * 0.55), "Il Pilota prepara la mossa… (puoi ordinarne un'altra)",
-				HORIZONTAL_ALIGNMENT_LEFT, size.x - 32, 18, Color(1, 1, 1, 0.6))
+		BossDuel.Stage.DECIDE:
+			draw_string(font, Vector2(16, size.y * 0.55), _intent_text(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 32, 18, Color(1, 1, 1, 0.8))
 		BossDuel.Stage.AFTER:
 			if duel.command == "colpo_finale" and duel.last_result.get("dealt", 0) > 0:
 				_draw_finisher_blast(font)
@@ -61,44 +58,11 @@ func _draw() -> void:
 					Color(1, 1, 1, 0.8))
 
 
-func _draw_calibration(font: Font) -> void:
-	var bar := Rect2(24, size.y * 0.45, size.x - 48, 28)
-	draw_rect(bar, COLOR_BAR)
-	var crisis := duel.crisis if duel.crisis_active() else null
-	if crisis != null and crisis.calibration_offline():
-		draw_string(font, bar.position + Vector2(8, 20), "CALIBRAZIONE OFFLINE", HORIZONTAL_ALIGNMENT_LEFT, bar.size.x, 16, COLOR_ALARM)
-		_draw_timer(BossDuel.CALIBRATE_SECONDS)
-		return
-	if crisis != null and not crisis.zone_visible(duel.stage_time):
-		var x0 := bar.position.x + duel.needle * bar.size.x
-		draw_line(Vector2(x0, bar.position.y - 12), Vector2(x0, bar.end.y + 12), COLOR_NEEDLE, 3.0)
-		_draw_timer(BossDuel.CALIBRATE_SECONDS)
-		return
-	var zone := Rect2(bar.position.x + (duel.zone_center - duel.zone_half) * bar.size.x, bar.position.y,
-		2 * duel.zone_half * bar.size.x, bar.size.y)
-	draw_rect(zone, COLOR_ZONE)
-	var crit := Rect2(bar.position.x + (duel.zone_center - duel.zone_half / 3.0) * bar.size.x, bar.position.y,
-		2 * duel.zone_half / 3.0 * bar.size.x, bar.size.y)
-	draw_rect(crit, COLOR_CRIT)
-	var x := bar.position.x + duel.needle * bar.size.x
-	draw_line(Vector2(x, bar.position.y - 12), Vector2(x, bar.end.y + 12), COLOR_NEEDLE, 3.0)
-	draw_string(font, Vector2(24, bar.position.y - 20), "CALIBRAZIONE — ferma l'ago nella zona verde (Spazio o clic)",
-		HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 16, Color(1, 1, 1, 0.85))
-	_draw_timer(BossDuel.CALIBRATE_SECONDS)
-
-
-func _draw_alarm(font: Font) -> void:
-	var blow: Dictionary = BossDuel.BLOWS[duel.blow]
-	var pulse := 0.6 + 0.4 * absf(sin(duel.stage_time * 12.0))
-	draw_rect(Rect2(0, 0, size.x, size.y), Color(COLOR_ALARM, 0.12 * pulse))
-	draw_string(font, Vector2(24, size.y * 0.42), "⚠ %s IN ARRIVO" % blow["name"], HORIZONTAL_ALIGNMENT_LEFT,
-		size.x - 48, 26, Color(COLOR_ALARM, pulse))
-	var hint := "Carica pesante → Scudo (S) · Raffica rapida → Evasione (E)"
-	if duel.crisis_active() and duel.crisis.inverts_defense():
-		hint = "⚛ COMANDI INVERTITI: S fa Evasione, E fa Scudo!"
-	draw_string(font, Vector2(24, size.y * 0.7), hint,
-		HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 15, Color(1, 1, 1, 0.7))
-	_draw_timer(BossDuel.DEFEND_SECONDS)
+## Che cosa prepara il Boss, per la striscia in alto.
+func _intent_text() -> String:
+	if duel.intent_hidden():
+		return "Blackout: non si vede che cosa prepara il Boss"
+	return "Il Boss prepara: %s" % BossDuel.INTENTS[duel.intent]["name"]
 
 
 func _draw_timer(total: float) -> void:
@@ -113,31 +77,34 @@ func _draw_finisher(font: Font) -> void:
 	if f == null:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.85, 0.3, 0.05))
-	draw_string(font, Vector2(24, 34), "COLPO FINALE — " + f.message, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 18, COLOR_NEEDLE)
+	draw_rect(Rect2(0, 0, size.x, 46), Color(UiPalette.INK, 0.75))
+	draw_string(font, Vector2(24, 32), "COLPO FINALE — " + f.message, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 18, COLOR_NEEDLE)
 	if f.stage == FinisherGame.Stage.SAFETY:
 		# Tre coperture: aperte quelle già sbloccate
 		for i in f.code.size():
-			var box := Rect2(size.x / 2 - 150 + i * 110, size.y * 0.4, 80, 80)
+			var box := Rect2(size.x / 2 - 150 + i * 110, size.y * 0.5 - 24, 80, 72)
 			var open := i < f.unlocked
 			draw_rect(box, COLOR_ZONE if open else COLOR_BAR)
 			draw_rect(box, Color(1, 1, 1, 0.4), false, 2.0)
-			draw_string(font, box.position + Vector2(0, 52), f.code[i], HORIZONTAL_ALIGNMENT_CENTER, 80, 32,
+			draw_string(font, box.position + Vector2(0, 48), f.code[i], HORIZONTAL_ALIGNMENT_CENTER, 80, 32,
 				Color(0, 0, 0, 0.8) if open else Color.WHITE)
-		draw_rect(Rect2(0, size.y - 5, size.x * clampf(f.safety_time / FinisherGame.SAFETY_SECONDS, 0.0, 1.0), 5), COLOR_ALARM)
+		draw_rect(Rect2(0, size.y - 5, size.x * clampf(f.safety_time / (FinisherGame.SAFETY_SECONDS + 1.0), 0.0, 1.0), 5), COLOR_ALARM)
 		return
 	# Anelli che si stringono: uno per chi preme
 	var n := f.rings.size()
 	for i in n:
 		var ring: Dictionary = f.rings[i]
 		var center := Vector2((i + 0.5) / n * size.x, size.y * 0.55)
-		var max_r := minf(size.y * 0.32, size.x / n * 0.4)
-		draw_arc(center, 10, 0, TAU, 24, Color(1, 1, 1, 0.8), 2.0)
+		var max_r := minf(size.y * 0.3, size.x / n * 0.4)
+		draw_circle(center, max_r + 16, Color(UiPalette.INK, 0.6))
+		draw_arc(center, 10, 0, TAU, 24, Color(1, 1, 1, 0.9), 3.0)
 		var color := COLOR_NEEDLE
 		if ring["score"] >= 0.0:
 			color = COLOR_ZONE if ring["score"] >= 0.5 else COLOR_ALARM
-		draw_arc(center, 10 + max_r * f.ring_radius(ring), 0, TAU, 48, color, 3.0)
-		draw_string(font, center + Vector2(-80, max_r + 34), "%s (%s)" % [ring["label"], ring["key"]],
-			HORIZONTAL_ALIGNMENT_CENTER, 160, 15, Color(1, 1, 1, 0.85))
+		draw_arc(center, 10 + max_r * f.ring_radius(ring), 0, TAU, 48, color, 5.0 if ring == f.next_ring() else 3.0)
+		var label: String = ring["label"] if ring["key"] == "SPAZIO" else "%s (%s)" % [ring["label"], ring["key"]]
+		draw_string_outline(font, Vector2(center.x - 80, size.y - 10), label, HORIZONTAL_ALIGNMENT_CENTER, 160, 15, 4, UiPalette.INK)
+		draw_string(font, Vector2(center.x - 80, size.y - 10), label, HORIZONTAL_ALIGNMENT_CENTER, 160, 15, Color.WHITE)
 
 
 ## Il colpo che parte: raggio verso il Boss e danno in grande.
@@ -241,15 +208,27 @@ func _draw_fighters(px: float, ground: float) -> void:
 	var chest_y := ground - 37 * px
 	var cmd := duel.command
 	var result := duel.last_result
+	var preparing := duel.stage in [BossDuel.Stage.DECIDE, BossDuel.Stage.CALIBRATE, BossDuel.Stage.FINISHER]
+	if preparing and not duel.intent_hidden() and not duel.auto:
+		# il Boss mostra che cosa prepara
+		match duel.intent:
+			"carica", "devastante":
+				boss_pose = "carica_carica"
+			"raffica":
+				boss_pose = "raffica_carica"
+			"guardia":
+				effects.append(["barriera", Vector2(boss_x - 13 * px, ground - 26 * px), int(_clock * 4.0) % 2])
+		if duel.intent in ["accumulo", "devastante"]:
+			var glow := 0.5 + 0.5 * sin(_clock * (5.0 if duel.intent == "accumulo" else 12.0))
+			boss_tint = Color.WHITE.lerp(Color(2.2, 1.5, 0.8), glow)
 	match duel.stage:
+		BossDuel.Stage.DECIDE:
+			if not duel.auto:
+				robot_pose = { "scudo": "scudo", "evasione": "evasione", "affondo": CHARGE_POSES.get(cmd, idle) }.get(duel.stance, idle)
 		BossDuel.Stage.CALIBRATE:
 			robot_pose = CHARGE_POSES.get(cmd, idle)
 		BossDuel.Stage.FINISHER:
 			robot_pose = "finale"
-		BossDuel.Stage.DEFEND:
-			boss_pose = "carica_carica" if duel.blow == "carica" else "raffica_carica"
-			if duel.guard_done:
-				robot_pose = "scudo" if duel.guard < 1.0 and duel.blow == "carica" else ("evasione" if duel.guard < 1.0 else idle)
 		BossDuel.Stage.AFTER:
 			var k := t / BossDuel.AFTER_SECONDS
 			var dealt: int = result.get("dealt", 0)
@@ -281,8 +260,14 @@ func _draw_fighters(px: float, ground: float) -> void:
 			else:
 				# il Boss risponde
 				var q := (k - 0.5) / 0.5
-				var blocked := duel.guard <= BossDuel.GUARD_RIGHT
-				if duel.blow == "carica":
+				var blow: String = { "carica": "carica", "devastante": "carica", "accumulo": "" }.get(duel.last_intent, "raffica")
+				var blocked := duel.last_right and not duel.auto
+				if blow == "" or (taken == 0 and not blocked):
+					# non colpisce: accumula energia, o è bloccato dall'Aggancio magnetico
+					if duel.last_intent == "accumulo":
+						boss_pose = "carica_carica"
+						boss_tint = Color.WHITE.lerp(Color(2.4, 1.6, 0.8), q)
+				elif blow == "carica":
 					boss_pose = "carica"
 					boss_dx = -(boss_x - robot_x) * 0.42 * minf(q * 2.0, 1.0)
 				else:
@@ -291,11 +276,11 @@ func _draw_fighters(px: float, ground: float) -> void:
 						var f := clampf(q * 2.2 - i * 0.3, 0.0, 1.0)
 						if f > 0.0 and f < 1.0:
 							effects.append(["plasma", Vector2(boss_x - 14 * px, ground - 42 * px).lerp(Vector2(robot_x + 6 * px, chest_y), f), 0])
-				if blocked and duel.blow == "carica":
+				if blocked and blow == "carica":
 					robot_pose = "scudo"
 					effects.append(["barriera", Vector2(robot_x + 13 * px, ground - 26 * px), int(_clock * 8.0) % 2])
 					texts.append(["BLOCCATO", Vector2(robot_x, ground - 64 * px), Color("#8fe3ff")])
-				elif blocked:
+				elif blocked and blow != "":
 					robot_pose = "evasione"
 					robot_dx = -12 * px
 					texts.append(["SCHIVATO", Vector2(robot_x, ground - 64 * px), Color("#8fe3ff")])
@@ -361,65 +346,46 @@ func _draw_beam(from: Vector2, to: Vector2, px: float, width: float) -> void:
 		draw_rect(Rect2(x0, y - h / 2.0, length, h), layer[1])
 
 
-## La console sopra la scena: calibrazione, allarme, Colpo Finale, messaggi.
+## La console sopra la scena: che cosa prepara il Boss, calibrazione, Colpo Finale, esito.
 func _draw_console_overlay(px: float) -> void:
 	var font := get_theme_default_font()
 	match duel.stage:
-		BossDuel.Stage.ANNOUNCE:
-			_banner(font, "%s prepara: %s  (puoi ordinare un'altra mossa)" % [_pilot_name(), BossDuel.NAMES.get(duel.command, duel.command)],
-				Color.WHITE, px)
+		BossDuel.Stage.DECIDE:
+			if not duel.auto:
+				var strong: bool = duel.intent_hidden() or BossDuel.INTENTS[duel.intent]["power"] >= 1.0
+				_banner(font, "⚠ " + _intent_text(), Color("#ff8a70") if strong else UiPalette.YELLOW)
 		BossDuel.Stage.CALIBRATE:
-			_draw_pixel_calibration(font, px)
-		BossDuel.Stage.DEFEND:
-			var blow: Dictionary = BossDuel.BLOWS[duel.blow]
-			var pulse := 0.55 + 0.45 * absf(sin(duel.stage_time * 12.0))
-			draw_rect(Rect2(Vector2.ZERO, size), Color(COLOR_ALARM, 0.1 * pulse))
-			var hint := "Scudo (S)" if blow["answer"] == "scudo" else "Evasione (E)"
-			if duel.crisis_active() and duel.crisis.inverts_defense():
-				hint = "⚛ COMANDI INVERTITI: S fa Evasione, E fa Scudo!"
-			_banner(font, "⚠ %s IN ARRIVO — %s" % [blow["name"], hint], Color(COLOR_ALARM, pulse), px)
-			_draw_timer(BossDuel.DEFEND_SECONDS)
+			_draw_calibration(font, px)
 		BossDuel.Stage.FINISHER:
 			_draw_finisher(font)
 		BossDuel.Stage.AFTER:
 			if duel.command == "colpo_finale" and duel.last_result.get("dealt", 0) > 0:
 				var fade := clampf(1.0 - duel.stage_time / BossDuel.AFTER_SECONDS, 0.0, 1.0)
 				draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.3 * fade))
-				_banner(font, "COLPO FINALE!  −%d" % duel.last_result.get("dealt", 0), UiPalette.YELLOW, px)
+				_banner(font, "COLPO FINALE!  −%d" % duel.last_result.get("dealt", 0), UiPalette.YELLOW)
 			elif duel.message != "":
-				_banner(font, duel.message, Color.WHITE, px)
-
-
-func _pilot_name() -> String:
-	var pilot := duel.cm.lead_pilot()
-	return pilot.name if pilot != null else "Il Pilota"
+				_banner(font, duel.message, Color.WHITE)
 
 
 ## Striscia di testo in alto, su fondo scuro.
-func _banner(font: Font, text: String, color: Color, px: float) -> void:
-	draw_rect(Rect2(0, 0, size.x, 9 * px), Color(UiPalette.INK, 0.75))
-	draw_string_outline(font, Vector2(14, 6 * px + 2), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, 18, 4, UiPalette.INK)
-	draw_string(font, Vector2(14, 6 * px + 2), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, 18, color)
+func _banner(font: Font, text: String, color: Color) -> void:
+	draw_rect(Rect2(0, 0, size.x, 32), Color(UiPalette.INK, 0.75))
+	draw_string_outline(font, Vector2(14, 23), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, 18, 4, UiPalette.INK)
+	draw_string(font, Vector2(14, 23), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, 18, color)
 
 
 ## Barra delle frequenze in alto: zona verde, centro critico, ago.
-func _draw_pixel_calibration(font: Font, px: float) -> void:
-	draw_rect(Rect2(0, 0, size.x, 16 * px), Color(UiPalette.INK, 0.8))
-	var bar := Rect2(CombatArt.snap(Vector2(size.x * 0.08, 9 * px), px), CombatArt.snap(Vector2(size.x * 0.84, 4 * px), px))
-	draw_string(font, Vector2(bar.position.x, 6 * px), "CALIBRAZIONE — ferma l'ago nella zona verde (Spazio o clic)",
-		HORIZONTAL_ALIGNMENT_LEFT, bar.size.x, 15, Color(1, 1, 1, 0.9))
-	draw_rect(bar.grow(px), UiPalette.INK)
+func _draw_calibration(font: Font, px: float) -> void:
+	draw_rect(Rect2(0, 0, size.x, 76), Color(UiPalette.INK, 0.85))
+	draw_string(font, Vector2(size.x * 0.08, 22), "CALIBRAZIONE", HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.84, 15, Color(1, 1, 1, 0.9))
+	var bar := Rect2(CombatArt.snap(Vector2(size.x * 0.08, 34), px), CombatArt.snap(Vector2(size.x * 0.84, 28), px))
+	draw_rect(bar.grow(2.0), UiPalette.INK)
 	draw_rect(bar, COLOR_BAR)
-	var crisis := duel.crisis if duel.crisis_active() else null
-	if crisis != null and crisis.calibration_offline():
-		draw_string(font, bar.position + Vector2(8, bar.size.y - 2), "CALIBRAZIONE OFFLINE", HORIZONTAL_ALIGNMENT_LEFT, bar.size.x, 14, COLOR_ALARM)
-	else:
-		if crisis == null or crisis.zone_visible(duel.stage_time):
-			draw_rect(Rect2(bar.position.x + (duel.zone_center - duel.zone_half) * bar.size.x, bar.position.y,
-				2 * duel.zone_half * bar.size.x, bar.size.y), COLOR_ZONE)
-			draw_rect(Rect2(bar.position.x + (duel.zone_center - duel.zone_half / 3.0) * bar.size.x, bar.position.y,
-				2 * duel.zone_half / 3.0 * bar.size.x, bar.size.y), COLOR_CRIT)
-		var x := snappedf(bar.position.x + duel.needle * bar.size.x, px)
-		draw_rect(Rect2(x - px, bar.position.y - 2 * px, 2 * px, bar.size.y + 4 * px), UiPalette.INK)
-		draw_rect(Rect2(x - px / 2.0, bar.position.y - 2 * px, px, bar.size.y + 4 * px), COLOR_NEEDLE)
+	draw_rect(Rect2(bar.position.x + (duel.zone_center - duel.zone_half) * bar.size.x, bar.position.y,
+		2 * duel.zone_half * bar.size.x, bar.size.y), COLOR_ZONE)
+	draw_rect(Rect2(bar.position.x + (duel.zone_center - duel.zone_half / 3.0) * bar.size.x, bar.position.y,
+		2 * duel.zone_half / 3.0 * bar.size.x, bar.size.y), COLOR_CRIT)
+	var x := bar.position.x + duel.needle * bar.size.x
+	draw_rect(Rect2(x - 5, bar.position.y - 7, 10, bar.size.y + 14), UiPalette.INK)
+	draw_rect(Rect2(x - 3, bar.position.y - 7, 6, bar.size.y + 14), COLOR_NEEDLE)
 	_draw_timer(BossDuel.CALIBRATE_SECONDS)

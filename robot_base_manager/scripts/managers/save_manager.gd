@@ -258,6 +258,8 @@ func deserialize_state(data: Dictionary) -> bool:
 	for key in story:
 		var value = story[key]
 		GameState.story[key] = int(value) if value is float and key != "project_progress" else value
+	if not story.is_empty() and not story.has("fight_weight"):
+		StoryManager.convert_old_pace()
 	GameState.stats = StoryManager.new_stats()
 	var stats: Dictionary = data.get("stats", {})
 	for key in stats:
@@ -309,6 +311,9 @@ func deserialize_state(data: Dictionary) -> bool:
 	var graph_data = data.get("base_graph", null)
 	if graph_data != null and graph_data is Dictionary:
 		GameState.base_graph = _deserialize_graph(graph_data)
+		# La Fortezza è tutta scavata: vale anche per le caselle aggiunte dopo il salvataggio
+		if GameState.base_type == GameData.BaseType.FORTEZZA_ITINERANTE:
+			GameState.base_graph.excavated.merge(BaseLayout.initial_excavation(GameState.base_type))
 	else:
 		GameState.base_graph = BaseGraph.new()
 

@@ -78,7 +78,7 @@ func check_hangar_power(graph: BaseGraph) -> bool:
 func check_room_limit(room_count: int) -> bool:
 	var limit := GameData.max_rooms(GameState.base_type)
 	if limit >= 0 and room_count >= limit:
-		error_message.emit("La Fortezza Itinerante ha spazio per %d stanze al massimo" % limit)
+		error_message.emit("La Fortezza Itinerante ha spazio per %d stanze al massimo: demoliscine una" % limit)
 		return false
 	return true
 

@@ -70,9 +70,9 @@ size_flags_horizontal = 3
 
 [node name="PauseButton" type="Button" parent="HBox" unique_id=1115010273]
 layout_mode = 2
-tooltip_text = "Ferma il tempo della base (Spazio): puoi continuare a costruire, assegnare il personale e dare ordini. Non vale durante un combattimento."
+tooltip_text = "Ferma il tempo della base (P): puoi continuare a costruire, assegnare il personale e dare ordini. Non vale durante un combattimento."
 toggle_mode = true
-text = "⏸ Pausa"
+text = "⏸ Pausa (P)"
 
 [node name="LogButton" type="Button" parent="HBox" unique_id=949295843]
 layout_mode = 2

@@ -13,6 +13,8 @@
 #   sala_giochi=si                 manda il personale libero in Sala Giochi per l'Armonia
 #   trace=60                       stampa lo stato della partita ogni 60 cicli
 #   boss=pilota                    contro il Boss le mosse le sceglie il Pilota (default: ordini del bot)
+#   boss=attento|casuale           negli scontri che contano si gioca il duello a decisioni, difendendosi
+#                                  bene o a caso; quelli rapidi li fa il Pilota automatico
 # Gli script lanciati con -s vengono compilati prima degli autoload: la logica vera
 # sta in sim_bot.gd, caricato dopo il primo frame.
 extends SceneTree

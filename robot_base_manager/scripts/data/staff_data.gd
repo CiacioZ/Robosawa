@@ -116,8 +116,8 @@ func get_efficiency() -> float:
 
 
 const MAX_STAT := 10
-const XP_VICTORY := 2
-const XP_DEFEAT := 1
+const XP_VICTORY := 4             # raddoppiati il 2026-12-26, con la metà degli scontri
+const XP_DEFEAT := 2
 const XP_PER_STAT := 4          # il miglioramento n costa n × XP_PER_STAT
 ## Gradi per numero di miglioramenti ottenuti in battaglia
 const RANKS := [[6, "Asso"], [4, "Veterano"], [2, "Esperto"], [0, "Recluta"]]

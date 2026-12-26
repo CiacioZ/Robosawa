@@ -1,6 +1,6 @@
 # test_crisis.gd - Unit test dei guasti della console e degli imprevisti delle Tesi
-# (task.md §6.3-6.4): riparazioni, penalità, bonus della riparazione rapida e loro
-# effetto sugli scambi col Boss.
+# (task.md §6.3-6.4), a scambi e non a tempo: conseguenze, «Ripara il guasto», frasi alla
+# radio, bonus di chi risolve subito.
 extends GutTest
 
 var _cm: CombatManager
@@ -51,65 +51,70 @@ func _crisis(kind: ConsoleCrisis.Kind) -> ConsoleCrisis:
 func _duel_with(kind: ConsoleCrisis.Kind) -> BossDuel:
 	var d := BossDuel.new()
 	d.setup(_cm, _rng())
+	d.crisis_at = -1
+	d.calibration = false
 	d.crisis = _crisis(kind)
 	return d
 
 
-func _until(d: BossDuel, stage: BossDuel.Stage) -> void:
-	var guard := 0
-	while d.stage != stage and guard < 300:
-		d.step(0.05)
-		guard += 1
+func _next(d: BossDuel) -> void:
+	GameState.robot.hp = GameState.robot.max_hp
+	d.confirm()
+	d.step(BossDuel.AFTER_SECONDS)
 
 
 # --- Guasti ---
 
-func test_cable_reconnect_by_colour():
-	var c := _crisis(ConsoleCrisis.Kind.CAVO)
-	assert_true(c.system in ConsoleCrisis.CABLE_SYSTEMS)
-	var wrong := (c.sockets.find("rosso") + 1) % 3
-	c.select_plug("rosso")
-	assert_false(c.plug_into(wrong), "Wrong socket")
-	for color in ConsoleCrisis.CABLE_COLORS:
-		c.select_plug(color)
-		assert_true(c.plug_into(c.sockets.find(color)))
-	assert_true(c.resolved)
-	assert_true(c.fast, "Fixed within the fast window")
-
-
-func test_cable_takes_a_system_offline():
+func test_cable_takes_a_defence_offline_until_repaired():
 	var d := _duel_with(ConsoleCrisis.Kind.CAVO)
 	d.crisis.system = "scudo"
-	_until(d, BossDuel.Stage.DEFEND)
-	d.blow = "carica"
-	d.defend("scudo")
-	assert_eq(d.guard, BossDuel.GUARD_WRONG, "Shield offline: no protection")
+	assert_ne(d.choose_stance("scudo"), "", "Shield offline")
+	assert_ne(d.pilot_stance(), "scudo", "Not even the pilot proposes it")
+	assert_eq(d.choose_stance("ripara"), "")
+	_next(d)
+	assert_true(d.crisis.resolved)
+	assert_eq(d.choose_stance("scudo"), "", "Back online")
+	assert_false("ripara" in d.stances())
 
 
-func test_reactor_cools_down_or_overheats():
+func test_cable_on_calibration_skips_it():
+	var d := _duel_with(ConsoleCrisis.Kind.CAVO)
+	d.calibration = true
+	d.crisis.system = "calibrazione"
+	assert_false(d.can_calibrate())
+	d.crisis.repair()
+	d.order("maglio_perforante")
+	assert_true(d.can_calibrate())
+
+
+func test_reactor_weakens_then_burns():
 	var c := _crisis(ConsoleCrisis.Kind.REATTORE)
 	assert_eq(c.attack_factor(), ConsoleCrisis.HEAT_ATTACK, "Hot reactor: weaker attacks")
-	var damage := 0
-	for i in 40:
-		damage += c.step(0.1, 100)
-	assert_gt(damage, 0, "Left alone, it overheats and hurts the Robot")
-	c.set_cooling(true)
-	while not c.resolved:
-		c.step(0.1, 100)
+	assert_eq(c.on_exchange(100), 0, "One exchange of grace")
+	assert_eq(c.on_exchange(100), int(100 * ConsoleCrisis.OVERHEAT_DAMAGE), "Then it hurts the Robot")
+	assert_true(c.repair())
 	assert_eq(c.attack_factor(), 1.0)
 	assert_false(c.fast, "Too slow for the bonus")
+
+
+func test_repair_gives_up_the_defence():
+	var d := _duel_with(ConsoleCrisis.Kind.REATTORE)
+	d.intent = "carica"
+	assert_gt(d.guard_factor("ripara"), d.guard_factor("scudo"))
+	assert_lt(d.guard_factor("ripara"), d.guard_factor("affondo"))
 
 
 func test_panic_is_calmed_by_the_right_phrase():
 	var c := _crisis(ConsoleCrisis.Kind.PANICO)
 	assert_true(c.ignores_orders())
+	assert_false(c.can_repair(), "People are not repaired")
 	assert_true(c.right_phrase() in c.phrases)
 	var stress := _pilot.stress
 	var wrong := c.phrases.find(c.phrases.filter(func(p): return p != c.right_phrase())[0])
 	assert_false(c.say(wrong))
 	assert_eq(_pilot.stress, stress + ConsoleCrisis.PANIC_STRESS)
-	assert_false(c.say(c.phrases.find(c.right_phrase())), "Wait after a wrong phrase")
-	c.step(ConsoleCrisis.PANIC_COOLDOWN, 100)
+	assert_false(c.say(c.phrases.find(c.right_phrase())), "One phrase per exchange")
+	c.on_exchange(100)
 	assert_true(c.say(c.phrases.find(c.right_phrase())))
 	assert_true(c.resolved)
 	assert_eq(c.right_phrase(), ConsoleCrisis.PHRASES[StaffData.Trait.PRUDENTE], "Prudent pilot")
@@ -117,51 +122,52 @@ func test_panic_is_calmed_by_the_right_phrase():
 
 func test_panicking_pilot_ignores_orders():
 	var d := _duel_with(ConsoleCrisis.Kind.PANICO)
-	assert_ne(d.order("scudo_energetico"), "")
+	d.command = "maglio_perforante"
+	assert_ne(d.order("attacco_combinato"), "")
 	assert_false(d.ordered)
 
 
 # --- Imprevisti delle Tesi ---
 
-func test_steam_vent_timing():
-	var early := _crisis(ConsoleCrisis.Kind.VAPORE)
-	early.vent()
-	assert_true(early.vented_early, "Too early: power loss")
-	var good := _crisis(ConsoleCrisis.Kind.VAPORE)
-	while good.level < ConsoleCrisis.VENT_FROM:
-		good.step(0.1, 100)
-	good.vent()
-	assert_false(good.vented_early)
-	var late := _crisis(ConsoleCrisis.Kind.VAPORE)
+func test_steam_bursts_after_three_exchanges():
+	var c := _crisis(ConsoleCrisis.Kind.VAPORE)
 	var damage := 0
-	while not late.resolved:
-		damage += late.step(0.1, 100)
+	for i in ConsoleCrisis.BURST_AFTER:
+		assert_false(c.resolved)
+		damage += c.on_exchange(100)
 	assert_eq(damage, int(100 * ConsoleCrisis.BURST_DAMAGE), "Burst")
+	assert_true(c.resolved)
+	var saved := _crisis(ConsoleCrisis.Kind.VAPORE)
+	saved.on_exchange(100)
+	assert_true(saved.repair())
+	assert_eq(saved.on_exchange(100), 0)
 
 
-func test_quantum_inversion_swaps_defence_for_two_exchanges():
+func test_quantum_inversion_swaps_defences_for_two_exchanges():
 	var d := _duel_with(ConsoleCrisis.Kind.INVERSIONE)
-	_until(d, BossDuel.Stage.DEFEND)
-	d.blow = "carica"
-	d.defend("evasione")
-	assert_eq(d.guard, BossDuel.GUARD_RIGHT, "Inverted: E means Shield")
-	var c := _crisis(ConsoleCrisis.Kind.INVERSIONE)
-	c.on_exchange(100)
-	c.on_exchange(100)
-	assert_true(c.resolved, "Passes on its own")
+	d.intent = "carica"
+	assert_lt(d.guard_factor("evasione"), d.guard_factor("scudo"), "Inverted: Evasion means Shield")
+	_next(d)
+	assert_false(d.crisis.resolved)
+	_next(d)
+	assert_true(d.crisis.resolved, "Passes on its own")
+	d.intent = "carica"
+	assert_lt(d.guard_factor("scudo"), d.guard_factor("evasione"))
 
 
 func test_polarity_blocks_the_finisher():
 	var d := _duel_with(ConsoleCrisis.Kind.POLARITA)
 	_cm.boss["hp"] = 100
 	assert_ne(d.order("colpo_finale"), "")
-	d.crisis.flip_polarity()
+	d.crisis.repair()
 	assert_eq(d.order("colpo_finale"), "")
 
 
-func test_blackout_uses_battery_charge():
-	var c := _crisis(ConsoleCrisis.Kind.BLACKOUT)
-	assert_false(c.zone_visible(0.6), "The zone only flashes")
+func test_blackout_hides_the_boss_until_the_light_is_back():
+	var d := _duel_with(ConsoleCrisis.Kind.BLACKOUT)
+	assert_true(d.intent_hidden())
+	assert_eq(d.forecast()["taken"], -1, "Nobody knows")
+	var c := d.crisis
 	assert_false(c.divert_batteries(), "No batteries yet")
 	var bm := BaseManager.new()
 	add_child_autofree(bm)
@@ -169,15 +175,13 @@ func test_blackout_uses_battery_charge():
 	GameState.base_graph.nodes[acc].battery_charge = 50.0
 	assert_true(c.divert_batteries())
 	assert_eq(GameState.base_graph.nodes[acc].battery_charge, 50.0 - ConsoleCrisis.BLACKOUT_CHARGE)
-	assert_true(c.zone_visible(0.6))
+	assert_false(d.intent_hidden())
 
 
-func test_infection_drains_until_cleaned():
+func test_infection_drains_until_repaired():
 	var c := _crisis(ConsoleCrisis.Kind.INFEZIONE)
-	assert_eq(c.on_exchange(100), int(100 * ConsoleCrisis.INFECTION_DRAIN * ConsoleCrisis.INFECTION_SPOTS))
-	for i in ConsoleCrisis.INFECTION_SPOTS:
-		c.clean(0)
-	assert_true(c.resolved)
+	assert_eq(c.on_exchange(100), int(100 * ConsoleCrisis.INFECTION_DRAIN))
+	c.repair()
 	assert_eq(c.on_exchange(100), 0)
 
 
@@ -185,30 +189,31 @@ func test_psychic_resonance_needs_two_phrases():
 	var c := _crisis(ConsoleCrisis.Kind.RISONANZA)
 	assert_true(c.say(c.phrases.find(c.right_phrase())))
 	assert_false(c.resolved, "One more")
+	c.on_exchange(100)
 	assert_true(c.say(c.phrases.find(c.right_phrase())))
 	assert_true(c.resolved)
 
 
 # --- Bonus e frequenza ---
 
-func test_fast_fix_boosts_the_next_exchanges():
-	var d := _duel_with(ConsoleCrisis.Kind.POLARITA)
-	d.crisis.flip_polarity()
-	d.step(0.05)
-	assert_gt(d.boost, 0, "Fast repair: boosted systems")
-	_until(d, BossDuel.Stage.CALIBRATE)
-	d.needle = d.zone_center
-	d.calibrate()
-	var boosted := BossDuel.AIM_CRITICAL * ConsoleCrisis.BOOST_AIM
-	assert_almost_eq(d.aim * ConsoleCrisis.BOOST_AIM, boosted, 0.001)
+func test_fixing_at_once_boosts_the_next_exchanges():
+	var d := _duel_with(ConsoleCrisis.Kind.REATTORE)
+	d.choose_stance("ripara")
+	_next(d)
+	assert_true(d.crisis.fast)
+	assert_eq(d.boost, BossDuel.BOOST_EXCHANGES)
+	d.intent = "carica"
+	assert_almost_eq(d.attack_factor("scudo"), ConsoleCrisis.BOOST_AIM, 0.001)
+	_next(d)
+	_next(d)
+	assert_eq(d.boost, 0, "Only two exchanges")
 
 
 func test_crises_never_kill_the_robot_by_themselves():
 	var d := _duel_with(ConsoleCrisis.Kind.INFEZIONE)
 	GameState.robot.hp = 1
-	_until(d, BossDuel.Stage.AFTER)
-	_until(d, BossDuel.Stage.ANNOUNCE)
-	assert_gte(GameState.robot.hp, 0)
+	d._damage_robot(50)
+	assert_eq(GameState.robot.hp, 1)
 
 
 func test_auto_duel_has_no_crisis():
@@ -231,18 +236,22 @@ func test_crises_are_rare():
 
 # --- Console ---
 
-func test_console_shows_the_crisis_controls():
+func _view(kind: ConsoleCrisis.Kind) -> Control:
 	var view: Control = load("res://scenes/combat/combat_phase_robot.tscn").instantiate()
 	add_child_autofree(view)
 	view.set_process(false)
 	view.set_combat_manager(_cm)
-	# Il duello della vista estrae a caso se e quando c'è un guasto: qui si parte senza
 	view.duel.crisis_at = -1
 	view.duel.crisis = null
 	view._refresh()
 	assert_false(view.crisis_box.visible, "No crisis, no panel")
-	view.duel.crisis = _crisis(ConsoleCrisis.Kind.PANICO)
+	view.duel.crisis = _crisis(kind)
 	view._refresh()
+	return view
+
+
+func test_console_shows_the_radio_phrases():
+	var view := _view(ConsoleCrisis.Kind.PANICO)
 	assert_true(view.crisis_box.visible)
 	assert_string_contains(view.crisis_label.text, "in panico")
 	# I comandi di un guasto precedente restano in coda di eliminazione fino a fine frame
@@ -255,19 +264,11 @@ func test_console_shows_the_crisis_controls():
 	assert_string_contains(view.crisis_label.text, "✅")
 
 
-func test_console_reactor_key_cools():
-	var view: Control = load("res://scenes/combat/combat_phase_robot.tscn").instantiate()
-	add_child_autofree(view)
-	view.set_process(false)
-	view.set_combat_manager(_cm)
-	view.duel.crisis = _crisis(ConsoleCrisis.Kind.REATTORE)
+func test_console_offers_the_repair():
+	var view := _view(ConsoleCrisis.Kind.REATTORE)
+	assert_true(view._stance_buttons.has("ripara"))
 	var press := InputEventKey.new()
 	press.keycode = KEY_R
 	press.pressed = true
 	view._unhandled_key_input(press)
-	assert_true(view.duel.crisis.cooling, "Holding R cools")
-	var release := InputEventKey.new()
-	release.keycode = KEY_R
-	release.pressed = false
-	view._unhandled_key_input(release)
-	assert_false(view.duel.crisis.cooling)
+	assert_eq(view.duel.stance, "ripara")

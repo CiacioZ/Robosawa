@@ -21,10 +21,25 @@ const MAX_SCREEN_SHARE := 0.92
 ## sovrappongano: oltre, la scala scelta viene ridotta finché la finestra non si allarga
 const MIN_LAYOUT := Vector2(1024, 576)
 
+## Velocità dei minigiochi (moltiplica il tempo di calibrazione, Aggancio, Colpo Finale, Sortita)
+## Le istruzioni nascoste dal giocatore. La chiave è cambiata con i nuovi combattimenti
+## (2026-12-26), così le regole nuove si vedono anche se quelle vecchie erano nascoste
+const BRIEFINGS_KEY := "hidden_briefings_2"
+const COMBAT_SPEEDS := { "lenta": 0.65, "normale": 1.0, "veloce": 1.5 }
+const COMBAT_SPEED_NAMES := { "lenta": "Lenta", "normale": "Normale", "veloce": "Veloce" }
+
+signal combat_speed_changed
+
 var ui_scale := DEFAULT_SCALE
+## Opzioni dei combattimenti: velocità, calibrazione col Boss, scontri comuni rapidi
+var combat_speed := "normale"
+var calibration := true
+var quick_fights := true
 ## Istruzioni prima delle fasi del combattimento (PhaseBriefing): quelle da non mostrare più.
 ## Senza schermo (test, simulatore) non compaiono, a meno di accenderle per un test.
 var briefings_in_headless := false
+## Resoconto di fine scontro (FightReport): come le istruzioni, senza schermo non compare
+var reports_in_headless := false
 ## File delle impostazioni (i test ne usano uno loro, per non toccare quello del giocatore)
 var settings_path := SETTINGS_PATH
 var _hidden_briefings: Array = []
@@ -38,7 +53,12 @@ func _ready() -> void:
 	var config := ConfigFile.new()
 	if config.load(settings_path) == OK:
 		ui_scale = _nearest(float(config.get_value("ui", "scale", DEFAULT_SCALE)))
-		_hidden_briefings = config.get_value("ui", "hidden_briefings", [])
+		_hidden_briefings = config.get_value("ui", BRIEFINGS_KEY, [])
+		combat_speed = str(config.get_value("combat", "speed", combat_speed))
+		if not COMBAT_SPEEDS.has(combat_speed):
+			combat_speed = "normale"
+		calibration = bool(config.get_value("combat", "calibration", calibration))
+		quick_fights = bool(config.get_value("combat", "quick_fights", quick_fights))
 	if DisplayServer.get_name() != "headless":
 		_fit_window_to_screen()
 	get_tree().root.size_changed.connect(_apply)
@@ -53,6 +73,54 @@ func set_ui_scale(value: float) -> void:
 	config.load(settings_path)
 	config.set_value("ui", "scale", ui_scale)
 	config.save(settings_path)
+
+
+## Moltiplicatore del tempo nei minigiochi.
+func combat_time_scale() -> float:
+	return COMBAT_SPEEDS[combat_speed]
+
+
+func set_combat_speed(id: String) -> void:
+	if COMBAT_SPEEDS.has(id):
+		combat_speed = id
+		_save_combat("speed", id)
+		combat_speed_changed.emit()
+
+
+func set_calibration(on: bool) -> void:
+	calibration = on
+	_save_combat("calibration", on)
+
+
+func set_quick_fights(on: bool) -> void:
+	quick_fights = on
+	_save_combat("quick_fights", on)
+
+
+func _save_combat(key: String, value: Variant) -> void:
+	var config := ConfigFile.new()
+	config.load(settings_path)
+	config.set_value("combat", key, value)
+	config.save(settings_path)
+
+
+func fight_reports_enabled() -> bool:
+	return DisplayServer.get_name() != "headless" or reports_in_headless
+
+
+## Pulsante per le barre dei combattimenti: passa da una velocità all'altra.
+func make_speed_button() -> Button:
+	var button := Button.new()
+	button.name = "SpeedButton"
+	button.focus_mode = Control.FOCUS_NONE
+	button.tooltip_text = "Velocità dei minigiochi: lenta, normale o veloce"
+	var update := func(): button.text = "⏱ " + COMBAT_SPEED_NAMES[combat_speed]
+	update.call()
+	button.pressed.connect(func():
+		var ids := COMBAT_SPEEDS.keys()
+		set_combat_speed(ids[(ids.find(combat_speed) + 1) % ids.size()])
+		update.call())
+	return button
 
 
 ## Vero se le istruzioni della fase vanno mostrate prima che cominci.
@@ -70,7 +138,7 @@ func set_briefing_enabled(phase: String, enabled: bool) -> void:
 		_hidden_briefings.append(phase)
 	var config := ConfigFile.new()
 	config.load(settings_path)
-	config.set_value("ui", "hidden_briefings", _hidden_briefings)
+	config.set_value("ui", BRIEFINGS_KEY, _hidden_briefings)
 	config.save(settings_path)
 
 

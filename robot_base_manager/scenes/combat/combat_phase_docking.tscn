@@ -47,6 +47,7 @@ text = "AGGANCIO"
 [node name="AutoButton" type="Button" parent="VBox/TopBar" unique_id=73415506]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
 tooltip_text = "Il computer di bordo completa l'Aggancio col risultato medio"
 text = "Automatico"
 
@@ -76,4 +77,5 @@ autowrap_mode = 3
 [node name="ContinueButton" type="Button" parent="VBox/Console/HBox" unique_id=610084770]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
 text = "Al Boss ▶"

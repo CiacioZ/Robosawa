@@ -32,7 +32,7 @@ Influenza i costi di espansione e i pericoli ambientali.
 2.  **Sottomarino:** Bonus raffreddamento (+Efficienza Energia). Malus corrosione (Costi riparazione base alti). Possibilità di allagamento.
 3.  **Geo-Front (Sotterraneo):** Bilanciato. Rischio terremoti (danni strutturali random).
 4.  **Stazione Spaziale:** Energia solare +20%. Malus: Se un muro si rompe, decompressione immediata (Morte staff nella stanza).
-5.  **Fortezza Itinerante:** Griglia di costruzione fissa e piccola (Tetris gestionale). Bonus: Può spostarsi sulla World Map per evitare zone ad alto rischio.
+5.  **Fortezza Itinerante:** Griglia di costruzione fissa e piccola (Tetris gestionale; 12 × 4 caselle, al massimo 15 stanze). Bonus: Può spostarsi sulla World Map per evitare zone ad alto rischio.
 
 ---
 
@@ -125,11 +125,13 @@ Schermo diviso: 70% Azione Cinematografica (AI vs AI) / 30% Console Comandi (Int
 ### 5.2 Loop di Combattimento
 1.  **Fase Sortita (Shoot-em-up):** Gestione scudi e fuoco di sbarramento mentre il robot si avvicina al boss. *(Implementata il 2026-11-09: in tempo reale, le navicelle volano e sparano da sole; dalla console si mira la salva ad area, si alzano gli scudi delle singole navicelle e si cambia l'assetto. Finisce quando cade l'ultimo nemico o l'ultima navicella. Pilota automatico per chi non vuole giocarla.)*
 2.  **Fase Boss (1vs1):**
-    *   **Attacco:** Il pilota chiama la mossa. Il giocatore esegue un minigioco di calibrazione (es. allineare frequenze, mirare reticolo). *Successo = Critico*. *(Implementato il 2026-11-10: il Pilota chiama la mossa secondo il carattere, il giocatore può ordinarne un'altra; calibrazione = ago da fermare nella zona verde.)*
-    *   **Difesa:** Allarme Visivo/Sonoro. QTE rapido per attivare Scudi o Evasione. *(Implementato il 2026-11-10: carica pesante → Scudo, raffica rapida → Evasione; per ora solo allarme visivo.)*
+    *   **Attacco:** Il pilota chiama la mossa. Il giocatore esegue un minigioco di calibrazione (es. allineare frequenze, mirare reticolo). *Successo = Critico*. *(Implementato il 2026-11-10: il Pilota chiama la mossa secondo il carattere, il giocatore può ordinarne un'altra; calibrazione = ago da fermare nella zona verde. Dal 2026-12-26 lo scontro è a scambi: il tempo si ferma, il giocatore vede che cosa prepara il Boss, sceglie mossa e difesa con la previsione dei danni; la calibrazione è facoltativa.)*
+    *   **Difesa:** Allarme Visivo/Sonoro. QTE rapido per attivare Scudi o Evasione. *(Implementato il 2026-11-10: carica pesante → Scudo, raffica rapida → Evasione; per ora solo allarme visivo. Dal 2026-12-26 non è più un QTE: la difesa si sceglie a tempo fermo.)*
     *   **Gestione Crisi:** Risolvere guasti sulla console (es. ricollegare cavi virtuali, raffreddare reattore, calmare pilota via radio). *(Implementata il 2026-11-10: rara, una crisi al massimo per scontro; ripararla in fretta potenzia i sistemi per qualche scambio.)*
     *   **Imprevisti Energia:** (Es. Nucleare: Sfiato vapore obbligatorio / Dimensionale: Comandi invertiti). *(Implementati il 2026-11-10, uno per Tesi: Nucleare sfiato del vapore, Quantistica comandi invertiti, Magnetica polarità invertita, Fotonica blackout di luce, Psicotronica risonanza psichica, Xenobiologia infezione organica.)*
 3.  **Fase Finisher:** Cutscene interattiva per l'arma finale (Sblocco tasti di sicurezza + Pressione sincrona). *(Implementata il 2026-11-10: codice di tre tasti, se scade il tempo il colpo è annullato; poi anelli da premere quando si chiudono, diversi per archetipo; danno da ×0,7 a ×1,5.)*
+
+**Ritmo (2026-12-26).** Circa 20 scontri a partita, uno ogni 5 minuti. I primi quattro aggiungono una fase alla volta (Sortita, Boss, Aggancio, Colpo Finale). Poi si giocano per intero gli scontri che contano (nemesi, Black Robot, duello, assalto finale); quelli comuni si risolvono con un ordine per la Sortita e uno per il Boss.
 
 ---
 

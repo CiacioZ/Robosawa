@@ -1,22 +1,23 @@
 # finisher_game.gd - Finisher: il Colpo Finale dalla console (GDD §5.2, Fase Finisher)
-# Prima lo sblocco dei tasti di sicurezza (un codice di tre tasti da premere in ordine
-# prima che scada il tempo: altrimenti il colpo è annullato), poi la pressione sincrona:
-# uno o più anelli si stringono e vanno "premuti" nell'istante in cui si chiudono.
-# Titano: l'anello del Pilota (Spazio). Squadra: uno per pilota (tasti 1-5), la fusione.
-# Modulare: l'anello del Pilota (Spazio) e quello dei Tecnici che lanciano l'arma (T).
+# Prima lo sblocco delle sicure (1, 2 e 3 nell'ordine mostrato prima che scada il tempo:
+# altrimenti il colpo è annullato), poi la pressione sincrona: uno o più anelli si
+# stringono e vanno "premuti" nell'istante in cui si chiudono. Lo Spazio preme sempre
+# l'anello più vicino a chiudersi.
+# Titano: l'anello del Pilota. Squadra: uno per pilota (anche con i tasti 1-5), la fusione.
+# Modulare: l'anello del Pilota e poi quello dei Tecnici che lanciano l'arma.
 # Precisione media degli anelli → danno del Colpo Finale da ×0,7 a ×1,5.
 class_name FinisherGame
 extends RefCounted
 
 enum Stage { SAFETY, SYNC, DONE }
 
-const SAFETY_KEYS := ["J", "K", "L", "U", "I", "O"]
+const SAFETY_KEYS := ["1", "2", "3"]
 const CODE_LENGTH := 3
-const SAFETY_SECONDS := 2.5    # più 0,1 s per punto di Tecnica del Pilota
-const WRONG_KEY_PENALTY := 0.5
-const RING_START := 0.8        # primo anello che si chiude, in secondi dall'inizio della sincronia
-const RING_GAP := 0.3          # distanza tra un anello e il successivo (Squadra)
-const WINDOW := 0.3            # tolleranza attorno alla chiusura (secondi), ritoccata dal personale
+const SAFETY_SECONDS := 6.0    # più 0,2 s per punto di Tecnica del Pilota
+const WRONG_KEY_PENALTY := 1.0
+const RING_START := 2.0        # primo anello che si chiude, in secondi dall'inizio della sincronia
+const RING_GAP := 0.8          # distanza tra un anello e il successivo (Squadra)
+const WINDOW := 0.45           # tolleranza attorno alla chiusura (secondi), ritoccata dal personale
 const MIN_MULT := 0.7
 const MAX_MULT := 1.5
 
@@ -35,7 +36,7 @@ var _sync_time := 0.0
 ## technicians: i Tecnici Hangar (Modulare); affinity: affinità dell'equipaggio (0-100).
 func setup(archetype: int, pilots: Array, technicians: Array, affinity: float, rng: RandomNumberGenerator) -> void:
 	var lead: StaffData = pilots[0] if not pilots.is_empty() else null
-	safety_time = SAFETY_SECONDS + 0.1 * (lead.stats.get("tecnica", 5) if lead != null else 5)
+	safety_time = SAFETY_SECONDS + 0.2 * (lead.stats.get("tecnica", 5) if lead != null else 5)
 	var pool := SAFETY_KEYS.duplicate()
 	for i in CODE_LENGTH:
 		code.append(pool.pop_at(rng.randi() % pool.size()))
@@ -59,14 +60,14 @@ func setup(archetype: int, pilots: Array, technicians: Array, affinity: float, r
 				for t in technicians:
 					precision += t.stats.get("precisione", 5)
 				precision /= technicians.size()
-			_add_ring("Tecnici", "T", RING_START + RING_GAP * 2 + rng.randf_range(-0.1, 0.1), 0.2 + 0.02 * precision)
+			_add_ring("Tecnici", "SPAZIO", RING_START + RING_GAP * 2 + rng.randf_range(-0.1, 0.1), 0.3 + 0.02 * precision)
 		_:
 			_add_ring(lead.name if lead != null else "Pilota", "SPAZIO", RING_START + rng.randf_range(0.0, 0.3), _pilot_window(lead))
 	message = "Sblocca le sicure: %s" % " · ".join(code)
 
 
 func _pilot_window(pilot: StaffData) -> float:
-	return 0.2 + 0.02 * (pilot.stats.get("tecnica", 5) if pilot != null else 5)
+	return 0.3 + 0.02 * (pilot.stats.get("tecnica", 5) if pilot != null else 5)
 
 
 func _add_ring(label: String, key: String, close: float, window: float) -> void:
@@ -107,17 +108,30 @@ func press_safety(key: String) -> void:
 		message = "Tasto sbagliato!"
 
 
-## Pressione per l'anello del tasto dato ("SPAZIO", "1"-"5", "T").
+## Il prossimo anello da premere: il primo a chiudersi tra quelli rimasti ({} se nessuno).
+func next_ring() -> Dictionary:
+	var next := {}
+	for ring in rings:
+		if ring["score"] < 0.0 and (next.is_empty() or ring["close"] < next["close"]):
+			next = ring
+	return next
+
+
+## Pressione: SPAZIO vale per l'anello più vicino a chiudersi, "1"-"5" per quel Pilota.
 func press_ring(key: String) -> void:
 	if stage != Stage.SYNC:
 		return
-	for ring in rings:
-		if ring["key"] == key and ring["score"] < 0.0:
-			ring["pressed"] = _sync_time
-			var error := absf(_sync_time - ring["close"])
-			ring["score"] = clampf(1.0 - error / ring["window"], 0.0, 1.0)
-			_check_done()
-			return
+	var target := next_ring()
+	if key != "SPAZIO":
+		target = {}
+		for ring in rings:
+			if ring["key"] == key and ring["score"] < 0.0:
+				target = ring
+	if target.is_empty():
+		return
+	target["pressed"] = _sync_time
+	target["score"] = clampf(1.0 - absf(_sync_time - target["close"]) / target["window"], 0.0, 1.0)
+	_check_done()
 
 
 ## Raggio di un anello: 1 all'inizio della sincronia, 0 quando si chiude.

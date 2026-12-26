@@ -36,12 +36,12 @@ func test_pause_stops_the_base_clock():
 	assert_false(_view.time_paused)
 	assert_true(_view.resource_manager.is_processing())
 	assert_true(_view.damage_manager.is_processing())
-	assert_eq(_view.hud.pause_button.text, "⏸ Pausa")
+	assert_eq(_view.hud.pause_button.text, "⏸ Pausa (P)")
 
 
 func test_space_toggles_the_pause():
 	var key := InputEventKey.new()
-	key.keycode = KEY_SPACE
+	key.keycode = KEY_P
 	key.pressed = true
 	_view._unhandled_key_input(key)
 	assert_true(_view.time_paused)

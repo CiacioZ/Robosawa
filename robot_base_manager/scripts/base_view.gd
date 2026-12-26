@@ -57,6 +57,9 @@ var error_handler: ErrorHandler
 var _selected_room_id: int = -1
 ## Persona di cui si sta scegliendo la stanza sulla mappa (null se nessuna)
 var _assigning: StaffData = null
+var _fought_in := ""           # regione dell'ultimo scontro, per il resoconto
+## Spazio della mappa all'ultimo adattamento dello zoom
+var _map_size := Vector2.ZERO
 ## Ultimo stato della rete calcolato dal PowerManager (carico, capacità, blackout)
 var _last_grid_report: Dictionary = {}
 ## File del salvataggio automatico (GameState.save_slot; "" = non si salva, come nei test
@@ -75,6 +78,10 @@ var _cycles_since_autosave := 0
 ## Partita finita (vittoria o Game Over): il salvataggio è stato eliminato
 var _game_finished := false
 var _combat_view: Control
+## Resoconto di fine scontro, sopra l'ultima scena del combattimento
+var fight_report: FightReport
+var _closing_view: Control
+var _pending_story := []       # scena di trama da mostrare chiuso il resoconto
 ## Il Robot era danneggiato nell'ultimo ciclo: serve per annunciare la riparazione finita
 var _robot_was_damaged := false
 ## Pausa tattica: il tempo della base è fermo, ma si può continuare a dare ordini
@@ -97,6 +104,8 @@ var _log_unread := 0
 @onready var polarity_button := %PolarityButton
 @onready var pest_control_button := %PestControlButton
 @onready var pump_button := %PumpButton
+@onready var demolish_button := %DemolishButton
+@onready var demolish_confirm := %DemolishConfirm
 @onready var event_panel := %EventOverlay
 @onready var trauma_confirm := %TraumaConfirm
 @onready var dilemma_dialog := %DilemmaDialog
@@ -184,6 +193,8 @@ func _ready() -> void:
 	polarity_button.pressed.connect(_on_flip_polarity)
 	pest_control_button.pressed.connect(_on_pest_control)
 	pump_button.pressed.connect(_on_pump)
+	demolish_button.pressed.connect(_on_demolish)
+	demolish_confirm.confirmed.connect(_on_demolish_confirmed)
 	%BuildPanel/BuildGreenhouse.pressed.connect(func(): _build_room("greenhouse"))
 	%BuildPanel/BuildGreenhouse.visible = XenoManager.is_active()
 	%BuildPanel/BuildStabilizer.pressed.connect(func(): _build_room("stabilizer"))
@@ -462,6 +473,8 @@ func _connect_signals() -> void:
 		research_panel.refresh())
 
 	# CombatManager → cambio fase e fine combattimento
+	fight_report = FightReport.create(self)
+	fight_report.closed.connect(_on_fight_report_closed)
 	combat_manager.phase_changed.connect(_on_combat_phase_changed)
 	combat_manager.combat_ended.connect(_on_combat_ended)
 
@@ -538,6 +551,43 @@ func _on_upgrade_room() -> void:
 	if not error_handler.check_upgrade_resources(room.get_upgrade_metal_cost(), room.get_upgrade_research_cost()):
 		return
 	base_manager.upgrade_room(_selected_room_id)
+
+
+## Demolire chiede conferma e dice cosa si recupera e cosa si perde.
+func _on_demolish() -> void:
+	var error := base_manager.demolish_error(_selected_room_id)
+	if error != "":
+		_show_error(error)
+		return
+	var room: RoomData = GameState.base_graph.nodes[_selected_room_id]
+	var lines: Array[String] = ["%s Lv%d: recuperi %d⚙️ e liberi lo spazio." % [
+		SectionView._room_name(room.type), room.level, room.demolition_refund()]]
+	var workers: int = GameState.staff.filter(func(s): return s.post_room_id == room.id or s.assigned_room_id == room.id).size()
+	if workers > 0:
+		lines.append("%s senza posto." % ("1 persona resta" if workers == 1 else "%d persone restano" % workers))
+	if GameState.research.has(room.id):
+		lines.append("L'analisi in corso si interrompe (il rottame torna in magazzino).")
+	if room.type == RoomData.RoomType.ALLOGGI:
+		var beds: int = staff_manager.get_max_capacity() - StaffManager.BEDS_PER_LEVEL * room.level
+		if beds < GameState.staff.size():
+			lines.append("Restano %d letti per %d persone." % [beds, GameState.staff.size()])
+	if room.type == RoomData.RoomType.HANGAR:
+		lines.append("Senza un Hangar il Robot non può partire.")
+	demolish_confirm.set_meta("room_id", room.id)
+	demolish_confirm.dialog_text = "\n".join(lines)
+	demolish_confirm.popup_centered()
+
+
+func _on_demolish_confirmed() -> void:
+	var room_id: int = demolish_confirm.get_meta("room_id", -1)
+	# Nel frattempo la stanza può essere stata distrutta, o può essere suonato l'allarme
+	var error := base_manager.demolish_error(room_id)
+	if error != "":
+		_show_error(error)
+		return
+	var room_name := SectionView._room_name(GameState.base_graph.nodes[room_id].type)
+	var refund := base_manager.demolish_room(room_id)
+	_log_event("🧨 Demolizione: %s, +%d⚙️" % [room_name, refund])
 
 
 func _on_room_selected(room_id: int) -> void:
@@ -851,12 +901,19 @@ func _launch_with_scramble() -> void:
 	_log_event(message)
 	# Ultimo salvataggio prima dello scontro (durante il combattimento non si salva)
 	save_game()
+	combat_manager.plan = FightPlan.decide(UiSettings.quick_fights)
+	combat_manager.sortie_auto = false
 	combat_manager.start_combat(zone)
 
 
 func _on_combat_phase_changed(phase: CombatManager.CombatPhase) -> void:
 	if _combat_view != null:
-		_combat_view.queue_free()
+		if phase == CombatManager.CombatPhase.NONE and fight_report.is_open():
+			# Fine dello scontro: l'ultima scena resta sotto il resoconto
+			_closing_view = _combat_view
+			_closing_view.process_mode = Node.PROCESS_MODE_ALWAYS
+		else:
+			_combat_view.queue_free()
 		_combat_view = null
 
 	match phase:
@@ -877,6 +934,27 @@ func _on_combat_phase_changed(phase: CombatManager.CombatPhase) -> void:
 	_combat_view.set_combat_manager(combat_manager)
 
 
+## Il resoconto mette in pausa finché non lo si chiude; poi viene la trama, se c'è.
+func _show_fight_report(victory: bool, lines: Array) -> void:
+	if not UiSettings.fight_reports_enabled() or game_over_dialog.visible:
+		return
+	var region := WorldManager.region_name(_fought_in) if _fought_in != "" else ""
+	fight_report.show_report(victory, "%s Lv%d%s" % [combat_manager.encounter.get("name", "Nemici"),
+		combat_manager.encounter.get("level", 1), " — " + region if region != "" else ""], lines)
+	get_tree().paused = true
+
+
+func _on_fight_report_closed() -> void:
+	if _closing_view != null:
+		_closing_view.queue_free()
+		_closing_view = null
+	get_tree().paused = false
+	if not _pending_story.is_empty():
+		var story := _pending_story
+		_pending_story = []
+		_play_story_scene(story[0], story[1])
+
+
 func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	resource_manager.robot_away = false
 	_robot_was_damaged = GameState.robot.is_damaged()
@@ -891,6 +969,7 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	GameState.staff_changed.emit()
 	# Mappa del mondo: Panico e bonus della regione difesa, missione ONU
 	var home_attack := WorldManager.is_home_attack()
+	_fought_in = WorldManager.defending()
 	var world_text := WorldManager.resolve_attack(victory)
 	var mission_text := WorldManager.on_combat_for_mission(victory, combat_manager.command_log)
 	var story_scene := StoryManager.on_combat_ended(victory)
@@ -899,23 +978,24 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 		mission_text += " " + deaths
 	if sanity_manager.is_mutiny():
 		return
-	_play_story_scene.call_deferred(story_scene, victory)
+	if UiSettings.fight_reports_enabled():
+		_pending_story = [story_scene, victory]
+	else:
+		_play_story_scene.call_deferred(story_scene, victory)
+	var notes: Array[String] = [_robot_damage_text()]
 	var injured := wellbeing_manager.injured_pilots()
-	var injured_text := _robot_damage_text()
 	if not injured.is_empty():
-		injured_text = " Piloti feriti: %s." % ", ".join(injured.map(func(s): return s.name))
+		notes.append("Piloti feriti: %s." % ", ".join(injured.map(func(s): return s.name)))
 	if not veterans.is_empty():
-		injured_text += " " + "; ".join(veterans) + "."
+		notes.append("; ".join(veterans) + ".")
 	# Conseguenze dei crolli (Berserk che continua a combattere, Catatonia)
-	if not aftermath.is_empty():
-		injured_text += " " + " ".join(aftermath)
+	notes.append(" ".join(aftermath))
 	# Nemesi: i Viaggiatori hanno colpito la base, lo Sciame ha deposto le uova
-	var nemesis_text := _nemesis_aftermath()
-	if nemesis_text != "":
-		injured_text += " " + nemesis_text
-	for text in [world_text, mission_text]:
-		if text != "":
-			injured_text += " " + text
+	notes.append(_nemesis_aftermath())
+	notes.append(world_text)
+	notes.append(mission_text)
+	notes.assign(notes.map(func(t): return t.strip_edges()).filter(func(t): return t != ""))
+	var injured_text := "" if notes.is_empty() else " " + " ".join(notes)
 	if victory:
 		# Reverse engineering: il Boss lascia rottami del tipo della sua famiglia
 		var scraps := EnemyManager.scraps_for(combat_manager.encounter)
@@ -923,11 +1003,15 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 			rewards.get("leghe", 0), rewards.get("dati", 0), rewards.get("fondi", 0),
 			", ".join(scraps.map(func(s): return ResearchManager.scrap_name(s))), injured_text
 		])
+		_show_fight_report(true, ["Ricompense: +%d⚙️ Leghe, +%d💾 Dati, +%d💰 Fondi" % [
+			rewards.get("leghe", 0), rewards.get("dati", 0), rewards.get("fondi", 0)],
+			"Rottami da analizzare in Laboratorio: %s" % ", ".join(scraps.map(func(s): return ResearchManager.scrap_name(s)))] + notes)
 		return
 
 	# Sconfitta lontano da casa: la base è al sicuro, paga la città
 	if not home_attack:
 		_log_event("Sconfitta! Recuperate %d Leghe dai rottami.%s" % [rewards.get("leghe", 0), injured_text])
+		_show_fight_report(false, ["Recuperate %d⚙️ Leghe dai rottami." % rewards.get("leghe", 0)] + notes)
 		return
 	# Sconfitta in casa: il nemico arriva alla base e colpisce una stanza a caso.
 	# Il Bioma attenua (Montagna) o aggrava (Stazione Spaziale) il colpo
@@ -941,6 +1025,9 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	damage_manager.apply_damage_to_room(hit_id, damage)
 	_log_event("Sconfitta! Recuperate %d Leghe dai rottami. Il nemico colpisce %s (%d danni%s): ripara con un Manutentore e usa 🔧 Ripristina collegamenti.%s" % [
 		rewards.get("leghe", 0), room_name, damage, _injury_text(hurt), injured_text])
+	_show_fight_report(false, ["Recuperate %d⚙️ Leghe dai rottami." % rewards.get("leghe", 0),
+		"Il nemico arriva alla base e colpisce %s (%d danni%s): ripara con un Manutentore e usa 🔧 Ripristina collegamenti." % [
+			room_name, damage, _injury_text(hurt)]] + notes)
 	GameState.room_changed.emit()
 
 
@@ -1619,6 +1706,7 @@ func _update_info_panel() -> void:
 		polarity_button.visible = false
 		pest_control_button.visible = false
 		pump_button.visible = false
+		demolish_button.disabled = true
 		return
 
 	corridor_button.disabled = false
@@ -1772,6 +1860,11 @@ func _update_power_buttons(room: RoomData) -> void:
 	polarity_button.visible = MagneticManager.is_active() and room.type == RoomData.RoomType.GENERATORE
 	polarity_button.text = "🧲 Inverti polo (%d⚙️)" % MagneticManager.FLIP_COST
 	pest_control_button.visible = room.infested
+	var no_demolition := base_manager.demolish_error(_selected_room_id)
+	demolish_button.disabled = no_demolition != ""
+	demolish_button.text = "🧨 Demolisci (+%d⚙️)" % room.demolition_refund()
+	demolish_button.tooltip_text = no_demolition if no_demolition != "" else \
+		"Toglie la stanza e libera lo spazio: rende metà delle Leghe spese, meno se è danneggiata"
 	pump_button.visible = room.flooded
 	pump_button.text = "🌊 Pompe (%d💰)" % BiomeManager.PUMP_COST
 	pest_control_button.text = "🐛 Disinfesta (%d💰)" % XenoManager.PEST_CONTROL_COST
@@ -1823,6 +1916,7 @@ func _setup_board() -> void:
 	%AssignStaffButton.pressed.connect(func(): show_staff_panel(true))
 	section_view.empty_clicked.connect(_on_empty_clicked)
 	show_right_panel("")
+	%RoomScroll.resized.connect(_on_map_resized)
 	# All'inizio la base riempie la mappa; una partita caricata durante un attacco apre il Robot
 	_fit_map.call_deferred()
 	_update_alarm.call_deferred()
@@ -1830,7 +1924,17 @@ func _setup_board() -> void:
 
 func _fit_map() -> void:
 	if is_inside_tree():
-		section_view.fit_to(%RoomScroll.size)
+		_map_size = %RoomScroll.size
+		section_view.fit_to(_map_size)
+
+
+## Lo spazio della mappa è cambiato (tutorial, elenco del personale, finestra): se la base
+## era tutta in vista lo zoom si riadatta, altrimenti resta quello scelto dal giocatore.
+func _on_map_resized() -> void:
+	var was_fitted := is_equal_approx(section_view.zoom, section_view.fitted_zoom(_map_size))
+	_map_size = %RoomScroll.size
+	if was_fitted:
+		_fit_map.call_deferred()
 
 
 ## Apre nel cassetto di destra Costruisci ("build"), Robot ("robot") o Rete ("power");
@@ -1872,16 +1976,12 @@ func show_staff_panel(on: bool) -> void:
 
 
 ## Con l'elenco del personale aperto la mappa si sposta alla sua destra, così nessuna
-## stanza resta coperta; se la base era tutta in vista, lo zoom si adatta allo spazio.
+## stanza resta coperta (lo zoom si adatta in _on_map_resized).
 func _make_room_for_staff() -> void:
 	var scroll: ScrollContainer = %RoomScroll
 	var inset: float = staff_panel.size.x + 8.0 if staff_panel.visible else 0.0
-	if is_equal_approx(scroll.offset_left, inset):
-		return
-	var was_fitted := is_equal_approx(section_view.zoom, section_view.fitted_zoom(scroll.size))
-	scroll.offset_left = inset
-	if was_fitted:
-		_fit_map.call_deferred()
+	if not is_equal_approx(scroll.offset_left, inset):
+		scroll.offset_left = inset
 
 
 ## Clic su una casella vuota: annulla la scelta della stanza o chiude il riquadro.
@@ -1914,11 +2014,19 @@ func _fit_room_box() -> void:
 	scroll.custom_minimum_size.y = minf(content, maxf(140.0, %MapStage.size.y * 0.55))
 
 
+## Quanto manca al prossimo attacco, per prepararsi: « · attacco tra 4:35».
+func _next_attack_text() -> String:
+	if not WorldManager.is_active():
+		return ""
+	var seconds := int(GameState.attack_timer * ResourceManager.BASE_PRODUCTION_INTERVAL)
+	return " · attacco tra %d:%02d" % [seconds / 60, seconds % 60]
+
+
 ## Attacco in corso (o assalto finale pronto): il pannello del Robot si apre da solo e il
 ## pulsante diventa rosso; finito l'attacco si richiude, se l'aveva aperto l'allarme.
 func _update_alarm() -> void:
 	var alarm := (WorldManager.is_active() and WorldManager.is_alarm()) or StoryManager.can_launch_final()
-	robot_toggle.text = "🚨 Robot — ATTACCO!" if alarm else "🤖 Robot"
+	robot_toggle.text = "🚨 Robot — ATTACCO!" if alarm else "🤖 Robot" + _next_attack_text()
 	robot_toggle.theme_type_variation = RobosawaTheme.PRIMARY_BUTTON if alarm else &""
 	if alarm and not _alarm_opened and _combat_view == null:
 		_alarm_opened = true
@@ -1932,7 +2040,7 @@ func _update_alarm() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo) or _combat_view != null:
 		return
-	if event.keycode == KEY_SPACE:
+	if event.keycode == KEY_P:
 		set_time_paused(not time_paused)
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_ESCAPE:

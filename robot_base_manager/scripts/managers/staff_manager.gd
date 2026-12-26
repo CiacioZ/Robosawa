@@ -9,7 +9,7 @@ const BEDS_PER_LEVEL := 4
 
 # Nomi casuali per il personale generato
 const STAFF_NAMES := [
-	"Koji", "Tetsuya", "Sayaka", "Jun", "Boss", "Ryoma", "Hayato", "Musashi",
+	"Koji", "Tetsuya", "Sayaka", "Jun", "Shiro", "Ryoma", "Hayato", "Musashi",
 	"Akira", "Daijiro", "Michi", "Hikaru", "Shinji", "Asuka", "Rei", "Misato",
 	"Amuro", "Char", "Kamille", "Judau", "Uso", "Loran", "Kira", "Athrun"
 ]
@@ -128,6 +128,15 @@ func _break_for(type: int) -> int:
 	if type in RoomData.RELAX_ROOMS:
 		return ShiftManager.Break.RELAX
 	return ShiftManager.Break.RIPOSO
+
+
+## La stanza non c'è più (distrutta o demolita): chi ci lavorava o ci si trovava resta senza.
+static func release_room(room_id: int) -> void:
+	for staff in GameState.staff:
+		if staff.assigned_room_id == room_id:
+			staff.assigned_room_id = -1
+		if staff.post_room_id == room_id:
+			staff.post_room_id = -1
 
 
 ## Rimuove l'assegnazione di un membro del personale dalla stanza e dal robot.

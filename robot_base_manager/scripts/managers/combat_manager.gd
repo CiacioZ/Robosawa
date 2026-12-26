@@ -17,6 +17,8 @@ var grapple_used := false
 var time_jump_used := false
 ## Tecnologia Arma a chiamata: una volta per scontro
 var called_weapon_used := false
+## Quanto si gioca di questo scontro (fasi e scontro rapido); null = tutto, come nei test
+var plan: FightPlan
 ## Nemico dello scontro in corso (famiglia o nemesi, livello), da GameState.next_enemy
 var encounter: Dictionary = {}
 ## Comandi dati in questo scontro: l'evoluzione darwiniana li studia (GDD §6.1)
@@ -380,8 +382,12 @@ func issue_tactical_command(pilot: StaffData, command: String) -> Dictionary:
 
 ## Fine della Sortita: l'Aggancio, da giocare o risolto subito col risultato medio.
 func _end_sortie() -> void:
+	# Primo scontro della partita: è solo un'avanguardia, senza Boss
+	if plan != null and not plan.boss:
+		_end_combat(true)
+		return
 	current_phase = CombatPhase.DOCKING
-	if docking_enabled:
+	if docking_enabled and (plan == null or plan.docking):
 		phase_changed.emit(CombatPhase.DOCKING)
 	else:
 		finish_docking(auto_docking_result())
@@ -532,11 +538,12 @@ func _end_combat(victory: bool) -> void:
 
 ## Calcola ricompense vittoria: (10+5×L) Leghe, (5+3×L) Dati (Req 5.17),
 ## (15+5×L) Fondi di premio dai governi (GDD §2.1).
+## Il tutto per FIGHT_WEIGHT: gli scontri sono la metà di prima.
 func _calculate_rewards(enemy_level: int) -> Dictionary:
 	return {
-		"leghe": 10 + (5 * enemy_level),
-		"dati": 5 + (3 * enemy_level),
-		"fondi": 15 + (5 * enemy_level)
+		"leghe": (10 + 5 * enemy_level) * StoryData.FIGHT_WEIGHT,
+		"dati": (5 + 3 * enemy_level) * StoryData.FIGHT_WEIGHT,
+		"fondi": (15 + 5 * enemy_level) * StoryData.FIGHT_WEIGHT
 	}
 
 
@@ -734,8 +741,8 @@ func _volley() -> Dictionary:
 ## Risolve un turno della Fase Robot: il Robot esegue il comando, poi il Boss contrattacca.
 ## Ritorna { command, dealt, taken, outcome } con outcome
 ## "continue" | "victory" | "defeat" | "finisher_locked".
-## aim: moltiplicatore della calibrazione sul danno inflitto (critico > 1, colpo storto < 1);
-## guard: moltiplicatore della difesa sul danno subito (Scudo o Evasione giusti < 1).
+## aim: moltiplicatore sul danno inflitto (calibrazione, difesa del Boss, crisi);
+## guard: moltiplicatore sul danno subito (difesa scelta e colpo del Boss); 0 = il Boss non colpisce.
 func resolve_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) -> Dictionary:
 	if current_phase != CombatPhase.ROBOT:
 		return {}
@@ -765,7 +772,6 @@ func resolve_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) -
 		called_weapon_used = true
 
 	var robot: RobotData = GameState.robot
-	var ratio := _survival_ratio()
 	# Disobbedienza: l'equipaggio poco leale può rifiutare l'attacco e difendersi
 	var refused := not berserk and command in OFFENSIVE_ROBOT and _refuses(_crew_disobedience())
 	var rage := TraumaManager.BERSERK_DAMAGE if berserk else 1.0
@@ -775,23 +781,12 @@ func resolve_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) -
 	_pay_command(command)
 	last_command = command
 	var cmd := issue_robot_command(command)
-	var harmony := _harmony_manager.get_harmony_combat_modifier() if _harmony_manager else 0.0
-	if ResearchManager.has("neurostimolanti"):
-		harmony += 0.1
-	# Atto III: Kurogane, reclutato, combatte al fianco del Robot
-	if StoryManager.act() == 3 and GameState.story.get("rival", "") == "ally":
-		harmony += StoryData.ALLY_DAMAGE - 1.0
-
 	var dealt := 0
 	# Psicotronica, sincronia neurale: colpo critico più probabile con piloti sereni
 	var critical: bool = cmd["damage"] > 0 and PsychicManager.is_active() \
 		and randf() < PsychicManager.crit_chance(_crew_stress())
 	if cmd["damage"] > 0:
-		var adapted := ABLATIVE_ARMOR if command == "maglio_perforante" and EnemyManager.has_adaptation("corazza_ablativa") else 1.0
-		dealt = maxi(1, int(cmd["damage"] * ratio * (1.0 + harmony) * _crew_efficiency() * ROBOT_DAMAGE_SCALE
-			* DEFENSE_SOFTCAP / (DEFENSE_SOFTCAP + boss["defense"])
-			* (PsychicManager.CRIT_MULTIPLIER if critical else 1.0) * rage
-			* EnemyManager.family_mods(encounter)["dodge"] * adapted * aim))
+		dealt = _damage_to_boss(cmd, aim * rage * (PsychicManager.CRIT_MULTIPLIER if critical else 1.0))
 		boss["hp"] = maxi(boss["hp"] - dealt, 0)
 
 	var result := { "command": command, "dealt": dealt, "taken": 0, "outcome": "continue", "critical": critical,
@@ -807,16 +802,9 @@ func resolve_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) -
 		result["grappled"] = true
 		return result
 
-	var defense_bonus: float = cmd["defense_bonus"] * (PIERCING if EnemyManager.has_adaptation("perforanti") else 1.0)
-	# Spettri: passano attraverso metà della corazza del Robot
-	var armor: float = get_combat_stat("difesa") * 2 * (SPECTER_ARMOR if encounter.get("ability", "") == "spettri" else 1.0)
-	var robot_defense: float = (armor + defense_bonus) * ratio
-	var taken := maxi(1, int(boss["attack"] * BOSS_ATTACK_SCALE
-		* DEFENSE_SOFTCAP / (DEFENSE_SOFTCAP + robot_defense) * _damage_taken_multiplier() * rage * guard))
-	if EnemyManager.has_adaptation("perforanti"):
-		taken += ACID
+	var taken := _damage_from_boss(cmd, guard * rage)
 	var crew: Array = navicelle.filter(func(n): return n["hp"] > 0).map(func(n): return n["pilot"])
-	if _enemy_hit(taken, crew):
+	if taken > 0 and _enemy_hit(taken, crew):
 		taken = 0
 	robot.hp = maxi(robot.hp - taken, 0)
 	result["taken"] = taken
@@ -835,11 +823,48 @@ func resolve_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) -
 	return result
 
 
+## Danno del comando (issue_robot_command) al Boss, con tutti i modificatori tranne quelli
+## dello scambio, che arrivano in factor.
+func _damage_to_boss(cmd: Dictionary, factor: float) -> int:
+	var harmony := _harmony_manager.get_harmony_combat_modifier() if _harmony_manager else 0.0
+	if ResearchManager.has("neurostimolanti"):
+		harmony += 0.1
+	# Atto III: Kurogane, reclutato, combatte al fianco del Robot
+	if StoryManager.act() == 3 and GameState.story.get("rival", "") == "ally":
+		harmony += StoryData.ALLY_DAMAGE - 1.0
+	var adapted := ABLATIVE_ARMOR if cmd["command"] == "maglio_perforante" and EnemyManager.has_adaptation("corazza_ablativa") else 1.0
+	return maxi(1, int(cmd["damage"] * _survival_ratio() * (1.0 + harmony) * _crew_efficiency() * ROBOT_DAMAGE_SCALE
+		* DEFENSE_SOFTCAP / (DEFENSE_SOFTCAP + boss["defense"])
+		* EnemyManager.family_mods(encounter)["dodge"] * adapted * factor))
+
+
+## Danno del Boss al Robot; factor 0 = in questo scambio non colpisce.
+func _damage_from_boss(cmd: Dictionary, factor: float) -> int:
+	if factor <= 0.0:
+		return 0
+	var defense_bonus: float = cmd["defense_bonus"] * (PIERCING if EnemyManager.has_adaptation("perforanti") else 1.0)
+	# Spettri: passano attraverso metà della corazza del Robot
+	var armor: float = get_combat_stat("difesa") * 2 * (SPECTER_ARMOR if encounter.get("ability", "") == "spettri" else 1.0)
+	var robot_defense: float = (armor + defense_bonus) * _survival_ratio()
+	var taken := maxi(1, int(boss["attack"] * BOSS_ATTACK_SCALE
+		* DEFENSE_SOFTCAP / (DEFENSE_SOFTCAP + robot_defense) * _damage_taken_multiplier() * factor))
+	return taken + (ACID if EnemyManager.has_adaptation("perforanti") else 0)
+
+
+## Previsione di uno scambio, senza eseguirlo: { dealt, taken }. Critici, rifiuti e crolli
+## non si possono prevedere.
+func forecast_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) -> Dictionary:
+	var cmd := issue_robot_command(command)
+	var dealt := _damage_to_boss(cmd, aim) if cmd["damage"] > 0 else 0
+	var stopped: bool = command in ["aggancio_magnetico", "salto_temporale"] or dealt >= boss.get("hp", 0)
+	return { "dealt": dealt, "taken": 0 if stopped else _damage_from_boss(cmd, guard) }
+
+
 ## Perché un comando non si può eseguire ora ("" se si può): Colpo Finale bloccato,
 ## Energia, comandi speciali già usati o non disponibili.
 func command_unavailable(command: String) -> String:
 	if command == "colpo_finale" and float(boss.get("hp", 0)) / maxf(boss.get("max_hp", 1), 1.0) > FINISHER_THRESHOLD:
-		return "Colpo Finale bloccato: il Boss deve scendere sotto il %d%%" % int(FINISHER_THRESHOLD * 100)
+		return "Serve il Boss sotto il %d%%: il Colpo Finale è bloccato" % int(FINISHER_THRESHOLD * 100)
 	if not can_afford_command(command):
 		return "Energia insufficiente"
 	if command == "aggancio_magnetico" and (grapple_used or not MagneticManager.is_active()):
@@ -863,7 +888,9 @@ func lead_pilot() -> StaffData:
 ## il Colpo Finale appena possibile; Prudenti e Analitici si coprono quando il Robot è
 ## malridotto; i Cooperativi cercano l'Attacco Combinato con la squadra; gli altri il Maglio.
 func pilot_choice() -> String:
-	if command_unavailable("colpo_finale") == "":
+	# Missione «Cattura un alieno vivo»: il Pilota sa che non deve usare il Colpo Finale
+	if command_unavailable("colpo_finale") == "" \
+			and GameState.mission.get("type", -1) != WorldManager.MissionType.CATTURA:
 		return "colpo_finale"
 	var pilot := lead_pilot()
 	var traits: Array = [pilot.primary_trait, pilot.secondary_trait] if pilot != null else []

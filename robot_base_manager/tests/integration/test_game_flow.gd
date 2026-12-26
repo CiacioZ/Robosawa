@@ -31,6 +31,12 @@ func _place(type: String, cell: Vector2i) -> int:
 	return _view._selected_room_id
 
 
+## Come se i primi scontri, che introducono una fase alla volta, fossero già passati:
+## il prossimo si gioca con tutte le fasi (FightPlan).
+func _skip_intro_fights() -> void:
+	GameState.stats["victories"] = 3
+
+
 ## Allarme sulla regione della base, poi lancio come dal pulsante (il Robot parte
 ## solo durante un attacco, GDD §6.3).
 func _launch() -> void:
@@ -222,7 +228,7 @@ func test_board_panels_open_on_request():
 	GameState.attack = {}
 	_view._update_alarm()
 	assert_false(_view.right_drawer.visible, "And closes when the attack is over")
-	assert_eq(_view.robot_toggle.text, "🤖 Robot")
+	assert_eq(_view.robot_toggle.text, "🤖 Robot · attacco tra 5:00", "And says how long there is to prepare")
 	assert_eq(_view.robot_toggle.theme_type_variation, &"", "Back to a normal button")
 
 
@@ -303,6 +309,61 @@ func test_staff_list_leaves_the_map_free_and_picks_rooms():
 	assert_eq(scroll.offset_left, 0.0)
 
 
+func test_tutorial_start_shows_the_whole_base():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, true)
+	_view.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_view.size = Vector2(1280, 720)
+	await wait_physics_frames(4)
+	var scroll: ScrollContainer = _view.get_node("%RoomScroll")
+	var section: SectionView = _view.section_view
+	assert_gt(section.zoom, SectionView.MIN_ZOOM, "Not stuck at the smallest zoom")
+	assert_eq(section.zoom, section.fitted_zoom(scroll.size), "Whole base in view with the tutorial open")
+	# La finestra si rimpicciolisce: la base resta tutta in vista
+	_view.size = Vector2(800, 500)
+	await wait_physics_frames(4)
+	assert_eq(section.zoom, section.fitted_zoom(scroll.size), "Zoom follows the window")
+	# Uno zoom scelto dal giocatore non viene toccato
+	section.set_zoom(1.5)
+	_view.size = Vector2(1000, 600)
+	await wait_physics_frames(4)
+	assert_eq(section.zoom, 1.5, "The player's zoom is kept")
+
+
+func test_research_panel_fits_the_window():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	_view.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_view.size = Vector2(1280, 720)
+	_view.hud.research_requested.emit()
+	await wait_physics_frames(3)
+	assert_true(_view.get_global_rect().encloses(_view.research_panel.get_global_rect()),
+		"Research panel inside the window: %s" % _view.research_panel.get_global_rect())
+
+
+func test_demolish_from_the_room_box():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources["leghe"] = 2000
+	_build("generator")
+	var generator: int = _view._selected_room_id
+	assert_true(_view.demolish_button.disabled, "The last Generator stays")
+	assert_string_contains(_view.demolish_button.tooltip_text, "ultimo Generatore")
+	_build("lab")
+	var lab: int = _view._selected_room_id
+	var before: float = GameState.resources["leghe"]
+	var refund: int = GameState.base_graph.nodes[lab].demolition_refund()
+	_view.demolish_button.pressed.emit()
+	assert_true(GameState.base_graph.nodes.has(lab), "Asks first")
+	assert_string_contains(_view.demolish_confirm.dialog_text, "Laboratorio Lv1")
+	_view.demolish_confirm.confirmed.emit()
+	assert_false(GameState.base_graph.nodes.has(lab), "Demolished")
+	assert_eq(GameState.resources["leghe"], before + refund)
+	assert_false(_view.room_box.visible, "No room selected any more")
+	assert_true(GameState.base_graph.nodes.has(generator))
+	# Confermare quando la stanza non c'è più non rompe niente
+	_view.demolish_confirm.confirmed.emit()
+	assert_eq(GameState.resources["leghe"], before + refund, "No double refund")
+	_view.demolish_confirm.hide()
+
+
 func test_section_zoom():
 	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
 	var section: SectionView = _view.section_view
@@ -351,6 +412,7 @@ func test_combat_round_trip_through_ui():
 	seed(42)
 	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
 	_setup_base_and_robot()
+	_skip_intro_fights()
 
 	var outcome := _play_combat()
 	await wait_physics_frames(2)
@@ -831,6 +893,7 @@ func test_combat_phases_wait_for_instructions():
 	GameState.resources["leghe"] = 2000
 	GameState.resources["energia"] = 1000
 	_setup_base_and_robot()
+	_skip_intro_fights()
 	_launch()
 	var cm: CombatManager = _view.combat_manager
 	assert_eq(cm.current_phase, CombatManager.CombatPhase.SHOOTER)
@@ -1275,7 +1338,7 @@ func test_research_in_game():
 	var cm: CombatManager = _view.combat_manager
 	cm.boss = { "level": 2 }
 	_view._on_combat_ended(true, { "leghe": 0, "dati": 0, "fondi": 0 })
-	assert_eq(GameState.scraps.size(), 1, "Victory leaves a scrap")
+	assert_eq(GameState.scraps.size(), StoryData.FIGHT_WEIGHT, "Victory leaves scraps")
 	assert_string_contains(_view.error_label.text, "rottame")
 
 	_view.hud.research_button.pressed.emit()
@@ -1434,3 +1497,78 @@ func test_new_game_plus_keeps_techs():
 	assert_eq(GameState.robot.max_hp, 130 + 25, "Effects applied to the new robot")
 	assert_true(GameState.ng_plus_techs.is_empty(), "Used once")
 	assert_true(GameState.story["intro_pending"], "Intro scene for games started from the menu")
+
+
+# --- Ritmo degli scontri e resoconto (2026-12-26) ---
+
+func test_first_fight_is_only_the_sortie_and_common_ones_are_quick():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	_setup_base_and_robot()
+	_launch()
+	var cm: CombatManager = _view.combat_manager
+	assert_false(cm.plan.boss, "First fight: no Boss yet")
+	assert_false(_view._combat_view._is_quick())
+	var guard := 0
+	while cm.current_phase == CombatManager.CombatPhase.SHOOTER and guard < 300:
+		cm.resolve_shooter_turn("attacca")
+		guard += 1
+	assert_eq(cm.current_phase, CombatManager.CombatPhase.NONE, "Won with the Sortie alone")
+	await wait_process_frames(2)
+	GameState.stats["victories"] = 6
+	GameState.next_enemy["nemesis"] = false
+	GameState.robot.hp = GameState.robot.max_hp
+	GameState.resources["energia"] = 1000
+	_launch()
+	assert_true(cm.plan.quick, "A common enemy after the first fights")
+	assert_true(_view._combat_view.order_card.is_open(), "One order")
+
+
+func test_fight_report_pauses_then_the_game_goes_on():
+	UiSettings.reports_in_headless = true
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	_setup_base_and_robot()
+	_launch()
+	var cm: CombatManager = _view.combat_manager
+	var guard := 0
+	while cm.current_phase == CombatManager.CombatPhase.SHOOTER and guard < 300:
+		cm.resolve_shooter_turn("attacca")
+		guard += 1
+	var report: FightReport = _view.fight_report
+	assert_true(report.is_open(), "Rewards and damage in one card")
+	assert_true(get_tree().paused)
+	assert_eq(report._title.text, "VITTORIA!")
+	assert_string_contains(report._lines.get_child(0).text, "Leghe")
+	assert_not_null(_view._closing_view, "The battlefield stays behind the card")
+	report.close()
+	assert_false(get_tree().paused)
+	assert_null(_view._closing_view)
+	UiSettings.reports_in_headless = false
+
+
+func test_robot_damage_and_injuries_are_both_reported():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	_setup_base_and_robot()
+	GameState.robot.hp = int(GameState.robot.max_hp * 0.5)
+	GameState.staff.filter(func(s): return s.role == StaffData.Role.PILOTA)[0].salute = 1
+	_view.combat_manager.boss = { "level": 2 }
+	_view._on_combat_ended(true, { "leghe": 0, "dati": 0, "fondi": 0 })
+	assert_string_contains(_view.error_label.text, "Robot al 50%")
+	assert_string_contains(_view.error_label.text, "Piloti feriti")
+
+
+func test_story_scene_waits_for_the_fight_report():
+	UiSettings.reports_in_headless = true
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	_setup_base_and_robot()
+	GameState.combat_count = StoryData.ACT1_VICTORIES - 1
+	_launch()
+	_view.combat_manager._end_combat(true)
+	await wait_process_frames(2)
+	assert_eq(GameState.story["act"], 2)
+	assert_true(_view.fight_report.is_open())
+	assert_false(_view.story_overlay.visible, "First the report")
+	_view.fight_report.close()
+	assert_true(_view.story_overlay.visible, "Then Act II begins")
+	_view.story_choices.get_child(0).pressed.emit()
+	assert_false(get_tree().paused)
+	UiSettings.reports_in_headless = false

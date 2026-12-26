@@ -23,7 +23,10 @@ var rival := "auto"             # auto: gareggia se vince spesso; race; let
 var recruit_rival := false      # dopo il duello: reclutare Kurogane invece di arrestarlo
 var trace := 0                  # se > 0, stampa lo stato ogni trace cicli
 var trace_fights := false       # stampa turno per turno gli scontri dell'Atto III
-var boss_moves := "ordini"      # ordini: il bot ordina ogni mossa; pilota: le sceglie il Pilota
+# ordini: il bot ordina ogni mossa; pilota: le sceglie il Pilota (danni medi, ×1).
+# attento | casuale: gli scontri che contano si giocano col vero duello a decisioni
+# (BossDuel), con la difesa giusta o a caso; quelli rapidi col Pilota automatico
+var boss_moves := "ordini"
 var sala_giochi := false        # usa la Sala Giochi per l'Armonia
 
 var view: Control
@@ -246,6 +249,30 @@ func _place(type: int, cell: Vector2i = BaseLayout.NO_CELL) -> int:
 	return id
 
 
+## Fortezza Itinerante: se l'Hangar distrutto non ci sta più, demolisce le stanze che
+## valgono meno tra quelle che occupano due colonne affiancate (mai i Generatori).
+func _make_room_for_hangar() -> void:
+	var cells := BaseLayout.room_cells()
+	var best: Array = []
+	var best_value := INF
+	for x in BaseLayout.grid_size().x - 1:
+		var ids := {}
+		for cell in RoomData.footprint(RoomData.RoomType.HANGAR, Vector2i(x, 0)):
+			if cells.has(cell):
+				ids[cells[cell]] = true
+		var value := 0.0
+		for id in ids:
+			var room: RoomData = GameState.base_graph.nodes[id]
+			value += INF if room.type == RoomData.RoomType.GENERATORE else float(room.invested_metal())
+		if value < best_value:
+			best_value = value
+			best = ids.keys()
+	for id in best:
+		view.base_manager.demolish_room(id)
+	if not best.is_empty():
+		_hangar = _place(RoomData.RoomType.HANGAR)
+
+
 func _recruit_pilot() -> bool:
 	var p: StaffData = view.staff_manager.recruit("PILOTA")
 	if p == null:
@@ -360,6 +387,9 @@ func _play_combat() -> void:
 	# Aggancio: risoluzione automatica col risultato medio
 	if cm.current_phase == CombatManager.CombatPhase.DOCKING:
 		cm.finish_docking(CombatManager.auto_docking_result())
+	if boss_moves in ["attento", "casuale"] and cm.current_phase == CombatManager.CombatPhase.ROBOT:
+		_play_duel(cm)
+		return
 	turn = 0
 	while cm.current_phase == CombatManager.CombatPhase.ROBOT and guard < 800:
 		# HP prima del colpo: a fine scontro il Robot torna integro, quindi si misurano qui
@@ -367,6 +397,42 @@ func _play_combat() -> void:
 		cm.resolve_robot_turn(cm.pilot_choice() if boss_moves == "pilota" else _robot_command(cm, turn))
 		turn += 1
 		guard += 1
+
+
+## Il duello a decisioni come lo giocherebbe una persona: «attento» legge il colpo del Boss
+## e centra metà delle calibrazioni, «casuale» si difende a caso e non calibra.
+func _play_duel(cm: CombatManager) -> void:
+	var duel := BossDuel.new()
+	duel.auto = cm.plan != null and cm.plan.quick
+	duel.finisher_enabled = false
+	duel.calibration = boss_moves == "attento"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = randi()
+	duel.setup(cm, rng)
+	var guard := 0
+	while duel.stage != BossDuel.Stage.OVER and guard < 20000:
+		guard += 1
+		_hp_before = float(GameState.robot.hp) / GameState.robot.max_hp
+		if duel.stage == BossDuel.Stage.DECIDE and not duel.auto:
+			duel.order(_robot_command(cm, duel.exchange))
+			duel.choose_stance(_stance(duel, rng))
+			duel.confirm()
+		elif duel.stage == BossDuel.Stage.CALIBRATE:
+			duel.needle = duel.zone_center + (0.0 if rng.randf() < 0.3 else duel.zone_half * 0.7)
+			duel.calibrate()
+		else:
+			duel.step(0.5)
+
+
+func _stance(duel: BossDuel, rng: RandomNumberGenerator) -> String:
+	if boss_moves == "casuale":
+		return ["scudo", "evasione", "affondo"][rng.randi() % 3]
+	if "ripara" in duel.stances() and duel.intent != "devastante":
+		return "ripara"
+	var answer: String = BossDuel.INTENTS[duel.intent]["answer"]
+	if answer != "" and duel.stance_unavailable(answer) == "":
+		return answer
+	return "affondo"
 
 
 func _robot_command(cm: CombatManager, turn: int) -> String:
@@ -486,6 +552,12 @@ func _emergencies() -> bool:
 				and MagneticManager.generator_multiplier(room.id) < 1.0 and room.polarity_cooldown == 0 \
 				and view.base_manager.flip_polarity(room.id):
 			return true
+	# Hangar distrutto: senza non si lancia, viene prima di tutto il resto
+	if _rooms(RoomData.RoomType.HANGAR).is_empty():
+		_hangar = _place(RoomData.RoomType.HANGAR)
+		if _hangar == -1 and _metal() >= RoomData.BASE_COSTS[RoomData.RoomType.HANGAR]:
+			_make_room_for_hangar()
+		return true
 	# Piloti feriti o traumatizzati e nessuna Infermeria: senza cure crollano in combattimento
 	var needs_care := GameState.staff.any(func(s): return s.assigned_to_robot and (s.salute < ShiftManager.CURE_AT or s.is_traumatized()))
 	if needs_care and _rooms(RoomData.RoomType.INFERMERIA).is_empty():
@@ -495,10 +567,6 @@ func _emergencies() -> bool:
 	# il bot riaffrontava il Rivale 55 volte di fila con il Robot al 25%)
 	if GameState.robot.integrity() < 0.6 and _rooms(RoomData.RoomType.OFFICINA).is_empty():
 		return _build_or_upgrade(RoomData.RoomType.OFFICINA)
-	# Hangar distrutto: senza non si lancia
-	if _rooms(RoomData.RoomType.HANGAR).is_empty():
-		_hangar = _place(RoomData.RoomType.HANGAR)
-		return true
 	if view.nuclear_manager.is_active():
 		if GameState.scorie >= 80 and view.nuclear_manager.emergency_disposal():
 			return true

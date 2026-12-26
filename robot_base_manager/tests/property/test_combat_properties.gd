@@ -63,10 +63,10 @@ func test_combat_rewards_formula():
 		var level := randi_range(1, 20)
 		var rewards: Dictionary = _cm._calculate_rewards(level)
 
-		assert_eq(rewards["leghe"], 10 + (5 * level),
-			"Iter %d: leghe reward should be 10 + 5*L" % [i])
-		assert_eq(rewards["dati"], 5 + (3 * level),
-			"Iter %d: dati reward should be 5 + 3*L" % [i])
+		assert_eq(rewards["leghe"], (10 + 5 * level) * StoryData.FIGHT_WEIGHT,
+			"Iter %d: leghe reward should be (10 + 5*L) × weight" % [i])
+		assert_eq(rewards["dati"], (5 + 3 * level) * StoryData.FIGHT_WEIGHT,
+			"Iter %d: dati reward should be (5 + 3*L) × weight" % [i])
 
 
 func test_combat_defeat_cost_robot_phase():
@@ -233,10 +233,10 @@ func test_enemy_level_curve():
 	assert_eq(EnemyManager.level_for(0), 1)
 	assert_gt(EnemyManager.level_for(StoryData.ACT1_VICTORIES), EnemyManager.level_for(0))
 	# Rendimenti decrescenti: le prime vittorie alzano il livello più delle ultime
-	var early := EnemyManager.level_for(15) - EnemyManager.level_for(0)
-	var late := EnemyManager.level_for(65) - EnemyManager.level_for(50)
+	var early := EnemyManager.level_for(7) - EnemyManager.level_for(0)
+	var late := EnemyManager.level_for(32) - EnemyManager.level_for(25)
 	assert_gt(early, late)
-	assert_lt(EnemyManager.level_for(65), 30, "A 3-hour game stays winnable")
+	assert_lt(EnemyManager.level_for(32), 30, "A 3-hour game stays winnable")
 
 
 # =============================================================================

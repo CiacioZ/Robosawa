@@ -4,10 +4,14 @@
 class_name StoryData
 extends RefCounted
 
-# Durata (partita di circa 3 ore con un attacco ogni 3 minuti)
-const ACT1_VICTORIES := 15        # vittorie per passare all'Atto II
-const ACT2_COMBATS := 25          # scontri dell'Atto II prima del duello col Rivale
-const ACT3_ATTACKS := 30          # attacchi di conto alla rovescia all'invasione
+## Pochi scontri che contano (2026-12-26: erano circa 45 a partita, uno ogni 3 minuti):
+## uno ogni 5 minuti, e ognuno vale FIGHT_WEIGHT dei vecchi per livello dei nemici,
+## ricompense, rottami ed esperienza dei Piloti.
+const FIGHT_WEIGHT := 2
+# Durata (partita di circa 2 ore e mezza con un attacco ogni 5 minuti)
+const ACT1_VICTORIES := 7         # vittorie per passare all'Atto II
+const ACT2_COMBATS := 11          # scontri dell'Atto II prima del duello col Rivale
+const ACT3_ATTACKS := 15          # attacchi di conto alla rovescia all'invasione
 ## Forza dei nemici per atto (HP e attacco): gli invasori mandano truppe migliori man
 ## mano che la guerra avanza (bilanciamento 2026-11-07: vittorie 90% → 85% → 75%)
 const ACT_STRENGTH := { 1: 1.0, 2: 1.1, 3: 1.12 }

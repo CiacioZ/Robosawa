@@ -83,7 +83,7 @@ func test_dont_show_again_and_reopen_on_request():
 	assert_true(UiSettings.briefing_enabled(CombatBriefings.SORTITA), "Only for that phase")
 	var config := ConfigFile.new()
 	config.load(TEST_SETTINGS)
-	assert_has(config.get_value("ui", "hidden_briefings", []), CombatBriefings.BOSS, "Saved in the settings")
+	assert_has(config.get_value("ui", UiSettings.BRIEFINGS_KEY, []), CombatBriefings.BOSS, "Saved in the settings")
 	assert_false(briefing.show_phase(CombatBriefings.BOSS, null), "Not shown automatically any more")
 	assert_true(briefing.show_phase(CombatBriefings.BOSS, null, true), "The help button still opens it")
 	assert_true(briefing._dont_show.button_pressed, "The box shows the current choice")

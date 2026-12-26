@@ -322,6 +322,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "🌊 Pompe"
 
+[node name="DemolishButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "🧨 Demolisci"
+
 [node name="StaffPanel" parent="MapArea/MapStage" unique_id=577393663 instance=ExtResource("3")]
 unique_name_in_owner = true
 visible = false
@@ -570,6 +575,12 @@ title = "Piloti traumatizzati"
 ok_button_text = "Lancia comunque"
 cancel_button_text = "Annulla"
 
+[node name="DemolishConfirm" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Demolire la stanza?"
+ok_button_text = "Demolisci"
+cancel_button_text = "Annulla"
+
 [node name="ResearchOverlay" type="ColorRect" parent="." unique_id=1464542774]
 unique_name_in_owner = true
 visible = false
@@ -588,9 +599,9 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 60.0
-offset_top = 50.0
+offset_top = 16.0
 offset_right = -60.0
-offset_bottom = -40.0
+offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("EventStyle")
@@ -617,8 +628,14 @@ text = "Chiudi"
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Columns" type="HBoxContainer" parent="ResearchOverlay/ResearchPanel/VBox" unique_id=887876321]
+[node name="Scroll" type="ScrollContainer" parent="ResearchOverlay/ResearchPanel/VBox"]
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Columns" type="HBoxContainer" parent="ResearchOverlay/ResearchPanel/VBox/Scroll" unique_id=887876321]
+layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 16
 

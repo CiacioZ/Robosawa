@@ -151,7 +151,7 @@ func test_scraps_follow_the_enemy():
 	GameState.energy_type = GameData.EnergyType.MAGNETICA
 	_encounter("ferrofagi", true)
 	scraps = EnemyManager.scraps_for(GameState.next_enemy)
-	assert_eq(scraps.size(), 2, "Ferrofagi leave two scraps")
+	assert_eq(scraps.size(), StoryData.FIGHT_WEIGHT + 1, "Ferrofagi leave one more scrap")
 	assert_eq(scraps[0]["level"], 2, "Nemesis scrap is one level higher")
 
 
