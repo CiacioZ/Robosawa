@@ -1,0 +1,91 @@
+# story_data.gd - Atti, Rivale, Progetti Finali e finali (GDD §6.4, §8)
+# Parametri e testi della trama, separati dalla logica (StoryManager) per poterli
+# ritoccare: durata degli atti, costi del Progetto Finale, testi delle scene.
+class_name StoryData
+extends RefCounted
+
+# Durata (partita di circa 3 ore con un attacco ogni 3 minuti)
+const ACT1_VICTORIES := 15        # vittorie per passare all'Atto II
+const ACT2_COMBATS := 25          # scontri dell'Atto II prima del duello col Rivale
+const ACT3_ATTACKS := 30          # attacchi di conto alla rovescia all'invasione
+## Forza dei nemici per atto (HP e attacco): gli invasori mandano truppe migliori man
+## mano che la guerra avanza (bilanciamento 2026-11-07: vittorie 90% → 85% → 75%)
+const ACT_STRENGTH := { 1: 1.0, 2: 1.1, 3: 1.12 }
+
+const RIVAL := "Dr. Viktor Raske"
+const BLACK_ROBOT := "Kurogane"
+
+# Atto II: il Rivale
+const RIVAL_CHANCE := 0.4         # il Black Robot si presenta a un allarme
+const GLORY_LET := 15             # Gloria se lo lasci fare
+const GLORY_RACE_WIN := -10
+const GLORY_RACE_LOSS := 10
+const GLORY_DUEL_LOSS := 20
+const GLORY_FUNDING := 0.7        # finanziamento con la Gloria del Rivale a 100
+const RACE_STRENGTH := 1.2        # nemici più forti quando si gareggia col Black Robot
+const RACE_BONUS := 2             # bonus della regione se si vince la gara
+const DUEL_HP := 1.5              # Kurogane rispetto a un Boss normale
+const DUEL_ATTACK := 1.3
+const ARREST_PANIC := -10         # Panico in tutte le regioni dopo l'arresto
+const ALLY_DAMAGE := 1.25         # Kurogane alleato nell'Atto III
+const BETRAYAL_CHANCE := 0.3
+const BETRAYAL_STRENGTH := 1.25
+
+# Atto III: Progetto Finale (3 fasi) e assalto
+const PROJECT_STAGES := 3
+const PROJECT_CYCLES := 72        # per fase, con un Laboratorio libero (6 minuti)
+const PROJECT_COST := { "energia": 100, "leghe": 100, "dati": 50 }   # × numero di fase
+const FINAL_LEVEL_BONUS := 1
+const FINAL_BOSS_HP := 1.2
+const MISSING_STAGE_STRENGTH := 0.5   # per fase mancante se il conto alla rovescia finisce
+const FINAL_FAIL_PANIC := 15      # Panico in tutte le regioni per un assalto respinto
+const FINAL_RETRY_CYCLES := 36    # cicli (3 minuti) prima di poter ritentare l'assalto
+
+const PROJECTS := {
+	GameData.EnergyType.NUCLEARE: "Testata planetaria",
+	GameData.EnergyType.PSICOTRONICA: "Amplificatore di coscienza",
+	GameData.EnergyType.XENOBIOLOGIA: "Ponte simbiotico",
+	GameData.EnergyType.FOTONICA: "Specchio orbitale",
+	GameData.EnergyType.QUANTISTICA: "Portale dimensionale",
+	GameData.EnergyType.MAGNETICA: "Generatore di scudo planetario",
+}
+
+const SCENES := {
+	"intro": { "title": "Atto I — Sopravvivenza",
+		"text": "I primi mostri sono emersi dall'oceano tre settimane fa. Gli eserciti non sono serviti a nulla.\n\nIl mondo ha affidato le sue ultime speranze a te, Professore, e a una base ancora vuota. Costruisci, recluta, e quando suonerà l'allarme… lancia il Robot." },
+	"act2": { "title": "Atto II — Il Rivale",
+		"text": "Le tue vittorie hanno fatto notizia. Troppa, per qualcuno.\n\nIl %s, tuo ex collega, si presenta in diretta mondiale accanto al suo Black Robot, %s: «Il Dr. Genesis ha avuto fortuna. Ora ci penso io.»\n\nDa oggi, a ogni allarme, potresti trovarlo già sul posto." % [RIVAL, BLACK_ROBOT] },
+	"duel": { "title": "Il duello",
+		"text": "%s ha smesso di nascondersi: %s è schierato davanti alla tua base.\n\n«Il mondo ha bisogno di un solo salvatore, Genesis. Dimostrami che sei tu.»\n\nAl prossimo allarme sarà lui il tuo avversario." % [RIVAL, BLACK_ROBOT] },
+	"duel_won": { "title": "Kurogane è a terra",
+		"text": "Il Black Robot è fuori combattimento. %s esce dalla cabina, ferito ma sprezzante.\n\nPuoi consegnarlo alle autorità… oppure offrirgli un posto al tuo fianco per quello che sta per arrivare." % RIVAL },
+	"act3": { "title": "Atto III — Apocalisse",
+		"text": "I radar captano il segnale: il mondo alieno sta aprendo il varco. L'invasione finale arriverà tra %d attacchi.\n\nC'è un'unica speranza: completare il Progetto Finale e lanciare l'assalto prima che il varco si apra." % ACT3_ATTACKS },
+	"final_failed": { "title": "Assalto respinto",
+		"text": "Il Robot rientra a pezzi: il varco ha retto. Il mondo ha visto la ritirata e il panico dilaga.\n\nFinché il conto alla rovescia non si esaurisce c'è ancora tempo: ripara, rinforza e riprova." },
+	"betrayal": { "title": "Tradimento",
+		"text": "Al momento dell'assalto, %s spegne le comunicazioni. %s si schiera con gli invasori: «Se non posso salvare il mondo, ne erediterò ciò che resta.»\n\nL'assalto sarà più duro del previsto." % [RIVAL, BLACK_ROBOT] },
+}
+
+const ENDINGS := {
+	GameData.EnergyType.NUCLEARE: { "title": "Vittoria militare",
+		"text": "La Testata planetaria attraversa il varco. Un lampo bianco, poi il silenzio: il mondo alieno non esiste più.\n\nLa Terra festeggia. Tu guardi il cielo, e ti chiedi quanto sia costata davvero questa vittoria." },
+	GameData.EnergyType.PSICOTRONICA: { "title": "Vittoria diplomatica",
+		"text": "L'Amplificatore di coscienza apre un canale con la mente collettiva degli invasori. Per la prima volta, ascoltano.\n\nIl varco si richiude. Non è una resa: è l'inizio di un dialogo tra due specie." },
+	GameData.EnergyType.XENOBIOLOGIA: { "title": "Vittoria evolutiva",
+		"text": "Il Ponte simbiotico unisce la biologia aliena a quella terrestre. Gli invasori smettono di attaccare un mondo che ora riconoscono come parte di sé.\n\nNasce qualcosa di nuovo, che non è più né umano né alieno." },
+	GameData.EnergyType.FOTONICA: { "title": "L'Alba",
+		"text": "Lo Specchio orbitale si apre come un fiore d'argento e concentra la luce del Sole sul varco.\n\nIl mondo alieno, nato nell'ombra, non sopporta un sole artificiale. Si ritira. Sulla Terra, per la prima volta dopo mesi, è l'alba per tutti." },
+	GameData.EnergyType.QUANTISTICA: { "title": "Fuga",
+		"text": "Il Portale dimensionale si accende. La base, con tutto il suo equipaggio, scivola in un'altra realtà, portando con sé il varco e gli invasori.\n\nLa Terra è salva. Voi siete altrove, in un universo ancora tutto da esplorare." },
+	GameData.EnergyType.MAGNETICA: { "title": "Scudo planetario",
+		"text": "Il Generatore riattiva il campo magnetico terrestre e lo amplifica mille volte. Le navi aliene rimbalzano contro un muro invisibile.\n\nLa Terra è diventata una fortezza. Gli invasori, dopo anni di tentativi, si arrendono." },
+}
+
+const GAME_OVERS := {
+	"reattore": "DISTRUZIONE DEL REATTORE\nL'ultimo Generatore è crollato: senza energia la base si spegne per sempre.",
+	"piloti": "NESSUN PILOTA\nTutti i piloti sono morti e non ci sono Fondi per reclutarne altri. Il Robot resterà nell'Hangar.",
+	"invasione": "INVASIONE\nL'assalto finale è fallito. Il varco si apre, e la Terra cade.",
+	"fondi": "TAGLIO FONDI TOTALE\nIl Panico ha convinto tutte le nazioni a ritirare i finanziamenti: la base chiude.",
+	"ammutinamento": "AMMUTINAMENTO\nLa Sanità Mentale del personale è crollata: l'equipaggio ha preso il controllo della base.",
+}

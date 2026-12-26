@@ -1,0 +1,180 @@
+Ecco il **Game Design Document (GDD) Esteso e Tecnico** per **"Project: Super Robot Defense"**.
+Questo documento aggrega ogni singola meccanica, sistema e sfumatura discussa finora, fungendo da "Bibbia di Sviluppo" per il team.
+
+---
+
+# GAME DESIGN DOCUMENT: "PROJECT S.R.D."
+**Versione:** 1.0 (Master Plan)
+**Genere:** Gestionale Hardcore / Simulazione Operativa / RPG Tattico
+**Core Loop:** Costruzione Base -> Gestione Psico-Fisica Staff -> Combattimento (Console System) -> Ricerca Inversa -> Evoluzione.
+
+---
+
+## 1. FASE 0: GENESI E SETTAGGI (START GAME)
+
+Il gioco non ha livelli standard. Ogni partita è una "Timeline" unica definita dalle scelte iniziali del giocatore (Il Dr. Genesis).
+
+### 1.1 La Scelta della "Tesi" (Sorgente Energetica)
+Questa scelta è irreversibile e modifica UI, economia, nemici e finale.
+
+| Tesi (Archetipo) | Colore UI | Meccanica Produzione | Gestione Crisi (Base) | Bonus Robot | Nemesi Specifica |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Fisica Nucleare** | Verde/Giallo | Costante. Alta densità. Genera **Scorie**. | Smaltimento Scorie. Rischio Meltdown (Radiazioni). | **DPS/Tank**. Danno puro. "Autodistruzione". | "Divoratori": Assorbono energia e sono radioattivi. |
+| **Psicotronica** | Viola/Neon | Variabile. Basata sul **Morale**. | Gestione "Follia". Stanze relax obbligatorie. | **Evasione/Critico**. Sincronia neurale. | "Spettri": Attaccano la mente, ignorano armature. |
+| **Xeno-Biologia** | Rosso/Organico | Consumo. Richiede **Cibo/Biomassa**. | Il reattore va nutrito. Rischio Infestazione parassiti. | **Rigenerazione**. Riparazione organica (lenta ma gratis). | "Sciame": Insetti che depongono uova nella base. |
+| **Fotonica Solare** | Ciano/Bianco | Ciclica. Giorno (200%) / Notte (0%). | Gestione **Batterie**. Blackout notturni se mal gestiti. | **Scudi**. Munizioni Laser infinite. | "Vampiri d'Ombra": Forti al buio, deboli alla luce. |
+| **Quantistica** | Nero/Glitch | RNG. Imprevedibile. | **Anomalie**. Stanze cambiano posto, gravità invertita. | **Tempo/Teletrasporto**. Controllo del campo di battaglia; nella Sortita lo Sfasamento fa attraversare le navicelle a un colpo nemico su quattro; Salto temporale contro il Boss. | "Viaggiatori": Si teletrasportano saltando le difese. |
+| **Magnetica** *(aggiunta il 2026-10-29)* | Rosso/Blu (i due poli) | **Polarità**. Generatori collegati di polo opposto (N–S) si rinforzano, dello stesso polo si respingono: conta la disposizione. | **Tempeste magnetiche** che invertono i poli. Interferenza del campo sulle stanze vicine ai Generatori (Laboratorio, Infermeria). | **Attrazione/Repulsione**. Devia i colpi nella Sortita, Aggancio magnetico sul Boss, Railgun come arma finale. Sinergia con il Modulare Magnetico. | "Ferrofagi": corrodono il metallo e si nutrono di Leghe. |
+
+### 1.2 Il Bioma (Sede Operativa)
+Influenza i costi di espansione e i pericoli ambientali.
+1.  **Montagna:** Difesa alta. Costo scavo orizzontale basso / verticale alto.
+2.  **Sottomarino:** Bonus raffreddamento (+Efficienza Energia). Malus corrosione (Costi riparazione base alti). Possibilità di allagamento.
+3.  **Geo-Front (Sotterraneo):** Bilanciato. Rischio terremoti (danni strutturali random).
+4.  **Stazione Spaziale:** Energia solare +20%. Malus: Se un muro si rompe, decompressione immediata (Morte staff nella stanza).
+5.  **Fortezza Itinerante:** Griglia di costruzione fissa e piccola (Tetris gestionale). Bonus: Può spostarsi sulla World Map per evitare zone ad alto rischio.
+
+---
+
+## 2. SISTEMA GESTIONALE: LA BASE
+
+La visuale è laterale (Sezione). La struttura è dominata dall'**Hangar Verticale** (Spina dorsale 3xAltezza) che connette i livelli.
+
+### 2.1 Economia e Risorse
+*   **Energia Omega (⚡):** "Benzina" per la base e "Mana" per le mosse speciali.
+*   **Leghe (⚙️):** Materiale da costruzione e riparazione fisica del Robot.
+*   **Fondi (💰):** Denaro per stipendi, reclutamento e mazzette politiche.
+*   **Dati (💾):** Valuta per l'Albero Tecnologico.
+*   **Sanità Mentale (🧠):** Risorsa critica. Se scende a 0, Game Over (Ammutinamento).
+
+### 2.2 Sistema Logistico "S.L.E." (Simulazione Logistica Energetica)
+Il posizionamento delle stanze non è estetico, è funzionale.
+
+*   **Rete Energetica (Power Grid):**
+    *   L'energia viaggia per **Adiacenza** o tramite **Cavi** costruiti nei corridoi.
+    *   Ogni stanza ha un **Carico (kW)**.
+    *   *Blackout Dinamico:* Se il consumo > produzione, saltano le stanze periferiche. Il giocatore può installare **Fusibili** (saltano loro invece della stanza) e **Batterie UPS** (tengono accesa l'Infermeria per 2 minuti extra).
+    *   *Pannello Controllo:* UI dedicata per spegnere settori interi e dirottare energia all'Hangar.
+
+*   **Logistica del Personale (Scramble Time):**
+    *   All'allarme, il gioco calcola il tempo (in secondi) che il Pilota impiega per andare dalla sua posizione attuale (es. Bagno) alla cabina di pilotaggio.
+    *   *Variabili:* Distanza + Velocità Ascensori + Ostacoli.
+    *   *Conseguenza:*
+        *   **Zona Verde (<30s):** Robot parte al 100%. Bonus Iniziativa.
+        *   **Zona Gialla (30-60s):** Robot parte, ma la base subisce danni esterni.
+        *   **Zona Rossa (>60s):** Robot parte "Freddo" (Scudi al 50%, Armi non cariche).
+
+### 2.3 Catalogo Stanze (Categorie)
+*   **Operative:** Reattore, Officina, Laboratorio, Radar (Livelli 1-3 per previsione nemici).
+*   **Logistiche:** Ascensori, Tubi Pneumatici (viaggio istantaneo), Magazzini.
+*   **Vitali:** Dormitori, Mensa (Cibo), Infermeria.
+*   **Sociali:** Bar, Sala Giochi, Biblioteca, Giardino Zen.
+*   **Difensive:** Torrette Corridoio, Porte Blindate, Armeria.
+
+---
+
+## 3. MECHA DESIGN (IL ROBOT)
+
+Il giocatore sceglie un Archetipo. Questo definisce lo stile di gioco e la gestione dello staff.
+
+### 3.1 Archetipo A: "TITANO SOLITARIO" (Mazinga / Daitarn)
+*   **Struttura:** 1 Pilota Asso. Robot pesante e resistente.
+*   **Gestione:** Focalizzata su un singolo "Eroe". Se lui si ammala, sei fermo.
+*   **Meccanica Battaglia (Docking):** Minigioco iniziale di agganciamento (Pilder). Precisione = Bonus Statistiche. *(Implementato il 2026-11-09 come Aggancio tra Sortita e Boss: si allinea il Pilder all'aggancio che ondeggia; ±15% ad Attacco e Difesa.)*
+*   **Tech Tree:** Sblocco armi "a chiamata" (dalla base sblocchi la Spada o il Raggio man mano che la battaglia avanza).
+
+### 3.2 Archetipo B: "SQUADRA COMBINATA" (Voltron / Getter)
+*   **Struttura:** 3-5 Piloti. Robot bilanciato.
+*   **Gestione:** Focalizzata sulle **Relazioni**. Serve alta affinità tra i piloti.
+*   **Meccanica Battaglia (Sincronia):** Minigioco di mantenimento dell'equilibrio mentale dei 5 piloti *(implementato il 2026-11-09: una barra per pilota da tenere in sintonia; amici legati, rivali che si respingono; ±15% alle statistiche contro il Boss)*. Possibilità di scomporsi in veicoli per schivare attacchi ad area.
+*   **Tech Tree:** Formazioni diverse (Configurazione Terra, Cielo, Mare).
+
+### 3.3 Archetipo C: "MODULARE MAGNETICO" (Jeeg / Gaiking)
+*   **Struttura:** 1 Pilota (Testa) + Staff di Supporto (Lancio). Robot fragile ma versatile.
+*   **Gestione:** Focalizzata sulla **Produzione**. Il robot si consuma. Devi produrre braccia e gambe in massa.
+*   **Meccanica Battaglia (Build-Up):** Lancio fisico dei componenti (stile Angry Birds). Devi mirare al robot in movimento. Se sbagli, perdi il pezzo. *(Implementato il 2026-11-09: due braccia e due gambe; un pezzo mancato manca nello scontro col Boss e costa Leghe per ricostruirlo.)*
+*   **Tech Tree:** Componenti situazionali (Trivelle per nemici corazzati, Razzi per volanti).
+
+---
+
+## 4. IL FATTORE UMANO (HR & PSICOLOGIA)
+
+### 4.1 Statistiche e Tratti
+Statistiche **C.R.I.S.I.** (Coraggio, Riflessi, Intelletto, Sintonia, Ingegneria).
+Ogni personaggio ha tratti procedurali (es. *Narcisista, Claustrofobico, Leader, Codardo*).
+
+### 4.2 Dinamiche Sociali
+*   **Rete di Relazioni:** Ogni coppia di personaggi ha un valore 0-100.
+    *   *Alta:* Bonus in battaglia (Mosse combinate).
+    *   *Bassa:* Litigi, malus performance, sabotaggio.
+*   **Lealtà:** Verso lo Scienziato. Se bassa, disobbediscono agli ordini diretti ("Non attacco, è troppo pericoloso!").
+
+### 4.3 Gestione Conflitti e Traumi
+*   **Eventi:** Risse in mensa, richieste di aumento, crisi di panico. Lo scienziato deve intervenire scegliendo approcci (Autoritario, Empatico, Corruttivo).
+*   **PTSD:** I piloti possono tornare traumatizzati. Necessitano terapia o riposo lungo. Se forzati a combattere, possono impazzire (Berserk o Catatonia).
+
+---
+
+## 5. BATTLE SYSTEM: "L'OPERATORE IN CONSOLE"
+
+Il giocatore **NON** pilota direttamente. Il giocatore agisce come **Supporto Tattico** dalla sala comandi.
+
+### 5.1 Interfaccia (HUD)
+Schermo diviso: 70% Azione Cinematografica (AI vs AI) / 30% Console Comandi (Interattiva).
+
+### 5.2 Loop di Combattimento
+1.  **Fase Sortita (Shoot-em-up):** Gestione scudi e fuoco di sbarramento mentre il robot si avvicina al boss. *(Implementata il 2026-11-09: in tempo reale, le navicelle volano e sparano da sole; dalla console si mira la salva ad area, si alzano gli scudi delle singole navicelle e si cambia l'assetto. Finisce quando cade l'ultimo nemico o l'ultima navicella. Pilota automatico per chi non vuole giocarla.)*
+2.  **Fase Boss (1vs1):**
+    *   **Attacco:** Il pilota chiama la mossa. Il giocatore esegue un minigioco di calibrazione (es. allineare frequenze, mirare reticolo). *Successo = Critico*. *(Implementato il 2026-11-10: il Pilota chiama la mossa secondo il carattere, il giocatore può ordinarne un'altra; calibrazione = ago da fermare nella zona verde.)*
+    *   **Difesa:** Allarme Visivo/Sonoro. QTE rapido per attivare Scudi o Evasione. *(Implementato il 2026-11-10: carica pesante → Scudo, raffica rapida → Evasione; per ora solo allarme visivo.)*
+    *   **Gestione Crisi:** Risolvere guasti sulla console (es. ricollegare cavi virtuali, raffreddare reattore, calmare pilota via radio). *(Implementata il 2026-11-10: rara, una crisi al massimo per scontro; ripararla in fretta potenzia i sistemi per qualche scambio.)*
+    *   **Imprevisti Energia:** (Es. Nucleare: Sfiato vapore obbligatorio / Dimensionale: Comandi invertiti). *(Implementati il 2026-11-10, uno per Tesi: Nucleare sfiato del vapore, Quantistica comandi invertiti, Magnetica polarità invertita, Fotonica blackout di luce, Psicotronica risonanza psichica, Xenobiologia infezione organica.)*
+3.  **Fase Finisher:** Cutscene interattiva per l'arma finale (Sblocco tasti di sicurezza + Pressione sincrona). *(Implementata il 2026-11-10: codice di tre tasti, se scade il tempo il colpo è annullato; poi anelli da premere quando si chiudono, diversi per archetipo; danno da ×0,7 a ×1,5.)*
+
+---
+
+## 6. NEMICI E PROGRESSIONE
+
+### 6.1 Evoluzione Darwiniana
+Il nemico si adatta (Rock-Paper-Scissors).
+*   Giocatore usa solo Laser -> Nemici sviluppano "Specchi".
+*   Giocatore usa tattiche "Tartaruga" (Difesa alta) -> Nemici sviluppano armi "Perforanti" o "Acido".
+*   *Conseguenza:* Il giocatore è costretto a variare armi e strategie.
+
+### 6.2 Ricerca (Reverse Engineering)
+*   Sconfiggi Mostro -> Raccogli Rottame -> Analisi in Laboratorio -> Sblocco Tecnologia.
+*   **Tech Tree:**
+    1.  *Robotica:* Nuove armi/telai.
+    2.  *Infrastruttura:* Efficienza base.
+    3.  *Xeno-Scienza:* Potenziamenti biologici/psichici per i piloti.
+
+### 6.3 Geopolitica e Mappa
+Mappa del Mondo divisa in nazioni con barra **Panico**.
+*   **Dilemma del Tram:** Due città attaccate, puoi salvarne solo una.
+*   **Conseguenze:** La nazione salvata dà Tecnologia/Bonus. La nazione abbandonata alza il Panico e taglia i Fondi.
+*   **Consiglio ONU:** Missioni periodiche ("Cattura alieno vivo") con reward/penalty.
+
+### 6.4 Struttura Narrativa (Stagioni)
+1.  **Atto I (Survival):** Costruire la base. Primi mostri.
+2.  **Atto II (Il Rivale):** Appare uno scienziato nemico con un "Black Robot". Interviene nelle battaglie per rubare gloria o risorse.
+3.  **Atto III (Apocalisse):** Countdown finale. Preparazione all'assalto al mondo alieno.
+
+---
+
+## 7. VISUAL & AUDIO
+
+*   **Grafica:** Pixel Art Hi-Bit. Contrasto tra i toni freddi/blu della base (tecnologia) e i colori accesi/neon delle energie e delle esplosioni.
+*   **Feedback Visivo:** Cavi che pulsano, personaggi con nuvolette di umore, robot che cambia aspetto man mano che viene danneggiato/riparato.
+*   **Audio:** Doppiaggio "Simlish/Gibberish" militare. Colonna sonora dinamica (Calma nella base -> Epica orchestrale/Rock in battaglia).
+
+---
+
+## 8. CONDIZIONI DI VITTORIA (FINALI)
+
+Il finale dipende dall'Energia scelta all'inizio:
+*   **Nucleare:** Vittoria Militare (Distruzione del pianeta nemico).
+*   **Psichica:** Vittoria Diplomatica (Ascensione/Contatto mentale).
+*   **Bio:** Vittoria Evolutiva (Simbiosi tra specie).
+*   **Dimensionale:** Fuga (La base lascia la Terra per un'altra dimensione).
+*   **Magnetica:** Vittoria "Scudo Planetario" (la base riattiva il campo magnetico terrestre e la Terra diventa impenetrabile).
+*   **Game Over:** Distruzione Reattore, Morte Piloti (senza eredi), Taglio Fondi Totale.

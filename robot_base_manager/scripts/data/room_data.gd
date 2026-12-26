@@ -1,0 +1,174 @@
+# room_data.gd - Dati di una stanza della base
+class_name RoomData
+extends Resource
+
+# Nuovi tipi sempre in coda: i salvataggi memorizzano il tipo come intero
+enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA }
+
+@export var id: int
+@export var type: RoomType
+@export var level: int = 1
+@export var max_level: int = 5
+@export var hp: int = 100
+@export var max_hp: int = 100
+## Casella in alto a sinistra nella vista in sezione (x = colonna, y = piano, 0 in cima)
+@export var position: Vector2i
+@export var assigned_staff: Array[int] = []
+## Acceso dal Pannello di controllo (spegnere una stanza ne azzera il carico)
+@export var is_active: bool = true
+# Rete energetica (GDD §2.2)
+@export var has_fuse: bool = false
+@export var fuse_blown: bool = false
+@export var has_ups: bool = false
+@export var ups_charge: int = 0
+## Generatore con la Tesi Magnetica: polo (MagneticManager.Pole) e cicli spento dopo un'inversione
+@export var polarity: int = 0
+@export var polarity_cooldown: int = 0
+## Bioma Sottomarino: stanza allagata (non lavora, fa ammalare chi c'è dentro)
+@export var flooded: bool = false
+## Bioma Stazione Spaziale: stanza squarciata dalla decompressione (inagibile)
+@export var breached: bool = false
+## Tesi Xeno-Biologia: stanza invasa dai parassiti (non lavora, fa ammalare chi c'è dentro)
+@export var infested: bool = false
+## Generatore con la Xeno-Biologia: nutrito di Biomassa in questo ciclo (calcolato, non salvato)
+var fed: bool = true
+## Accumulatore: energia immagazzinata (kW × cicli)
+@export var battery_charge: float = 0.0
+## Riceve energia in questo momento: calcolato dal PowerManager, non salvato
+var powered: bool = true
+
+const BASE_COSTS := {
+	RoomType.GENERATORE: 20,
+	RoomType.LABORATORIO: 30,
+	RoomType.HANGAR: 50,
+	RoomType.ALLOGGI: 15,
+	RoomType.OFFICINA: 25,
+	RoomType.BAR: 25,
+	RoomType.INFERMERIA: 35,
+	RoomType.ACCUMULATORE: 30,
+	RoomType.DEPOSITO_SCORIE: 30,
+	RoomType.SERRA: 25,
+	RoomType.STABILIZZATORE: 30,
+	RoomType.BIBLIOTECA: 30,
+	RoomType.SALA_GIOCHI: 30,
+	RoomType.GIARDINO_ZEN: 40,
+	RoomType.RADAR: 35,
+	RoomType.FONDERIA: 25
+}
+
+## Larghezza in caselle nella vista in sezione (GDD §2, da 1 a 4)
+const WIDTH := {
+	RoomType.GENERATORE: 2,
+	RoomType.LABORATORIO: 3,
+	RoomType.HANGAR: 2,
+	RoomType.ALLOGGI: 2,
+	RoomType.OFFICINA: 3,
+	RoomType.BAR: 2,
+	RoomType.INFERMERIA: 2,
+	RoomType.ACCUMULATORE: 1,
+	RoomType.DEPOSITO_SCORIE: 2,
+	RoomType.SERRA: 3,
+	RoomType.STABILIZZATORE: 1,
+	RoomType.BIBLIOTECA: 2,
+	RoomType.SALA_GIOCHI: 3,
+	RoomType.GIARDINO_ZEN: 4,
+	RoomType.RADAR: 2,
+	RoomType.FONDERIA: 3
+}
+## Livello massimo delle stanze che non arrivano a 5 (GDD §2.3: Radar Lv1-3)
+const MAX_LEVELS := {
+	RoomType.RADAR: 3
+}
+const DEFAULT_MAX_LEVEL := 5
+## Altezza in piani: l'Hangar Verticale è la spina dorsale della base, le altre stanze stanno su un piano
+const HANGAR_HEIGHT := 3
+
+## Stanze di cura del personale (GDD §2.3, Vitali e Sociali): chiunque può andarci
+## e, se alimentate, recuperano Stanchezza (Alloggi), Stress (Bar) o Salute (Infermeria)
+const CARE_ROOMS := [RoomType.ALLOGGI, RoomType.BAR, RoomType.INFERMERIA,
+	RoomType.BIBLIOTECA, RoomType.SALA_GIOCHI, RoomType.GIARDINO_ZEN]
+## Stanze sociali che rilassano (relax obbligatorio della Psicotronica)
+const RELAX_ROOMS := [RoomType.BAR, RoomType.SALA_GIOCHI, RoomType.GIARDINO_ZEN]
+
+
+# Carico in kW per livello (GDD §2.2): i Generatori producono, non assorbono
+const LOAD_KW := {
+	RoomType.GENERATORE: 0.0,
+	RoomType.LABORATORIO: 3.0,
+	RoomType.HANGAR: 5.0,
+	RoomType.ALLOGGI: 1.0,
+	RoomType.OFFICINA: 4.0,
+	RoomType.BAR: 2.0,
+	RoomType.INFERMERIA: 3.0,
+	RoomType.ACCUMULATORE: 0.0,
+	RoomType.DEPOSITO_SCORIE: 2.0,
+	RoomType.SERRA: 2.0,
+	RoomType.STABILIZZATORE: 3.0,
+	RoomType.BIBLIOTECA: 2.0,
+	RoomType.SALA_GIOCHI: 3.0,
+	RoomType.GIARDINO_ZEN: 1.0,
+	RoomType.RADAR: 3.0,
+	RoomType.FONDERIA: 4.0
+}
+## Energia (⚡) che ogni stanza consuma a ciclo per kW di carico: le stanze più potenti
+## costano di più. Generatori e Accumulatori non consumano.
+const ENERGY_PER_KW := 0.15
+const FUSE_COST := 10        # Leghe per installare un fusibile
+const FUSE_RESET_COST := 2   # Leghe per ripristinarlo dopo che è saltato
+const UPS_METAL_COST := 25
+const UPS_DATA_COST := 10
+
+
+static func width_of(t: RoomType) -> int:
+	return WIDTH[t]
+
+
+static func max_level_of(t: RoomType) -> int:
+	return MAX_LEVELS.get(t, DEFAULT_MAX_LEVEL)
+
+
+static func height_of(t: RoomType) -> int:
+	return HANGAR_HEIGHT if t == RoomType.HANGAR else 1
+
+
+func get_width() -> int:
+	return width_of(type)
+
+
+func get_height() -> int:
+	return height_of(type)
+
+
+## Caselle occupate dalla stanza nella sezione.
+func cells() -> Array[Vector2i]:
+	return footprint(type, position)
+
+
+## Caselle che occuperebbe una stanza del tipo dato con l'angolo in alto a sinistra in cell.
+static func footprint(t: RoomType, cell: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for dy in height_of(t):
+		for dx in width_of(t):
+			result.append(cell + Vector2i(dx, dy))
+	return result
+
+
+func get_load_kw() -> float:
+	return LOAD_KW[type] * level
+
+
+## Energia consumata a ciclo dalla stanza accesa.
+func get_energy_upkeep() -> float:
+	return get_load_kw() * ENERGY_PER_KW
+
+
+func get_upgrade_metal_cost() -> int:
+	return BASE_COSTS[type] * level
+
+
+func get_upgrade_research_cost() -> int:
+	return 20 * level
+
+
+func can_upgrade() -> bool:
+	return level < max_level

@@ -1,0 +1,742 @@
+[gd_scene format=3 uid="uid://ciparbu48bgqf"]
+
+[ext_resource type="Script" uid="uid://b8urxayxkvkko" path="res://scripts/base_view.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/staff_panel.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/robot_panel.tscn" id="4"]
+[ext_resource type="Script" uid="uid://b5xqx8xcvsq8n" path="res://scenes/ui/research_panel.gd" id="5"]
+[ext_resource type="Script" uid="uid://bq7vot4vplh6h" path="res://scenes/ui/map_panel.gd" id="6"]
+[ext_resource type="Script" uid="uid://dxgexljbqyb5r" path="res://scenes/ui/section_view.gd" id="7"]
+[ext_resource type="Script" uid="uid://do2g7xgcxwvi2" path="res://scenes/ui/world_map_view.gd" id="8"]
+
+[sub_resource type="StyleBoxFlat" id="BoxStyle"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.075, 0.18, 0.259, 0.97)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.165, 0.341, 0.478, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StatusStyle"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.043, 0.086, 0.125, 0.92)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="EventStyle"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(0.075, 0.18, 0.259, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.925, 0.667, 0.067, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="BaseView" type="Control" unique_id=1844468518]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="HUD" parent="." unique_id=651987578 instance=ExtResource("2")]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 8.0
+offset_right = -8.0
+offset_bottom = 40.0
+grow_horizontal = 2
+
+[node name="Toolbar" type="HBoxContainer" parent="." unique_id=1203313086]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 48.0
+offset_right = -8.0
+offset_bottom = 84.0
+grow_horizontal = 2
+theme_override_constants/separation = 8
+
+[node name="BuildToggle" type="Button" parent="Toolbar" unique_id=1948498632]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Apri l'elenco delle stanze da costruire"
+toggle_mode = true
+text = "🏗 Costruisci"
+
+[node name="StaffToggle" type="Button" parent="Toolbar" unique_id=673697983]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Recluta il personale e assegnalo a stanze e Robot"
+toggle_mode = true
+text = "👥 Personale"
+
+[node name="RobotToggle" type="Button" parent="Toolbar" unique_id=258720210]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Stato, potenziamenti e lancio del Robot (si apre da solo quando c'è un attacco)"
+toggle_mode = true
+text = "🤖 Robot"
+
+[node name="PowerToggle" type="Button" parent="Toolbar" unique_id=1463335200]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Rete energetica, Scorie e mercato di Leghe ed Energia"
+toggle_mode = true
+text = "⚡ Rete e mercato"
+
+[node name="ToolbarSpacer" type="Control" parent="Toolbar" unique_id=1530375791]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ZoomLabel" type="Label" parent="Toolbar" unique_id=512057316]
+layout_mode = 2
+text = "Sezione — zoom:"
+
+[node name="ZoomOutButton" type="Button" parent="Toolbar" unique_id=988588651]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Allontana (rotella del mouse sulla sezione)"
+text = " − "
+
+[node name="ZoomInButton" type="Button" parent="Toolbar" unique_id=1599276423]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Avvicina (rotella del mouse sulla sezione)"
+text = " + "
+
+[node name="ZoomResetButton" type="Button" parent="Toolbar" unique_id=1086065986]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Dimensione normale"
+text = "100%"
+
+[node name="ZoomFitButton" type="Button" parent="Toolbar" unique_id=1414390728]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Rimpicciolisce finché tutta la base entra nella vista"
+text = "Tutta la base"
+
+[node name="MapArea" type="VBoxContainer" parent="." unique_id=908476409]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 92.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 6
+
+[node name="TutorialPanel" type="PanelContainer" parent="MapArea" unique_id=1236035924]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="MapArea/TutorialPanel" unique_id=1131259497]
+layout_mode = 2
+
+[node name="TutorialLabel" type="Label" parent="MapArea/TutorialPanel/HBox" unique_id=455609415]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="SkipButton" type="Button" parent="MapArea/TutorialPanel/HBox" unique_id=426166521]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Salta tutorial"
+
+[node name="MapStage" type="Control" parent="MapArea" unique_id=1791344011]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="RoomScroll" type="ScrollContainer" parent="MapArea/MapStage" unique_id=699040721]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Section" type="Control" parent="MapArea/MapStage/RoomScroll" unique_id=425576819]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("7")
+
+[node name="RoomBox" type="PanelContainer" parent="MapArea/MapStage" unique_id=1845791335]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -8.0
+offset_right = 448.0
+offset_bottom = -8.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("BoxStyle")
+
+[node name="RoomVBox" type="VBoxContainer" parent="MapArea/MapStage/RoomBox" unique_id=1442712795]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RoomHeader" type="HBoxContainer" parent="MapArea/MapStage/RoomBox/RoomVBox" unique_id=44655570]
+layout_mode = 2
+
+[node name="RoomTitle" type="Label" parent="MapArea/MapStage/RoomBox/RoomVBox/RoomHeader" unique_id=183878876]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+
+[node name="AssignStaffButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/RoomHeader" unique_id=415372823]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Apri il Personale: il pulsante «→» accanto a ogni nome lo manda in questa stanza"
+text = "👥 Assegna"
+
+[node name="CloseRoomButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/RoomHeader" unique_id=715136759]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Chiudi (Esc, o clic su una casella vuota)"
+text = "✕"
+
+[node name="InfoScroll" type="ScrollContainer" parent="MapArea/MapStage/RoomBox/RoomVBox" unique_id=2100797696]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="InfoVBox" type="VBoxContainer" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll" unique_id=1508235942]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="InfoLabel" type="Label" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox" unique_id=1365464452]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(416, 0)
+layout_mode = 2
+text = "Seleziona una stanza"
+autowrap_mode = 3
+
+[node name="Actions" type="HFlowContainer" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox" unique_id=1704820943]
+layout_mode = 2
+
+[node name="UpgradeButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=672711253]
+unique_name_in_owner = true
+layout_mode = 2
+text = "⬆ Potenzia stanza"
+
+[node name="CorridorButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=121582458]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Collega la stanza a un'altra dello stesso piano: 4⚙️ + 2⚙️ per casella, 2 s per casella"
+toggle_mode = true
+text = "↔ Corridoio"
+
+[node name="StairsButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1577660910]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Collega la stanza a un'altra su un altro piano, lungo una colonna in comune: 10⚙️ e 8 s per piano"
+toggle_mode = true
+text = "🪜 Scala"
+
+[node name="ElevatorButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1512080082]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Come la scala ma veloce: 25⚙️ + 10⚙️ per piano, 4 s di attesa + 2 s per piano. Serve la tecnologia Ascensori"
+toggle_mode = true
+text = "🛗 Ascensore"
+
+[node name="TubeButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1565915768]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Tubo pneumatico tra due stanze qualsiasi: 30⚙️ + 4⚙️ per casella di distanza, 1 s di viaggio. Una persona alla volta (chi segue aspetta 4 s), una sola bocca per stanza, niente corrente. Serve la tecnologia Tubi pneumatici"
+toggle_mode = true
+text = "🧪 Tubo"
+
+[node name="RestoreButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=397735323]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Ricostruisce le porte con le stanze affiancate e i cavi distrutti"
+text = "🔧 Ripristina collegamenti"
+
+[node name="PowerToggleButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1191581960]
+unique_name_in_owner = true
+layout_mode = 2
+text = "⏻ Spegni"
+
+[node name="FuseButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=315996028]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Fusibile"
+
+[node name="UpsButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1968528705]
+unique_name_in_owner = true
+layout_mode = 2
+text = "UPS"
+
+[node name="PolarityButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1127996022]
+unique_name_in_owner = true
+layout_mode = 2
+text = "🧲 Inverti polo"
+
+[node name="PestControlButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=2015204263]
+unique_name_in_owner = true
+layout_mode = 2
+text = "🐛 Disinfesta"
+
+[node name="PumpButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1067554481]
+unique_name_in_owner = true
+layout_mode = 2
+text = "🌊 Pompe"
+
+[node name="StaffPanel" parent="MapArea/MapStage" unique_id=577393663 instance=ExtResource("3")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 360.0
+grow_vertical = 2
+theme_override_styles/panel = SubResource("BoxStyle")
+
+[node name="RightDrawer" type="PanelContainer" parent="MapArea/MapStage" unique_id=1585434654]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -340.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("BoxStyle")
+
+[node name="RightScroll" type="ScrollContainer" parent="MapArea/MapStage/RightDrawer" unique_id=1624377888]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="MapArea/MapStage/RightDrawer/RightScroll" unique_id=761335363]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="PowerPanel" type="PanelContainer" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox" unique_id=637290130]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/PowerPanel" unique_id=518398951]
+layout_mode = 2
+
+[node name="GridLabel" type="Label" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/PowerPanel/VBox" unique_id=541232607]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Capacità dei Generatori e carico delle stanze accese. Se il carico supera la capacità saltano le stanze più lontane dai Generatori."
+mouse_filter = 0
+theme_type_variation = &"HeaderLabel"
+autowrap_mode = 3
+
+[node name="HangarPriorityCheck" type="CheckBox" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/PowerPanel/VBox" unique_id=630423040]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Priorità all'Hangar (si spegne per ultimo)"
+autowrap_mode = 3
+
+[node name="WasteLabel" type="Label" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/PowerPanel/VBox" unique_id=1536881385]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Ogni Generatore acceso produce Scorie, ogni Deposito alimentato le smaltisce. Da 50 Scorie radiazioni (Salute e Stress del personale), da 100 rischio di meltdown."
+mouse_filter = 0
+autowrap_mode = 3
+
+[node name="DisposeButton" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/PowerPanel/VBox" unique_id=1987759036]
+unique_name_in_owner = true
+layout_mode = 2
+text = "☢ Smaltimento d'emergenza"
+
+[node name="MarketBox" type="HFlowContainer" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/PowerPanel/VBox" unique_id=354255255]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RobotPanel" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox" unique_id=862553146 instance=ExtResource("4")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="BuildPanel" type="VBoxContainer" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox" unique_id=886458119]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="BuildTitle" type="Label" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1128642638]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "COSTRUISCI (poi scegli il posto nella sezione)"
+autowrap_mode = 3
+
+[node name="BuildLab" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=284643120]
+layout_mode = 2
+text = "Laboratorio (30⚙️)"
+
+[node name="BuildGenerator" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1708573495]
+layout_mode = 2
+text = "Generatore (20⚙️)"
+
+[node name="BuildHangar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1419443404]
+layout_mode = 2
+text = "Hangar (50⚙️)"
+
+[node name="BuildQuarters" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1287375002]
+layout_mode = 2
+text = "Alloggi (15⚙️)"
+
+[node name="BuildWorkshop" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=190488123]
+layout_mode = 2
+tooltip_text = "Ripara il Robot danneggiato dopo gli scontri, consumando Leghe. Senza un'Officina accesa e alimentata i danni restano. I Tecnici Hangar assegnati qui riparano più in fretta."
+text = "Officina (25⚙️) — ripara il Robot"
+
+[node name="BuildFoundry" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1354921961]
+layout_mode = 2
+tooltip_text = "Trasforma l'Energia in Leghe: 2⚡ per 2,5⚙️ a ciclo, per livello."
+text = "Fonderia (25⚙️) — Energia → Leghe"
+
+[node name="BuildRadar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1398783033]
+layout_mode = 2
+tooltip_text = "Rapporto d'intelligence sul prossimo nemico. Lv1: famiglia e livello. Lv2: abilità e adattamenti. Lv3: 30 s in più per lanciare il Robot. Funziona solo acceso e alimentato."
+text = "Radar (35⚙️) — intelligence"
+
+[node name="BuildBar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=177587595]
+layout_mode = 2
+tooltip_text = "−5 Stress a ciclo. Dopo 30 s di fila si comincia a esagerare: −1 Salute a ciclo."
+text = "Bar (25⚙️) — riduce lo Stress"
+
+[node name="BuildInfirmary" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1581853220]
+layout_mode = 2
+text = "Infermeria (35⚙️) — cura la Salute"
+
+[node name="BuildLibrary" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=582042169]
+layout_mode = 2
+tooltip_text = "Ogni 30 s di studio +1 alla statistica più bassa. Studiare stanca (+2 Stanchezza a ciclo)."
+text = "Biblioteca (30⚙️) — abilità"
+
+[node name="BuildGameRoom" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=772129904]
+layout_mode = 2
+tooltip_text = "−3 Stress e, con almeno 2 persone, +1 Armonia a ciclo. Si fa tardi (+1 Stanchezza) e chi ha caratteri incompatibili litiga."
+text = "Sala Giochi (30⚙️) — Armonia"
+
+[node name="BuildZenGarden" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1332830733]
+layout_mode = 2
+tooltip_text = "−2 Stress e −2 Stanchezza a ciclo, senza controindicazioni. Silenzio: solo 2 persone per livello ne beneficiano."
+text = "Giardino Zen (40⚙️) — quiete"
+
+[node name="BuildBattery" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=914483597]
+layout_mode = 2
+text = "Accumulatore (30⚙️) — riserva"
+
+[node name="BuildWaste" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1683165200]
+layout_mode = 2
+text = "Deposito Scorie (30⚙️)"
+
+[node name="BuildGreenhouse" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=664047560]
+layout_mode = 2
+text = "Serra (25⚙️) — Biomassa"
+
+[node name="BuildStabilizer" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=99516091]
+layout_mode = 2
+text = "Stabilizzatore (30⚙️)"
+
+[node name="StatusBox" type="PanelContainer" parent="MapArea/MapStage" unique_id=589318992]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -320.0
+offset_top = -8.0
+offset_right = 320.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StatusStyle")
+
+[node name="ErrorLabel" type="Label" parent="MapArea/MapStage/StatusBox" unique_id=1879469661]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="QuitConfirm" type="ConfirmationDialog" parent="." unique_id=817312047]
+unique_name_in_owner = true
+title = "Esci dal gioco"
+ok_button_text = "Esci"
+dialog_text = "Sei in pieno combattimento e lo scontro non si può salvare.
+Se esci, la partita riprenderà da subito prima del lancio."
+cancel_button_text = "Annulla"
+
+[node name="GameOverDialog" type="AcceptDialog" parent="." unique_id=1676318405]
+unique_name_in_owner = true
+process_mode = 3
+title = "Fine partita"
+ok_button_text = "Nuova partita"
+dialog_text = "AMMUTINAMENTO!
+La Sanità Mentale del personale è crollata: l'equipaggio ha preso il controllo della base."
+dialog_close_on_escape = false
+
+[node name="EventOverlay" type="ColorRect" parent="." unique_id=1802640930]
+unique_name_in_owner = true
+process_mode = 3
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="EventPanel" type="PanelContainer" parent="EventOverlay" unique_id=794868636]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -170.0
+offset_right = 300.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("EventStyle")
+
+[node name="VBox" type="VBoxContainer" parent="EventOverlay/EventPanel" unique_id=1089386819]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EventTitle" type="Label" parent="EventOverlay/EventPanel/VBox" unique_id=2136537667]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="EventText" type="Label" parent="EventOverlay/EventPanel/VBox" unique_id=1201020272]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="EventChoices" type="VBoxContainer" parent="EventOverlay/EventPanel/VBox" unique_id=1339208221]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TraumaConfirm" type="ConfirmationDialog" parent="." unique_id=776602399]
+unique_name_in_owner = true
+title = "Piloti traumatizzati"
+ok_button_text = "Lancia comunque"
+cancel_button_text = "Annulla"
+
+[node name="ResearchOverlay" type="ColorRect" parent="." unique_id=1464542774]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="ResearchPanel" type="PanelContainer" parent="ResearchOverlay" unique_id=898653316]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 60.0
+offset_top = 50.0
+offset_right = -60.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("EventStyle")
+script = ExtResource("5")
+
+[node name="VBox" type="VBoxContainer" parent="ResearchOverlay/ResearchPanel" unique_id=809476149]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="ResearchOverlay/ResearchPanel/VBox" unique_id=1973952787]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="ResearchOverlay/ResearchPanel/VBox/Header" unique_id=215896746]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "🔬 Ricerca: reverse engineering dei rottami"
+
+[node name="CloseButton" type="Button" parent="ResearchOverlay/ResearchPanel/VBox/Header" unique_id=2584546]
+layout_mode = 2
+text = "Chiudi"
+
+[node name="ScrapsLabel" type="Label" parent="ResearchOverlay/ResearchPanel/VBox" unique_id=985630993]
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Columns" type="HBoxContainer" parent="ResearchOverlay/ResearchPanel/VBox" unique_id=887876321]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="DilemmaDialog" type="AcceptDialog" parent="." unique_id=1852000181]
+unique_name_in_owner = true
+title = "Dilemma: due città sotto attacco"
+
+[node name="MapOverlay" type="ColorRect" parent="." unique_id=848323617]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="MapPanel" type="PanelContainer" parent="MapOverlay" unique_id=554826040]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 60.0
+offset_top = 50.0
+offset_right = -60.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("EventStyle")
+script = ExtResource("6")
+
+[node name="VBox" type="VBoxContainer" parent="MapOverlay/MapPanel" unique_id=1204721833]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="MapOverlay/MapPanel/VBox" unique_id=1459436532]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="MapOverlay/MapPanel/VBox/Header" unique_id=811285715]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "🌍 Mappa del mondo"
+
+[node name="CloseButton" type="Button" parent="MapOverlay/MapPanel/VBox/Header" unique_id=107731173]
+layout_mode = 2
+text = "Chiudi"
+
+[node name="SummaryLabel" type="Label" parent="MapOverlay/MapPanel/VBox" unique_id=982755272]
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="MissionLabel" type="Label" parent="MapOverlay/MapPanel/VBox" unique_id=860541102]
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Body" type="VBoxContainer" parent="MapOverlay/MapPanel/VBox" unique_id=1619916350]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="WorldMap" type="Control" parent="MapOverlay/MapPanel/VBox/Body" unique_id=964625895]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("8")
+
+[node name="Details" type="HBoxContainer" parent="MapOverlay/MapPanel/VBox/Body" unique_id=175080289]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="StoryOverlay" type="ColorRect" parent="." unique_id=859697549]
+unique_name_in_owner = true
+process_mode = 3
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.85)
+
+[node name="StoryPanel" type="PanelContainer" parent="StoryOverlay" unique_id=980951954]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -220.0
+offset_right = 380.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("EventStyle")
+
+[node name="VBox" type="VBoxContainer" parent="StoryOverlay/StoryPanel" unique_id=614255318]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="StoryTitle" type="Label" parent="StoryOverlay/StoryPanel/VBox" unique_id=1646231261]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+
+[node name="StoryText" type="Label" parent="StoryOverlay/StoryPanel/VBox" unique_id=1318189995]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 3
+
+[node name="StoryChoices" type="HBoxContainer" parent="StoryOverlay/StoryPanel/VBox" unique_id=1472667828]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1

@@ -1,0 +1,20 @@
+# Godot: cache rigenerata dall'editor (contiene anche le credenziali di esportazione)
+.godot/
+android/
+*.tmp
+
+# Versioni esportate
+builds/
+*.pck
+*.app/
+*.exe
+
+# Risultati delle simulazioni e materiale di lavoro
+.sim_results/
+Claude outputs/
+
+# Copia di sicurezza del progetto prima del passaggio a Godot 4.8
+robosawa-(4.7)/
+
+# macOS
+.DS_Store

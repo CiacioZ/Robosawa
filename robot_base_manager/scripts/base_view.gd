@@ -1,0 +1,1983 @@
+# base_view.gd - Vista principale della base con tutti i manager collegati
+# Req 5.9, 5.20, 6.8, 8.1-8.5
+extends Control
+
+const ShooterScene := preload("res://scenes/combat/combat_phase_shooter.tscn")
+const DockingScene := preload("res://scenes/combat/combat_phase_docking.tscn")
+const RobotScene := preload("res://scenes/combat/combat_phase_robot.tscn")
+
+const BUILD_TYPES := {
+	"lab": RoomData.RoomType.LABORATORIO,
+	"generator": RoomData.RoomType.GENERATORE,
+	"hangar": RoomData.RoomType.HANGAR,
+	"quarters": RoomData.RoomType.ALLOGGI,
+	"workshop": RoomData.RoomType.OFFICINA,
+	"foundry": RoomData.RoomType.FONDERIA,
+	"radar": RoomData.RoomType.RADAR,
+	"bar": RoomData.RoomType.BAR,
+	"infirmary": RoomData.RoomType.INFERMERIA,
+	"battery": RoomData.RoomType.ACCUMULATORE,
+	"waste": RoomData.RoomType.DEPOSITO_SCORIE,
+	"greenhouse": RoomData.RoomType.SERRA,
+	"stabilizer": RoomData.RoomType.STABILIZZATORE,
+	"library": RoomData.RoomType.BIBLIOTECA,
+	"game_room": RoomData.RoomType.SALA_GIOCHI,
+	"zen_garden": RoomData.RoomType.GIARDINO_ZEN
+}
+
+# Manager (nodi figli)
+var base_manager: BaseManager
+var resource_manager: ResourceManager
+var staff_manager: StaffManager
+var combat_manager: CombatManager
+var harmony_manager: HarmonyManager
+var sanity_manager: SanityManager
+var power_manager: PowerManager
+var wellbeing_manager: WellbeingManager
+var nuclear_manager: NuclearManager
+var magnetic_manager: MagneticManager
+var xeno_manager: XenoManager
+var psychic_manager: PsychicManager
+var quantum_manager: QuantumManager
+var biome_manager: BiomeManager
+var relations_manager: RelationsManager
+var loyalty_manager: LoyaltyManager
+var staff_events_manager: StaffEventsManager
+var trauma_manager: TraumaManager
+var shift_manager: ShiftManager
+var research_manager: ResearchManager
+var world_manager: WorldManager
+## Evita che il controllo della struttura, che può cambiare le stanze, si richiami da solo
+var _checking_structure := false
+var damage_manager: DamageManager
+var save_manager: SaveManager
+var tutorial_manager: TutorialManager
+var error_handler: ErrorHandler
+
+var _selected_room_id: int = -1
+## Persona di cui si sta scegliendo la stanza sulla mappa (null se nessuna)
+var _assigning: StaffData = null
+## Ultimo stato della rete calcolato dal PowerManager (carico, capacità, blackout)
+var _last_grid_report: Dictionary = {}
+## File del salvataggio automatico (GameState.save_slot; "" = non si salva, come nei test
+## e nel simulatore). La partita si salva da sola: dopo ogni evento (al più ogni
+## AUTOSAVE_CHECK_SECONDS), ogni AUTOSAVE_EVERY_CYCLES cicli, subito prima del lancio,
+## tornando al menu e chiudendo la finestra; mai durante un combattimento.
+var save_path: String = ""
+const AUTOSAVE_CHECK_SECONDS := 2.0
+const AUTOSAVE_EVERY_CYCLES := 6       # 30 s di gioco
+const MENU_SCENE := "res://scenes/main_menu.tscn"
+const SETUP_SCENE := "res://scenes/setup_screen.tscn"
+var _autosave_dirty := false
+## Cambio di scena (i test lo sostituiscono per restare nella scena di prova)
+var scene_changer := Callable()
+var _cycles_since_autosave := 0
+## Partita finita (vittoria o Game Over): il salvataggio è stato eliminato
+var _game_finished := false
+var _combat_view: Control
+## Il Robot era danneggiato nell'ultimo ciclo: serve per annunciare la riparazione finita
+var _robot_was_damaged := false
+## Pausa tattica: il tempo della base è fermo, ma si può continuare a dare ordini
+var time_paused := false
+var log_panel: LogPanel
+## Eventi scritti nel registro dall'ultima volta che è stato aperto
+var _log_unread := 0
+
+@onready var section_view: SectionView = %Section
+@onready var info_label := %InfoLabel
+@onready var upgrade_button := %UpgradeButton
+@onready var corridor_button := %CorridorButton
+@onready var stairs_button := %StairsButton
+@onready var elevator_button := %ElevatorButton
+@onready var tube_button := %TubeButton
+@onready var restore_button := %RestoreButton
+@onready var power_toggle_button := %PowerToggleButton
+@onready var fuse_button := %FuseButton
+@onready var ups_button := %UpsButton
+@onready var polarity_button := %PolarityButton
+@onready var pest_control_button := %PestControlButton
+@onready var pump_button := %PumpButton
+@onready var event_panel := %EventOverlay
+@onready var trauma_confirm := %TraumaConfirm
+@onready var dilemma_dialog := %DilemmaDialog
+@onready var research_overlay := %ResearchOverlay
+@onready var research_panel := %ResearchPanel
+@onready var map_overlay := %MapOverlay
+@onready var map_panel := %MapPanel
+@onready var story_overlay := %StoryOverlay
+@onready var story_title := %StoryTitle
+@onready var story_text := %StoryText
+@onready var story_choices := %StoryChoices
+@onready var event_title := %EventTitle
+@onready var event_text := %EventText
+@onready var event_choices := %EventChoices
+@onready var grid_label := %GridLabel
+@onready var hangar_priority_check := %HangarPriorityCheck
+@onready var waste_label := %WasteLabel
+@onready var dispose_button := %DisposeButton
+@onready var staff_panel := %StaffPanel
+@onready var robot_panel := %RobotPanel
+# Plancia (2026-11-21): la mappa occupa tutto lo spazio; Costruisci, Personale, Robot e
+# Rete si aprono a comando dai pulsanti sopra la mappa (il Robot anche da solo quando c'è
+# un attacco) e cliccando una stanza compare il riquadro con i dettagli.
+@onready var build_toggle: Button = %BuildToggle
+@onready var staff_toggle: Button = %StaffToggle
+@onready var robot_toggle: Button = %RobotToggle
+@onready var power_toggle: Button = %PowerToggle
+@onready var right_drawer: Control = %RightDrawer
+@onready var room_box: Control = %RoomBox
+@onready var room_title: Label = %RoomTitle
+@onready var status_box: Control = %StatusBox
+## Pannello aperto nel cassetto di destra: "", "build", "robot" o "power"
+var right_panel := ""
+## L'attacco in corso ha già aperto da solo il pannello del Robot
+var _alarm_opened := false
+@onready var error_label := %ErrorLabel
+@onready var tutorial_panel := %TutorialPanel
+@onready var tutorial_label := %TutorialLabel
+@onready var hud := $HUD
+@onready var quit_confirm := %QuitConfirm
+@onready var game_over_dialog := %GameOverDialog
+
+
+func _ready() -> void:
+	%Toolbar.theme = RobosawaTheme.on_background()   # «Sezione — zoom» sta sullo sfondo
+	save_path = GameState.save_slot
+	_init_managers()
+	_connect_signals()
+	_start_autosave()
+	_setup_board()
+	# Con l'interfaccia ingrandita la barra in alto può andare su due righe:
+	# le colonne partono sotto di lei
+	hud.resized.connect(_fit_below_hud)
+	_fit_below_hud()
+
+	%BuildPanel/BuildLab.pressed.connect(func(): _build_room("lab"))
+	%BuildPanel/BuildGenerator.pressed.connect(func(): _build_room("generator"))
+	%BuildPanel/BuildHangar.pressed.connect(func(): _build_room("hangar"))
+	%BuildPanel/BuildQuarters.pressed.connect(func(): _build_room("quarters"))
+	%BuildPanel/BuildWorkshop.pressed.connect(func(): _build_room("workshop"))
+	%BuildPanel/BuildFoundry.pressed.connect(func(): _build_room("foundry"))
+	%BuildPanel/BuildRadar.pressed.connect(func(): _build_room("radar"))
+	%BuildPanel/BuildBar.pressed.connect(func(): _build_room("bar"))
+	%BuildPanel/BuildInfirmary.pressed.connect(func(): _build_room("infirmary"))
+	%BuildPanel/BuildBattery.pressed.connect(func(): _build_room("battery"))
+	%BuildPanel/BuildWaste.pressed.connect(func(): _build_room("waste"))
+	%BuildPanel/BuildWaste.visible = GameState.energy_type == GameData.EnergyType.NUCLEARE
+	dispose_button.pressed.connect(_on_emergency_disposal)
+	for amount in [10, 50]:
+		var buy := Button.new()
+		buy.text = "🛒 Compra %d⚙️ (%d💰)" % [amount, amount * BaseManager.MARKET_RATE]
+		buy.tooltip_text = "Mercato: Leghe in cambio di Fondi, %d💰 per Lega" % BaseManager.MARKET_RATE
+		buy.pressed.connect(func():
+			if error_handler.check_build_resources(amount * BaseManager.MARKET_RATE, "fondi"):
+				base_manager.buy_alloys(amount))
+		%MarketBox.add_child(buy)
+	for offer in [["leghe", 50, "⚙️", BaseManager.SELL_ALLOYS_RATE], ["energia", 250, "⚡", BaseManager.SELL_ENERGY_RATE]]:
+		var sell := Button.new()
+		sell.text = "💱 Vendi %d%s (+%d💰)" % [offer[1], offer[2], offer[1] / offer[3]]
+		sell.tooltip_text = "Mercato: %d%s per un Fondo" % [offer[3], offer[2]]
+		sell.pressed.connect(func():
+			if error_handler.check_build_resources(offer[1], offer[0]):
+				base_manager.sell(offer[0], offer[1]))
+		%MarketBox.add_child(sell)
+	polarity_button.pressed.connect(_on_flip_polarity)
+	pest_control_button.pressed.connect(_on_pest_control)
+	pump_button.pressed.connect(_on_pump)
+	%BuildPanel/BuildGreenhouse.pressed.connect(func(): _build_room("greenhouse"))
+	%BuildPanel/BuildGreenhouse.visible = XenoManager.is_active()
+	%BuildPanel/BuildStabilizer.pressed.connect(func(): _build_room("stabilizer"))
+	%BuildPanel/BuildLibrary.pressed.connect(func(): _build_room("library"))
+	%BuildPanel/BuildGameRoom.pressed.connect(func(): _build_room("game_room"))
+	%BuildPanel/BuildZenGarden.pressed.connect(func(): _build_room("zen_garden"))
+	%BuildPanel/BuildStabilizer.visible = QuantumManager.is_active()
+	upgrade_button.pressed.connect(_on_upgrade_room)
+	# Collegamenti a mano: si sceglie il tipo, poi si clicca la stanza da collegare
+	var passage_group := ButtonGroup.new()
+	passage_group.allow_unpress = true
+	for kind in _PASSAGE_BUTTONS:
+		var button: Button = get(_PASSAGE_BUTTONS[kind])
+		button.button_group = passage_group
+		button.toggled.connect(func(on):
+			if on:
+				section_view.stop_placing()
+				_show_error("Clicca la stanza da collegare con %s" % BaseLayout.PASSAGE_NAMES[kind].to_lower()))
+	restore_button.pressed.connect(_on_restore_links)
+	%ZoomOutButton.pressed.connect(section_view.zoom_out)
+	%ZoomInButton.pressed.connect(section_view.zoom_in)
+	%ZoomResetButton.pressed.connect(func(): section_view.set_zoom(1.0))
+	%ZoomFitButton.pressed.connect(func(): section_view.fit_to(%RoomScroll.size))
+	section_view.room_clicked.connect(_on_room_selected)
+	section_view.cell_clicked.connect(func(cell): _place_room(section_view.placing_type, cell))
+	section_view.placing_cancelled.connect(func(): _show_error("Costruzione annullata"))
+	for button_name in _BUILD_BUTTONS:
+		var t: RoomData.RoomType = BUILD_TYPES[_BUILD_BUTTONS[button_name]]
+		var label := "casella" if RoomData.width_of(t) == 1 else "caselle"
+		var height := " × 3 piani" if RoomData.height_of(t) > 1 else ""
+		%BuildPanel.get_node(button_name).text = "%s (%d⚙️, %d %s%s)" % [
+			SectionView._room_name(t), RoomData.BASE_COSTS[t], RoomData.width_of(t), label, height]
+	power_toggle_button.pressed.connect(_on_power_toggle)
+	fuse_button.pressed.connect(_on_fuse)
+	ups_button.pressed.connect(_on_ups)
+	hangar_priority_check.button_pressed = GameState.hangar_priority
+	hangar_priority_check.toggled.connect(func(on):
+		GameState.hangar_priority = on
+		_refresh_ui()
+	)
+	%SkipButton.pressed.connect(func():
+		tutorial_manager.skip()
+		_show_error("Tutorial saltato")
+	)
+	_refresh_ui()
+
+	tutorial_panel.visible = not GameState.tutorial_completed
+	tutorial_manager.start()
+	# Atto I: la scena d'apertura, solo per le partite avviate dalla schermata iniziale
+	if GameState.story.get("intro_pending", false):
+		GameState.story["intro_pending"] = false
+		show_story.call_deferred(StoryData.SCENES["intro"]["title"], StoryData.SCENES["intro"]["text"])
+
+	# La chiusura della finestra passa da request_quit(): salva ed esce (durante un
+	# combattimento chiede conferma, perché lo scontro in corso non si può salvare)
+	get_tree().set_auto_accept_quit(false)
+	quit_confirm.ok_button_text = "Esci"
+	quit_confirm.confirmed.connect(func(): get_tree().quit())
+	# Prima partita su questo file: si salva subito, così compare tra le partite da caricare
+	if save_path != "" and not FileAccess.file_exists(save_path):
+		save_game()
+
+
+func _exit_tree() -> void:
+	get_tree().set_auto_accept_quit(true)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		request_quit()
+
+
+## Chiusura della finestra: salva ed esce. Durante un combattimento chiede conferma:
+## la partita riprenderà dal salvataggio fatto subito prima del lancio.
+func request_quit() -> void:
+	if _combat_view != null and not _game_finished:
+		quit_confirm.dialog_text = "Sei in pieno combattimento e lo scontro non si può salvare.\nSe esci, la partita riprenderà da subito prima del lancio."
+		quit_confirm.popup_centered()
+		return
+	save_game()
+	get_tree().quit()
+
+
+## Pulsante Menu: salva e torna al menu principale (non durante un combattimento).
+func return_to_menu() -> void:
+	if _combat_view != null and not _game_finished:
+		_show_error("Durante un combattimento non puoi tornare al menu: finisci prima lo scontro")
+		return
+	save_game()
+	get_tree().paused = false
+	_go_to(MENU_SCENE)
+
+
+func _go_to(scene: String) -> void:
+	if scene_changer.is_valid():
+		scene_changer.call(scene)
+	else:
+		get_tree().change_scene_to_file(scene)
+
+
+func _init_managers() -> void:
+	base_manager = BaseManager.new()
+	base_manager.name = "BaseManager"
+	add_child(base_manager)
+
+	resource_manager = ResourceManager.new()
+	resource_manager.name = "ResourceManager"
+	add_child(resource_manager)
+
+	staff_manager = StaffManager.new()
+	staff_manager.name = "StaffManager"
+	add_child(staff_manager)
+
+	harmony_manager = HarmonyManager.new()
+	harmony_manager.name = "HarmonyManager"
+	add_child(harmony_manager)
+
+	sanity_manager = SanityManager.new()
+	sanity_manager.name = "SanityManager"
+	add_child(sanity_manager)
+
+	wellbeing_manager = WellbeingManager.new()
+	wellbeing_manager.name = "WellbeingManager"
+	add_child(wellbeing_manager)
+
+	nuclear_manager = NuclearManager.new()
+	nuclear_manager.name = "NuclearManager"
+	add_child(nuclear_manager)
+
+	loyalty_manager = LoyaltyManager.new()
+	loyalty_manager.name = "LoyaltyManager"
+	add_child(loyalty_manager)
+
+	world_manager = WorldManager.new()
+	world_manager.name = "WorldManager"
+	add_child(world_manager)
+
+	research_manager = ResearchManager.new()
+	research_manager.name = "ResearchManager"
+	add_child(research_manager)
+
+	trauma_manager = TraumaManager.new()
+	trauma_manager.name = "TraumaManager"
+	add_child(trauma_manager)
+
+	shift_manager = ShiftManager.new()
+	shift_manager.name = "ShiftManager"
+	add_child(shift_manager)
+
+	staff_events_manager = StaffEventsManager.new()
+	staff_events_manager.name = "StaffEventsManager"
+	add_child(staff_events_manager)
+
+	relations_manager = RelationsManager.new()
+	relations_manager.name = "RelationsManager"
+	add_child(relations_manager)
+
+	biome_manager = BiomeManager.new()
+	biome_manager.name = "BiomeManager"
+	add_child(biome_manager)
+
+	quantum_manager = QuantumManager.new()
+	quantum_manager.name = "QuantumManager"
+	add_child(quantum_manager)
+
+	psychic_manager = PsychicManager.new()
+	psychic_manager.name = "PsychicManager"
+	add_child(psychic_manager)
+
+	xeno_manager = XenoManager.new()
+	xeno_manager.name = "XenoManager"
+	add_child(xeno_manager)
+
+	magnetic_manager = MagneticManager.new()
+	magnetic_manager.name = "MagneticManager"
+	add_child(magnetic_manager)
+
+	power_manager = PowerManager.new()
+	power_manager.name = "PowerManager"
+	power_manager.set_resource_manager(resource_manager)
+	add_child(power_manager)
+
+	combat_manager = CombatManager.new()
+	combat_manager.docking_enabled = true   # l'Aggancio si gioca tra Sortita e Boss
+	combat_manager.name = "CombatManager"
+	combat_manager.set_harmony_manager(harmony_manager)
+	add_child(combat_manager)
+
+	damage_manager = DamageManager.new()
+	damage_manager.name = "DamageManager"
+	add_child(damage_manager)
+
+	save_manager = SaveManager.new()
+	save_manager.name = "SaveManager"
+	add_child(save_manager)
+
+	tutorial_manager = TutorialManager.new()
+	tutorial_manager.name = "TutorialManager"
+	tutorial_manager.set_staff_manager(staff_manager)
+	add_child(tutorial_manager)
+
+	error_handler = ErrorHandler.new()
+	error_handler.name = "ErrorHandler"
+	add_child(error_handler)
+
+	# Dipendenze tra manager: solo dopo che sono stati creati tutti
+	nuclear_manager.setup(damage_manager, sanity_manager)
+	psychic_manager.setup(damage_manager, staff_manager, harmony_manager)
+	biome_manager.setup(damage_manager, wellbeing_manager, sanity_manager)
+	wellbeing_manager.setup(harmony_manager)
+	relations_manager.setup(harmony_manager)
+	staff_events_manager.setup(harmony_manager, staff_manager)
+	trauma_manager.setup(damage_manager)
+
+
+func _connect_signals() -> void:
+	# Segnali GameState → UI
+	GameState.room_changed.connect(_refresh_ui)
+	GameState.staff_changed.connect(_refresh_ui)
+	GameState.armonia_changed.connect(func(_v): _refresh_ui())
+
+	error_handler.error_message.connect(_show_error)
+
+	# Ciclo di lavoro: scoperta Carattere e risoluzione diverbi (Req 10.4-10.7)
+	resource_manager.cycle_completed.connect(_on_work_cycle)
+
+	# Rete energetica: a ogni ciclo, prima della produzione (UPS, Quantistica)
+	resource_manager.cycle_started.connect(_on_power_cycle)
+
+	# Stipendi e Sanità Mentale: a 0 il personale si ammutina
+	resource_manager.payroll_processed.connect(_on_payroll)
+	sanity_manager.mutiny.connect(_on_mutiny)
+	game_over_dialog.confirmed.connect(_on_game_over_confirmed)
+	# Chiudere la finestra con la × non deve lasciare il gioco in pausa senza uscita
+	game_over_dialog.canceled.connect(_on_game_over_confirmed)
+	game_over_dialog.add_button("Nuova partita+", true, "ng_plus")
+	game_over_dialog.custom_action.connect(func(action):
+		if action == "ng_plus":
+			GameState.ng_plus_techs = GameState.techs.duplicate()
+			get_tree().paused = false
+			_go_to(SETUP_SCENE))
+	trauma_confirm.confirmed.connect(_on_trauma_launch_confirmed)
+	dilemma_dialog.confirmed.connect(func(): _choose_defense(GameState.attack["targets"][0]))
+
+	# StaffManager → HarmonyManager (diverbi da incompatibilità)
+	staff_manager.diverbio_generated.connect(
+		func(a, b, cause): harmony_manager.generate_diverbio(a, b, cause)
+	)
+
+	# Pannelli → manager
+	staff_panel.recruit_requested.connect(_on_recruit)
+	staff_panel.assign_room_requested.connect(_on_assign_room)
+	staff_panel.assign_robot_requested.connect(_on_assign_robot)
+	staff_panel.unassign_requested.connect(func(s): staff_manager.unassign(s))
+	section_view.assign_cancelled.connect(_cancel_assigning)
+	GameState.staff_changed.connect(_update_assign_targets)
+	robot_panel.upgrade_requested.connect(_on_upgrade_robot)
+	robot_panel.launch_requested.connect(_on_launch)
+	staff_panel.forced_shifts_toggled.connect(_on_forced_shifts)
+	robot_panel.resource_manager = resource_manager
+	hud.menu_requested.connect(return_to_menu)
+	hud.research_requested.connect(_open_research)
+	hud.map_requested.connect(_open_map)
+	hud.log_requested.connect(_open_log)
+	hud.pause_toggled.connect(set_time_paused)
+	log_panel = LogPanel.new()
+	add_child(log_panel)
+	log_panel.closed.connect(func(): log_panel.visible = false)
+	map_panel.closed.connect(func(): map_overlay.visible = false)
+	map_panel.move_requested.connect(_on_move_base)
+	research_panel.closed.connect(func(): research_overlay.visible = false)
+	research_panel.research_started.connect(_on_research_started)
+	research_panel.project_stage_requested.connect(func():
+		if StoryManager.start_stage():
+			_log_event("☄ %s: fase %d avviata" % [StoryManager.project_name(), GameState.story["project_stage"] + 1])
+		research_panel.refresh())
+
+	# CombatManager → cambio fase e fine combattimento
+	combat_manager.phase_changed.connect(_on_combat_phase_changed)
+	combat_manager.combat_ended.connect(_on_combat_ended)
+
+	# TutorialManager → indicazione corrente e completamento
+	tutorial_manager.step_changed.connect(func(_s): _update_tutorial_panel())
+	GameState.room_changed.connect(_update_tutorial_panel)
+	GameState.staff_changed.connect(_update_tutorial_panel)
+	tutorial_manager.tutorial_completed.connect(_on_tutorial_completed)
+
+
+# --- Costruzione e stanze ---
+
+## Pulsanti di costruzione nel pannello → chiave di BUILD_TYPES
+const _BUILD_BUTTONS := {
+	"BuildLab": "lab", "BuildGenerator": "generator", "BuildHangar": "hangar",
+	"BuildQuarters": "quarters", "BuildWorkshop": "workshop", "BuildFoundry": "foundry", "BuildRadar": "radar", "BuildBar": "bar",
+	"BuildInfirmary": "infirmary", "BuildLibrary": "library", "BuildGameRoom": "game_room",
+	"BuildZenGarden": "zen_garden", "BuildBattery": "battery", "BuildWaste": "waste",
+	"BuildGreenhouse": "greenhouse", "BuildStabilizer": "stabilizer"
+}
+## Tipo di collegamento → pulsante che lo costruisce
+const _PASSAGE_BUTTONS := {
+	BaseGraph.CORRIDOIO: "corridor_button",
+	BaseGraph.SCALA: "stairs_button",
+	BaseGraph.ASCENSORE: "elevator_button",
+	BaseGraph.TUBO: "tube_button"
+}
+
+
+## Pulsante di costruzione: entra in modalità costruzione, poi si sceglie il posto nella sezione.
+func _build_room(type: String) -> void:
+	var room_type: RoomData.RoomType = BUILD_TYPES[type]
+	if not error_handler.check_room_limit(GameState.base_graph.nodes.size()):
+		return
+	if not error_handler.check_build_resources(RoomData.BASE_COSTS[room_type]):
+		return
+	_unpress_passage_buttons()
+	_stop_assigning()
+	section_view.start_placing(room_type)
+	show_right_panel("")
+	_show_error("Scegli dove costruire %s: clic sinistro per costruire, destro per annullare" % SectionView._room_name(room_type))
+
+
+## Costruisce la stanza nella casella scelta (angolo in alto a sinistra).
+func _place_room(room_type: RoomData.RoomType, cell: Vector2i) -> void:
+	if not error_handler.check_room_limit(GameState.base_graph.nodes.size()):
+		return
+	var error := BaseLayout.placement_error(room_type, cell)
+	if error != "":
+		_show_error(error)
+		return
+	if not error_handler.check_build_resources(BaseLayout.placement_cost(room_type, cell)):
+		return
+	var room_id := base_manager.place_room(room_type, cell)
+	if room_id < 0:
+		return
+	section_view.stop_placing()
+	_selected_room_id = room_id
+	_refresh_ui()
+	var graph: BaseGraph = GameState.base_graph
+	if graph.nodes.size() > 1 and graph.get_neighbors(room_id, "corridoio").is_empty():
+		_show_error("Stanza isolata: affiancala a un'altra o collegala con corridoio, scala, ascensore o tubo pneumatico")
+
+
+func _on_upgrade_room() -> void:
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(_selected_room_id):
+		_show_error("Seleziona una stanza da potenziare")
+		return
+	var room: RoomData = graph.nodes[_selected_room_id]
+	if not room.can_upgrade():
+		_show_error("Livello massimo raggiunto")
+		return
+	if not error_handler.check_upgrade_resources(room.get_upgrade_metal_cost(), room.get_upgrade_research_cost()):
+		return
+	base_manager.upgrade_room(_selected_room_id)
+
+
+func _on_room_selected(room_id: int) -> void:
+	if _assigning != null:
+		_assign_picked_room(room_id)
+		return
+	var kind := _pressed_passage()
+	if kind != "" and room_id != _selected_room_id:
+		_unpress_passage_buttons()
+		_connect_rooms(_selected_room_id, room_id, kind)
+	_selected_room_id = room_id
+	_refresh_ui()
+
+
+func _pressed_passage() -> String:
+	for kind in _PASSAGE_BUTTONS:
+		if get(_PASSAGE_BUTTONS[kind]).button_pressed:
+			return kind
+	return ""
+
+
+func _unpress_passage_buttons() -> void:
+	for kind in _PASSAGE_BUTTONS:
+		get(_PASSAGE_BUTTONS[kind]).set_pressed_no_signal(false)
+
+
+## Costruisce un corridoio, una scala o un ascensore (con il cavo) tra due stanze.
+func _connect_rooms(a: int, b: int, kind: String) -> void:
+	var plan := BaseLayout.plan_passage(a, b, kind)
+	if plan["error"] != "":
+		_show_error(plan["error"])
+		return
+	if not error_handler.check_build_resources(plan["cost"]):
+		return
+	var error := base_manager.build_passage(a, b, kind)
+	if error != "":
+		_show_error(error)
+		return
+	_show_error("%s costruito (%d⚙️)" % [BaseLayout.PASSAGE_NAMES[kind], plan["cost"]])
+
+
+## Ricostruisce porte e cavi distrutti della stanza selezionata.
+func _on_restore_links() -> void:
+	if not GameState.base_graph.nodes.has(_selected_room_id):
+		return
+	var missing := base_manager.missing_links(_selected_room_id)
+	var restored := base_manager.restore_links(_selected_room_id)
+	if restored < missing["corridors"] + missing["cables"]:
+		_show_error("Risorse insufficienti: ripristinati %d collegamenti su %d" % [restored, missing["corridors"] + missing["cables"]])
+
+
+# --- Personale ---
+
+func _on_recruit(role: String) -> void:
+	if not error_handler.check_staff_capacity(staff_manager.get_current_count(), staff_manager.get_max_capacity()):
+		return
+	var cost: int = StaffData.RECRUIT_COSTS[StaffData.Role[role]]
+	if not error_handler.check_build_resources(cost, "fondi"):
+		return
+	var staff := staff_manager.recruit(role)
+	if staff != null:
+		_show_error("Reclutato: %s" % staff.name)
+
+
+## Turni forzati per le emergenze: tutti al loro posto, niente pause.
+func _on_forced_shifts(on: bool) -> void:
+	GameState.forced_shifts = on
+	if on:
+		shift_manager.on_cycle()   # chi è in pausa rientra subito
+		_log_event("🚨 Turni forzati: tutti al loro posto, niente pause. Lavorare così stressa.")
+	else:
+		_log_event("Turni forzati revocati: il personale torna a riposare da solo.")
+	GameState.staff_changed.emit()
+
+
+## «→ stanza» nell'elenco del personale: con una stanza selezionata la persona ci va
+## subito; altrimenti la stanza si sceglie sulla mappa (lo stesso pulsante annulla).
+func _on_assign_room(staff: StaffData) -> void:
+	if _assigning == staff:
+		_cancel_assigning()
+	elif GameState.base_graph.nodes.has(_selected_room_id):
+		_assign_to(staff, _selected_room_id)
+	else:
+		_start_assigning(staff)
+
+
+func _assign_to(staff: StaffData, room_id: int) -> bool:
+	var error := staff_manager.assign_error(staff, room_id)
+	if error != "" or not staff_manager.assign_to_room(staff, room_id):
+		_show_error(error if error != "" else "Questo ruolo non può lavorare in questa stanza")
+		return false
+	return true
+
+
+## Si sceglie sulla mappa la stanza per staff: quelle dove può andare si illuminano.
+func _start_assigning(staff: StaffData) -> void:
+	if section_view.placing_type != -1:
+		section_view.stop_placing()
+	_assigning = staff
+	_update_assign_targets()
+	staff_panel.set_assigning(staff)
+	_show_error("Clicca la stanza per %s · clic destro o Esc per annullare" % staff.name)
+
+
+## Ricalcola dove può andare la persona (i posti cambiano mentre si sceglie).
+func _update_assign_targets() -> void:
+	if _assigning == null:
+		return
+	if _assigning not in GameState.staff:
+		_stop_assigning()
+		return
+	var errors := {}
+	for id in GameState.base_graph.nodes:
+		errors[id] = staff_manager.assign_error(_assigning, id)
+	section_view.start_assigning(_assigning, errors)
+
+
+func _stop_assigning() -> void:
+	if _assigning == null:
+		return
+	_assigning = null
+	section_view.stop_assigning()
+	staff_panel.set_assigning(null)
+
+
+func _cancel_assigning() -> void:
+	if _assigning != null:
+		_stop_assigning()
+		_show_error("Assegnazione annullata")
+
+
+## Clic su una stanza mentre si sceglie: se la persona non può andarci si dice perché
+## e si continua a scegliere.
+func _assign_picked_room(room_id: int) -> void:
+	var staff := _assigning
+	var room_name := SectionView._room_name(GameState.base_graph.nodes[room_id].type)
+	if staff.assigned_room_id == room_id:
+		_stop_assigning()
+		_show_error("%s è già in %s" % [staff.name, room_name])
+	elif _assign_to(staff, room_id):
+		_stop_assigning()
+		_show_error("%s → %s" % [staff.name, room_name])
+
+
+func _on_assign_robot(staff: StaffData) -> void:
+	if _assigning == staff:
+		_stop_assigning()
+	if not staff_manager.assign_to_robot(staff):
+		_show_error("Il Robot ha già tutti i piloti richiesti")
+
+
+## Ogni ciclo di produzione è un ciclo di lavoro per il personale assegnato.
+func _on_work_cycle() -> void:
+	_check_robot_repaired()
+	for staff in GameState.staff:
+		if staff.assigned_room_id == -1 and not staff.assigned_to_robot:
+			continue
+		var knew_primary := staff.primary_trait_discovered
+		var knew_secondary := staff.secondary_trait_discovered
+		staff.work_cycles += 1
+		staff_manager.check_character_discovery(staff)
+		if staff.primary_trait_discovered and not knew_primary:
+			_log_event("Scoperto il carattere di %s: %s" % [staff.name, StaffData.Trait.keys()[staff.primary_trait].capitalize()])
+		elif staff.secondary_trait_discovered and not knew_secondary:
+			_log_event("Scoperto il carattere di %s: %s" % [staff.name, StaffData.Trait.keys()[staff.secondary_trait].capitalize()])
+	harmony_manager.tick_diverbi()
+	error_handler.check_harmony_critical()
+	GameState.staff_changed.emit()
+	# Il tempo che passa: un salvataggio ogni AUTOSAVE_EVERY_CYCLES cicli
+	_cycles_since_autosave += 1
+	if _cycles_since_autosave >= AUTOSAVE_EVERY_CYCLES:
+		_autosave_dirty = true
+
+
+# --- Robot e combattimento ---
+
+func _on_upgrade_robot(stat_name: String) -> void:
+	if not base_manager.upgrade_robot_stat(stat_name):
+		_show_error("Potenziamento non possibile: risorse insufficienti o limite Hangar raggiunto")
+
+
+func _on_launch() -> void:
+	if _combat_view != null or GameState.robot == null:
+		return
+	# Mappa del mondo (GDD §6.3): il Robot parte solo per difendere una città attaccata
+	if WorldManager.is_active():
+		if WorldManager.is_travelling():
+			_show_error("La Fortezza è in viaggio: il Robot non può partire")
+			return
+		if not WorldManager.is_alarm():
+			if StoryManager.can_launch_final():
+				show_story("Assalto finale", "Il %s è pronto. Una volta partiti non si torna indietro: l'esito di questo scontro deciderà il destino della Terra." % StoryManager.project_name(),
+					[{ "label": "Lancia l'assalto", "action": _start_final_assault }, { "label": "Non ancora", "action": func(): pass }])
+				return
+			_show_error("Nessun attacco in corso: il Robot parte quando suona l'allarme")
+			return
+	if not error_handler.check_combat_pilots(GameState.robot.assigned_pilots.size(), GameState.robot.get_required_pilots()):
+		return
+	if not error_handler.check_launch_crew(CombatManager.count_launch_technicians(), GameState.robot.get_required_support()):
+		return
+	if not error_handler.check_launch_path(GameState.base_graph):
+		return
+	if not error_handler.check_hangar_power(GameState.base_graph):
+		return
+	if not error_handler.check_pilot_health(wellbeing_manager.unfit_pilots()):
+		return
+	# Dilemma del tram: due città attaccate, se ne può difendere una sola
+	if WorldManager.is_active() and WorldManager.defending() == "":
+		var targets: Array = GameState.attack["targets"]
+		if targets.size() == 1:
+			WorldManager.set_defending(targets[0])
+		else:
+			_show_dilemma(targets)
+			return
+	# Trama: duello con Kurogane, assalto finale, Black Robot già sul posto
+	if WorldManager.is_alarm():
+		if GameState.attack.get("duel", false):
+			GameState.story["fight"] = StoryManager.Fight.DUEL
+		elif GameState.attack.get("final", false):
+			GameState.story["fight"] = StoryManager.Fight.FINAL
+			if not _check_betrayal():
+				return
+		elif GameState.attack.get("rival", false) and not GameState.attack.get("rival_choice", false):
+			_ask_rival_choice()
+			return
+	# PTSD: si può partire con piloti traumatizzati, ma solo dopo una conferma
+	var traumatized := _traumatized_pilots()
+	if not traumatized.is_empty():
+		trauma_confirm.dialog_text = "%s %s traumatizzat%s: in combattimento rischia%s il Berserk o la Catatonia.\nMandarl%s al fronte costa %d di Lealtà. Lanciare comunque?" % [
+			", ".join(traumatized.map(func(s): return s.name)),
+			"è" if traumatized.size() == 1 else "sono", "o" if traumatized.size() == 1 else "i",
+			"" if traumatized.size() == 1 else "no", "o" if traumatized.size() == 1 else "i",
+			TraumaManager.LAUNCH_LOYALTY]
+		trauma_confirm.popup_centered()
+		return
+	_launch_with_scramble()
+
+
+func _show_dilemma(targets: Array) -> void:
+	dilemma_dialog.dialog_text = "%s e %s sono sotto attacco. Puoi difenderne solo una: quella salvata dà il bonus doppio, l'altra subirà Panico +%d." % [
+		WorldManager.region_name(targets[0]), WorldManager.region_name(targets[1]), WorldManager.UNDEFENDED_PANIC]
+	dilemma_dialog.ok_button_text = "Difendi %s (%s)" % [WorldManager.region_name(targets[0]), WorldData.bonus_text(targets[0])]
+	if not dilemma_dialog.has_meta("second_button"):
+		dilemma_dialog.set_meta("second_button", dilemma_dialog.add_button("", true, ""))
+	var second: Button = dilemma_dialog.get_meta("second_button")
+	second.text = "Difendi %s (%s)" % [WorldManager.region_name(targets[1]), WorldData.bonus_text(targets[1])]
+	# Il secondo pulsante difende l'altra città (ricollegato a ogni dilemma)
+	for c in second.pressed.get_connections():
+		second.pressed.disconnect(c["callable"])
+	second.pressed.connect(func():
+		dilemma_dialog.hide()
+		_choose_defense(targets[1]))
+	dilemma_dialog.popup_centered()
+
+
+func _choose_defense(region_id: String) -> void:
+	if not WorldManager.is_alarm():
+		return
+	WorldManager.set_defending(region_id)
+	_on_launch()
+
+
+func _traumatized_pilots() -> Array:
+	return GameState.staff.filter(func(s): return s.id in GameState.robot.assigned_pilots and s.is_traumatized())
+
+
+## Lancio confermato con piloti traumatizzati: non dimenticano di esserci stati mandati.
+func _on_trauma_launch_confirmed() -> void:
+	for s in _traumatized_pilots():
+		LoyaltyManager.modify(s, -TraumaManager.LAUNCH_LOYALTY)
+	_launch_with_scramble()
+
+
+# Zona Gialla: mentre i Piloti corrono in cabina il nemico colpisce la base
+const SCRAMBLE_YELLOW_DAMAGE := 10
+const SCRAMBLE_YELLOW_DAMAGE_PER_LEVEL := 2
+
+
+## Allarme: calcola lo Scramble Time e lancia il Robot con le sue conseguenze.
+func _launch_with_scramble() -> void:
+	var scramble := ScrambleTime.compute()
+	var zone: ScrambleTime.Zone = scramble["zone"]
+	var message := "Scramble %s: " % ScrambleTime.describe(scramble["seconds"])
+	# Rifornimento: senza Energia il Robot parte a secco, freddo come in Zona Rossa
+	var refuel := CombatManager.refuel_cost()
+	if not CombatManager.pay_refuel():
+		message = "Rifornimento insufficiente (%d⚡): Robot a secco! " % refuel + message
+		zone = ScrambleTime.Zone.ROSSA
+	match zone:
+		ScrambleTime.Zone.VERDE:
+			message += "iniziativa! Al primo turno i nemici non rispondono."
+		ScrambleTime.Zone.GIALLA when not WorldManager.is_home_attack():
+			# Attacco lontano dalla base: nell'attesa è la città a subire danni
+			WorldManager.modify_panic(WorldManager.defending(), WorldManager.LATE_PANIC, "arrivo in ritardo")
+			message += "il Robot parte, ma intanto %s subisce danni (Panico +%d)." % [
+				WorldManager.region_name(WorldManager.defending()), WorldManager.LATE_PANIC]
+		ScrambleTime.Zone.GIALLA:
+			var damage := int((SCRAMBLE_YELLOW_DAMAGE + SCRAMBLE_YELLOW_DAMAGE_PER_LEVEL * EnemyManager.current_level())
+				* GameData.base_damage_multiplier(GameState.base_type))
+			var room_ids: Array = GameState.base_graph.nodes.keys()
+			var hit_id: int = room_ids[randi() % room_ids.size()]
+			var room_name := _room_name(hit_id)
+			# Feriti prima del danno: se la stanza crolla, il personale viene liberato
+			var hurt := wellbeing_manager.on_room_hit(hit_id)
+			damage_manager.apply_damage_to_room(hit_id, damage)
+			message += "il Robot parte, ma il nemico colpisce %s (%d danni%s)." % [
+				room_name, damage, _injury_text(hurt)]
+		ScrambleTime.Zone.ROSSA:
+			message += "Robot freddo: scudi al 50%%, armi scariche nei primi %d turni." % CombatManager.COLD_TURNS
+	combat_manager.scramble_message = message
+	_log_event(message)
+	# Ultimo salvataggio prima dello scontro (durante il combattimento non si salva)
+	save_game()
+	combat_manager.start_combat(zone)
+
+
+func _on_combat_phase_changed(phase: CombatManager.CombatPhase) -> void:
+	if _combat_view != null:
+		_combat_view.queue_free()
+		_combat_view = null
+
+	match phase:
+		CombatManager.CombatPhase.SHOOTER:
+			_combat_view = ShooterScene.instantiate()
+		CombatManager.CombatPhase.DOCKING:
+			_combat_view = DockingScene.instantiate()
+		CombatManager.CombatPhase.ROBOT:
+			_combat_view = RobotScene.instantiate()
+		_:
+			return
+
+	add_child(_combat_view)
+	resource_manager.robot_away = true
+	# Lo scontro è in tempo reale: la base riparte
+	if time_paused:
+		set_time_paused(false)
+	_combat_view.set_combat_manager(combat_manager)
+
+
+func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
+	resource_manager.robot_away = false
+	_robot_was_damaged = GameState.robot.is_damaged()
+	GameState.resources_changed.emit()
+	sanity_manager.on_combat_ended(victory)
+	wellbeing_manager.on_combat_ended(victory, combat_manager.navicelle)
+	var crew: Array = combat_manager.navicelle.map(func(n): return n["pilot"])
+	RelationsManager.on_combat_ended(victory, crew)
+	LoyaltyManager.on_combat_ended(victory, crew)
+	var veterans: Array = crew.map(func(p): return p.gain_experience(victory)).filter(func(t): return t != "")
+	var aftermath := trauma_manager.on_combat_ended(victory, combat_manager.navicelle)
+	GameState.staff_changed.emit()
+	# Mappa del mondo: Panico e bonus della regione difesa, missione ONU
+	var home_attack := WorldManager.is_home_attack()
+	var world_text := WorldManager.resolve_attack(victory)
+	var mission_text := WorldManager.on_combat_for_mission(victory, combat_manager.command_log)
+	var story_scene := StoryManager.on_combat_ended(victory)
+	var deaths := _bury_dead()
+	if deaths != "":
+		mission_text += " " + deaths
+	if sanity_manager.is_mutiny():
+		return
+	_play_story_scene.call_deferred(story_scene, victory)
+	var injured := wellbeing_manager.injured_pilots()
+	var injured_text := _robot_damage_text()
+	if not injured.is_empty():
+		injured_text = " Piloti feriti: %s." % ", ".join(injured.map(func(s): return s.name))
+	if not veterans.is_empty():
+		injured_text += " " + "; ".join(veterans) + "."
+	# Conseguenze dei crolli (Berserk che continua a combattere, Catatonia)
+	if not aftermath.is_empty():
+		injured_text += " " + " ".join(aftermath)
+	# Nemesi: i Viaggiatori hanno colpito la base, lo Sciame ha deposto le uova
+	var nemesis_text := _nemesis_aftermath()
+	if nemesis_text != "":
+		injured_text += " " + nemesis_text
+	for text in [world_text, mission_text]:
+		if text != "":
+			injured_text += " " + text
+	if victory:
+		# Reverse engineering: il Boss lascia rottami del tipo della sua famiglia
+		var scraps := EnemyManager.scraps_for(combat_manager.encounter)
+		_log_event(("💥 COLPO FINALE! " if combat_manager.last_command == "colpo_finale" else "") + "Vittoria! +%d Leghe, +%d Dati, +%d Fondi, %s.%s" % [
+			rewards.get("leghe", 0), rewards.get("dati", 0), rewards.get("fondi", 0),
+			", ".join(scraps.map(func(s): return ResearchManager.scrap_name(s))), injured_text
+		])
+		return
+
+	# Sconfitta lontano da casa: la base è al sicuro, paga la città
+	if not home_attack:
+		_log_event("Sconfitta! Recuperate %d Leghe dai rottami.%s" % [rewards.get("leghe", 0), injured_text])
+		return
+	# Sconfitta in casa: il nemico arriva alla base e colpisce una stanza a caso.
+	# Il Bioma attenua (Montagna) o aggrava (Stazione Spaziale) il colpo
+	var damage := int(rewards.get("repair_cost", 0) * GameData.base_damage_multiplier(GameState.base_type))
+	var room_ids: Array = GameState.base_graph.nodes.keys()
+	if room_ids.is_empty():
+		return
+	var hit_id: int = room_ids[randi() % room_ids.size()]
+	var room_name: String = RoomData.RoomType.keys()[GameState.base_graph.nodes[hit_id].type].capitalize()
+	var hurt := wellbeing_manager.on_room_hit(hit_id)
+	damage_manager.apply_damage_to_room(hit_id, damage)
+	_log_event("Sconfitta! Recuperate %d Leghe dai rottami. Il nemico colpisce %s (%d danni%s): ripara con un Manutentore e usa 🔧 Ripristina collegamenti.%s" % [
+		rewards.get("leghe", 0), room_name, damage, _injury_text(hurt), injured_text])
+	GameState.room_changed.emit()
+
+
+## Stato del Robot al rientro: quanti HP restano e chi lo ripara.
+func _robot_damage_text() -> String:
+	var robot: RobotData = GameState.robot
+	if robot == null or not robot.is_damaged():
+		return ""
+	var text := " Robot al %d%% (%d/%d HP): " % [int(robot.integrity() * 100), robot.hp, robot.max_hp]
+	if resource_manager.repair_workshops().is_empty():
+		return text + "serve un'Officina accesa e alimentata per ripararlo."
+	return text + "l'Officina lo sta riparando."
+
+
+## A ogni ciclo: annuncia la fine della riparazione del Robot.
+func _check_robot_repaired() -> void:
+	var robot: RobotData = GameState.robot
+	if robot == null:
+		return
+	if _robot_was_damaged and not robot.is_damaged() and _combat_view == null:
+		_log_event("🔧 Robot riparato: di nuovo al 100%.")
+	_robot_was_damaged = robot.is_damaged()
+
+
+# --- Rete energetica (GDD §2.2) ---
+
+func _on_power_cycle() -> void:
+	# Xeno-Biologia: prima si nutrono i Generatori, poi la rete sa quanti producono
+	_on_xeno_cycle(xeno_manager.on_cycle())
+	_last_grid_report = power_manager.update_grid(true)
+	_report_grid_events(_last_grid_report)
+	sanity_manager.on_dark_quarters(_last_grid_report["dark_quarters"])
+	_on_nuclear_cycle(nuclear_manager.on_cycle())
+	_on_magnetic_cycle(magnetic_manager.on_cycle())
+	_on_psychic_cycle(psychic_manager.on_cycle())
+	_on_quantum_cycle(quantum_manager.on_cycle())
+	_on_biome_report(biome_manager.on_cycle())
+	_on_world_cycle(world_manager.on_cycle(_combat_view != null))
+	# Trama: Progetto Finale, morti, game over della base
+	if StoryManager.on_cycle():
+		_log_event("☄ %s: fase %d/%d completata%s" % [StoryManager.project_name(), GameState.story["project_stage"],
+			StoryData.PROJECT_STAGES, ". Puoi lanciare l'assalto finale!" if StoryManager.project_complete() else ""])
+	var deaths := _bury_dead()
+	if deaths != "":
+		_log_event(deaths)
+	var reason := StoryManager.game_over_reason()
+	if reason != "" and not game_over_dialog.visible:
+		_game_over(StoryData.GAME_OVERS[reason])
+	_refresh_ui(false)
+
+
+# --- Trama (GDD §6.4) e fine partita (GDD §8) ---
+
+## Mostra una scena narrativa e mette in pausa il gioco. choices: [{ label, action }];
+## senza scelte c'è solo "Continua". Il testo compare a macchina da scrivere.
+func show_story(title: String, text: String, choices: Array = []) -> void:
+	story_title.text = title
+	story_text.text = text
+	story_text.visible_ratio = 0.0
+	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(story_text, "visible_ratio", 1.0, text.length() / 80.0)
+	for child in story_choices.get_children():
+		child.queue_free()
+	if choices.is_empty():
+		choices = [{ "label": "Continua", "action": func(): pass }]
+	for choice in choices:
+		var btn := Button.new()
+		btn.text = choice["label"]
+		btn.pressed.connect(func():
+			story_overlay.visible = false
+			get_tree().paused = false
+			choice["action"].call())
+		story_choices.add_child(btn)
+	story_overlay.visible = true
+	get_tree().paused = true
+
+
+func _play_story_scene(scene: String, victory: bool) -> void:
+	match scene:
+		"act2", "duel", "final_failed":
+			show_story(StoryData.SCENES[scene]["title"], StoryData.SCENES[scene]["text"])
+		"duel_won":
+			show_story(StoryData.SCENES["duel_won"]["title"], StoryData.SCENES["duel_won"]["text"], [
+				{ "label": "Arrestalo", "action": func(): _resolve_duel(false) },
+				{ "label": "Reclutalo", "action": func(): _resolve_duel(true) }])
+		"ending":
+			var ending: Dictionary = StoryData.ENDINGS[GameState.energy_type]
+			show_story(ending["title"], ending["text"], [{ "label": "Fine", "action": func(): _end_game(
+				"VITTORIA — %s\n%s" % [ending["title"], "Hai salvato la Terra."], true) }])
+	if not victory and GameState.story.get("ending", "") == "invasione":
+		_game_over(StoryData.GAME_OVERS["invasione"])
+
+
+func _resolve_duel(recruit: bool) -> void:
+	StoryManager.resolve_duel(recruit)
+	show_story(StoryData.SCENES["act3"]["title"], StoryData.SCENES["act3"]["text"])
+
+
+## Il Black Robot è già sul posto: lasciar fare a Raske o gareggiare.
+func _ask_rival_choice() -> void:
+	show_story(StoryData.BLACK_ROBOT + " è già sul posto",
+		"%s è arrivato prima di te a %s. «Torna a casa, Genesis: qui basto io.»" % [
+			StoryData.RIVAL, WorldManager.region_name(GameState.attack["targets"][0])], [
+		{ "label": "Lascia fare a Raske (Gloria +%d)" % StoryData.GLORY_LET, "action": func():
+			_log_event(StoryManager.rival_takes_attack())
+			_refresh_ui() },
+		{ "label": "Gareggia (nemici +20%%, bonus ×%d)" % StoryData.RACE_BONUS, "action": func():
+			GameState.attack["rival_choice"] = true
+			GameState.story["fight"] = StoryManager.Fight.RACE
+			_on_launch() }])
+
+
+## L'assalto finale parte dalla regione della base.
+func _start_final_assault() -> void:
+	WorldManager.start_attack([GameState.home_region])
+	GameState.attack["final"] = true
+	_on_launch()
+
+
+## Prima dell'assalto, Kurogane reclutato può tradire. Ritorna false se va mostrata
+## la scena del tradimento (il lancio riprende dopo).
+func _check_betrayal() -> bool:
+	if GameState.story.get("rival", "") != "ally" or GameState.attack.get("betrayal_checked", false):
+		return true
+	GameState.attack["betrayal_checked"] = true
+	if randf() >= StoryData.BETRAYAL_CHANCE:
+		return true
+	GameState.story["rival"] = "betrayed"
+	show_story(StoryData.SCENES["betrayal"]["title"], StoryData.SCENES["betrayal"]["text"],
+		[{ "label": "Lancia comunque", "action": _on_launch }])
+	return false
+
+
+## Chi è arrivato a 0 di Salute muore. Ritorna il testo per il giocatore.
+func _bury_dead() -> String:
+	var dead := StoryManager.check_deaths()
+	for i in range(dead.size()):
+		sanity_manager.modify_sanita(-BiomeManager.DEATH_SANITY, "morti")
+	return "Morti: %s." % ", ".join(dead) if not dead.is_empty() else ""
+
+
+func _end_game(text: String, victory: bool) -> void:
+	# La partita è finita: non si può più continuare, il salvataggio sparisce dall'elenco
+	_game_finished = true
+	if save_path != "":
+		SaveManager.delete_save(save_path)
+	game_over_dialog.title = "Vittoria!" if victory else "Game Over"
+	var stats: Dictionary = GameState.stats
+	game_over_dialog.dialog_text = "%s\n\nTempo di gioco: %d min · Vittorie: %d · Sconfitte: %d\nRegioni salvate: %d · Tecnologie: %d · Personale perduto: %d" % [
+		text, stats.get("cycles", 0) * ResourceManager.BASE_PRODUCTION_INTERVAL / 60,
+		stats.get("victories", 0), stats.get("defeats", 0), stats.get("regions_saved", 0),
+		GameState.techs.size(), stats.get("staff_lost", 0)]
+	get_tree().paused = true
+	game_over_dialog.popup_centered()
+
+
+# --- Mappa del mondo (GDD §6.3) ---
+
+func _open_map() -> void:
+	map_panel.refresh()
+	map_overlay.visible = true
+
+
+## Fortezza Itinerante: la base parte verso un'altra regione.
+func _on_move_base(region_id: String) -> void:
+	if WorldManager.move_base(region_id):
+		_log_event("La Fortezza parte verso %s: arriverà tra %d s." % [WorldManager.region_name(region_id),
+			WorldManager.TRAVEL_CYCLES * ResourceManager.BASE_PRODUCTION_INTERVAL])
+	map_panel.refresh()
+
+func _on_world_cycle(report: Dictionary) -> void:
+	_update_alarm.call_deferred()
+	if report["funding_cut"]:
+		_game_over(StoryData.GAME_OVERS["fondi"])
+		return
+	if report["final_missed"]:
+		_game_over(StoryData.GAME_OVERS["invasione"])
+		return
+	if report["undefended"] != "":
+		GameState.story["fight"] = StoryManager.Fight.NORMAL
+	var texts: Array[String] = []
+	if report["attack_started"]:
+		var names: Array = GameState.attack["targets"].map(func(t): return WorldManager.region_name(t))
+		texts.append("⚠ ATTACCO: %s! Hai %d s per lanciare il Robot%s." % [" e ".join(names),
+			GameState.attack["countdown"] * ResourceManager.BASE_PRODUCTION_INTERVAL,
+			" (puoi difenderne una sola)" if names.size() > 1 else ""])
+	for key in ["undefended", "mission"]:
+		if report[key] != "":
+			texts.append(report[key])
+	if report["arrived"] != "":
+		texts.append("La Fortezza è arrivata in %s." % report["arrived"])
+	if not texts.is_empty():
+		_log_event(" ".join(texts))
+	if map_overlay.visible:
+		map_panel.refresh()
+
+
+# --- Nemesi (GDD §1.1) ---
+
+## Conseguenze a fine scontro delle nemesi che colpiscono la base. Ritorna il testo.
+func _nemesis_aftermath() -> String:
+	var texts: Array[String] = []
+	var room_ids: Array = GameState.base_graph.nodes.keys()
+	if combat_manager.base_hits > 0 and not room_ids.is_empty():
+		var hit_id: int = room_ids[randi() % room_ids.size()]
+		var room_name := _room_name(hit_id)
+		damage_manager.apply_damage_to_room(hit_id, combat_manager.base_hits)
+		texts.append("I Viaggiatori si sono teletrasportati nella base: %s colpita (%d danni)." % [room_name, combat_manager.base_hits])
+		combat_manager.base_hits = 0
+	if combat_manager.encounter.get("ability", "") == "sciame" and not room_ids.is_empty():
+		var nest: RoomData = GameState.base_graph.nodes[room_ids[randi() % room_ids.size()]]
+		nest.infested = true
+		texts.append("Lo Sciame ha deposto le uova in %s: infestazione!" % _room_name(nest.id))
+	if not texts.is_empty():
+		GameState.room_changed.emit()
+	return " ".join(texts)
+
+
+# --- Ricerca (GDD §6.2) ---
+
+func _open_research() -> void:
+	research_panel.refresh()
+	research_overlay.visible = true
+
+
+func _on_research_started(tech_id: String) -> void:
+	if ResearchManager.start(tech_id):
+		_show_error("🔬 Analisi avviata: %s" % TechData.TECHS[tech_id]["name"])
+	research_panel.refresh()
+	_refresh_ui()
+
+
+# --- Eventi tra il personale (GDD §4.5) ---
+
+## Mostra l'evento e mette in pausa il gioco finché non si sceglie una risposta.
+func show_staff_event(event: Dictionary) -> void:
+	event_title.text = event["title"]
+	event_text.text = event["text"]
+	for child in event_choices.get_children():
+		child.queue_free()
+	for choice in event["options"]:
+		var option: Dictionary = event["options"][choice]
+		var btn := Button.new()
+		btn.text = "%s — %s" % [option["label"], option["effect"]]
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.disabled = not StaffEventsManager.is_affordable(event, choice)
+		btn.pressed.connect(_on_staff_event_choice.bind(event, choice))
+		event_choices.add_child(btn)
+	event_panel.visible = true
+	get_tree().paused = true
+
+
+func _on_staff_event_choice(event: Dictionary, choice: StaffEventsManager.Choice) -> void:
+	event_panel.visible = false
+	get_tree().paused = false
+	_log_event(staff_events_manager.resolve(event, choice))
+
+
+# --- Pericoli dei Biomi ---
+
+func _on_biome_report(report: Dictionary) -> void:
+	if not report["dead"].is_empty():
+		_log_event("💨 DECOMPRESSIONE in %s! Morti: %s." % [", ".join(report["breached"]), ", ".join(report["dead"])])
+	elif not report["breached"].is_empty():
+		_log_event("💨 DECOMPRESSIONE in %s: stanza inagibile, ripara con un Manutentore." % ", ".join(report["breached"]))
+	elif report["earthquake"] != "":
+		_log_event("🌍 TERREMOTO! Colpita %s: controlla danni, corridoi e cavi." % report["earthquake"])
+	elif not report["flooded"].is_empty():
+		_log_event("🌊 ALLAGAMENTO in %s! Manda un Manutentore o usa le pompe (%d💰)." % [
+			", ".join(report["flooded"]), BiomeManager.PUMP_COST])
+	elif not report["drained"].is_empty():
+		_log_event("🌊 Svuotata: %s" % ", ".join(report["drained"]))
+	elif not report["sealed"].is_empty():
+		_log_event("💨 Falla chiusa: %s" % ", ".join(report["sealed"]))
+
+
+func _on_pump() -> void:
+	if not GameState.base_graph.nodes.has(_selected_room_id):
+		return
+	if error_handler.check_build_resources(BiomeManager.PUMP_COST, "fondi"):
+		biome_manager.pump(_selected_room_id)
+
+
+# --- Tesi Quantistica: anomalie ---
+
+func _on_quantum_cycle(report: Dictionary) -> void:
+	if report["anomaly"] == QuantumManager.Anomaly.TELETRASPORTO:
+		_log_event("⚛ ANOMALIA: %s! Controlla collegamenti e reti elettriche." % report["text"])
+	elif report["anomaly"] == QuantumManager.Anomaly.GRAVITA:
+		_log_event("⚛ ANOMALIA: %s. Il personale si stanca e lo Scramble Time raddoppia." % report["text"])
+
+
+# --- Tesi Psicotronica: relax e follia ---
+
+func _on_psychic_cycle(report: Dictionary) -> void:
+	if not report["outbursts"].is_empty():
+		_log_event("🌀 FOLLIA! %s. Mandalo al Bar finché lo Stress non scende a %d." % [
+			"; ".join(report["outbursts"]), PsychicManager.RECOVERY_STRESS])
+	elif not report["recovered"].is_empty():
+		_log_event("🌀 Torna lucido: %s" % ", ".join(report["recovered"]))
+
+
+# --- Tesi Xeno-Biologia: Biomassa e infestazioni ---
+
+func _on_xeno_cycle(report: Dictionary) -> void:
+	if not report["infested"].is_empty():
+		_log_event("🐛 INFESTAZIONE in %s! Assegna un Addetto Sicurezza o disinfesta (%d💰)." % [
+			", ".join(report["infested"]), XenoManager.PEST_CONTROL_COST])
+	elif not report["starving"].is_empty():
+		var starving: Array = report["starving"]
+		_log_event("🧬 Biomassa finita: %s a digiuno, %s. Costruisci o potenzia le Serre." % [
+			", ".join(starving), "non produce" if starving.size() == 1 else "non producono"])
+	elif not report["cleaned"].is_empty():
+		_log_event("🐛 Bonificata: %s" % ", ".join(report["cleaned"]))
+	if not report["infested"].is_empty() or not report["cleaned"].is_empty():
+		GameState.room_changed.emit()
+		GameState.staff_changed.emit()
+
+
+func _on_pest_control() -> void:
+	if not GameState.base_graph.nodes.has(_selected_room_id):
+		return
+	if error_handler.check_build_resources(XenoManager.PEST_CONTROL_COST, "fondi"):
+		xeno_manager.pest_control(_selected_room_id)
+
+
+# --- Tesi Magnetica: tempeste e polarità ---
+
+func _on_magnetic_cycle(report: Dictionary) -> void:
+	if report["flipped"] != "":
+		_log_event("🧲 TEMPESTA MAGNETICA! Il polo di %s si è invertito: controlla le coppie N–S." % report["flipped"])
+	elif report["warning"] == MagneticManager.storm_warning():
+		_log_event("🧲 Tempesta magnetica in arrivo tra %d s: un Generatore invertirà il polo." % (
+			report["warning"] * ResourceManager.BASE_PRODUCTION_INTERVAL))
+
+
+func _on_flip_polarity() -> void:
+	if not GameState.base_graph.nodes.has(_selected_room_id):
+		return
+	if error_handler.check_build_resources(MagneticManager.FLIP_COST):
+		base_manager.flip_polarity(_selected_room_id)
+
+
+# --- Tesi Nucleare: Scorie (GDD §1.1) ---
+
+func _on_nuclear_cycle(report: Dictionary) -> void:
+	if report["meltdown"]:
+		_log_event("☢ MELTDOWN! Esplode %s: tutto il personale è ferito e la Sanità crolla. Smaltisci le Scorie!" % (
+			report["meltdown_room"] if report["meltdown_room"] != "" else "il reattore"))
+	elif report["radiation"] and not error_label.text.begins_with("BLACKOUT"):
+		_show_error("☢ Radiazioni: %d Scorie nella base. Il personale perde Salute: costruisci Depositi o smaltiscile." % GameState.scorie)
+	if report["radiation"]:
+		GameState.staff_changed.emit()   # Salute e Stress del personale cambiati
+	GameState.resources_changed.emit()
+
+
+func _on_emergency_disposal() -> void:
+	if GameState.scorie <= 0:
+		return
+	if error_handler.check_build_resources(NuclearManager.EMERGENCY_COST, "fondi"):
+		nuclear_manager.emergency_disposal()
+		_update_waste_label()
+
+
+func _update_waste_label() -> void:
+	var nuclear := nuclear_manager.is_active()
+	waste_label.visible = nuclear
+	dispose_button.visible = nuclear
+	if not nuclear:
+		return
+	var net := nuclear_manager.get_production() - nuclear_manager.get_disposal()
+	waste_label.text = "☢ SCORIE: %d (%s%d per ciclo)" % [GameState.scorie, "+" if net >= 0 else "", net]
+	if GameState.scorie >= NuclearManager.MELTDOWN_THRESHOLD:
+		waste_label.text += "\nRischio meltdown: %d%% per ciclo" % int(nuclear_manager.meltdown_chance() * 100)
+		waste_label.add_theme_color_override("font_color", UiPalette.DANGER)
+	elif GameState.scorie >= NuclearManager.RADIATION_THRESHOLD:
+		waste_label.text += "\nRadiazioni!"
+		waste_label.add_theme_color_override("font_color", UiPalette.WARNING)
+	else:
+		waste_label.remove_theme_color_override("font_color")
+	dispose_button.text = "☢ Smaltisci %d Scorie (%d💰)" % [NuclearManager.EMERGENCY_BATCH, NuclearManager.EMERGENCY_COST]
+	dispose_button.disabled = GameState.scorie <= 0
+
+
+## Avvisa delle stanze appena saltate nel blackout.
+func _report_grid_events(report: Dictionary) -> void:
+	if report["surged"].is_empty() and report["fuses_blown"].is_empty():
+		return
+	var parts: Array[String] = []
+	for id in report["surged"]:
+		parts.append("%s (sovratensione, -%d HP%s)" % [_room_name(id), PowerManager.SURGE_DAMAGE,
+			_injury_text(wellbeing_manager.on_room_hit(id, WellbeingManager.SURGE_INJURY))])
+	for id in report["fuses_blown"]:
+		parts.append("%s (fusibile saltato)" % _room_name(id))
+	var advice := "Costruisci Accumulatori per la notte" if GameState.energy_type == GameData.EnergyType.FOTONICA and not GameState.is_daytime() \
+		else "Potenzia o aggiungi Generatori, o spegni qualche stanza"
+	_log_event("BLACKOUT! Carico %.0f kW su %.0f: saltano %s. %s." % [
+		report["load"], report["capacity"], ", ".join(parts), advice
+	])
+
+
+## ", feriti: Koji, Rei" se qualcuno era nella stanza colpita.
+func _injury_text(hurt: Array[StaffData]) -> String:
+	if hurt.is_empty():
+		return ""
+	return ", feriti: " + ", ".join(hurt.map(func(s): return s.name))
+
+
+func _room_name(id: int) -> String:
+	return RoomData.RoomType.keys()[GameState.base_graph.nodes[id].type].capitalize()
+
+
+func _on_power_toggle() -> void:
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(_selected_room_id):
+		return
+	base_manager.set_room_active(_selected_room_id, not graph.nodes[_selected_room_id].is_active)
+
+
+func _on_fuse() -> void:
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(_selected_room_id):
+		return
+	var room: RoomData = graph.nodes[_selected_room_id]
+	if room.fuse_blown:
+		if error_handler.check_build_resources(RoomData.FUSE_RESET_COST):
+			base_manager.reset_fuse(_selected_room_id)
+	elif not room.has_fuse:
+		if error_handler.check_build_resources(RoomData.FUSE_COST):
+			base_manager.install_fuse(_selected_room_id)
+
+
+func _on_ups() -> void:
+	if not GameState.base_graph.nodes.has(_selected_room_id):
+		return
+	if error_handler.check_upgrade_resources(RoomData.UPS_METAL_COST, RoomData.UPS_DATA_COST):
+		base_manager.install_ups(_selected_room_id)
+
+
+## Stato elettrico di una stanza per la griglia e il pannello informazioni.
+func _power_status(id: int) -> String:
+	var graph: BaseGraph = GameState.base_graph
+	var room: RoomData = graph.nodes[id]
+	if not room.is_active:
+		return "⏻"   # spenta dal pannello
+	if room.fuse_blown:
+		return "⛔"   # fusibile saltato
+	if not graph.is_connected_to_energy(id):
+		return "❌"   # nessun cavo verso un Generatore
+	if not room.powered:
+		return "⚫"   # blackout
+	if id in _last_grid_report.get("on_ups", []):
+		return "🔋"   # a batteria
+	return "⚡"
+
+
+func _update_grid_label() -> void:
+	var report := _last_grid_report
+	var overload: bool = report.get("load", 0.0) > report.get("capacity", 0.0)
+	grid_label.text = "RETE ENERGETICA: %.0f / %.0f kW" % [report.get("load", 0.0), report.get("capacity", 0.0)]
+	grid_label.text += "\nConsumo delle stanze: %.1f ⚡ per ciclo" % ResourceManager.total_upkeep()
+	if not resource_manager.unpaid_rooms.is_empty():
+		grid_label.text += "\n⚡ ENERGIA ESAURITA: %d stanze al buio" % resource_manager.unpaid_rooms.size()
+	if not report.get("blackout", []).is_empty():
+		var dark: int = report["blackout"].size()
+		grid_label.text += "\nBlackout: %s al buio" % ("1 stanza" if dark == 1 else "%d stanze" % dark)
+	for lab_id in GameState.research:
+		grid_label.text += "\n🔬 %s: %d%%" % [TechData.TECHS[GameState.research[lab_id]["tech"]]["name"],
+			int(ResearchManager.progress_ratio(lab_id) * 100)]
+	if QuantumManager.is_active():
+		var spread := QuantumManager.energy_spread()
+		grid_label.text += "\n⚛ Anomalie: %d%% per ciclo | Energia %d%%–%d%%" % [
+			int(round(QuantumManager.anomaly_chance() * 100)), int(round((1.0 - spread) * 100)), int(round((1.0 + spread) * 100))]
+		if QuantumManager.is_gravity_inverted():
+			grid_label.text += "\n⚛ Gravità invertita ancora per %d s" % (GameState.gravity_cycles * ResourceManager.BASE_PRODUCTION_INTERVAL)
+	if PsychicManager.is_active():
+		var capacity := PsychicManager.relax_capacity()
+		grid_label.text += "\n🌀 Relax: Bar per %d persone su %d%s" % [capacity, GameState.staff.size(),
+			"" if PsychicManager.is_relaxed() else " — TENSIONE PSICHICA!"]
+	if XenoManager.is_active():
+		var net := XenoManager.get_production() - XenoManager.get_consumption()
+		grid_label.text += "\n🧬 Biomassa: %d (%s%d per ciclo)" % [GameState.biomassa, "+" if net >= 0 else "", net]
+	if MagneticManager.is_active() and GameState.storm_countdown > 0:
+		grid_label.text += "\n🧲 Tempesta magnetica tra %d s" % (GameState.storm_countdown * ResourceManager.BASE_PRODUCTION_INTERVAL)
+	if report.get("battery_max", 0.0) > 0.0:
+		var flow: float = report["battery_flow"]
+		grid_label.text += "\n🔋 Accumulatori: %.0f / %.0f (%s)" % [report["battery_charge"], report["battery_max"],
+			"in carica +%.0f kW" % flow if flow > 0.0 else ("eroga %.0f kW" % -flow if flow < 0.0 else "fermi")]
+	if overload:
+		grid_label.add_theme_color_override("font_color", UiPalette.DANGER)
+		power_toggle.text = "⚡ Rete e mercato ⚠"
+		power_toggle.add_theme_color_override("font_color", UiPalette.WARNING)
+	else:
+		grid_label.remove_theme_color_override("font_color")
+		power_toggle.text = "⚡ Rete e mercato"
+		power_toggle.remove_theme_color_override("font_color")
+
+
+# --- Stipendi, Sanità Mentale e Game Over ---
+
+func _on_payroll(paid: bool) -> void:
+	if not paid:
+		_log_event("Fondi insufficienti: %d persone non pagate scioperano! La Sanità Mentale cala finché non torni a pagarle" % GameState.unpaid_staff.size())
+	sanity_manager.on_cycle(paid)
+	loyalty_manager.on_cycle(paid)
+	var quarrels := relations_manager.on_cycle()
+	if not quarrels.is_empty():
+		_log_event("💢 Rancore: %s litigano" % ", ".join(quarrels))
+	# Turni automatici: chi è sfinito, stressato o ferito va in pausa e poi rientra
+	shift_manager.on_cycle()
+	var social := wellbeing_manager.on_cycle(paid)
+	trauma_manager.on_cycle()
+	for tech_id in research_manager.on_cycle():
+		_log_event("🔬 Tecnologia sbloccata: %s — %s" % [TechData.TECHS[tech_id]["name"], TechData.TECHS[tech_id]["effect"]])
+	if research_overlay.visible:
+		research_panel.refresh()
+	if not social["learned"].is_empty():
+		_log_event("📚 " + "; ".join(social["learned"]))
+	elif not social["overindulging"].is_empty():
+		_log_event("🍺 %s al Bar da troppo tempo: comincia a perdere Salute" % ", ".join(social["overindulging"]))
+	sanity_manager.on_staff_stress(wellbeing_manager.average_stress())
+	# Eventi tra il personale: niente durante un combattimento o con un altro evento aperto
+	if _combat_view == null and not event_panel.visible and not sanity_manager.is_mutiny():
+		var event := staff_events_manager.on_cycle()
+		if not event.is_empty():
+			show_staff_event(event)
+
+
+## Sanità Mentale a 0: il personale si ammutina e la partita finisce.
+func _on_mutiny() -> void:
+	_game_over(StoryData.GAME_OVERS["ammutinamento"])
+
+
+func _game_over(text: String) -> void:
+	_end_game(text, false)
+
+
+func _on_game_over_confirmed() -> void:
+	get_tree().paused = false
+	_go_to(MENU_SCENE)
+
+
+func _update_tutorial_panel() -> void:
+	if tutorial_manager.is_complete():
+		return
+	tutorial_label.text = "TUTORIAL — " + tutorial_manager.get_current_instruction()
+
+
+func _on_tutorial_completed() -> void:
+	tutorial_panel.visible = false
+	_show_error(tutorial_manager.get_current_instruction())
+
+
+# --- Salvataggio automatico ---
+
+func _start_autosave() -> void:
+	var timer := Timer.new()
+	timer.name = "AutosaveTimer"
+	timer.wait_time = AUTOSAVE_CHECK_SECONDS
+	timer.timeout.connect(func():
+		if _autosave_dirty:
+			save_game())
+	add_child(timer)
+	timer.start()
+	# Le azioni del giocatore e gli eventi della partita segnano che c'è da salvare
+	GameState.room_changed.connect(_mark_unsaved)
+	GameState.staff_changed.connect(_mark_unsaved)
+
+
+func _mark_unsaved() -> void:
+	_autosave_dirty = true
+
+
+## Salva la partita nel suo file. Non salva durante un combattimento, a partita finita o
+## senza file (test, simulatore). Ritorna se ha salvato.
+func save_game() -> bool:
+	if save_path == "" or _combat_view != null or _game_finished:
+		return false
+	if save_manager.save_game(save_path) != OK:
+		_show_error("Errore: impossibile salvare la partita")
+		return false
+	_autosave_dirty = false
+	_cycles_since_autosave = 0
+	hud.show_saved()
+	return true
+
+
+## Ricarica la partita dal suo file (i test la usano per verificare il salvataggio).
+## Ritorna false lasciando la partita corrente intatta se il file manca o è danneggiato.
+func load_saved_game() -> bool:
+	if _combat_view != null:
+		_show_error("Non puoi caricare durante un combattimento")
+		return false
+	var err := save_manager.load_game(save_path)
+	if err == ERR_FILE_NOT_FOUND:
+		_show_error("Nessuna partita salvata")
+		return false
+	if err == ERR_FILE_UNRECOGNIZED:
+		_show_error(SaveManager.OLD_VERSION_MESSAGE)
+		return false
+	if err != OK:
+		_show_error("Il salvataggio è danneggiato e non può essere caricato")
+		return false
+	return true
+
+
+# --- UI ---
+
+## update_grid: ricalcola la rete energetica (stanze costruite, spente, danneggiate).
+func _refresh_ui(update_grid: bool = true) -> void:
+	# Il controllo della struttura qui sotto può cambiare le stanze e richiamare
+	# questa funzione: il ridisegno lo fa una volta sola la chiamata esterna
+	if _checking_structure:
+		return
+	var graph: BaseGraph = GameState.base_graph
+	if graph == null:
+		return
+
+	if update_grid:
+		_last_grid_report = power_manager.update_grid()
+		_report_grid_events(_last_grid_report)
+		# Dopo ogni danno: allagamenti e decompressione scattano subito
+		_checking_structure = true
+		_on_biome_report(biome_manager.check_structure())
+		_checking_structure = false
+
+	_update_grid_label()
+	_update_waste_label()
+
+	var labels := {}
+	for id in graph.nodes:
+		labels[id] = _room_label(id)
+	section_view.refresh(labels, _selected_room_id)
+
+	_update_info_panel()
+
+
+## Testo nella stanza della sezione: nome e livello, poi stato e HP.
+func _room_label(id: int) -> String:
+	var room: RoomData = GameState.base_graph.nodes[id]
+	var pole: String = " " + MagneticManager.POLE_NAMES[room.polarity] \
+		if MagneticManager.is_active() and room.type == RoomData.RoomType.GENERATORE else ""
+	var field := " 〰" if MagneticManager.is_interfered(id) else ""
+	if room.infested:
+		field += " 🐛"
+	if room.flooded:
+		field += " 🌊"
+	if room.breached:
+		field += " 💨"
+	if XenoManager.is_active() and room.type == RoomData.RoomType.GENERATORE and not room.fed:
+		field += " 🍽"
+	if not StaffRules.is_staffed(room):
+		field += " 🚷"
+	var title := "%s Lv%d" % [SectionView._room_name(room.type), room.level]
+	var status := "%s%s%s" % [_power_status(id), pole, field]
+	# Tutto in ordine: solo nome e livello, così la scritta non copre chi è nella stanza
+	if status == "⚡" and room.hp >= room.max_hp:
+		return title
+	return "%s\n%s HP %d" % [title, status, room.hp]
+
+
+func _update_info_panel() -> void:
+	var graph: BaseGraph = GameState.base_graph
+	room_box.visible = graph != null and graph.nodes.has(_selected_room_id)
+	if graph == null or not graph.nodes.has(_selected_room_id):
+		_selected_room_id = -1
+		staff_panel.set_target_room("")
+		info_label.text = "Seleziona una stanza"
+		upgrade_button.disabled = true
+		for kind in _PASSAGE_BUTTONS:
+			get(_PASSAGE_BUTTONS[kind]).disabled = true
+		restore_button.disabled = true
+		power_toggle_button.disabled = true
+		fuse_button.disabled = true
+		ups_button.disabled = true
+		polarity_button.visible = false
+		pest_control_button.visible = false
+		pump_button.visible = false
+		return
+
+	corridor_button.disabled = false
+	stairs_button.disabled = false
+	elevator_button.disabled = not ResearchManager.has(BaseLayout.ELEVATOR_TECH)
+	tube_button.disabled = not ResearchManager.has(BaseLayout.TUBE_TECH) or BaseLayout.has_tube(_selected_room_id)
+	var missing := base_manager.missing_links(_selected_room_id)
+	restore_button.disabled = missing["corridors"] + missing["cables"] == 0
+	restore_button.text = "🔧 Ripristina collegamenti" if restore_button.disabled else \
+		"🔧 Ripristina %d porte e %d cavi (%d⚙️ + %d⚡)" % [missing["corridors"], missing["cables"],
+		5 * missing["corridors"] + 3 * missing["cables"], 2 * missing["cables"]]
+
+	var room: RoomData = graph.nodes[_selected_room_id]
+	var type_name: String = RoomData.RoomType.keys()[room.type].capitalize()
+	staff_panel.set_target_room(SectionView._room_name(room.type))
+
+	var staff_text := ""
+	for s in staff_manager.get_staff_in_room(_selected_room_id):
+		staff_text += "\n  - %s (%s)" % [s.name, StaffData.Role.keys()[s.role].capitalize()]
+	if staff_text == "":
+		staff_text = "\n  Nessuno"
+
+	var passages := {}
+	var cavi := 0
+	for edge in graph.get_edges_for_node(_selected_room_id):
+		if edge["type"] == "corridoio":
+			var kind: String = edge.get("kind", BaseGraph.PORTA)
+			passages[kind] = passages.get(kind, 0) + 1
+		elif edge["type"] == "cavo_energia":
+			cavi += 1
+	var passage_parts := []
+	for kind in BaseLayout.PASSAGE_NAMES:
+		if passages.has(kind):
+			passage_parts.append("%d %s" % [passages[kind], BaseLayout.PASSAGE_NAMES[kind].to_lower()])
+	var passage_text := ", ".join(passage_parts) if not passage_parts.is_empty() else "nessuno"
+
+	var production := resource_manager.calculate_room_production(_selected_room_id)
+	var upkeep := room.get_energy_upkeep()
+	var production_text := ""
+	for res in production:
+		production_text += "\nProduzione: %.1f %s / ciclo" % [production[res], res]
+	# Infestata, allagata o squarciata: la stanza è ferma
+	if not production.is_empty() and (room.infested or room.flooded or room.breached):
+		production_text = "\nProduzione: ferma"
+	var consumption := resource_manager.get_room_consumption(_selected_room_id)
+	for res in consumption:
+		production_text += " — Consumo: %.1f %s / ciclo" % [consumption[res], res]
+	if upkeep > 0.0:
+		production_text += "\nConsumo di Energia: %.1f ⚡ / ciclo%s" % [upkeep,
+			" — SENZA ENERGIA, al buio" if _selected_room_id in resource_manager.unpaid_rooms else ""]
+
+	var power_text := ""
+	if room.type == RoomData.RoomType.GENERATORE:
+		power_text = "Fornisce %.0f kW" % power_manager.get_generator_capacity(room)
+		if MagneticManager.is_active():
+			var pairs := MagneticManager.generator_pairs(room.id)
+			power_text += " | Polo %s: %s N–S, %d con lo stesso polo (×%.2f)" % [MagneticManager.POLE_NAMES[room.polarity],
+				"1 coppia" if pairs["opposite"] == 1 else "%d coppie" % pairs["opposite"],
+				pairs["same"], MagneticManager.generator_multiplier(room.id)]
+			if room.polarity_cooldown > 0:
+				power_text += " — in riallineamento"
+		if XenoManager.is_active():
+			power_text += " | Mangia %d Biomassa per ciclo%s" % [XenoManager.FEED_PER_LEVEL * room.level,
+				"" if room.fed else " — A DIGIUNO"]
+	elif room.type == RoomData.RoomType.SERRA:
+		var stopped := " (FERMA: senza energia)" if not room.powered else (" (FERMA: infestata)" if room.infested else "")
+		power_text = "Carico %.0f kW | Produce %d Biomassa per ciclo%s" % [room.get_load_kw(),
+			XenoManager.GREENHOUSE_PER_LEVEL * room.level, stopped]
+	elif room.type == RoomData.RoomType.DEPOSITO_SCORIE:
+		power_text = "Carico %.0f kW | Smaltisce %d Scorie per ciclo%s" % [room.get_load_kw(),
+			NuclearManager.DISPOSAL_PER_LEVEL * room.level, "" if room.powered else " (FERMO: senza energia)"]
+	elif room.type == RoomData.RoomType.ACCUMULATORE:
+		power_text = "Carica %.0f / %.0f kW·ciclo | Eroga fino a %.0f kW" % [
+			room.battery_charge, power_manager.get_battery_storage(room), power_manager.get_battery_rate(room)]
+	else:
+		power_text = "Carico %.0f kW" % room.get_load_kw()
+		power_text += " | Fusibile: %s" % ("SALTATO" if room.fuse_blown else ("sì" if room.has_fuse else "no"))
+		if room.has_ups:
+			power_text += " | UPS %d/%d" % [room.ups_charge, PowerManager.UPS_MAX_CHARGE]
+		if MagneticManager.is_interfered(room.id):
+			power_text += "\n〰 Interferenza magnetica (Generatore collegato): Laboratorio −30%, Infermeria cura meno"
+
+	if _ROOM_EFFECTS.has(room.type):
+		power_text += "\n" + _ROOM_EFFECTS[room.type]
+	# Personale minimo e massimo (o posti, nelle stanze di cura)
+	if StaffRules.describe(room) != "":
+		power_text += "\n" + StaffRules.describe(room)
+	if not StaffRules.is_staffed(room):
+		power_text += "\n🚷 SENZA PERSONALE: la stanza è ferma. Assegna almeno un %s." % \
+			StaffRules.ROLE_NAMES[StaffRules.worker_role(room.type)]
+	# Vale per ogni tipo di stanza, Generatori e Serre compresi
+	if room.flooded:
+		power_text += "\n🌊 ALLAGATA: non lavora e chi c'è dentro si ammala. Manda un Manutentore o usa le pompe."
+	if room.breached:
+		power_text += "\n💨 SQUARCIATA: inagibile finché un Manutentore non la riporta sopra metà HP."
+	elif BiomeManager.is_biome(GameData.BaseType.STAZIONE_SPAZIALE) and room.hp < room.max_hp * BiomeManager.SEAL_HP_RATIO:
+		power_text += "\n⚠ Rischio decompressione: sotto %d HP chi è dentro muore. Evacuala o riparala." % int(room.max_hp * BiomeManager.BREACH_HP_RATIO)
+	if room.infested:
+		power_text += "\n🐛 INFESTATA: non lavora e chi c'è dentro si ammala. Assegna un Addetto Sicurezza o disinfesta."
+
+	room_title.text = "%s — Livello %d/%d" % [type_name, room.level, room.max_level]
+	info_label.text = "HP %d/%d — Piano %d — ID %d\nEnergia: %s %s | Passaggi: %s | Cavi: %d\n%s%s\nPersonale:%s" % [
+		room.hp, room.max_hp, -room.position.y, _selected_room_id,
+		_power_status(_selected_room_id), _POWER_STATUS_NAMES[_power_status(_selected_room_id)],
+		passage_text, cavi, power_text, production_text, staff_text
+	]
+	_update_power_buttons(room)
+	_place_room_box()
+	_fit_room_box.call_deferred()
+
+	upgrade_button.disabled = not room.can_upgrade()
+	upgrade_button.text = "⬆ Potenzia stanza (%d⚙️ + %d💾)" % [room.get_upgrade_metal_cost(), room.get_upgrade_research_cost()] \
+		if room.can_upgrade() else "Livello massimo"
+
+
+## Effetto delle stanze di cura e sociali sul personale, mostrato nella scheda
+const _ROOM_EFFECTS := {
+	RoomData.RoomType.ALLOGGI: "Effetto: −6 Stanchezza e +1 Salute a ciclo",
+	RoomData.RoomType.INFERMERIA: "Effetto: +5 Salute a ciclo",
+	RoomData.RoomType.BAR: "Effetto: −5 Stress a ciclo · dopo 30 s di fila −1 Salute a ciclo",
+	RoomData.RoomType.BIBLIOTECA: "Effetto: +1 alla statistica più bassa ogni 30 s · +2 Stanchezza a ciclo",
+	RoomData.RoomType.SALA_GIOCHI: "Effetto: −3 Stress a ciclo, +1 Armonia con 2+ persone · +1 Stanchezza, gli incompatibili litigano",
+	RoomData.RoomType.GIARDINO_ZEN: "Effetto: −2 Stress e −2 Stanchezza a ciclo · solo 2 persone per livello",
+	RoomData.RoomType.OFFICINA: "Ripara il Robot danneggiato: %d HP per livello a ciclo, 1⚙️ ogni %d HP · ogni Tecnico Hangar assegnato la accelera (Meccanica 5 → +50%%), ma non conta per il lancio" % [
+		int(ResourceManager.REPAIR_HP_PER_LEVEL), int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
+	RoomData.RoomType.FONDERIA: "Trasforma l'Energia in Leghe",
+	RoomData.RoomType.RADAR: "Rapporto d'intelligence (nel pannello del Robot), solo se acceso e alimentato\n" + EnemyManager.RADAR_HELP,
+}
+
+const _POWER_STATUS_NAMES := {
+	"⚡": "alimentata", "🔋": "a batteria (UPS)", "⚫": "BLACKOUT",
+	"⛔": "fusibile saltato", "⏻": "spenta", "❌": "non collegata"
+}
+
+
+## Pulsanti del Pannello di controllo per la stanza selezionata.
+func _update_power_buttons(room: RoomData) -> void:
+	power_toggle_button.disabled = false
+	power_toggle_button.text = "⏻ Spegni" if room.is_active else "⏻ Accendi"
+
+	# Fusibili e UPS proteggono chi assorbe energia, non i Generatori
+	var is_generator := room.type in [RoomData.RoomType.GENERATORE, RoomData.RoomType.ACCUMULATORE]
+	fuse_button.disabled = is_generator or (room.has_fuse and not room.fuse_blown)
+	if room.fuse_blown:
+		fuse_button.text = "🔁 Ripristina fusibile (%d⚙️)" % RoomData.FUSE_RESET_COST
+	elif room.has_fuse:
+		fuse_button.text = "Fusibile installato"
+	else:
+		fuse_button.text = "🧯 Fusibile (%d⚙️)" % RoomData.FUSE_COST
+	ups_button.disabled = is_generator or room.has_ups
+	polarity_button.visible = MagneticManager.is_active() and room.type == RoomData.RoomType.GENERATORE
+	polarity_button.text = "🧲 Inverti polo (%d⚙️)" % MagneticManager.FLIP_COST
+	pest_control_button.visible = room.infested
+	pump_button.visible = room.flooded
+	pump_button.text = "🌊 Pompe (%d💰)" % BiomeManager.PUMP_COST
+	pest_control_button.text = "🐛 Disinfesta (%d💰)" % XenoManager.PEST_CONTROL_COST
+	ups_button.text = "UPS installato" if room.has_ups \
+		else "🔋 UPS (%d⚙️ + %d💾)" % [RoomData.UPS_METAL_COST, RoomData.UPS_DATA_COST]
+
+
+# --- Pausa tattica e registro degli eventi ---
+
+## Ferma o fa ripartire il tempo della base (cicli di produzione e riparazioni).
+## In pausa si può ancora costruire, assegnare il personale e dare ordini.
+## Durante un combattimento non si mette in pausa.
+func set_time_paused(paused: bool) -> void:
+	if paused and _combat_view != null:
+		paused = false
+		_show_error("Durante un combattimento la base non si mette in pausa")
+	time_paused = paused
+	resource_manager.set_process(not paused)
+	damage_manager.set_process(not paused)
+	hud.show_paused(paused)
+
+
+## Pulsanti e mappa cominciano 8 pixel sotto la barra in alto, alta una o due righe.
+func _fit_below_hud() -> void:
+	var top: float = hud.position.y + maxf(hud.size.y, hud.get_combined_minimum_size().y) + 8.0
+	var toolbar: Control = %Toolbar
+	toolbar.offset_top = top
+	toolbar.offset_bottom = top + toolbar.get_combined_minimum_size().y
+	%MapArea.offset_top = toolbar.offset_bottom + 8.0
+
+
+# --- Plancia: cassetti e riquadro della stanza ---
+
+func _setup_board() -> void:
+	var right_group := ButtonGroup.new()
+	right_group.allow_unpress = true
+	for pair in [[build_toggle, "build"], [robot_toggle, "robot"], [power_toggle, "power"]]:
+		var button: Button = pair[0]
+		var which: String = pair[1]
+		button.button_group = right_group
+		button.toggled.connect(func(on):
+			if on:
+				show_right_panel(which)
+			elif right_panel == which and right_group.get_pressed_button() == null:
+				# Spento a mano (non perché se n'è premuto un altro): il cassetto si chiude
+				show_right_panel(""))
+	staff_toggle.toggled.connect(show_staff_panel)
+	%CloseRoomButton.pressed.connect(close_room_box)
+	%AssignStaffButton.pressed.connect(func(): show_staff_panel(true))
+	section_view.empty_clicked.connect(_on_empty_clicked)
+	show_right_panel("")
+	# All'inizio la base riempie la mappa; una partita caricata durante un attacco apre il Robot
+	_fit_map.call_deferred()
+	_update_alarm.call_deferred()
+
+
+func _fit_map() -> void:
+	if is_inside_tree():
+		section_view.fit_to(%RoomScroll.size)
+
+
+## Apre nel cassetto di destra Costruisci ("build"), Robot ("robot") o Rete ("power");
+## "" lo chiude. Ne resta aperto uno alla volta.
+func show_right_panel(which: String) -> void:
+	right_panel = which
+	right_drawer.visible = which != ""
+	%BuildPanel.visible = which == "build"
+	robot_panel.visible = which == "robot"
+	%PowerPanel.visible = which == "power"
+	build_toggle.set_pressed_no_signal(which == "build")
+	robot_toggle.set_pressed_no_signal(which == "robot")
+	power_toggle.set_pressed_no_signal(which == "power")
+	if which != "":
+		_fit_right_drawer.call_deferred()
+
+
+## Il cassetto di destra è alto quanto il suo contenuto, al massimo quanto la mappa
+## (oltre, scorre).
+func _fit_right_drawer() -> void:
+	if not is_inside_tree():
+		return
+	# Prima Godot ricalcola la disposizione del pannello appena mostrato
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var scroll: ScrollContainer = %RightScroll
+	var content: float = scroll.get_child(0).get_combined_minimum_size().y
+	scroll.custom_minimum_size.y = minf(content, maxf(120.0, %MapStage.size.y - 24.0))
+	right_drawer.size.y = 0.0   # torna all'altezza minima del contenuto
+
+
+## Apre o chiude l'elenco del personale (a sinistra).
+func show_staff_panel(on: bool) -> void:
+	staff_panel.visible = on
+	staff_toggle.set_pressed_no_signal(on)
+	_place_room_box()
+	_make_room_for_staff()
+
+
+## Con l'elenco del personale aperto la mappa si sposta alla sua destra, così nessuna
+## stanza resta coperta; se la base era tutta in vista, lo zoom si adatta allo spazio.
+func _make_room_for_staff() -> void:
+	var scroll: ScrollContainer = %RoomScroll
+	var inset: float = staff_panel.size.x + 8.0 if staff_panel.visible else 0.0
+	if is_equal_approx(scroll.offset_left, inset):
+		return
+	var was_fitted := is_equal_approx(section_view.zoom, section_view.fitted_zoom(scroll.size))
+	scroll.offset_left = inset
+	if was_fitted:
+		_fit_map.call_deferred()
+
+
+## Clic su una casella vuota: annulla la scelta della stanza o chiude il riquadro.
+func _on_empty_clicked() -> void:
+	if _assigning != null:
+		_cancel_assigning()
+	else:
+		close_room_box()
+
+
+## Chiude il riquadro della stanza e la deseleziona.
+func close_room_box() -> void:
+	_unpress_passage_buttons()
+	_selected_room_id = -1
+	_refresh_ui(false)
+
+
+## Il riquadro della stanza sta in basso a sinistra, accanto al Personale se è aperto.
+func _place_room_box() -> void:
+	var left: float = 8.0 + (staff_panel.size.x + 8.0 if staff_panel.visible else 0.0)
+	room_box.offset_left = left
+	room_box.offset_right = left + 440.0
+
+
+## Altezza della parte che scorre del riquadro: tutto il testo, ma senza coprire la mappa
+## oltre metà altezza.
+func _fit_room_box() -> void:
+	var scroll: ScrollContainer = %InfoScroll
+	var content: float = scroll.get_child(0).get_combined_minimum_size().y
+	scroll.custom_minimum_size.y = minf(content, maxf(140.0, %MapStage.size.y * 0.55))
+
+
+## Attacco in corso (o assalto finale pronto): il pannello del Robot si apre da solo e il
+## pulsante diventa rosso; finito l'attacco si richiude, se l'aveva aperto l'allarme.
+func _update_alarm() -> void:
+	var alarm := (WorldManager.is_active() and WorldManager.is_alarm()) or StoryManager.can_launch_final()
+	robot_toggle.text = "🚨 Robot — ATTACCO!" if alarm else "🤖 Robot"
+	robot_toggle.theme_type_variation = RobosawaTheme.PRIMARY_BUTTON if alarm else &""
+	if alarm and not _alarm_opened and _combat_view == null:
+		_alarm_opened = true
+		show_right_panel("robot")
+	elif not alarm and _alarm_opened:
+		_alarm_opened = false
+		if right_panel == "robot":
+			show_right_panel("")
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo) or _combat_view != null:
+		return
+	if event.keycode == KEY_SPACE:
+		set_time_paused(not time_paused)
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_ESCAPE:
+		# Un passo alla volta: costruzione, riquadro della stanza, cassetti
+		if section_view.placing_type != -1:
+			section_view.stop_placing()
+			_show_error("Costruzione annullata")
+		elif _assigning != null:
+			_cancel_assigning()
+		elif room_box.visible:
+			close_room_box()
+		elif right_panel != "" or staff_panel.visible:
+			show_right_panel("")
+			show_staff_panel(false)
+		else:
+			return
+		get_viewport().set_input_as_handled()
+
+
+func _open_log() -> void:
+	log_panel.refresh(_log_unread)
+	log_panel.visible = true
+	log_panel.move_to_front()
+	_log_unread = 0
+	hud.show_unread(0)
+
+
+## Un evento della partita: va nella barra di stato e resta nel registro.
+func _log_event(message: String) -> void:
+	if message == "":
+		return
+	if GameState.log_event(message):
+		_log_unread = mini(_log_unread + 1, GameState.event_log.size())
+		hud.show_unread(_log_unread)
+		_autosave_dirty = true
+	_show_error(message)
+
+
+func _show_error(message: String) -> void:
+	# Riquadro in basso sopra la mappa, visibile solo mentre c'è un messaggio
+	error_label.text = message
+	status_box.visible = message != ""
+	# Svuota dopo 3 secondi, solo se nel frattempo non è arrivato un altro messaggio
+	get_tree().create_timer(3.0).timeout.connect(func():
+		if error_label.text == message:
+			error_label.text = ""
+			status_box.visible = false
+	)

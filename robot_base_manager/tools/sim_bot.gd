@@ -1,0 +1,902 @@
+# sim_bot.gd - Giocatore automatico per il bilanciamento (task.md §14.2)
+# Gioca una partita intera sulla scena vera della base, senza grafica e senza aspettare
+# il tempo reale: ogni ciclo di 5 s viene simulato chiamando i manager come farebbe il
+# timer. Prende le decisioni di un giocatore ragionevole (costruisce, recluta, ricerca,
+# cura i piloti, difende le città, sceglie nella trama) e raccoglie le statistiche.
+# Lo usa tools/balance_sim.gd; non fa parte dei test.
+extends RefCounted
+
+const BaseViewScene := preload("res://scenes/base_view.tscn")
+const MAX_CYCLES := 4000        # oltre 5 ore e mezza la partita si considera bloccata
+const METAL_RESERVE := 40       # Leghe da tenere da parte per le emergenze
+const FUNDS_RESERVE := 30
+const SELL_METAL_ABOVE := 300   # Leghe da tenere prima di venderle al mercato
+const SELL_ENERGY_ABOVE := 1500
+const RESEARCH_ORDER := [
+	"corazza", "generatori_ottimizzati", "neurostimolanti", "terapia_avanzata",
+	"cavi_schermati", "lanciarazzi", "sincronia", "ascensori", "arma_chiamata",
+	"automazione", "rigenerazione", "telaio"]
+
+## Opzioni della politica di gioco
+var tactics := "smart"          # smart: alterna le tattiche; naive: sempre la stessa
+var rival := "auto"             # auto: gareggia se vince spesso; race; let
+var recruit_rival := false      # dopo il duello: reclutare Kurogane invece di arrestarlo
+var trace := 0                  # se > 0, stampa lo stato ogni trace cicli
+var trace_fights := false       # stampa turno per turno gli scontri dell'Atto III
+var boss_moves := "ordini"      # ordini: il bot ordina ogni mossa; pilota: le sceglie il Pilota
+var sala_giochi := false        # usa la Sala Giochi per l'Armonia
+
+var view: Control
+var tree: SceneTree
+var cycle := 0
+var fights: Array = []          # { act, victory, level, cycle, final, duel }
+var log_lines: Array[String] = []
+var _hangar := -1
+var _fight_kind := {}
+var _hp_before := 1.0
+## Ultimo ciclo in cui ogni persona ha cambiato stanza: niente spostamenti a raffica
+var _last_move := {}
+const MOVE_COOLDOWN := 24
+## Diverbi per causa (confrontando la lista prima e dopo ogni ciclo)
+var quarrels := {}
+## Finestre evento del personale (Rissa, Aumento, Panico) per titolo
+var staff_events := {}
+## Flussi di risorse per atto: { atto: { "ciclo"|"scontri"|"spese": { risorsa: totale } } }.
+## "ciclo" è il saldo del ciclo di produzione (produzione − stipendi e consumi),
+## "scontri" quello di combattimenti e trama, "spese" quello delle azioni del giocatore.
+var flows := {}
+var minutes_by_act := {}
+## Saldo di Energia degli ultimi cicli di produzione, per capire se cala davvero
+var _energy_trend: Array[float] = []
+## Panico totale aggiunto o tolto, per fonte: "ciclo" (calma, missioni ONU, città non
+## difese), "scontri" (vittorie, sconfitte, assalti); più le missioni fallite contate
+var panic_flow := { "ciclo": 0.0, "scontri": 0.0, "missioni_fallite": 0, "missioni": 0 }
+## Cicli con l'Armonia sotto le soglie della Sanità e coppie incompatibili nella stessa stanza
+## Lanci rifiutati durante un allarme, per motivo (un conteggio per ciclo)
+var launch_refusals := {}
+var harmony_cycles := { "sotto_25": 0, "sotto_40": 0, "coppie_incompatibili": 0 }
+## Flusso di Sanità dall'ultima volta che era al massimo (il crollo finale) e quando è iniziato
+var _flow_at_full := {}
+var _full_cycle := 0
+
+
+func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots: int = 0) -> Dictionary:
+	tree = scene_tree
+	GameState.start_new_game("Sim", energy, base, archetype, false, pilots)
+	view = BaseViewScene.instantiate()
+	# Il tempo lo scandisce il bot: niente _process automatico
+	view.process_mode = Node.PROCESS_MODE_DISABLED
+	tree.root.add_child(view)
+	view.combat_manager.combat_ended.connect(_on_combat_ended)
+	# Il tipo di scontro va letto alla partenza: a fine scontro l'attacco è già chiuso
+	view.combat_manager.phase_changed.connect(func(phase):
+		if phase == CombatManager.CombatPhase.SHOOTER:
+			_hp_before = 1.0
+			var cm: CombatManager = view.combat_manager
+			_fight_kind = { "final": GameState.attack.get("final", false), "duel": GameState.attack.get("duel", false),
+				"nemesis": cm.encounter.get("nemesis", false), "ability": cm.encounter.get("ability", ""),
+				"adaptations": GameState.adaptations.duplicate(), "stage": GameState.story.get("project_stage", 0),
+				"cold": cm._cold_turns > 0, "green": cm._initiative_turns > 0, "level": cm.encounter.get("level", 0),
+				"betrayed": GameState.story.get("rival", "") == "betrayed",
+				"enemies": cm.enemies.size(), "enemy_hp": cm.enemies.reduce(func(a, e): return a + e["hp"], 0),
+				"enemy_atk": cm.enemies[0]["attack"] if not cm.enemies.is_empty() else 0,
+				"ships": cm.navicelle.map(func(n): return "%s atk%d tec%d hp%d eff%.2f leal%d str%d tr%d sal%d" % [
+					StaffData.Role.keys()[n["pilot"].role].substr(0, 4), n["pilot"].stats.get("attacco", 0), n["pilot"].stats.get("tecnica", 0), n["hp"], n["pilot"].get_efficiency(), n["pilot"].lealta,
+					n["pilot"].stress, n["pilot"].trauma, n["pilot"].salute]) })
+	_build_starting_base()
+
+	var outcome := "timeout"
+	while cycle < MAX_CYCLES:
+		cycle += 1
+		var before := GameState.diverbi.duplicate()
+		var act := StoryManager.act()
+		minutes_by_act[act] = minutes_by_act.get(act, 0.0) + ResourceManager.BASE_PRODUCTION_INTERVAL / 60.0
+		var snap := GameState.resources.duplicate()
+		var panic_before := _total_panic()
+		var mission_before: Dictionary = GameState.mission.duplicate()
+		view.resource_manager._process(ResourceManager.BASE_PRODUCTION_INTERVAL)
+		panic_flow["ciclo"] += _total_panic() - panic_before
+		if not mission_before.is_empty() and GameState.mission.is_empty():
+			panic_flow["missioni"] += 1
+			if _total_panic() - panic_before >= WorldManager.MISSION_PENALTY * GameState.regions.size() / 2:
+				panic_flow["missioni_fallite"] += 1
+		view.damage_manager._process(DamageManager.REPAIR_INTERVAL)
+		_flow(act, "ciclo", snap)
+		_energy_trend.append(GameState.resources["energia"] - snap["energia"])
+		if _energy_trend.size() > 24:
+			_energy_trend.pop_front()
+		snap = GameState.resources.duplicate()
+		_handle_overlays()
+		if view.game_over_dialog.visible:
+			outcome = view.game_over_dialog.title
+			break
+		var panic_combat := _total_panic()
+		_defend()
+		_handle_overlays()
+		panic_flow["scontri"] += _total_panic() - panic_combat
+		_flow(act, "scontri", snap)
+		if view.game_over_dialog.visible:
+			outcome = view.game_over_dialog.title
+			break
+		snap = GameState.resources.duplicate()
+		_manage_base()
+		_flow(act, "spese", snap)
+		_count_new_quarrels(before)
+		_track_harmony()
+		# Lascia passare un frame: liberazioni e chiamate differite della scena
+		await tree.process_frame
+		if trace > 0 and cycle % trace == 0:
+			print("  [%4d] atto %d liv %d  ⚡%d ⚙%d 💰%d 💾%d  🧠%d  staff %d  stanze %d  robot %d/%d/%d  stress %.0f  armonia %d  scorie %d  buio %d  kW %.0f/%.0f" % [
+				cycle, StoryManager.act(), EnemyManager.current_level(), GameState.resources["energia"],
+				GameState.resources["leghe"], GameState.resources["fondi"], GameState.resources["dati"],
+				GameState.sanita, GameState.staff.size(), GameState.base_graph.nodes.size(),
+				GameState.robot.attacco, GameState.robot.difesa, GameState.robot.velocita,
+				view.wellbeing_manager.average_stress(), GameState.armonia, GameState.scorie,
+				view._last_grid_report.get("dark_quarters", 0), view._last_grid_report.get("load", 0.0),
+				view._last_grid_report.get("capacity", 0.0)])
+	var result := _report(outcome)
+	view.queue_free()
+	await tree.process_frame
+	tree.paused = false
+	return result
+
+
+func _track_harmony() -> void:
+	if GameState.sanita >= 100:
+		_flow_at_full = view.sanity_manager.flow.duplicate()
+		_full_cycle = cycle
+	if GameState.armonia < SanityManager.LOW_HARMONY:
+		harmony_cycles["sotto_25"] += 1
+	if GameState.armonia < SanityManager.CALM_HARMONY:
+		harmony_cycles["sotto_40"] += 1
+	for i in range(GameState.staff.size()):
+		for j in range(i + 1, GameState.staff.size()):
+			var a: StaffData = GameState.staff[i]
+			var b: StaffData = GameState.staff[j]
+			if a.assigned_room_id != -1 and a.assigned_room_id == b.assigned_room_id and not a.is_compatible_with(b):
+				harmony_cycles["coppie_incompatibili"] += 1
+
+
+func _mission_stats() -> Dictionary:
+	var result := {}
+	for k in GameState.stats:
+		if str(k).begins_with("mission_"):
+			result[k] = GameState.stats[k]
+	return result
+
+
+func _crash_flow() -> Dictionary:
+	var result := {}
+	for k in view.sanity_manager.flow:
+		var d: int = view.sanity_manager.flow[k] - _flow_at_full.get(k, 0)
+		if d != 0:
+			result[k] = d
+	return result
+
+
+func _count_new_quarrels(before: Array) -> void:
+	for d in GameState.diverbi:
+		if d not in before:
+			quarrels[d["cause"]] = quarrels.get(d["cause"], 0) + 1
+
+
+# --- Base iniziale ---
+
+## La base minima nella caverna già scavata: Hangar a sinistra, Generatore e
+## Laboratorio accanto, Alloggi e stanza della Tesi ai piani sotto, tutti affiancati.
+func _build_starting_base() -> void:
+	_hangar = _place(RoomData.RoomType.HANGAR, Vector2i(0, 0))
+	_place(RoomData.RoomType.GENERATORE, Vector2i(2, 0))
+	_place(RoomData.RoomType.LABORATORIO, Vector2i(4, 0))
+	for i in ceili(float(GameState.starting_staff(GameState.robot, GameState.energy_type)) / StaffManager.BEDS_PER_LEVEL):
+		_place(RoomData.RoomType.ALLOGGI, Vector2i(2 + 2 * i, 1) if i < 3 else BaseLayout.NO_CELL)
+	if GameData.THESIS_ROOMS.has(GameState.energy_type):
+		_place(GameData.THESIS_ROOMS[GameState.energy_type], Vector2i(2, 2))
+	for i in GameState.robot.get_required_pilots():
+		_recruit_pilot()
+	for i in GameState.robot.get_required_support():
+		var tech: StaffData = view.staff_manager.recruit("TECNICO_HANGAR")
+		if tech != null:
+			view.staff_manager.assign_to_room(tech, _hangar)
+	# Personale minimo: senza addetti le stanze di lavoro restano ferme
+	_staff_rooms()
+
+
+## Un addetto del ruolo giusto in ogni stanza di lavoro che ne è priva: prima chi è
+## libero, poi un'assunzione; se mancano i posti letto, altri Alloggi.
+## Ritorna true se ha speso l'azione del ciclo per costruire Alloggi.
+func _staff_rooms() -> bool:
+	# Conta chi ha il posto nella stanza: un addetto in pausa tornerà, non va rimpiazzato
+	var rooms: Array = GameState.base_graph.nodes.values().filter(
+		func(r): return StaffRules.needs_staff(r.type) and StaffRules.posted_count(r) < StaffRules.MIN_WORKERS)
+	# Prima l'energia e il lancio, poi il resto
+	var priority := [RoomData.RoomType.GENERATORE, RoomData.RoomType.HANGAR, RoomData.RoomType.LABORATORIO,
+		RoomData.RoomType.FONDERIA, RoomData.RoomType.OFFICINA]
+	rooms.sort_custom(func(a, b):
+		var pa := priority.find(a.type) if a.type in priority else 99
+		var pb := priority.find(b.type) if b.type in priority else 99
+		return pa < pb)
+	for room in rooms:
+		var role: int = StaffRules.worker_role(room.type)
+		var free: Array = GameState.staff.filter(func(st): return st.role == role and st.assigned_room_id == -1 \
+			and st.post_room_id == -1)
+		if not free.is_empty():
+			view.staff_manager.assign_to_room(free[0], room.id)
+			continue
+		if view.staff_manager.get_current_count() >= view.staff_manager.get_max_capacity():
+			return _build_or_upgrade(RoomData.RoomType.ALLOGGI)
+		if GameState.resources["fondi"] < StaffData.RECRUIT_COSTS[role]:
+			return false
+		var hired: StaffData = view.staff_manager.recruit(StaffData.Role.keys()[role])
+		if hired != null:
+			view.staff_manager.assign_to_room(hired, room.id)
+	return false
+
+
+func _place(type: int, cell: Vector2i = BaseLayout.NO_CELL) -> int:
+	if cell == BaseLayout.NO_CELL:
+		cell = BaseLayout.suggest_cell(type, -1)
+	if cell == BaseLayout.NO_CELL:
+		return -1
+	if GameData.max_rooms(GameState.base_type) != -1 and GameState.base_graph.nodes.size() >= GameData.max_rooms(GameState.base_type):
+		return -1
+	var id: int = view.base_manager.place_room(type, cell)
+	if id != -1:
+		view._refresh_ui()
+	return id
+
+
+func _recruit_pilot() -> bool:
+	var p: StaffData = view.staff_manager.recruit("PILOTA")
+	if p == null:
+		return false
+	view.staff_manager.assign_to_robot(p)
+	return true
+
+
+# --- Dialoghi e scelte ---
+
+func _handle_overlays() -> void:
+	for i in 10:
+		if view.story_overlay.visible:
+			_press(view.story_choices, _story_choice())
+		elif view.event_panel.visible:
+			_choose_event()
+		elif view.dilemma_dialog.visible:
+			view.dilemma_dialog.hide()
+			view._choose_defense(_least_panicked(GameState.attack["targets"]))
+		elif view.trauma_confirm.visible:
+			view.trauma_confirm.hide()
+			view._on_trauma_launch_confirmed()
+		else:
+			return
+		_play_combat()
+
+
+func _press(container: Node, label_part: String) -> void:
+	var buttons: Array = container.get_children().filter(func(b): return b is Button and not b.is_queued_for_deletion())
+	if buttons.is_empty():
+		return
+	var chosen: Button = buttons[0]
+	for b in buttons:
+		if label_part != "" and label_part in b.text and not b.disabled:
+			chosen = b
+	chosen.pressed.emit()
+
+
+## Testo del pulsante da scegliere nella scena di trama mostrata.
+func _story_choice() -> String:
+	var title: String = view.story_title.text
+	if "già sul posto" in title:
+		var recent := fights.slice(-6)
+		var wins := recent.filter(func(f): return f["victory"]).size()
+		var race := rival == "race" or (rival == "auto" and recent.size() >= 4 and wins >= recent.size() - 1)
+		return "Gareggia" if race else "Lascia fare"
+	if title == StoryData.SCENES["duel_won"]["title"]:
+		return "Reclutalo" if recruit_rival else "Arrestalo"
+	if title == "Assalto finale":
+		return "Lancia l'assalto"
+	return ""
+
+
+func _choose_event() -> void:
+	var title: String = view.event_title.text
+	staff_events[title] = staff_events.get(title, 0) + 1
+	var buttons: Array = view.event_choices.get_children().filter(func(b): return b is Button and not b.disabled)
+	if buttons.is_empty():
+		view.event_panel.visible = false
+		tree.paused = false
+		return
+	# Approccio empatico se possibile (secondo pulsante), altrimenti il primo disponibile
+	var chosen: Button = buttons[0]
+	for b in buttons:
+		if b.get_index() == StaffEventsManager.Choice.EMPATICO:
+			chosen = b
+	chosen.pressed.emit()
+
+
+func _least_panicked(targets: Array) -> String:
+	var best: String = targets[0]
+	for t in targets:
+		if GameState.regions[t]["panic"] > GameState.regions[best]["panic"]:
+			best = t
+	return best
+
+
+# --- Combattimento ---
+
+func _defend() -> void:
+	if view._combat_view != null:
+		_play_combat()
+		return
+	if WorldManager.is_alarm() or StoryManager.can_launch_final():
+		view._on_launch()
+		_handle_overlays()
+		if view._combat_view == null and WorldManager.is_alarm():
+			# Lancio rifiutato: il motivo è il messaggio mostrato al giocatore, senza i numeri
+			var reason: String = view.error_label.text.split(":")[0].substr(0, 60)
+			launch_refusals[reason] = launch_refusals.get(reason, 0) + 1
+		_play_combat()
+
+
+func _play_combat() -> void:
+	var cm: CombatManager = view.combat_manager
+	var guard := 0
+	var turn := 0
+	# Sortita in tempo reale col Pilota automatico (sbarramento e scudi), a passi di 0,1 s;
+	# l'assetto alterna Attacca e Concentra fuoco a ogni raffica
+	cm.sortie_auto = true
+	var steps := 0
+	while cm.current_phase == CombatManager.CombatPhase.SHOOTER and steps < 20000:
+		var res := cm.sortie_step(0.1)
+		steps += 1
+		if not res.has("dealt"):
+			continue
+		if trace_fights and StoryManager.act() == 3:
+			print("    sortita %2d %-15s %s  nemici vivi %d  navicelle %s" % [turn, cm.stance, res,
+				cm.enemies.filter(func(e): return e["hp"] > 0).size(), cm.navicelle.map(func(n): return n["hp"])])
+		turn += 1
+		cm.set_stance("concentra_fuoco" if tactics == "smart" and turn % 2 == 1 else "attacca")
+	# Aggancio: risoluzione automatica col risultato medio
+	if cm.current_phase == CombatManager.CombatPhase.DOCKING:
+		cm.finish_docking(CombatManager.auto_docking_result())
+	turn = 0
+	while cm.current_phase == CombatManager.CombatPhase.ROBOT and guard < 800:
+		# HP prima del colpo: a fine scontro il Robot torna integro, quindi si misurano qui
+		_hp_before = float(GameState.robot.hp) / GameState.robot.max_hp
+		cm.resolve_robot_turn(cm.pilot_choice() if boss_moves == "pilota" else _robot_command(cm, turn))
+		turn += 1
+		guard += 1
+
+
+func _robot_command(cm: CombatManager, turn: int) -> String:
+	var boss_ratio: float = float(cm.boss["hp"]) / cm.boss["max_hp"]
+	var afford := CombatManager.can_afford_command
+	# Missione Cattura: il Boss va vinto senza Colpo Finale
+	var capture: bool = GameState.mission.get("type", -1) == WorldManager.MissionType.CATTURA
+	if boss_ratio <= CombatManager.FINISHER_THRESHOLD and afford.call("colpo_finale") and not capture:
+		return "colpo_finale"
+	if tactics == "naive":
+		return "maglio_perforante"
+	if ResearchManager.has("arma_chiamata") and not cm.called_weapon_used and afford.call("arma_a_chiamata"):
+		return "arma_a_chiamata"
+	if MagneticManager.is_active() and not cm.grapple_used and turn == 0 and afford.call("aggancio_magnetico"):
+		return "aggancio_magnetico"
+	var robot_ratio: float = float(GameState.robot.hp) / GameState.robot.max_hp
+	if QuantumManager.is_active() and not cm.time_jump_used and robot_ratio < 0.5 and afford.call("salto_temporale"):
+		return "salto_temporale"
+	# Tiene l'Energia per il Colpo Finale: Attacco Combinato solo se avanza
+	if turn % 2 == 1 and GameState.resources["energia"] >= CombatManager.COMMAND_ENERGY["colpo_finale"] \
+			+ CombatManager.COMMAND_ENERGY["attacco_combinato"]:
+		return "attacco_combinato"
+	return "maglio_perforante"
+
+
+func _on_combat_ended(victory: bool, _rewards: Dictionary) -> void:
+	var robot: RobotData = GameState.robot
+	fights.append({ "act": StoryManager.act(), "victory": victory, "level": view.combat_manager.encounter.get("level", 0),
+		"cycle": cycle, "sortie_s": view.combat_manager.sortie_time, "final": _fight_kind.get("final", false), "duel": _fight_kind.get("duel", false),
+		"power": robot.attacco + robot.difesa + robot.velocita, "hp_left": _hp_before,
+		"boss_left": float(view.combat_manager.boss.get("hp", 0)) / max(1, view.combat_manager.boss.get("max_hp", 1)),
+		"info": _fight_kind.duplicate() })
+
+
+# --- Gestione della base, un'azione per ciclo ---
+
+func _manage_base() -> void:
+	if view._combat_view != null or tree.paused:
+		return
+	# Mercato: i Fondi in avanzo diventano Leghe, ma solo se le Leghe servono e
+	# tenendo da parte 3 minuti di stipendi (con meno finanziamento non si pagano)
+	var salaries := 0
+	for st in GameState.staff:
+		salaries += st.get_salary()
+	# La riserva copre solo gli stipendi che il finanziamento non paga già (più mezzo
+	# minuto di margine): con il personale in ogni stanza gli stipendi sono molti di più
+	var income := WorldManager.funding() if WorldManager.is_active() else ResourceManager.FUNDING_PER_CYCLE
+	var payroll_reserve := maxi(salaries - income, 0) * WorldManager.ATTACK_INTERVAL + salaries * 6
+	if _metal() < 200 and GameState.resources["fondi"] >= payroll_reserve + 150 + FUNDS_RESERVE:
+		view.base_manager.buy_alloys(50)
+	# Fondi sotto la riserva: si vendono Leghe ed Energia in avanzo
+	elif GameState.resources["fondi"] < payroll_reserve:
+		if _metal() >= SELL_METAL_ABOVE + 50:
+			view.base_manager.sell("leghe", 50)
+		if GameState.resources["energia"] >= SELL_ENERGY_ABOVE + 250:
+			view.base_manager.sell("energia", 250)
+	# Le pause di Piloti e lavoratori sono automatiche (ShiftManager); con sala_giochi
+	# il bot manda ancora in Sala Giochi chi non ha incarichi
+	if sala_giochi:
+		_care_for_pilots()
+	_ensure_launch_crew()
+	_assign_maintainers()
+	if _staff_rooms():
+		return
+	if _emergencies():
+		return
+	if _power():
+		return
+	# Robot indietro rispetto ai nemici: i potenziamenti vengono prima della ricerca e
+	# della crescita della base, e se le risorse non bastano si mette da parte invece
+	# di costruire (come farebbe un giocatore che perde metà degli scontri)
+	var behind := _robot_behind()
+	if behind and _upgrade_robot():
+		return
+	# Provato il 2026-11-13: tenere i Dati per il Robot invece di avviare ricerche quando
+	# è indietro fa perdere tecnologie decisive (Telaio, Neurostimolanti) e peggiora tutto
+	# (5 vittorie su 39 partite invece di 39 su 54). La ricerca resta prioritaria.
+	if _research():
+		return
+	if _project():
+		return
+	if not behind and _grow():
+		return
+	if not behind:
+		_upgrade_robot()
+
+
+func _rooms(type: int) -> Array:
+	return GameState.base_graph.nodes.values().filter(func(r): return r.type == type)
+
+
+func _metal() -> int:
+	return GameState.resources["leghe"]
+
+
+func _emergencies() -> bool:
+	var graph: BaseGraph = GameState.base_graph
+	# Piloti morti: servono nuovi Piloti
+	if GameState.robot.assigned_pilots.size() < GameState.robot.get_required_pilots():
+		if view.staff_manager.get_current_count() >= view.staff_manager.get_max_capacity():
+			return _place(RoomData.RoomType.ALLOGGI) != -1
+		if GameState.resources["fondi"] >= StaffData.RECRUIT_COSTS[StaffData.Role.PILOTA]:
+			return _recruit_pilot()
+	for room in graph.nodes.values():
+		if room.fuse_blown and view.base_manager.reset_fuse(room.id):
+			return true
+		if room.flooded and GameState.resources["fondi"] >= BiomeManager.PUMP_COST + FUNDS_RESERVE:
+			view._selected_room_id = room.id
+			view._on_pump()
+			return true
+		if room.infested and view.xeno_manager.pest_control(room.id):
+			return true
+		var missing: Dictionary = view.base_manager.missing_links(room.id)
+		if missing["corridors"] + missing["cables"] > 0 and view.base_manager.restore_links(room.id) > 0:
+			return true
+		if room.type == RoomData.RoomType.GENERATORE and MagneticManager.is_active() \
+				and MagneticManager.generator_multiplier(room.id) < 1.0 and room.polarity_cooldown == 0 \
+				and view.base_manager.flip_polarity(room.id):
+			return true
+	# Piloti feriti o traumatizzati e nessuna Infermeria: senza cure crollano in combattimento
+	var needs_care := GameState.staff.any(func(s): return s.assigned_to_robot and (s.salute < ShiftManager.CURE_AT or s.is_traumatized()))
+	if needs_care and _rooms(RoomData.RoomType.INFERMERIA).is_empty():
+		return _build_or_upgrade(RoomData.RoomType.INFERMERIA)
+	# Robot danneggiato e nessuna Officina: senza non si ripara e si combatte da relitto.
+	# (_grow, che la costruisce di solito, resta ferma finché il Robot è indietro: prima
+	# il bot riaffrontava il Rivale 55 volte di fila con il Robot al 25%)
+	if GameState.robot.integrity() < 0.6 and _rooms(RoomData.RoomType.OFFICINA).is_empty():
+		return _build_or_upgrade(RoomData.RoomType.OFFICINA)
+	# Hangar distrutto: senza non si lancia
+	if _rooms(RoomData.RoomType.HANGAR).is_empty():
+		_hangar = _place(RoomData.RoomType.HANGAR)
+		return true
+	if view.nuclear_manager.is_active():
+		if GameState.scorie >= 80 and view.nuclear_manager.emergency_disposal():
+			return true
+		if view.nuclear_manager.get_production() > view.nuclear_manager.get_disposal():
+			return _build_or_upgrade(RoomData.RoomType.DEPOSITO_SCORIE)
+	if XenoManager.is_active():
+		var serre := _rooms(RoomData.RoomType.SERRA)
+		# Troppa Biomassa attira parassiti: spegne una Serra, la riaccende se scarseggia.
+		# Prima si riaccendono quelle spente, poi se ne costruiscono altre (prima il bot
+		# potenziava una Serra spenta e i Generatori restavano a digiuno per sempre)
+		for s in serre:
+			if not s.is_active and GameState.biomassa < 40:
+				view.base_manager.set_room_active(s.id, true)
+				return true
+		if XenoManager.get_production() < XenoManager.get_consumption() and GameState.biomassa < 30:
+			return _build_or_upgrade(RoomData.RoomType.SERRA)
+		for s in serre:
+			if s.is_active and GameState.biomassa > 60:
+				view.base_manager.set_room_active(s.id, false)
+				return true
+	if PsychicManager.is_active():
+		var relax := 0
+		for r in GameState.base_graph.nodes.values():
+			if r.type in RoomData.RELAX_ROOMS and r.is_active and r.powered:
+				relax += r.level
+		if relax * PsychicManager.RELAX_PER_LEVEL < GameState.staff.size():
+			return _build_or_upgrade(RoomData.RoomType.BAR)
+	if QuantumManager.is_active() and QuantumManager.anomaly_chance() > 0.03:
+		return _build_or_upgrade(RoomData.RoomType.STABILIZZATORE)
+	return false
+
+
+## Come farebbe un giocatore che legge il motivo del lancio rifiutato: Tecnici Hangar
+## rimasti senza stanza (Hangar ricostruito) di nuovo all'Hangar, quelli mancanti
+## reclutati, e durante un allarme la priorità d'energia all'Hangar.
+func _ensure_launch_crew() -> void:
+	GameState.hangar_priority = WorldManager.is_alarm()
+	var hangars := _rooms(RoomData.RoomType.HANGAR)
+	if hangars.is_empty():
+		return
+	# Contano i Tecnici che hanno il posto in un Hangar, anche se in pausa: all'allarme
+	# rientrano da soli. Si spostano solo quelli senza incarico.
+	var posted: int = GameState.staff.filter(func(st): return st.role == StaffData.Role.TECNICO_HANGAR \
+		and GameState.base_graph.nodes.has(st.post_room_id) \
+		and GameState.base_graph.nodes[st.post_room_id].type == RoomData.RoomType.HANGAR).size()
+	var needed: int = GameState.robot.get_required_support() - posted
+	for s in GameState.staff:
+		if needed <= 0:
+			return
+		if s.role == StaffData.Role.TECNICO_HANGAR and s.post_room_id == -1 and s.assigned_room_id == -1:
+			if view.staff_manager.assign_to_room(s, hangars[0].id):
+				needed -= 1
+	while needed > 0 and GameState.resources["fondi"] >= StaffData.RECRUIT_COSTS[StaffData.Role.TECNICO_HANGAR] + FUNDS_RESERVE:
+		var tech: StaffData = view.staff_manager.recruit("TECNICO_HANGAR")
+		if tech == null or not view.staff_manager.assign_to_room(tech, hangars[0].id):
+			return
+		needed -= 1
+
+
+## Piloti: Infermeria se feriti, Bar se stressati, altrimenti Alloggi. Cambiano stanza
+## solo a soglie distanti, per non creare diverbi a ogni spostamento. Con sala_giochi
+## il personale senza lavoro va in Sala Giochi quando l'Armonia cala.
+func _care_for_pilots() -> void:
+	for s in GameState.staff:
+		var current: RoomData = GameState.base_graph.nodes.get(s.assigned_room_id)
+		var current_type: int = current.type if current != null else -1
+		var is_pilot: bool = s.id in GameState.robot.assigned_pilots
+		if not is_pilot and (current != null or not sala_giochi):
+			continue
+		var target := RoomData.RoomType.ALLOGGI if is_pilot else RoomData.RoomType.SALA_GIOCHI
+		if current_type == RoomData.RoomType.INFERMERIA and s.salute < 90:
+			continue
+		if current_type == RoomData.RoomType.BAR and s.stress > 20:
+			continue
+		if s.salute < 50 or s.trauma >= 50:
+			target = RoomData.RoomType.INFERMERIA
+		elif s.stress > 60:
+			target = RoomData.RoomType.BAR
+		elif sala_giochi and GameState.armonia < 50 and not _rooms(RoomData.RoomType.SALA_GIOCHI).is_empty():
+			target = RoomData.RoomType.SALA_GIOCHI
+		elif current_type in [RoomData.RoomType.ALLOGGI, RoomData.RoomType.SALA_GIOCHI] \
+				and _conflicts(s, current.id) == 0:
+			continue
+		if current_type == target and _conflicts(s, current.id) == 0:
+			continue
+		# Feriti gravi sempre in Infermeria; gli altri non si spostano più di una volta ogni 2 minuti
+		if current != null and target != RoomData.RoomType.INFERMERIA and cycle - _last_move.get(s.id, -999) < MOVE_COOLDOWN:
+			continue
+		var rooms := _rooms(target)
+		if rooms.is_empty():
+			if target != RoomData.RoomType.ALLOGGI and _metal() >= RoomData.BASE_COSTS[target] + METAL_RESERVE:
+				_place(target)
+			continue
+		# Prima le stanze senza conflitti noti; Alloggi nuovi se ci sono solo quelli
+		rooms.sort_custom(func(a, b): return _conflicts(s, a.id) < _conflicts(s, b.id))
+		if _conflicts(s, rooms[0].id) > 0 and target == RoomData.RoomType.ALLOGGI \
+				and _metal() >= RoomData.BASE_COSTS[target] + METAL_RESERVE:
+			var fresh := _place(target)
+			if fresh != -1:
+				rooms.push_front(GameState.base_graph.nodes[fresh])
+		for r in rooms:
+			if view.staff_manager.assign_to_room(s, r.id):
+				_last_move[s.id] = cycle
+				break
+
+
+## Conflitti che il giocatore può conoscere tra s e chi è già nella stanza: caratteri
+## incompatibili già scoperti e relazioni sotto 30.
+func _conflicts(s: StaffData, room_id: int) -> int:
+	var count := 0
+	for other in view.staff_manager.get_staff_in_room(room_id):
+		if other.id == s.id:
+			continue
+		if RelationsManager.get_relation(s.id, other.id) < 30:
+			count += 1
+		elif s.primary_trait_discovered and other.primary_trait_discovered and not _known_compatible(s, other):
+			count += 1
+	return count
+
+
+func _known_compatible(a: StaffData, b: StaffData) -> bool:
+	var mine := [a.primary_trait] + ([a.secondary_trait] if a.secondary_trait_discovered else [])
+	var theirs := [b.primary_trait] + ([b.secondary_trait] if b.secondary_trait_discovered else [])
+	for pair in StaffData.INCOMPATIBLE_PAIRS:
+		if (pair[0] in mine and pair[1] in theirs) or (pair[1] in mine and pair[0] in theirs):
+			return false
+	return true
+
+
+## Un Manutentore per ogni stanza danneggiata (ne recluta uno se non ce ne sono liberi).
+func _assign_maintainers() -> void:
+	var damaged := GameState.base_graph.nodes.values().filter(func(r): return r.hp < r.max_hp)
+	if damaged.is_empty():
+		return
+	damaged.sort_custom(func(a, b): return a.hp < b.hp)
+	var free := GameState.staff.filter(func(s): return s.role == StaffData.Role.MANUTENTORE_BASE \
+		and s.assigned_room_id == -1 and s.post_room_id == -1)
+	if free.is_empty() and _can_hire(StaffData.Role.MANUTENTORE_BASE) \
+			and GameState.staff.filter(func(s): return s.role == StaffData.Role.MANUTENTORE_BASE \
+				and not (GameState.base_graph.nodes.has(s.assigned_room_id)
+				and StaffRules.is_worker(s, GameState.base_graph.nodes[s.assigned_room_id]))).size() < 2:
+		var m: StaffData = view.staff_manager.recruit("MANUTENTORE_BASE")
+		if m != null:
+			free.append(m)
+	for m in free:
+		var room: RoomData = damaged.pop_front()
+		if room == null:
+			return
+		view.staff_manager.assign_to_room(m, room.id)
+
+
+## Vero se dopo un'altra assunzione le entrate superano ancora gli stipendi.
+func _can_pay_one_more() -> bool:
+	var income := WorldManager.funding() if WorldManager.is_active() else ResourceManager.FUNDING_PER_CYCLE
+	var salaries := 0
+	for s in GameState.staff:
+		salaries += s.get_salary()
+	return income - salaries >= 2
+
+
+func _can_hire(role: int) -> bool:
+	var income := WorldManager.funding() if WorldManager.is_active() else ResourceManager.FUNDING_PER_CYCLE
+	var salaries := 0
+	for s in GameState.staff:
+		salaries += s.get_salary()
+	return view.staff_manager.get_current_count() < view.staff_manager.get_max_capacity() \
+		and GameState.resources["fondi"] >= StaffData.RECRUIT_COSTS[role] + FUNDS_RESERVE \
+		and income - salaries >= 2
+
+
+## Blackout o Energia in calo: più Generatori. Con la Fotonica di notte i Generatori
+## non producono: lì servono Accumulatori, e si misura la rete solo di giorno.
+func _power() -> bool:
+	var grid: Dictionary = view._last_grid_report
+	var dark: bool = not grid.get("blackout", []).is_empty()
+	if GameState.energy_type == GameData.EnergyType.FOTONICA:
+		if _rooms(RoomData.RoomType.ACCUMULATORE).size() < 2:
+			return _build_or_upgrade(RoomData.RoomType.ACCUMULATORE, true)
+		if dark and not GameState.is_daytime():
+			return _build_or_upgrade(RoomData.RoomType.ACCUMULATORE)
+		dark = dark or (GameState.is_daytime() and grid.get("load", 0.0) > grid.get("capacity", 0.0) * 0.5)
+	elif grid.get("load", 0.0) > grid.get("capacity", 0.0) * 0.9:
+		dark = true
+	# Energia per il prossimo rifornimento: più Generatori solo se la scorta non basta
+	# e negli ultimi cicli l'Energia non è cresciuta abbastanza da recuperare in un attacco
+	var needed := CombatManager.refuel_cost() + CombatManager.COMMAND_ENERGY["colpo_finale"]
+	var trend := 0.0
+	for d in _energy_trend:
+		trend += d
+	trend /= maxf(_energy_trend.size(), 1.0)
+	var short: bool = GameState.resources["energia"] + trend * WorldManager.ATTACK_INTERVAL < needed
+	if dark or short or not view.resource_manager.unpaid_rooms.is_empty():
+		_energy_trend.clear()
+		return _build_or_upgrade(RoomData.RoomType.GENERATORE)
+	return false
+
+
+func _research() -> bool:
+	for tech_id in RESEARCH_ORDER:
+		if ResearchManager.blocker(tech_id) == "" and ResearchManager.start(tech_id):
+			return true
+	return false
+
+
+func _project() -> bool:
+	return StoryManager.act() == 3 and StoryManager.stage_blocker() == "" and StoryManager.start_stage()
+
+
+## Crescita: Fonderia (Leghe), Officina (riparazione del Robot), Laboratori e personale,
+## poi potenziamenti delle stanze.
+func _grow() -> bool:
+	if _rooms(RoomData.RoomType.FONDERIA).is_empty():
+		return _build_or_upgrade(RoomData.RoomType.FONDERIA)
+	if _rooms(RoomData.RoomType.OFFICINA).is_empty():
+		return _build_or_upgrade(RoomData.RoomType.OFFICINA)
+	if _rooms(RoomData.RoomType.INFERMERIA).is_empty():
+		return _build_or_upgrade(RoomData.RoomType.INFERMERIA)
+	if _rooms(RoomData.RoomType.BAR).is_empty() and _metal() >= 2 * METAL_RESERVE:
+		return _build_or_upgrade(RoomData.RoomType.BAR)
+	if sala_giochi and GameState.armonia < 45 and _rooms(RoomData.RoomType.SALA_GIOCHI).is_empty():
+		return _build_or_upgrade(RoomData.RoomType.SALA_GIOCHI)
+	# Pochi Dati e Leghe in avanzo: un Laboratorio in più (massimo 3)
+	if GameState.resources["dati"] < 60 and _metal() >= 120 and _rooms(RoomData.RoomType.LABORATORIO).size() < 3:
+		return _build_or_upgrade(RoomData.RoomType.LABORATORIO, true)
+	# Un Tecnico di Laboratorio per Laboratorio, accelera ricerca e Dati
+	for lab in _rooms(RoomData.RoomType.LABORATORIO):
+		var techs: Array = view.staff_manager.get_staff_in_room(lab.id).filter(func(s): return s.role == StaffData.Role.TECNICO_LABORATORIO)
+		if techs.is_empty():
+			if view.staff_manager.get_current_count() >= view.staff_manager.get_max_capacity():
+				return _build_or_upgrade(RoomData.RoomType.ALLOGGI)
+			if _can_hire(StaffData.Role.TECNICO_LABORATORIO):
+				var t: StaffData = view.staff_manager.recruit("TECNICO_LABORATORIO")
+				if t != null:
+					view.staff_manager.assign_to_room(t, lab.id)
+					return true
+	return false
+
+
+## Statistiche del Robot, poi l'Hangar quando sono al massimo.
+## Vero se Attacco o Difesa del Robot sono sotto il livello dei nemici più ROBOT_LEAD.
+## Scelto provando 1, 2 e 3 su tre partite (2026-11-12): con 1 il bot non si accorge di
+## essere indietro (Robot 6 contro nemici di livello 5 e due scontri su tre persi), con 3
+## smette di far crescere la base; 2 dà le partite più lunghe.
+const ROBOT_LEAD := 2
+
+
+func _robot_behind() -> bool:
+	var robot: RobotData = GameState.robot
+	return robot != null and mini(robot.attacco, robot.difesa) < EnemyManager.current_level() + ROBOT_LEAD
+
+
+## Potenzia la statistica più indietro (o l'Hangar se è al limite). Ritorna true se ha speso.
+func _upgrade_robot() -> bool:
+	var robot: RobotData = GameState.robot
+	var best := ""
+	var best_level := 999
+	for stat in ["attacco", "difesa", "velocita"]:
+		var level: int = robot.get(stat)
+		# Attacco e Difesa contano di più della Velocità
+		var weight := level + (2 if stat == "velocita" else 0)
+		if weight < best_level:
+			best = stat
+			best_level = weight
+	var level: int = robot.get(best)
+	if _metal() >= robot.get_upgrade_metal_cost(level) + METAL_RESERVE \
+			and GameState.resources["dati"] >= robot.get_upgrade_research_cost(level) + 20:
+		if view.base_manager.upgrade_robot_stat(best):
+			return true
+		var hangar: RoomData = GameState.base_graph.nodes.get(_hangar)
+		if hangar == null and not _rooms(RoomData.RoomType.HANGAR).is_empty():
+			hangar = _rooms(RoomData.RoomType.HANGAR)[0]
+		if hangar != null and _upgrade(hangar):
+			return true
+	if _robot_behind():
+		# Le Leghe servono al Robot: se mancano, una Fonderia più grande
+		if _metal() < robot.get_upgrade_metal_cost(level) + METAL_RESERVE \
+				and GameState.resources["dati"] >= robot.get_upgrade_research_cost(level):
+			for r in _rooms(RoomData.RoomType.FONDERIA):
+				if _metal() >= r.get_upgrade_metal_cost() + METAL_RESERVE and _upgrade(r):
+					return true
+		return false
+	# Leghe in eccesso: prima i Laboratori (Dati), la Fonderia solo se le Leghe scarseggiano
+	if _metal() >= 150:
+		var order := [RoomData.RoomType.LABORATORIO, RoomData.RoomType.GENERATORE]
+		if _metal() < 300:
+			order.append(RoomData.RoomType.FONDERIA)
+		for type in order:
+			for r in _rooms(type):
+				if _upgrade(r):
+					return true
+	return false
+
+
+## Potenzia la stanza di quel tipo di livello più basso, o ne costruisce una nuova.
+## Se il carico in più manderebbe la rete in sovraccarico, prima un Generatore.
+## Una stanza di lavoro nuova vuol dire un addetto in più da pagare: se le entrate non
+## lo reggono si potenzia soltanto (come farebbe un giocatore che guarda il bilancio).
+func _build_or_upgrade(type: int, prefer_new: bool = false) -> bool:
+	if StaffRules.needs_staff(type) and not _rooms(type).is_empty() and not _can_pay_one_more():
+		var existing := _rooms(type)
+		existing.sort_custom(func(a, b): return a.level < b.level)
+		return _upgrade(existing[0])
+	var grid: Dictionary = view._last_grid_report
+	var extra: float = RoomData.LOAD_KW[type]
+	if type != RoomData.RoomType.GENERATORE and extra > 0.0 \
+			and grid.get("load", 0.0) + extra > grid.get("capacity", 0.0) \
+			and (GameState.energy_type != GameData.EnergyType.FOTONICA or GameState.is_daytime()):
+		type = RoomData.RoomType.GENERATORE
+	var rooms := _rooms(type)
+	rooms.sort_custom(func(a, b): return a.level < b.level)
+	if not prefer_new and not rooms.is_empty() and _upgrade(rooms[0]):
+		return true
+	var cell := BaseLayout.suggest_cell(type, -1)
+	if cell != BaseLayout.NO_CELL and _metal() >= BaseLayout.placement_cost(type, cell) + METAL_RESERVE / 2:
+		return _place(type, cell) != -1
+	return not rooms.is_empty() and _upgrade(rooms[0])
+
+
+func _upgrade(room: RoomData) -> bool:
+	if not room.can_upgrade():
+		return false
+	if _metal() < room.get_upgrade_metal_cost() + METAL_RESERVE / 2 or GameState.resources["dati"] < room.get_upgrade_research_cost():
+		return false
+	return view.base_manager.upgrade_room(room.id)
+
+
+# --- Risultati ---
+
+func _total_panic() -> float:
+	var total := 0.0
+	for id in GameState.regions:
+		total += GameState.regions[id]["panic"]
+	return total
+
+
+func _flow(act: int, kind: String, before: Dictionary) -> void:
+	var by_kind: Dictionary = flows.get_or_add(act, {}).get_or_add(kind, {})
+	for res in GameState.resources:
+		by_kind[res] = by_kind.get(res, 0.0) + GameState.resources[res] - before.get(res, 0)
+
+
+## Motivo della fine partita: la chiave di StoryData.GAME_OVERS il cui testo è nel dialogo.
+func _game_over_key() -> String:
+	if not view.game_over_dialog.visible or view.game_over_dialog.title == "Vittoria!":
+		return ""
+	var text: String = view.game_over_dialog.dialog_text
+	for key in StoryData.GAME_OVERS:
+		if text.begins_with(StoryData.GAME_OVERS[key].left(30)):
+			return key
+	return text.left(40)
+
+
+func _report(outcome: String) -> Dictionary:
+	var by_act := {}
+	for act in [1, 2, 3]:
+		var list := fights.filter(func(f): return f["act"] == act and not f["final"] and not f["duel"])
+		var wins := list.filter(func(f): return f["victory"]).size()
+		by_act[act] = { "fights": list.size(), "wins": wins }
+	var duels := fights.filter(func(f): return f["duel"])
+	var finals := fights.filter(func(f): return f["final"])
+	var robot: RobotData = GameState.robot
+	return {
+		"energy": GameData.EnergyType.keys()[GameState.energy_type],
+		"base": GameData.BaseType.keys()[GameState.base_type],
+		"archetype": GameData.RobotArchetype.keys()[GameState.robot_archetype],
+		"outcome": outcome,
+		"ending": GameState.story.get("ending", ""),
+		"reason": _game_over_key(),
+		"minutes": cycle * ResourceManager.BASE_PRODUCTION_INTERVAL / 60.0,
+		"act": StoryManager.act(),
+		"act1": by_act[1], "act2": by_act[2], "act3": by_act[3],
+		"duels": duels.size(), "duel_wins": duels.filter(func(f): return f["victory"]).size(),
+		"final_win": finals.any(func(f): return f["victory"]),
+		"level": EnemyManager.current_level(),
+		"robot": "%d/%d/%d" % [robot.attacco, robot.difesa, robot.velocita],
+		"rooms": GameState.base_graph.nodes.size(),
+		"staff": GameState.staff.size(),
+		"lost": GameState.stats.get("staff_lost", 0),
+		"techs": GameState.techs.size(),
+		"sanita": GameState.sanita,
+		"panic": WorldManager.average_panic(),
+		"resources": GameState.resources.duplicate(),
+		"quarrels": quarrels,
+		"staff_events": staff_events,
+		"fight_log": fights,
+		"panic_flow": panic_flow,
+		"missions": _mission_stats(),
+		"launch_refusals": launch_refusals,
+		"panic_log": GameState.panic_log.duplicate(),
+		"sanity_flow": view.sanity_manager.flow.duplicate(),
+		"crash_flow": _crash_flow(),
+		"payroll": GameState.staff.reduce(func(acc, x): return acc + x.get_salary(), 0),
+		"raises": GameState.staff.reduce(func(acc, x): return acc + x.salary_bonus, 0),
+		"funding": WorldManager.funding(),
+		"withdrawn": GameState.regions.values().filter(func(r): return r["withdrawn"]).size(),
+		"crash_minutes": (cycle - _full_cycle) * ResourceManager.BASE_PRODUCTION_INTERVAL / 60.0,
+		"harmony_cycles": harmony_cycles,
+		"cycles": cycle,
+		"flows": flows,
+		"minutes_by_act": minutes_by_act,
+	}

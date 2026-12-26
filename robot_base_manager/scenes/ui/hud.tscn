@@ -1,0 +1,101 @@
+[gd_scene format=3 uid="uid://dq60u2wghqm3c"]
+
+[ext_resource type="Script" uid="uid://duwwepxgew1t6" path="res://scenes/ui/hud.gd" id="1"]
+
+[node name="HUD" type="PanelContainer" unique_id=1380328217]
+custom_minimum_size = Vector2(0, 40)
+script = ExtResource("1")
+
+[node name="HBox" type="HFlowContainer" parent="." unique_id=706695551]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 4
+
+[node name="EnergiaLabel" type="Label" parent="HBox" unique_id=1602400542]
+layout_mode = 2
+tooltip_text = "Energia Omega: alimenta la base e le mosse speciali"
+mouse_filter = 0
+
+[node name="LegheLabel" type="Label" parent="HBox" unique_id=725377396]
+layout_mode = 2
+tooltip_text = "Leghe: costruzione e riparazione"
+mouse_filter = 0
+
+[node name="FondiLabel" type="Label" parent="HBox" unique_id=1737528684]
+layout_mode = 2
+tooltip_text = "Fondi: reclutamento e stipendi. Entra un finanziamento a ogni ciclo, ed esce lo stipendio di ogni membro del personale"
+mouse_filter = 0
+
+[node name="DatiLabel" type="Label" parent="HBox" unique_id=1645914867]
+layout_mode = 2
+tooltip_text = "Dati: potenziamenti di stanze e Robot"
+mouse_filter = 0
+
+[node name="SanitaLabel" type="Label" parent="HBox" unique_id=628639786]
+layout_mode = 2
+tooltip_text = "Sanità Mentale: scende con stipendi non pagati, combattimenti e Armonia bassa. A 0 il personale si ammutina (Game Over)"
+mouse_filter = 0
+
+[node name="ArmoniaLabel" type="Label" parent="HBox" unique_id=1190061496]
+layout_mode = 2
+tooltip_text = "Armonia: spirito di squadra, scende con i diverbi. Modifica produzione e combattimento"
+mouse_filter = 0
+
+[node name="ScorieLabel" type="Label" parent="HBox" unique_id=891295707]
+layout_mode = 2
+tooltip_text = "Scorie nucleari: da 50 radiazioni, da 100 rischio di meltdown. Smaltiscile nel Deposito Scorie."
+mouse_filter = 0
+
+[node name="BiomassLabel" type="Label" parent="HBox" unique_id=1896185416]
+layout_mode = 2
+tooltip_text = "Biomassa: nutre i Generatori (bioreattori), la producono le Serre. Oltre 50 attira parassiti che infestano le stanze: se la scorta cresce troppo, spegni una Serra."
+mouse_filter = 0
+
+[node name="ClockLabel" type="Label" parent="HBox" unique_id=799325884]
+layout_mode = 2
+tooltip_text = "Fotonica: di giorno i Generatori rendono il 200%, di notte nulla. Gli Accumulatori si caricano di giorno e alimentano la base di notte."
+mouse_filter = 0
+
+[node name="AlertLabel" type="Label" parent="HBox" unique_id=1090710222]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 100.0
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 0.416, 0.302, 1)
+text_overrun_behavior = 3
+
+[node name="Spacer" type="Control" parent="HBox" unique_id=208818541]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PauseButton" type="Button" parent="HBox" unique_id=1115010273]
+layout_mode = 2
+tooltip_text = "Ferma il tempo della base (Spazio): puoi continuare a costruire, assegnare il personale e dare ordini. Non vale durante un combattimento."
+toggle_mode = true
+text = "⏸ Pausa"
+
+[node name="LogButton" type="Button" parent="HBox" unique_id=949295843]
+layout_mode = 2
+tooltip_text = "Tutto quello che è successo nella base, con l'ora di gioco"
+text = "📜 Registro"
+
+[node name="MapButton" type="Button" parent="HBox" unique_id=2128078900]
+layout_mode = 2
+text = "🌍 Mappa"
+
+[node name="ResearchButton" type="Button" parent="HBox" unique_id=1943282382]
+layout_mode = 2
+text = "🔬 Ricerca"
+
+[node name="SavedLabel" type="Label" parent="HBox" unique_id=2120175047]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 2
+tooltip_text = "La partita si salva da sola: dopo ogni evento, ogni 30 secondi di gioco e prima di ogni lancio"
+mouse_filter = 0
+theme_override_colors/font_color = Color(0.576, 0.651, 0.714, 1)
+text = "💾 Salvato"
+
+[node name="MenuButton" type="Button" parent="HBox" unique_id=438020927]
+layout_mode = 2
+tooltip_text = "Torna al menu principale: la partita è salvata automaticamente"
+text = "☰ Menu"

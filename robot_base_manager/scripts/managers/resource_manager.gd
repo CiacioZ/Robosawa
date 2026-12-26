@@ -1,0 +1,481 @@
+# resource_manager.gd - Gestisce la produzione di risorse con tutti i modificatori
+class_name ResourceManager
+extends Node
+
+## Emesso a ogni ciclo di produzione: scandisce i cicli di lavoro del personale.
+signal cycle_completed
+## Emesso a ogni ciclo dopo gli stipendi: paid è false se i Fondi non bastavano.
+signal payroll_processed(paid: bool)
+## Emesso all'inizio di ogni ciclo, prima della produzione: la rete energetica si aggiorna qui.
+signal cycle_started
+
+const BASE_PRODUCTION_INTERVAL := 5.0  # secondi
+var production_timer: float = 0.0
+
+# Fonderia: trasforma Energia in Leghe (per livello, per ciclo)
+## Dati del Laboratorio per livello a ciclo, prima dei modificatori. Era 1: alzato il
+## 2026-11-13 perché con il personale obbligatorio la base produceva un terzo dei Dati
+## di prima e il Robot arrivava all'assalto finale indebolito.
+const LAB_DATA_PER_LEVEL := 2.0
+const FONDERIA_METAL_PER_LEVEL := 2.5
+const FONDERIA_ENERGY_PER_LEVEL := 2.0
+# Riparazione del Robot (GDD §2.1, §3.3): l'Officina è la stanza del Robot e ripara
+# quello danneggiato consumando Leghe; non produce niente (le Leghe le fa la Fonderia)
+const REPAIR_HP_PER_LEVEL := 3.0     # HP riparati a ciclo per livello di Officina
+const REPAIR_METAL_PER_HP := 0.5     # Leghe per HP riparato
+## Ogni Tecnico Hangar in Officina accelera la riparazione di Meccanica / questo valore
+## (Meccanica 5 → +50%); chi è in Officina non conta come staff di lancio in Hangar
+const REPAIR_MECHANICS_DIVISOR := 10.0
+const XENO_HANGAR_REGEN := 1         # Xeno-Biologia: HP rigenerati a ciclo, gratis
+
+const PRODUCED_RESOURCE := {
+	RoomData.RoomType.GENERATORE: "energia",
+	RoomData.RoomType.LABORATORIO: "dati",
+	RoomData.RoomType.FONDERIA: "leghe",
+}
+
+# Fondi (GDD §2.1): finanziamento fisso in entrata a ogni ciclo, stipendi in uscita
+const FUNDING_PER_CYCLE := 20
+
+## Tesi Quantistica: fattore casuale dell'Energia, estratto a ogni ciclo
+var quantum_factor: float = 1.0
+## Energia pagata dalle stanze nell'ultimo ciclo, e stanze rimaste al buio perché
+## l'Energia non bastava (si azzera a ogni ciclo, la usa la vista per avvisare)
+var last_upkeep: float = 0.0
+var unpaid_rooms: Array[int] = []
+## Il Robot è fuori in combattimento: non si ripara (lo imposta la vista della base)
+var robot_away := false
+## HP riparati e Leghe spese nell'ultimo ciclo (per l'interfaccia)
+var last_repair := { "hp": 0, "leghe": 0.0 }
+
+
+func _process(delta: float) -> void:
+	production_timer += delta
+	if production_timer >= BASE_PRODUCTION_INTERVAL:
+		production_timer -= BASE_PRODUCTION_INTERVAL
+		if GameState.energy_type == GameData.EnergyType.QUANTISTICA:
+			# Gli Stabilizzatori restringono l'oscillazione attorno al 100%
+			var spread := QuantumManager.energy_spread()
+			quantum_factor = randf_range(1.0 - spread, 1.0 + spread)
+		GameState.day_cycle += 1
+		unpaid_rooms = []
+		cycle_started.emit()
+		_produce_all_rooms()
+		payroll_processed.emit(process_payroll())
+		cycle_completed.emit()
+
+
+## Incassa il finanziamento e paga gli stipendi finché i Fondi bastano: chi resta
+## senza finisce in GameState.unpaid_staff. Ritorna true se sono stati pagati tutti.
+func process_payroll() -> bool:
+	# Finanziamento dalle regioni della mappa (GDD §6.3), ridotto dal loro Panico
+	GameState.resources["fondi"] += WorldManager.funding() if WorldManager.is_active() else FUNDING_PER_CYCLE
+	GameState.unpaid_staff = []
+	for s in GameState.staff:
+		if GameState.resources["fondi"] >= s.get_salary():
+			GameState.resources["fondi"] -= s.get_salary()
+		else:
+			GameState.unpaid_staff.append(s.id)
+	GameState.resources_changed.emit()
+	return GameState.unpaid_staff.is_empty()
+
+
+func _produce_all_rooms() -> void:
+	var graph: BaseGraph = GameState.base_graph
+	if graph == null:
+		return
+
+	var energy_network := graph.get_energy_network()
+
+	# Prima producono i Generatori, poi ogni stanza accesa paga il suo consumo di Energia:
+	# chi non può pagare resta al buio per questo ciclo (l'Hangar per primo se ha la priorità)
+	var order: Array = graph.nodes.keys()
+	order.sort_custom(func(a, b): return _upkeep_priority(graph.nodes[a]) < _upkeep_priority(graph.nodes[b]))
+	last_upkeep = 0.0
+	last_repair = { "hp": 0, "leghe": 0.0 }
+	_regenerate_robot()
+	for room_id in order:
+		var room: RoomData = graph.nodes[room_id]
+		if not _is_working(room, room_id, energy_network):
+			continue
+		if room.type != RoomData.RoomType.GENERATORE:
+			continue
+		var production := calculate_room_production(room_id)
+		for resource_type in production:
+			GameState.resources[resource_type] += production[resource_type]
+	for room_id in order:
+		var room: RoomData = graph.nodes[room_id]
+		if not room.is_active or not room.powered or room_id not in energy_network:
+			continue
+		var upkeep := room.get_energy_upkeep()
+		if upkeep <= 0.0:
+			continue
+		if GameState.resources["energia"] < upkeep:
+			room.powered = false
+			unpaid_rooms.append(room_id)
+			continue
+		GameState.resources["energia"] -= upkeep
+		last_upkeep += upkeep
+
+	for room_id in order:
+		var room: RoomData = graph.nodes[room_id]
+		# Le Officine riparano il Robot danneggiato
+		if room.type == RoomData.RoomType.OFFICINA and _is_operational(room, room_id, energy_network):
+			_repair_robot(room_id)
+		if room.type == RoomData.RoomType.GENERATORE or not _is_working(room, room_id, energy_network):
+			continue
+
+		# Le stanze con consumi producono solo se le risorse bastano
+		var consumption := get_room_consumption(room_id)
+		var affordable := true
+		for resource_type in consumption:
+			if GameState.resources[resource_type] < consumption[resource_type]:
+				affordable = false
+		if not affordable:
+			continue
+		for resource_type in consumption:
+			GameState.resources[resource_type] -= consumption[resource_type]
+
+		var production := calculate_room_production(room_id)
+		for resource_type in production:
+			GameState.resources[resource_type] += production[resource_type]
+
+	GameState.resources_changed.emit()
+
+
+## HP che un'Officina ripara in un ciclo: REPAIR_HP_PER_LEVEL per livello, più la
+## Meccanica dei Tecnici Hangar che ci lavorano, con i modificatori del lavoro nelle
+## stanze (stato del personale, Armonia, caratteri, Automazione).
+func repair_rate(room_id: int) -> float:
+	var room: RoomData = GameState.base_graph.nodes[room_id]
+	return _apply_work_modifiers(REPAIR_HP_PER_LEVEL * room.level * (1.0 + repair_crew_bonus(room_id)), room_id)
+
+
+## Bonus dei Tecnici Hangar assegnati all'Officina: somma della loro Meccanica / 10.
+func repair_crew_bonus(room_id: int) -> float:
+	var bonus := 0.0
+	for staff_id in GameState.base_graph.nodes[room_id].assigned_staff:
+		var staff := _get_staff_by_id(staff_id)
+		if staff != null and staff.role == StaffData.Role.TECNICO_HANGAR:
+			bonus += staff.stats.get("meccanica", 0) / REPAIR_MECHANICS_DIVISOR
+	return bonus
+
+
+## Ripara il Robot nell'Officina data: consuma Leghe, si ferma agli HP massimi.
+## Ritorna gli HP riparati (0 se il Robot è integro, fuori, o mancano le Leghe).
+func _repair_robot(room_id: int) -> int:
+	var robot: RobotData = GameState.robot
+	if robot == null or robot_away or not robot.is_damaged():
+		return 0
+	var affordable := int(GameState.resources["leghe"] / REPAIR_METAL_PER_HP)
+	var hp := mini(mini(roundi(repair_rate(room_id)), robot.max_hp - robot.hp), affordable)
+	if hp <= 0:
+		return 0
+	robot.hp += hp
+	GameState.resources["leghe"] -= hp * REPAIR_METAL_PER_HP
+	last_repair["hp"] += hp
+	last_repair["leghe"] += hp * REPAIR_METAL_PER_HP
+	return hp
+
+
+## Xeno-Biologia: il Robot organico si rigenera da solo, lentamente e gratis.
+func _regenerate_robot() -> void:
+	var robot: RobotData = GameState.robot
+	if robot == null or robot_away or not robot.is_damaged() \
+			or GameState.energy_type != GameData.EnergyType.XENOBIOLOGIA:
+		return
+	var hp := mini(XENO_HANGAR_REGEN, robot.max_hp - robot.hp)
+	robot.hp += hp
+	last_repair["hp"] += hp
+
+
+## Officine che in questo momento possono riparare il Robot (accese, alimentate, agibili).
+func repair_workshops() -> Array[int]:
+	var result: Array[int] = []
+	var graph: BaseGraph = GameState.base_graph
+	if graph == null:
+		return result
+	var network := graph.get_energy_network()
+	for id in graph.nodes:
+		var room: RoomData = graph.nodes[id]
+		if room.type == RoomData.RoomType.OFFICINA and _is_operational(room, id, network):
+			result.append(id)
+	return result
+
+
+## Vero se la stanza può lavorare in questo ciclo: accesa, collegata, alimentata e agibile.
+func _is_operational(room: RoomData, room_id: int, energy_network: Array[int]) -> bool:
+	if not room.is_active or room_id not in energy_network or not room.powered:
+		return false
+	# Una stanza infestata (Xeno-Bio), allagata (Sottomarino) o squarciata
+	# (Stazione Spaziale) non lavora, e nemmeno una senza il personale minimo
+	return not (room.infested or room.flooded or room.breached) and StaffRules.is_staffed(room)
+
+
+## Vero se la stanza produce una risorsa in questo ciclo.
+func _is_working(room: RoomData, room_id: int, energy_network: Array[int]) -> bool:
+	return _is_operational(room, room_id, energy_network) and PRODUCED_RESOURCE.has(room.type)
+
+
+## Ordine in cui le stanze pagano l'Energia: l'Hangar per primo se ha la priorità.
+func _upkeep_priority(room: RoomData) -> int:
+	if room.type == RoomData.RoomType.HANGAR and GameState.hangar_priority:
+		return -1
+	return room.id
+
+
+## Energia consumata dalle stanze a ogni ciclo (tutte quelle accese e alimentate).
+static func total_upkeep() -> float:
+	var total := 0.0
+	var graph: BaseGraph = GameState.base_graph
+	if graph == null:
+		return total
+	for room in graph.nodes.values():
+		if room.is_active and room.powered:
+			total += room.get_energy_upkeep()
+	return total
+
+
+## Calcola la produzione di una stanza con tutti i modificatori applicati in catena.
+## Ritorna { tipo_risorsa: quantità } (es. { "energia": 4.5 })
+func calculate_room_production(room_id: int) -> Dictionary:
+	var graph: BaseGraph = GameState.base_graph
+	if graph == null or not graph.nodes.has(room_id):
+		return {}
+
+	var room: RoomData = graph.nodes[room_id]
+
+	if not PRODUCED_RESOURCE.has(room.type):
+		return {}
+
+	var resource_type: String = PRODUCED_RESOURCE[room.type]
+	var value: float = _get_base_production(room)
+
+	# Catena di modificatori
+	value = _apply_staff_bonus(value, room_id)
+	value = _apply_staff_condition(value, room_id)
+	value = _apply_energy_type_modifier(value, resource_type)
+	value = _apply_biome_modifier(value, resource_type)
+	value = _apply_magnetic_modifier(value, room_id)
+	value = _apply_harmony_modifier(value)
+	value = _apply_personality_modifiers(value, room_id)
+	# Tecnologia Automazione: +15% in tutte le stanze
+	if ResearchManager.has("automazione"):
+		value *= 1.15
+
+	return { resource_type: value }
+
+
+## Modificatori del lavoro che non dipendono dalla risorsa prodotta: stato del personale,
+## Armonia, caratteri e Automazione (li usa la riparazione del Robot in Officina).
+func _apply_work_modifiers(value: float, room_id: int) -> float:
+	value = _apply_staff_condition(value, room_id)
+	value = _apply_harmony_modifier(value)
+	value = _apply_personality_modifiers(value, room_id)
+	if ResearchManager.has("automazione"):
+		value *= 1.15
+	return value
+
+
+## Consumo per ciclo di una stanza: { tipo_risorsa: quantità }.
+## Fonderia → FONDERIA_ENERGY_PER_LEVEL × L Energia; le altre stanze non consumano.
+func get_room_consumption(room_id: int) -> Dictionary:
+	var graph: BaseGraph = GameState.base_graph
+	if graph == null or not graph.nodes.has(room_id):
+		return {}
+	var room: RoomData = graph.nodes[room_id]
+	if room.type == RoomData.RoomType.FONDERIA:
+		return { "energia": FONDERIA_ENERGY_PER_LEVEL * room.level }
+	return {}
+
+
+## Produzione base: Generatore → 2×L, Laboratorio → LAB_DATA_PER_LEVEL×L, Fonderia → FONDERIA_METAL_PER_LEVEL×L
+func _get_base_production(room: RoomData) -> float:
+	match room.type:
+		RoomData.RoomType.GENERATORE:
+			return 2.0 * room.level
+		RoomData.RoomType.LABORATORIO:
+			return LAB_DATA_PER_LEVEL * room.level
+		RoomData.RoomType.FONDERIA:
+			return FONDERIA_METAL_PER_LEVEL * room.level
+		_:
+			return 0.0
+
+
+## Bonus personale assegnato:
+## - Pilota in Generatore/Laboratorio → +50%
+## - Tecnico_Laboratorio in Laboratorio → +50%
+func _apply_staff_bonus(base: float, room_id: int) -> float:
+	var graph: BaseGraph = GameState.base_graph
+	if graph == null or not graph.nodes.has(room_id):
+		return base
+
+	var room: RoomData = graph.nodes[room_id]
+	var multiplier := 1.0
+
+	for staff_id in room.assigned_staff:
+		var staff := _get_staff_by_id(staff_id)
+		if staff == null:
+			continue
+
+		# Pilota assegnato a Generatore o Laboratorio → +50%
+		if staff.role == StaffData.Role.PILOTA:
+			if room.type == RoomData.RoomType.GENERATORE or room.type == RoomData.RoomType.LABORATORIO:
+				multiplier += 0.5
+
+		# Tecnico_Laboratorio assegnato a Laboratorio → +50%
+		if staff.role == StaffData.Role.TECNICO_LABORATORIO:
+			if room.type == RoomData.RoomType.LABORATORIO:
+				multiplier += 0.5
+
+	# Addetti oltre il primo: +25% ciascuno (nel Laboratorio vale già il bonus dei Tecnici)
+	if room.type != RoomData.RoomType.LABORATORIO:
+		multiplier *= StaffRules.crew_multiplier(room)
+	return base * multiplier
+
+
+## Tesi Magnetica (polarità, interferenza sui Laboratori vicini) e Xeno-Biologia
+## (Generatori a digiuno o infestati non producono).
+func _apply_magnetic_modifier(value: float, room_id: int) -> float:
+	var room: RoomData = GameState.base_graph.nodes[room_id]
+	if room.type == RoomData.RoomType.GENERATORE:
+		return value * MagneticManager.generator_multiplier(room_id) * XenoManager.generator_multiplier(room)
+	if room.type == RoomData.RoomType.LABORATORIO and MagneticManager.is_interfered(room_id):
+		return value * MagneticManager.INTERFERENCE_LAB
+	return value
+
+
+## Personale stanco o stressato rende meno: produzione × rendimento medio
+## di chi lavora nella stanza (StaffData.get_work_efficiency, zero chi sciopera).
+## Stanze vuote invariate.
+func _apply_staff_condition(value: float, room_id: int) -> float:
+	var room: RoomData = GameState.base_graph.nodes[room_id]
+	if room.assigned_staff.is_empty():
+		return value
+	var total := 0.0
+	var count := 0
+	for staff_id in room.assigned_staff:
+		var staff := _get_staff_by_id(staff_id)
+		if staff != null:
+			total += staff.get_work_efficiency()
+			count += 1
+	return value * (total / count) if count > 0 else value
+
+
+## Modificatore della Tesi sull'Energia: Nucleare +25%, Psicotronica in base
+## alla Sanità Mentale, Quantistica casuale a ogni ciclo. Le altre risorse non cambiano.
+func _apply_energy_type_modifier(value: float, resource_type: String) -> float:
+	if resource_type != "energia":
+		return value
+	value *= GameData.thesis_energy_multiplier(GameState.energy_type, GameState.sanita, GameState.is_daytime(),
+		ResearchManager.has("specchi_orbitali"))
+	if GameState.energy_type == GameData.EnergyType.QUANTISTICA:
+		value *= quantum_factor
+	return value
+
+
+## Modificatore del Bioma sull'Energia: Sottomarino +15%, Stazione Spaziale +20% con Fotonica.
+func _apply_biome_modifier(value: float, resource_type: String) -> float:
+	if resource_type != "energia":
+		return value
+	return value * GameData.biome_energy_multiplier(GameState.base_type, GameState.energy_type)
+
+
+## Modificatore Armonia secondo la tabella:
+## 0 → -30%, 1-24 → -20%, 25-75 → 0%, 76-99 → +10%, 100 → +15%
+func _apply_harmony_modifier(value: float) -> float:
+	var armonia: int = GameState.armonia
+
+	if armonia == 0:
+		return value * 0.70
+	elif armonia >= 1 and armonia <= 24:
+		return value * 0.80
+	elif armonia >= 25 and armonia <= 75:
+		return value  # nessun modificatore
+	elif armonia >= 76 and armonia <= 99:
+		return value * 1.10
+	else:  # armonia == 100
+		return value * 1.15
+
+
+## Modificatori di personalità:
+## - Tratto compatibile con stanza → +20% (Req 1.11)
+## - Tratto incompatibile con stanza → -10% (Req 1.12)
+## - Personale cooperativo con colleghi → +10% (Req 1.13)
+## - Personale incompatibile tra loro → -10% per coppia (Req 1.14)
+func _apply_personality_modifiers(value: float, room_id: int) -> float:
+	var graph: BaseGraph = GameState.base_graph
+	if graph == null or not graph.nodes.has(room_id):
+		return value
+
+	var room: RoomData = graph.nodes[room_id]
+	var staff_list: Array[StaffData] = []
+
+	for staff_id in room.assigned_staff:
+		var staff := _get_staff_by_id(staff_id)
+		if staff != null:
+			staff_list.append(staff)
+
+	if staff_list.is_empty():
+		return value
+
+	var multiplier := 1.0
+
+	# Per ogni membro del personale, controlla compatibilità tratto-stanza
+	for staff in staff_list:
+		multiplier += _get_trait_room_modifier(staff, room)
+
+	# Bonus cooperativo: personale con tratto COOPERATIVO e colleghi nella stanza (Req 1.13)
+	for staff in staff_list:
+		if _has_trait(staff, StaffData.Trait.COOPERATIVO) and staff_list.size() > 1:
+			multiplier += 0.10
+
+	# Malus coppie incompatibili (Req 1.14) e relazione di ogni coppia (GDD §4.2)
+	for i in range(staff_list.size()):
+		for j in range(i + 1, staff_list.size()):
+			if not staff_list[i].is_compatible_with(staff_list[j]):
+				multiplier -= 0.10
+			var relation := RelationsManager.get_relation(staff_list[i].id, staff_list[j].id)
+			multiplier += (relation - RelationsManager.DEFAULT) * RelationsManager.PRODUCTION_PER_POINT
+
+	return value * multiplier
+
+
+## Calcola il modificatore tratto-stanza per un singolo membro del personale.
+## Tratto compatibile con stanza → +20%, incompatibile → -10%
+func _get_trait_room_modifier(staff: StaffData, room: RoomData) -> float:
+	var modifier := 0.0
+
+	for trait_val in [staff.primary_trait, staff.secondary_trait]:
+		if not StaffData.TRAIT_COMPATIBILITY.has(trait_val):
+			continue
+
+		var compat: Dictionary = StaffData.TRAIT_COMPATIBILITY[trait_val]
+
+		# Controlla se il tratto ha bonus_rooms e la stanza è tra quelle
+		if compat.has("bonus_rooms"):
+			if room.type in compat["bonus_rooms"]:
+				modifier += 0.20
+			# Se il tratto ha bonus_rooms ma la stanza NON è tra quelle,
+			# non è necessariamente incompatibile (solo se esplicitamente definito)
+
+		# Controlla malus_condition "multi_staff" per SOLITARIO
+		if compat.has("malus_condition") and compat["malus_condition"] == "multi_staff":
+			var staff_in_room := room.assigned_staff.size()
+			if staff_in_room > 1:
+				modifier -= 0.10
+
+	return modifier
+
+
+## Verifica se un membro del personale ha un dato tratto (primario o secondario)
+func _has_trait(staff: StaffData, trait_val: StaffData.Trait) -> bool:
+	return staff.primary_trait == trait_val or staff.secondary_trait == trait_val
+
+
+## Cerca un membro del personale per ID nell'array globale
+func _get_staff_by_id(staff_id: int) -> StaffData:
+	for staff in GameState.staff:
+		if staff.id == staff_id:
+			return staff
+	return null

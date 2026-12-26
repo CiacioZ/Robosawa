@@ -1,0 +1,115 @@
+# error_handler.gd - Gestione centralizzata messaggi errore UI
+# Req 2.3, 3.8, 5.2, 9.21, 10.37
+class_name ErrorHandler
+extends Node
+
+signal error_message(message: String)
+
+
+## Verifica risorse insufficienti per costruzione (Req 2.3).
+func check_build_resources(cost: int, resource: String = "leghe") -> bool:
+	if GameState.resources.get(resource, 0) < cost:
+		error_message.emit("Risorse insufficienti: servono %d %s" % [cost, resource.capitalize()])
+		return false
+	return true
+
+
+## Verifica risorse per potenziamento stanza.
+func check_upgrade_resources(metal_cost: int, research_cost: int) -> bool:
+	if GameState.resources.get("leghe", 0) < metal_cost:
+		error_message.emit("Risorse insufficienti: servono %d Leghe" % metal_cost)
+		return false
+	if GameState.resources.get("dati", 0) < research_cost:
+		error_message.emit("Risorse insufficienti: servono %d Dati" % research_cost)
+		return false
+	return true
+
+
+## Verifica alloggi pieni per reclutamento (Req 3.8).
+func check_staff_capacity(current: int, max_capacity: int) -> bool:
+	if current >= max_capacity:
+		error_message.emit("Costruisci più Alloggi per ospitare nuovo personale")
+		return false
+	return true
+
+
+## Verifica piloti per combattimento (Req 5.2).
+func check_combat_pilots(assigned: int, required: int) -> bool:
+	if assigned != required:
+		error_message.emit("Servono %d piloti per l'Archetipo Robot selezionato" % required)
+		return false
+	return true
+
+
+## Verifica Tecnici Hangar di lancio (Modulare Magnetico, GDD §3.3).
+func check_launch_crew(assigned: int, required: int) -> bool:
+	if assigned < required:
+		error_message.emit("Servono %d Tecnici Hangar assegnati all'Hangar per lanciare i componenti (ora %d)" % [required, assigned])
+		return false
+	return true
+
+
+## Verifica che tutti i Piloti del Robot possano pilotare (GDD §4.1): nessuno ferito
+## (Salute sotto StaffData.INJURED_HEALTH) né in preda alla follia (Psicotronica).
+func check_pilot_health(unfit: Array[StaffData]) -> bool:
+	if unfit.is_empty():
+		return true
+	var names: Array[String] = []
+	for s in unfit:
+		names.append("%s (%s)" % [s.name, "folle: mandalo al Bar" if s.mad else "ferito: mandalo in Infermeria"])
+	error_message.emit("Piloti non in grado di pilotare: %s. Oppure sostituiscili" % ", ".join(names))
+	return false
+
+
+## Verifica che l'Hangar riceva energia dalla rete (GDD §2.2).
+func check_hangar_power(graph: BaseGraph) -> bool:
+	for id in graph.nodes:
+		var room: RoomData = graph.nodes[id]
+		if room.type == RoomData.RoomType.HANGAR and room.is_active and room.powered:
+			if StaffRules.is_staffed(room):
+				return true
+			error_message.emit("L'Hangar è senza personale: assegna un Tecnico Hangar per lanciare il Robot")
+			return false
+	error_message.emit("L'Hangar è senza energia: riduci il carico della rete o dagli la priorità")
+	return false
+
+
+## Verifica il limite di stanze del Bioma (Fortezza Itinerante, GDD §1.2).
+func check_room_limit(room_count: int) -> bool:
+	var limit := GameData.max_rooms(GameState.base_type)
+	if limit >= 0 and room_count >= limit:
+		error_message.emit("La Fortezza Itinerante ha spazio per %d stanze al massimo" % limit)
+		return false
+	return true
+
+
+## Verifica percorso lancio Hangar (Req 9.21).
+func check_launch_path(graph: BaseGraph) -> bool:
+	if graph == null:
+		error_message.emit("Grafo base non inizializzato")
+		return false
+
+	# Trova l'Hangar
+	var hangar_id := -1
+	for id in graph.nodes:
+		if graph.nodes[id].type == RoomData.RoomType.HANGAR:
+			hangar_id = id
+			break
+
+	if hangar_id == -1:
+		error_message.emit("Nessun Hangar trovato nella base")
+		return false
+
+	# Verifica che esista almeno un percorso di corridoi dall'Hangar
+	var neighbors := graph.get_neighbors(hangar_id, "corridoio")
+	if neighbors.size() == 0:
+		error_message.emit("L'Hangar è isolato: costruisci corridoi verso l'uscita")
+		return false
+
+	return true
+
+
+## Avviso armonia critica (Req 10.37).
+func check_harmony_critical() -> void:
+	if GameState.armonia < 10:
+		error_message.emit("Attenzione: Armonia critica (%d)! Risolvi i diverbi." % GameState.armonia)

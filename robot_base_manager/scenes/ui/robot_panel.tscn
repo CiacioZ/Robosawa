@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://c6k42drc6s1qr"]
+
+[ext_resource type="Script" uid="uid://dyk4h1iagowil" path="res://scenes/ui/robot_panel.gd" id="1"]
+
+[node name="RobotPanel" type="PanelContainer" unique_id=2131694310]
+script = ExtResource("1")
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=621371503]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="VBox" unique_id=1960865475]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "ROBOT"
+
+[node name="StatsLabel" type="Label" parent="VBox" unique_id=1207257750]
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="PilotsLabel" type="Label" parent="VBox" unique_id=463910816]
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="UpgradeContainer" type="VBoxContainer" parent="VBox" unique_id=576831943]
+layout_mode = 2
+
+[node name="LaunchButton" type="Button" parent="VBox" unique_id=531651356]
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "🚀 LANCIA IL ROBOT"

@@ -1,0 +1,151 @@
+[gd_scene format=3 uid="uid://b6vgwqxrewq1l"]
+
+[ext_resource type="Script" uid="uid://cnbi8vo5ap7dm" path="res://scenes/combat/combat_phase_robot.gd" id="1"]
+[ext_resource type="Script" uid="uid://bgf25smvsosg0" path="res://scenes/combat/boss_duel_panel.gd" id="2"]
+
+[node name="CombatPhaseRobot" type="Control" unique_id=744077671]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Bg" type="ColorRect" parent="." unique_id=111061903]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.047, 0.094, 0.141, 0.96)
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=1365992131]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 16.0
+offset_right = -24.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="HBoxContainer" parent="VBox" unique_id=1911595049]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="VBox/TopBar" unique_id=1348642123]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeaderLabel"
+text = "SCONTRO COL BOSS"
+
+[node name="AutoCheck" type="CheckButton" parent="VBox/TopBar" unique_id=1618034337]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Il computer di bordo calibra e difende col risultato medio; il Pilota continua a chiamare le mosse e tu puoi ancora dare ordini"
+text = "Pilota automatico"
+
+[node name="PauseButton" type="Button" parent="VBox/TopBar" unique_id=1745902593]
+unique_name_in_owner = true
+layout_mode = 2
+text = "⏸ Pausa (P)"
+
+[node name="BossLabel" type="Label" parent="VBox" unique_id=309067082]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="BossBar" type="ProgressBar" parent="VBox" unique_id=971043858]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+show_percentage = false
+
+[node name="RobotStatsLabel" type="Label" parent="VBox" unique_id=1514424872]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="RobotBar" type="ProgressBar" parent="VBox" unique_id=628051749]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+show_percentage = false
+
+[node name="CallLabel" type="Label" parent="VBox" unique_id=667703684]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="CrisisBox" type="PanelContainer" parent="VBox" unique_id=1615151994]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="VBox/CrisisBox" unique_id=796080104]
+layout_mode = 2
+
+[node name="CrisisLabel" type="Label" parent="VBox/CrisisBox/VBox" unique_id=194615504]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="CrisisBar" type="ProgressBar" parent="VBox/CrisisBox/VBox" unique_id=1374600755]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+
+[node name="CrisisControls" type="HBoxContainer" parent="VBox/CrisisBox/VBox" unique_id=1810206058]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="DuelPanel" type="Control" parent="VBox" unique_id=846234950]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2")
+
+[node name="DefenseBox" type="HBoxContainer" parent="VBox" unique_id=1289720348]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="ShieldButton" type="Button" parent="VBox/DefenseBox" unique_id=1545188545]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 48)
+layout_mode = 2
+text = "🛡 Scudo (S)"
+
+[node name="EvadeButton" type="Button" parent="VBox/DefenseBox" unique_id=902207450]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 48)
+layout_mode = 2
+text = "💨 Evasione (E)"
+
+[node name="Console" type="PanelContainer" parent="VBox" unique_id=1743495106]
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="VBox/Console" unique_id=644010526]
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="VBox/Console/VBox" unique_id=1561995669]
+layout_mode = 2
+
+[node name="OrderLabel" type="Label" parent="VBox/Console/VBox/Row" unique_id=433612423]
+layout_mode = 2
+text = "Ordina:"
+
+[node name="CommandsContainer" type="HBoxContainer" parent="VBox/Console/VBox/Row" unique_id=47908696]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LogLabel" type="Label" parent="VBox/Console/VBox" unique_id=1097729599]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3

@@ -1,0 +1,110 @@
+[gd_scene format=3 uid="uid://uw05hyd27gmq"]
+
+[ext_resource type="Script" uid="uid://cwy7mcv1wlhxx" path="res://scripts/setup_screen.gd" id="1"]
+
+[node name="SetupScreen" type="Control" unique_id=972386919]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Scroll" type="ScrollContainer" parent="." unique_id=996970953]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="Center" type="CenterContainer" parent="Scroll" unique_id=1683594596]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="VBox" type="VBoxContainer" parent="Scroll/Center" unique_id=1220198744]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Scroll/Center/VBox" unique_id=178719955]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+theme_override_font_sizes/font_size = 28
+text = "NUOVA PARTITA"
+horizontal_alignment = 1
+
+[node name="NameLabel" type="Label" parent="Scroll/Center/VBox" unique_id=1489869392]
+layout_mode = 2
+text = "Nome del Professore:"
+
+[node name="NameInput" type="LineEdit" parent="Scroll/Center/VBox" unique_id=1756713191]
+layout_mode = 2
+placeholder_text = "Prof. ..."
+
+[node name="EnergyLabel" type="Label" parent="Scroll/Center/VBox" unique_id=1165837358]
+layout_mode = 2
+text = "Tesi (Sorgente Energetica):"
+
+[node name="EnergyOption" type="OptionButton" parent="Scroll/Center/VBox" unique_id=1506507030]
+layout_mode = 2
+
+[node name="EnergyDescription" type="Label" parent="Scroll/Center/VBox" unique_id=1537113475]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="BaseLabel" type="Label" parent="Scroll/Center/VBox" unique_id=628234371]
+layout_mode = 2
+text = "Bioma (Sede Operativa):"
+
+[node name="BaseOption" type="OptionButton" parent="Scroll/Center/VBox" unique_id=1134031664]
+layout_mode = 2
+
+[node name="BaseDescription" type="Label" parent="Scroll/Center/VBox" unique_id=241005764]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="ArchetypeLabel" type="Label" parent="Scroll/Center/VBox" unique_id=1102636593]
+layout_mode = 2
+text = "Archetipo Robot:"
+
+[node name="ArchetypeOption" type="OptionButton" parent="Scroll/Center/VBox" unique_id=351063282]
+layout_mode = 2
+
+[node name="ArchetypeDescription" type="Label" parent="Scroll/Center/VBox" unique_id=443004796]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="PilotsRow" type="HBoxContainer" parent="Scroll/Center/VBox" unique_id=241928204]
+layout_mode = 2
+
+[node name="PilotsLabel" type="Label" parent="Scroll/Center/VBox/PilotsRow" unique_id=1821696870]
+layout_mode = 2
+text = "Piloti della Squadra:"
+
+[node name="PilotsOption" type="OptionButton" parent="Scroll/Center/VBox/PilotsRow" unique_id=826853891]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TutorialCheck" type="CheckBox" parent="Scroll/Center/VBox" unique_id=2139916502]
+layout_mode = 2
+button_pressed = true
+text = "Tutorial guidato (indicazioni per approntare base e Robot)"
+
+[node name="StartButton" type="Button" parent="Scroll/Center/VBox" unique_id=1020659067]
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "FONDA IL LABORATORIO"
+
+[node name="MessageLabel" type="Label" parent="Scroll/Center/VBox" unique_id=2044813277]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3

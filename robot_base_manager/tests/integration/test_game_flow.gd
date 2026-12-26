@@ -1,0 +1,1436 @@
+# test_game_flow.gd - Test di integrazione: partita reale sulla scena base_view
+# Guida la vista principale tramite gli stessi handler dei pulsanti: tutorial,
+# costruzione, personale, combattimento, Officina, collegamenti e sconfitta.
+extends GutTest
+
+const BaseViewScene := preload("res://scenes/base_view.tscn")
+
+var _view: Control
+
+
+func _new_game(archetype: GameData.RobotArchetype, with_tutorial: bool = true, pilots: int = 0) -> void:
+	GameState.start_new_game("Test", GameData.EnergyType.NUCLEARE, GameData.BaseType.MONTAGNA,
+		archetype, with_tutorial, pilots)
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+
+
+## Costruisce dal pulsante una stanza nel posto più economico accanto a quella
+## selezionata, come farebbe il giocatore cliccando la sezione.
+func _build(type: String) -> void:
+	_view._build_room(type)
+	var room_type: RoomData.RoomType = _view.BUILD_TYPES[type]
+	if _view.section_view.placing_type == room_type:
+		_view._place_room(room_type, BaseLayout.suggest_cell(room_type, _view._selected_room_id))
+
+
+## Costruisce dal pulsante una stanza con l'angolo in alto a sinistra in cell.
+func _place(type: String, cell: Vector2i) -> int:
+	_view._build_room(type)
+	_view._place_room(_view.BUILD_TYPES[type], cell)
+	return _view._selected_room_id
+
+
+## Allarme sulla regione della base, poi lancio come dal pulsante (il Robot parte
+## solo durante un attacco, GDD §6.3).
+func _launch() -> void:
+	if not WorldManager.is_alarm():
+		WorldManager.start_attack([GameState.home_region])
+	_view._on_launch()
+
+
+## Il giocatore approntà base e Robot dai pulsanti, come indicato dal tutorial.
+func _setup_base_and_robot() -> void:
+	_build("generator")
+	_build("lab")
+	_build("hangar")
+	var hangar_id: int = _view._selected_room_id
+	for i in range(ceili(float(GameState.robot.get_crew_size()) / StaffManager.BEDS_PER_LEVEL)):
+		_build("quarters")
+	for i in range(GameState.robot.get_required_pilots()):
+		_view._on_recruit("PILOTA")
+	for s in GameState.staff:
+		_view._on_assign_robot(s)
+	# Stanza indispensabile della Tesi, come chiede il tutorial
+	if GameData.THESIS_ROOMS.has(GameState.energy_type):
+		_build(_view.BUILD_TYPES.find_key(GameData.THESIS_ROOMS[GameState.energy_type]))
+	# Modulare Magnetico: Tecnici Hangar di lancio assegnati all'Hangar
+	_view._selected_room_id = hangar_id
+	for i in range(GameState.robot.get_required_support()):
+		_view._on_assign_room(_view.staff_manager.recruit("TECNICO_HANGAR"))
+
+
+## Gioca un combattimento con una tattica semplice; ritorna l'esito finale.
+func _play_combat() -> String:
+	var cm: CombatManager = _view.combat_manager
+	_launch()
+	if cm.current_phase != CombatManager.CombatPhase.SHOOTER:
+		return "not_started"
+	var guard := 0
+	while cm.current_phase == CombatManager.CombatPhase.SHOOTER and guard < 300:
+		cm.resolve_shooter_turn("attacca")
+		guard += 1
+	cm.finish_docking(CombatManager.auto_docking_result())
+	var outcome := "defeat"
+	while cm.current_phase == CombatManager.CombatPhase.ROBOT and guard < 600:
+		var cmd := "maglio_perforante"
+		if float(cm.boss["hp"]) / cm.boss["max_hp"] <= CombatManager.FINISHER_THRESHOLD \
+				and CombatManager.can_afford_command("colpo_finale"):
+			cmd = "colpo_finale"
+		outcome = cm.resolve_robot_turn(cmd)["outcome"]
+		guard += 1
+	return outcome
+
+
+func test_tutorial_guides_setup_for_every_archetype():
+	for arch in GameData.RobotArchetype.values():
+		_new_game(arch)
+		var tm: TutorialManager = _view.tutorial_manager
+		assert_true(GameState.base_graph.nodes.is_empty(), "Arch %d: base starts empty" % arch)
+		assert_true(_view.tutorial_panel.visible, "Arch %d: tutorial panel shown" % arch)
+		assert_string_contains(_view.tutorial_label.text, "mancano")
+
+		_setup_base_and_robot()
+
+		assert_true(tm.is_complete(), "Arch %d: tutorial completed by player actions" % arch)
+		assert_false(_view.tutorial_panel.visible, "Arch %d: panel hidden when done" % arch)
+		assert_eq(GameState.robot.assigned_pilots.size(), GameState.robot.get_required_pilots(),
+			"Arch %d: robot crewed" % arch)
+		for id in GameState.base_graph.nodes:
+			assert_true(GameState.base_graph.is_connected_to_energy(id),
+				"Arch %d: room %d connected to energy" % [arch, id])
+		_view.free()
+
+
+func test_layout_has_no_overlaps_in_crowded_game():
+	# Caso peggiore: 5 piloti, tutorial visibile, molte stanze
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, true, 5)
+	GameState.resources["leghe"] = 2000
+	_setup_base_and_robot()
+	for i in range(4):
+		_build("workshop")
+	# Stanze dal nome lungo, danneggiate (testo su più righe)
+	for type in ["battery", "infirmary", "bar", "battery"]:
+		_build(type)
+		GameState.base_graph.nodes[_view._selected_room_id].level = 5
+	_view._refresh_ui()
+	_view.tutorial_panel.visible = true
+	_view.tutorial_label.text = "TUTORIAL — " + TutorialManager.INSTRUCTIONS[TutorialManager.TutorialStep.BUILD_ROOMS] + " (mancano: Laboratorio, Generatore, Hangar)"
+	# Barra in alto nel caso peggiore: Scorie (Nucleare) e allarme di un dilemma con nomi lunghi
+	WorldManager.start_attack(["medio_oriente", "nord_america"])
+	_view._update_alarm()
+	# La vista occupa la finestra del gioco (risoluzione di progetto), non quella di GUT
+	_view.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_view.position = Vector2.ZERO
+	_view.size = Vector2(
+		ProjectSettings.get_setting("display/window/size/viewport_width"),
+		ProjectSettings.get_setting("display/window/size/viewport_height"))
+	await wait_physics_frames(3)
+
+	var screen: Rect2 = _view.get_global_rect()
+	var hud_box: Control = _view.hud.get_node("HBox")
+	assert_lte(hud_box.get_combined_minimum_size().x, _view.hud.size.x, "The top bar fits the window")
+	assert_lte(_view.hud.size.x, screen.size.x, "The top bar is not wider than the window")
+	assert_lte(_view.hud.size.y, 44.0, "At 1280×720 the top bar stays on one line")
+	var toolbar: Control = _view.get_node("%Toolbar")
+	var map_area: Control = _view.get_node("%MapArea")
+	var stage: Control = _view.get_node("%MapStage")
+	var rooms: Control = _view.get_node("%RoomScroll")
+	for c in [toolbar, map_area]:
+		assert_true(screen.encloses(c.get_global_rect()), "%s should fit the window: %s" % [c.name, c.get_global_rect()])
+	assert_lte(toolbar.get_global_rect().end.y, map_area.get_global_rect().position.y, "Buttons above the map")
+	assert_lte(_view.hud.get_global_rect().end.y, toolbar.get_global_rect().position.y, "Top bar above the buttons")
+	# La mappa è protagonista: quasi tutta la larghezza, e al 100% si vedono tutti i piani
+	assert_gte(rooms.size.x, screen.size.x - 20.0, "The map uses the whole width")
+	_view.section_view.set_zoom(1.0)
+	assert_gte(rooms.size.y, _view.section_view.grid_pixels().y, "All floors visible at 100%%")
+	assert_lte(_view.tutorial_panel.get_global_rect().end.y, stage.get_global_rect().position.y,
+		"Tutorial above the map, not over it")
+
+	# L'attacco ha aperto da solo il pannello del Robot, dentro la mappa
+	assert_true(_view.right_drawer.visible and _view.robot_panel.visible, "Robot panel opens during an attack")
+	var launch: Control = _view.robot_panel.get_node("VBox/LaunchButton")
+	assert_true(stage.get_global_rect().encloses(_view.right_drawer.get_global_rect()), "Drawer inside the map")
+	assert_true(launch.is_visible_in_tree(), "Launch button shown")
+
+	# Riquadro della stanza: in basso a sinistra, accanto al Personale aperto, entro la mappa
+	_view.show_right_panel("")
+	_view.show_staff_panel(true)
+	_view._on_room_selected(_view._selected_room_id)
+	await wait_physics_frames(3)
+	var box: Control = _view.room_box
+	assert_true(box.visible, "Room details shown")
+	assert_true(stage.get_global_rect().encloses(box.get_global_rect()), "Room box inside the map: %s" % box.get_global_rect())
+	assert_false(box.get_global_rect().intersects(_view.staff_panel.get_global_rect()), "Room box next to the staff list")
+	assert_lte(box.size.y, stage.size.y * 0.8, "Room box leaves the map visible")
+
+	# Un messaggio lungo resta dentro la finestra
+	_view._show_error("Base e Robot pronti! Lancia il Robot quando vuoi. Buona fortuna, Professore. Messaggio lungo di prova.")
+	await wait_physics_frames(2)
+	assert_true(_view.status_box.visible)
+	assert_true(screen.encloses(_view.status_box.get_global_rect()), "Status message should fit the window")
+
+
+func test_board_panels_open_on_request():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources["leghe"] = 2000
+	await wait_physics_frames(2)
+	# All'inizio solo la mappa
+	assert_false(_view.right_drawer.visible, "No side panel at the start")
+	assert_false(_view.staff_panel.visible, "Staff list closed")
+	assert_false(_view.room_box.visible, "No room selected")
+	assert_false(_view.status_box.visible, "No message")
+	# Costruisci, poi Rete: uno alla volta nel cassetto di destra
+	_view.build_toggle.button_pressed = true
+	assert_true(_view.right_drawer.visible and _view.get_node("%BuildPanel").visible)
+	_view.power_toggle.button_pressed = true
+	assert_false(_view.get_node("%BuildPanel").visible, "Only one panel at a time")
+	assert_true(_view.get_node("%PowerPanel").visible)
+	assert_false(_view.build_toggle.button_pressed)
+	_view.power_toggle.button_pressed = false
+	assert_false(_view.right_drawer.visible, "Pressing again closes it")
+	# Scelta la stanza da costruire, il cassetto si chiude e si sceglie il posto sulla mappa
+	_view.build_toggle.button_pressed = true
+	_view._build_room("generator")
+	assert_false(_view.right_drawer.visible, "Map free to place the room")
+	_view._place_room(RoomData.RoomType.GENERATORE, BaseLayout.suggest_cell(RoomData.RoomType.GENERATORE, -1))
+	assert_true(_view.room_box.visible, "The new room shows its details")
+	assert_string_contains(_view.room_title.text, "Generatore")
+	# Clic su una casella vuota: il riquadro si chiude
+	_view.section_view.empty_clicked.emit()
+	assert_false(_view.room_box.visible)
+	assert_eq(_view._selected_room_id, -1)
+	# «👥 Assegna» dal riquadro apre il Personale
+	_view._on_room_selected(GameState.base_graph.nodes.keys()[0])
+	_view.get_node("%AssignStaffButton").pressed.emit()
+	assert_true(_view.staff_panel.visible and _view.staff_toggle.button_pressed)
+	# Esc: prima il riquadro, poi i cassetti
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	_view._unhandled_key_input(esc)
+	assert_false(_view.room_box.visible, "Esc closes the room box first")
+	assert_true(_view.staff_panel.visible)
+	_view._unhandled_key_input(esc)
+	assert_false(_view.staff_panel.visible, "Then the panels")
+	# Attacco: il Robot si apre da solo, col pulsante rosso; finito l'attacco si richiude
+	WorldManager.start_attack([GameState.home_region])
+	_view._update_alarm()
+	assert_true(_view.robot_panel.visible and _view.right_drawer.visible, "Robot panel opens by itself")
+	assert_string_contains(_view.robot_toggle.text, "ATTACCO")
+	assert_eq(_view.robot_toggle.theme_type_variation, RobosawaTheme.PRIMARY_BUTTON, "Red button")
+	GameState.attack = {}
+	_view._update_alarm()
+	assert_false(_view.right_drawer.visible, "And closes when the attack is over")
+	assert_eq(_view.robot_toggle.text, "🤖 Robot")
+	assert_eq(_view.robot_toggle.theme_type_variation, &"", "Back to a normal button")
+
+
+func test_staff_list_leaves_the_map_free_and_picks_rooms():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources["leghe"] = 2000
+	_view.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_view.size = Vector2(1280, 720)
+	_build("generator")
+	_build("quarters")
+	_build("lab")
+	var lab: int = _view._selected_room_id
+	_view.close_room_box()
+	await wait_physics_frames(2)
+	var scroll: ScrollContainer = _view.get_node("%RoomScroll")
+	var section: SectionView = _view.section_view
+	section.fit_to(scroll.size)
+	# L'elenco aperto non copre la mappa: la sezione passa alla sua destra, tutta in vista
+	_view.show_staff_panel(true)
+	await wait_physics_frames(2)
+	assert_gte(scroll.get_global_rect().position.x, _view.staff_panel.get_global_rect().end.x,
+		"Map beside the staff list")
+	assert_eq(section.zoom, section.fitted_zoom(scroll.size), "Whole base still in view")
+	# Nessuna stanza selezionata: la stanza si sceglie sulla mappa
+	var maint: StaffData = _view.staff_manager.recruit("MANUTENTORE_BASE")
+	var button: Button = _view.staff_panel._entries[maint.id][1]
+	assert_string_contains(button.text, "Scegli stanza")
+	button.pressed.emit()
+	assert_eq(_view._assigning, maint)
+	assert_eq(section.assigning, maint)
+	assert_eq(button.text, "✕ Annulla", "The same button cancels")
+	var valid := -1
+	var invalid := -1
+	for id in section.assign_errors:
+		if section.assign_errors[id] != "":
+			invalid = id if invalid == -1 else invalid
+		elif GameState.base_graph.nodes[id].type not in RoomData.CARE_ROOMS:
+			valid = id if valid == -1 else valid
+	assert_true(valid != -1 and invalid != -1, "Rooms where he can and can't go")
+	assert_string_contains(section._get_tooltip(section.room_rect(GameState.base_graph.nodes[invalid]).get_center()),
+		section.assign_errors[invalid], "Tooltip says why not")
+	section.room_clicked.emit(invalid)
+	assert_eq(_view._assigning, maint, "Wrong room: keep choosing")
+	assert_eq(maint.assigned_room_id, -1)
+	assert_string_contains(_view.error_label.text, section.assign_errors[invalid])
+	section.room_clicked.emit(valid)
+	assert_eq(maint.assigned_room_id, valid, "Assigned with a click on the room")
+	assert_null(_view._assigning)
+	assert_null(section.assigning)
+	assert_false(_view.room_box.visible, "The room is not selected")
+	assert_true(_view.staff_panel.visible, "The list stays open for the next one")
+	# Clic destro, Esc o clic sul vuoto annullano
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	right.pressed = true
+	_view.staff_panel._entries[maint.id][1].pressed.emit()
+	section._gui_input(right)
+	assert_null(_view._assigning, "Right click cancels")
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	_view.staff_panel._entries[maint.id][1].pressed.emit()
+	_view._unhandled_key_input(esc)
+	assert_null(_view._assigning, "Esc cancels")
+	assert_true(_view.staff_panel.visible, "Esc cancels only the choice")
+	_view.staff_panel._entries[maint.id][1].pressed.emit()
+	section.empty_clicked.emit()
+	assert_null(_view._assigning, "Empty click cancels")
+	# Con una stanza selezionata il pulsante la nomina e ci manda subito
+	var tech: StaffData = _view.staff_manager.recruit("TECNICO_LABORATORIO")
+	_view._on_room_selected(lab)
+	var tech_button: Button = _view.staff_panel._entries[tech.id][1]
+	assert_eq(tech_button.text, "→ Laboratorio")
+	tech_button.pressed.emit()
+	assert_eq(tech.assigned_room_id, lab)
+	# Chiuso l'elenco, la mappa torna larga
+	_view.show_staff_panel(false)
+	assert_eq(scroll.offset_left, 0.0)
+
+
+func test_section_zoom():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	var section: SectionView = _view.section_view
+	var full := section.grid_pixels()
+	section.zoom_out()
+	assert_lt(section.grid_pixels().x, full.x, "Zooming out shrinks the section")
+	assert_eq(section.cell_at(section.cell_rect(Vector2i(5, 3)).get_center()), Vector2i(5, 3),
+		"Clicks still hit the right cell")
+	section.set_zoom(100.0)
+	assert_eq(section.zoom, SectionView.MAX_ZOOM, "Zoom is clamped")
+	# Tutta la base: la sezione entra nella vista
+	_view.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_view.size = Vector2(1280, 720)
+	await wait_physics_frames(2)
+	var scroll: ScrollContainer = _view.get_node("%RoomScroll")
+	section.fit_to(scroll.size)
+	assert_lte(section.grid_pixels().x, scroll.size.x)
+	assert_lte(section.grid_pixels().y, scroll.size.y)
+	# La rotella ingrandisce attorno al puntatore
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	wheel.position = Vector2(100, 100)
+	var before := section.zoom
+	section._gui_input(wheel)
+	assert_gt(section.zoom, before)
+
+
+func test_skipping_tutorial_hides_panel_without_changes():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA)
+	var metal: int = GameState.resources["leghe"]
+	_view.get_node("%SkipButton").pressed.emit()
+	assert_false(_view.tutorial_panel.visible)
+	assert_true(GameState.tutorial_completed)
+	assert_eq(GameState.resources["leghe"], metal, "Skipping must not change resources")
+	assert_true(GameState.base_graph.nodes.is_empty(), "Skipping must not build anything")
+
+
+func test_new_game_without_tutorial_has_no_panel():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	assert_false(_view.tutorial_panel.visible)
+	assert_true(_view.tutorial_manager.is_complete())
+
+
+func test_combat_round_trip_through_ui():
+	seed(42)
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_setup_base_and_robot()
+
+	var outcome := _play_combat()
+	await wait_physics_frames(2)
+
+	assert_true(outcome == "victory" or outcome == "defeat", "Combat should end: %s" % outcome)
+	assert_eq(_view.combat_manager.current_phase, CombatManager.CombatPhase.NONE)
+	assert_null(_view._combat_view, "Combat overlay should be removed")
+	var robot: RobotData = GameState.robot
+	assert_between(robot.hp, int(robot.max_hp * RobotData.WRECK_RATIO), robot.max_hp, "Damage stays after combat")
+	assert_false(_view.resource_manager.robot_away, "Back in the Hangar")
+	if robot.is_damaged():
+		assert_string_contains(_view.error_label.text, "Robot al %d%%" % int(robot.integrity() * 100))
+		assert_string_contains(_view.robot_panel.stats_label.text, "Danneggiato")
+	assert_eq(GameState.combat_count, 1 if outcome == "victory" else 0,
+		"Enemy level advances only on victory")
+
+
+func test_foundry_and_reconnect():
+	_new_game(GameData.RobotArchetype.MODULARE_MAGNETICO, false)
+	_build("generator")
+	var gen_id: int = _view._selected_room_id
+	_build("foundry")
+	var workshop_id: int = _view._selected_room_id
+
+	var metal: float = GameState.resources["leghe"]
+	_view.resource_manager._produce_all_rooms()
+	assert_gt(GameState.resources["leghe"], metal, "Foundry produces metal")
+
+	# Fonderia Lv2 consuma 4 Energia: il Generatore Lv1 (2.5 con Atomica) non basta
+	GameState.base_graph.nodes[workshop_id].level = 2
+	GameState.resources["energia"] = 0
+	metal = GameState.resources["leghe"]
+	_view.resource_manager._produce_all_rooms()
+	assert_eq(GameState.resources["leghe"], metal, "Foundry stops without enough energy")
+	GameState.base_graph.nodes[workshop_id].level = 1
+
+	# Un cavo distrutto si ripristina dal pulsante Ripristina collegamenti
+	GameState.resources["energia"] = 50
+	GameState.base_graph.remove_edge(gen_id, workshop_id, "cavo_energia")
+	assert_false(GameState.base_graph.is_connected_to_energy(workshop_id))
+	_view._on_room_selected(workshop_id)
+	assert_false(_view.restore_button.disabled, "Something to restore")
+	_view._on_restore_links()
+	assert_true(GameState.base_graph.is_connected_to_energy(workshop_id), "Reconnected")
+	assert_true(_view.restore_button.disabled, "Nothing left to restore")
+
+
+func test_build_in_the_section_and_connect_floors():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources["leghe"] = 500
+	# Il pulsante entra in modalità costruzione, la casella costruisce
+	_view._build_room("generator")
+	assert_eq(_view.section_view.placing_type, RoomData.RoomType.GENERATORE)
+	assert_true(GameState.base_graph.nodes.is_empty(), "Nothing built before choosing the cell")
+	_view._place_room(RoomData.RoomType.GENERATORE, Vector2i(0, 0))
+	assert_eq(_view.section_view.placing_type, -1, "Placing mode ends")
+	var gen: int = _view._selected_room_id
+	assert_eq(GameState.base_graph.nodes[gen].position, Vector2i(0, 0))
+	# Casella occupata: messaggio e niente costruzione
+	_view._build_room("quarters")
+	_view._place_room(RoomData.RoomType.ALLOGGI, Vector2i(1, 0))
+	assert_eq(GameState.base_graph.nodes.size(), 1)
+	assert_ne(_view.error_label.text, "")
+	# Alloggi al piano sotto: isolati finché non si costruisce la scala
+	_view._place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 1))
+	var quarters: int = _view._selected_room_id
+	assert_string_contains(_view.error_label.text, "isolata")
+	_view.stairs_button.button_pressed = true
+	_view._on_room_selected(gen)
+	assert_false(_view.stairs_button.button_pressed, "Connect mode turned off")
+	assert_true(gen in GameState.base_graph.get_neighbors(quarters, "corridoio"))
+	assert_true(GameState.base_graph.is_connected_to_energy(quarters), "The cable runs along the stairs")
+	assert_true(_view.elevator_button.disabled, "Elevators need the tech")
+
+
+func test_defeat_damages_base_and_gives_salvage():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	_setup_base_and_robot()
+	GameState.combat_count = 2
+	var cm: CombatManager = _view.combat_manager
+	cm.current_phase = CombatManager.CombatPhase.ROBOT
+	cm.boss = { "level": 3 }
+	var metal: float = GameState.resources["leghe"]
+
+	cm._end_combat(false)
+
+	assert_eq(GameState.combat_count, 2, "Defeat does not raise enemy level")
+	assert_eq(float(GameState.resources["leghe"]), metal + CombatManager.SALVAGE_BASE + CombatManager.SALVAGE_PER_LEVEL * 3,
+		"Salvage metal after defeat")
+	var damaged := false
+	for id in GameState.base_graph.nodes:
+		if GameState.base_graph.nodes[id].hp < GameState.base_graph.nodes[id].max_hp:
+			damaged = true
+	assert_true(damaged, "Enemy should damage a room after defeat")
+
+
+# --- Salvataggio automatico ---
+
+const TEST_SAVE_PATH := "user://test_ui_savegame.json"
+
+
+## Indirizza la vista su un file di prova, per non toccare il salvataggio vero.
+func _use_test_save(clear: bool = true) -> void:
+	_view.save_path = TEST_SAVE_PATH
+	if clear and FileAccess.file_exists(TEST_SAVE_PATH):
+		DirAccess.remove_absolute(TEST_SAVE_PATH)
+
+
+func after_each():
+	if FileAccess.file_exists(TEST_SAVE_PATH):
+		DirAccess.remove_absolute(TEST_SAVE_PATH)
+
+
+func test_save_and_load_resume_game_mid_tutorial():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA)
+	_use_test_save()
+	_build("generator")
+	_build("lab")
+	GameState.resources["energia"] = 12.5
+	var rooms := GameState.base_graph.nodes.size()
+	var metal = GameState.resources["leghe"]
+
+	assert_true(_view.save_game(), "Autosave writes the file")
+	assert_true(FileAccess.file_exists(TEST_SAVE_PATH))
+	assert_eq(_view.hud.saved_label.modulate.a, 1.0, "«Salvato» shows up for a moment")
+
+	# Altra partita nel frattempo, poi si carica il salvataggio
+	_view.free()
+	_new_game(GameData.RobotArchetype.MODULARE_MAGNETICO, false)
+	_use_test_save(false)
+	assert_true(_view.load_saved_game(), "Load succeeds")
+	_view.free()
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+
+	assert_eq(GameState.robot_archetype, GameData.RobotArchetype.SQUADRA_COMBINATA)
+	assert_eq(GameState.base_graph.nodes.size(), rooms, "Rooms restored")
+	assert_eq(GameState.resources["leghe"], metal, "Metal restored")
+	assert_eq(GameState.resources["energia"], 12.5, "Fractional resources kept")
+	assert_true(_view.tutorial_panel.visible, "Tutorial resumes after load")
+	assert_string_contains(_view.tutorial_label.text, "Hangar", "Tutorial asks for the missing room")
+
+	# La partita caricata prosegue normalmente fino al combattimento
+	_build("hangar")
+	for i in range(2):
+		_build("quarters")
+	for i in range(3):
+		_view._on_recruit("PILOTA")
+	for s in GameState.staff:
+		_view._on_assign_robot(s)
+	_build("waste")   # Nucleare: il tutorial chiede il Deposito Scorie
+	assert_true(_view.tutorial_manager.is_complete(), "Tutorial completes after load")
+	var outcome := _play_combat()
+	assert_true(outcome == "victory" or outcome == "defeat", "Combat after load: %s" % outcome)
+
+
+func test_saved_right_before_launch_and_never_during_combat():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_use_test_save()
+	_setup_base_and_robot()
+	_launch()
+	assert_not_null(_view._combat_view, "Combat started")
+	assert_true(FileAccess.file_exists(TEST_SAVE_PATH), "Saved right before the launch")
+	var before := FileAccess.get_file_as_string(TEST_SAVE_PATH)
+	assert_false(_view.save_game(), "Never saves during combat")
+	assert_eq(FileAccess.get_file_as_string(TEST_SAVE_PATH), before)
+	assert_false(_view.load_saved_game(), "Cannot load during combat")
+
+
+func test_failed_load_keeps_current_game():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_use_test_save()
+	_build("generator")
+
+	assert_false(_view.load_saved_game(), "No save file")
+	assert_eq(_view.error_label.text, "Nessuna partita salvata")
+
+	var file := FileAccess.open(TEST_SAVE_PATH, FileAccess.WRITE)
+	file.store_string("{corrotto")
+	file.close()
+	assert_false(_view.load_saved_game(), "Corrupted save")
+	assert_string_contains(_view.error_label.text, "danneggiato")
+	assert_eq(GameState.base_graph.nodes.size(), 1, "Current game untouched")
+
+
+func test_diverbi_ids_stay_integers_after_load():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_use_test_save()
+	GameState.diverbi = [{ "staff_a_id": 3, "staff_b_id": -1, "cause": "test", "remaining_cycles": 2 }]
+	assert_true(_view.save_game())
+	assert_true(_view.load_saved_game())
+	assert_typeof(GameState.diverbi[0]["staff_a_id"], TYPE_INT)
+	assert_typeof(GameState.diverbi[0]["remaining_cycles"], TYPE_INT)
+	assert_typeof(GameState.diverbi[0]["cause"], TYPE_STRING)
+
+
+func test_autosave_after_events_and_as_time_passes():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_use_test_save()
+	assert_false(FileAccess.file_exists(TEST_SAVE_PATH))
+	_build("generator")
+	assert_true(_view._autosave_dirty, "Building marks the game as changed")
+	await wait_seconds(_view.AUTOSAVE_CHECK_SECONDS + 0.5)
+	assert_true(FileAccess.file_exists(TEST_SAVE_PATH), "Saved by itself shortly after")
+	assert_false(_view._autosave_dirty)
+	for i in range(_view.AUTOSAVE_EVERY_CYCLES):
+		_view._autosave_dirty = false
+		_view._on_work_cycle()
+	assert_true(_view._autosave_dirty, "Time passing asks for a save too")
+
+
+func test_new_game_is_saved_at_once():
+	GameState.start_new_game("Test", GameData.EnergyType.NUCLEARE, GameData.BaseType.MONTAGNA,
+		GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	if FileAccess.file_exists(TEST_SAVE_PATH):
+		DirAccess.remove_absolute(TEST_SAVE_PATH)
+	GameState.save_slot = TEST_SAVE_PATH
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	assert_true(FileAccess.file_exists(TEST_SAVE_PATH), "A new game shows up among the saves right away")
+	assert_eq(SaveManager.read_summary(TEST_SAVE_PATH)["professor"], "Test")
+
+
+func test_menu_button_saves_and_returns_to_menu():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_use_test_save()
+	_build("generator")
+	var target := [""]
+	_view.scene_changer = func(scene): target[0] = scene
+	_view.hud.menu_button.pressed.emit()
+	assert_true(FileAccess.file_exists(TEST_SAVE_PATH), "Saved before leaving")
+	assert_eq(target[0], _view.MENU_SCENE, "Back to the main menu")
+
+
+func test_menu_and_quit_during_combat():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_use_test_save()
+	_setup_base_and_robot()
+	_launch()
+	var target := [""]
+	_view.scene_changer = func(scene): target[0] = scene
+	_view.return_to_menu()
+	assert_eq(target[0], "", "No menu in the middle of a fight")
+	assert_string_contains(_view.error_label.text, "combattimento")
+	_view.request_quit()
+	assert_true(_view.quit_confirm.visible, "Closing the window asks first")
+	assert_string_contains(_view.quit_confirm.dialog_text, "prima del lancio")
+	_view.quit_confirm.hide()
+
+
+func test_finished_game_deletes_its_save():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_use_test_save()
+	assert_true(_view.save_game())
+	_view._game_over("Prova")
+	assert_false(FileAccess.file_exists(TEST_SAVE_PATH), "A finished game cannot be continued")
+	assert_false(_view.save_game(), "No more saves after the end")
+	var target := [""]
+	_view.scene_changer = func(scene): target[0] = scene
+	_view._on_game_over_confirmed()
+	assert_eq(target[0], _view.MENU_SCENE)
+	assert_false(get_tree().paused)
+
+
+# --- Regole del GDD nella partita ---
+
+func test_mutiny_ends_game():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.sanita = SanityManager.UNPAID_SALARY_LOSS
+	GameState.unpaid_staff = [1, 2, 3]
+	_view._on_payroll(false)
+	assert_eq(GameState.sanita, 0)
+	assert_true(_view.game_over_dialog.visible, "Game over shown on mutiny")
+	assert_true(get_tree().paused, "Game paused on game over")
+	get_tree().paused = false
+	_view.game_over_dialog.hide()
+
+
+func test_modulare_needs_launch_crew_to_launch():
+	_new_game(GameData.RobotArchetype.MODULARE_MAGNETICO, false)
+	_build("generator")
+	_build("lab")
+	_build("hangar")
+	for i in range(2):
+		_build("quarters")
+	_view._on_recruit("PILOTA")
+	_view._on_assign_robot(GameState.staff[0])
+	_launch()
+	assert_null(_view._combat_view, "No launch without technicians")
+	assert_string_contains(_view.error_label.text, "Tecnici Hangar")
+
+
+func test_save_keeps_gdd_fields_and_rejects_old_saves():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false, 4)
+	_use_test_save()
+	GameState.sanita = 42
+	GameState.resources["fondi"] = 77
+	assert_true(_view.save_game())
+	GameState.sanita = 1
+	GameState.robot.pilot_slots = 0
+	assert_true(_view.load_saved_game())
+	assert_eq(GameState.sanita, 42)
+	assert_eq(GameState.resources["fondi"], 77)
+	assert_eq(GameState.robot.get_required_pilots(), 4, "Team size restored")
+
+	# Un salvataggio senza versione è del formato precedente
+	var data: Dictionary = _view.save_manager.serialize_state()
+	data.erase("version")
+	var file := FileAccess.open(TEST_SAVE_PATH, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	assert_false(_view.load_saved_game())
+	assert_eq(_view.error_label.text, SaveManager.OLD_VERSION_MESSAGE)
+
+
+func test_montagna_reduces_damage_to_base():
+	for base in [GameData.BaseType.MONTAGNA, GameData.BaseType.GEOFRONT]:
+		GameState.start_new_game("Test", GameData.EnergyType.NUCLEARE, base,
+			GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+		_view = BaseViewScene.instantiate()
+		add_child_autofree(_view)
+		_build("generator")
+		_view._on_combat_ended(false, { "repair_cost": 30, "leghe": 0 })
+		var room: RoomData = GameState.base_graph.nodes.values()[0]
+		assert_eq(room.max_hp - room.hp, int(30 * GameData.base_damage_multiplier(base)),
+			"Biome %d damage" % base)
+		_view.free()
+
+
+# --- Rete energetica nella partita ---
+
+func test_dark_hangar_blocks_launch_until_priority():
+	# Nucleare: Generatore Lv1 = 15 kW. Laboratorio 3 + Alloggi 1 + Officine 8 + Hangar 5 = 17 kW
+	# Stanze affiancate al piano 0: Hangar — Officina — Officina — Laboratorio — Alloggi — Generatore,
+	# più altri Alloggi al piano sotto il primo
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.resources["leghe"] = 2000
+	var hangar_id := _place("hangar", Vector2i(0, 0))   # in fondo alla catena: la stanza più periferica
+	_place("workshop", Vector2i(2, 0))
+	_place("workshop", Vector2i(5, 0))
+	_place("lab", Vector2i(8, 0))
+	_place("quarters", Vector2i(11, 0))
+	_place("quarters", Vector2i(11, 1))
+	_place("generator", Vector2i(13, 0))
+	for i in range(3):
+		_view._on_recruit("PILOTA")
+	for s in GameState.staff:
+		_view._on_assign_robot(s)
+	_view._refresh_ui()
+	var hangar: RoomData = GameState.base_graph.nodes[hangar_id]
+	assert_false(hangar.powered, "Overloaded grid leaves the far Hangar dark")
+	assert_string_contains(_view._power_status(hangar.id), "⚫")
+
+	_launch()
+	assert_null(_view._combat_view, "No launch with the Hangar dark")
+	assert_string_contains(_view.error_label.text, "Hangar")
+
+	_view.hangar_priority_check.button_pressed = true
+	assert_true(hangar.powered, "Priority keeps the Hangar powered")
+	_launch()
+	assert_not_null(_view._combat_view, "Launch works again")
+
+
+func test_dark_quarters_cost_sanity():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_build("generator")
+	var gen_id: int = _view._selected_room_id
+	_build("quarters")
+	var quarters_id: int = _view._selected_room_id
+	GameState.sanita = 50
+	_view.base_manager.set_room_active(gen_id, false)
+	_view._on_power_cycle()
+	assert_false(GameState.base_graph.nodes[quarters_id].powered)
+	assert_eq(GameState.sanita, 50 - SanityManager.DARK_QUARTERS_LOSS, "Dark quarters cost Sanità")
+
+
+func test_grid_settings_survive_save():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_use_test_save()
+	_build("generator")
+	_build("lab")
+	var lab_id: int = _view._selected_room_id
+	assert_true(_view.base_manager.install_fuse(lab_id))
+	GameState.base_graph.nodes[lab_id].fuse_blown = true
+	GameState.hangar_priority = true
+	assert_true(_view.save_game())
+	GameState.hangar_priority = false
+	assert_true(_view.load_saved_game())
+	var lab: RoomData = GameState.base_graph.nodes[lab_id]
+	assert_true(lab.has_fuse and lab.fuse_blown, "Fuse state restored")
+	assert_true(GameState.hangar_priority, "Hangar priority restored")
+
+
+# --- Scramble Time al lancio ---
+
+func test_launch_applies_scramble_zone():
+	# Hangar — Alloggi — Generatore al piano 0; Laboratorio in fondo, con un corridoio di 4 caselle
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources["leghe"] = 2000
+	_place("hangar", Vector2i(0, 0))
+	_place("quarters", Vector2i(2, 0))
+	var gen_id := _place("generator", Vector2i(4, 0))
+	var lab_id := _place("lab", Vector2i(10, 0))
+	_view.corridor_button.button_pressed = true
+	_view._on_room_selected(gen_id)
+	assert_true(gen_id in GameState.base_graph.get_neighbors(lab_id, "corridoio"), "Corridor built")
+	_view._on_recruit("PILOTA")
+	var pilot: StaffData = GameState.staff[0]
+	_view._on_assign_robot(pilot)
+
+	# Dagli Alloggi, accanto all'Hangar: 14 s, Zona Verde
+	assert_string_contains(_view.robot_panel.pilots_label.text, "Verde")
+	_launch()
+	assert_string_contains(_view.combat_manager.scramble_message, "iniziativa")
+	_play_until_end()
+	pilot.trauma = 0   # il primo scontro non deve far scattare la conferma per il PTSD
+
+	# Il Pilota lavora in Laboratorio: 5 + 8 (corridoio) + 4 + 4 + 10 = 31 s, Zona Gialla.
+	# Attacco in un'altra regione: nell'attesa è la città a subire danni, non la base
+	_play_until_end()
+	pilot.trauma = 0
+	_view._selected_room_id = lab_id
+	_view._on_assign_room(pilot)
+	assert_true(pilot.assigned_to_robot, "Still in the crew")
+	var away: String = WorldData.REGIONS.keys().filter(func(r): return r != GameState.home_region)[0]
+	var panic: int = GameState.regions[away]["panic"]
+	var hp_before := _total_room_hp()
+	# Il primo scontro è casuale e a volte lascia il Robot senza rifornimento: qui conta solo lo Scramble
+	GameState.resources["energia"] = 1000
+	WorldManager.start_attack([away])
+	_launch()
+	assert_string_contains(_view.combat_manager.scramble_message, "subisce danni")
+	assert_eq(GameState.regions[away]["panic"], panic + WorldManager.LATE_PANIC, "The city pays for the delay")
+	assert_eq(_total_room_hp(), hp_before, "Away from home the base is safe")
+
+
+func test_yellow_scramble_at_home_hits_the_base():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources["leghe"] = 2000
+	_setup_base_and_robot()
+	# Pilota lontano: Laboratorio tre piani sotto l'Hangar, con una scala che si ferma
+	# in due Accumulatori: 12 + 10 + 11 + 10 = 43 s × 0,8 in casa = 34 s
+	var hangar := _place("hangar", Vector2i(10, 0))
+	_place("generator", Vector2i(12, 0))
+	var acc := _place("battery", Vector2i(11, 3))
+	_place("battery", Vector2i(11, 4))
+	var lab := _place("lab", Vector2i(11, 5))
+	_view.stairs_button.button_pressed = true
+	_view._on_room_selected(hangar)
+	assert_true(acc in GameState.base_graph.get_neighbors(hangar, "corridoio"), "Stairs built")
+	_view._selected_room_id = lab
+	_view._on_assign_room(GameState.staff[0])
+	# Lancia dall'Hangar appena costruito: spegne quelli del tutorial
+	for room in GameState.base_graph.nodes.values():
+		if room.type == RoomData.RoomType.HANGAR and room.id != hangar:
+			_view.base_manager.set_room_active(room.id, false)
+	var hp_before := _total_room_hp()
+	_launch()
+	assert_string_contains(_view.combat_manager.scramble_message, "colpisce")
+	assert_lt(_total_room_hp(), hp_before, "Yellow zone at home: the base is hit during the scramble")
+
+
+func _total_room_hp() -> int:
+	var total := 0
+	for room in GameState.base_graph.nodes.values():
+		total += room.hp
+	return total
+
+
+## Chiude il combattimento in corso con la stessa tattica di _play_combat.
+func test_combat_phases_wait_for_instructions():
+	var saved_path: String = UiSettings.settings_path
+	var saved_hidden: Array = UiSettings._hidden_briefings.duplicate()
+	UiSettings.settings_path = "user://settings_test.cfg"
+	UiSettings._hidden_briefings = []
+	UiSettings.briefings_in_headless = true
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources["leghe"] = 2000
+	GameState.resources["energia"] = 1000
+	_setup_base_and_robot()
+	_launch()
+	var cm: CombatManager = _view.combat_manager
+	assert_eq(cm.current_phase, CombatManager.CombatPhase.SHOOTER)
+	var view = _view._combat_view
+	assert_true(view.briefing.is_open(), "Instructions before the Sortie")
+	assert_not_null(view.find_child("HelpButton", true, false), "Help button in the Sortie")
+	var t := cm.sortie_time
+	await wait_process_frames(5)
+	assert_eq(cm.sortie_time, t, "The Sortie waits for the player")
+	view.briefing.start()
+	await wait_process_frames(5)
+	assert_gt(cm.sortie_time, t, "Then it starts")
+
+	var guard := 0
+	while cm.current_phase == CombatManager.CombatPhase.SHOOTER and guard < 300:
+		cm.resolve_shooter_turn("attacca")
+		guard += 1
+	await wait_process_frames(2)
+	view = _view._combat_view
+	assert_eq(cm.current_phase, CombatManager.CombatPhase.DOCKING)
+	assert_true(view.briefing.is_open(), "Instructions before the docking")
+	var docking_time: float = view.game.time
+	await wait_process_frames(5)
+	assert_eq(view.game.time, docking_time, "The docking waits")
+	view.briefing.start()
+	view._auto()
+	await wait_process_frames(2)
+	view = _view._combat_view
+	assert_eq(cm.current_phase, CombatManager.CombatPhase.ROBOT)
+	assert_true(view.briefing.is_open(), "Instructions before the Boss")
+	var stage: int = view.duel.stage
+	var exchange: int = view.duel.exchange
+	await wait_process_frames(30)
+	assert_eq([view.duel.stage, view.duel.exchange], [stage, exchange], "The Boss waits")
+	view.briefing.start()
+
+	UiSettings.settings_path = saved_path
+	UiSettings._hidden_briefings = saved_hidden
+	UiSettings.briefings_in_headless = false
+	if FileAccess.file_exists("user://settings_test.cfg"):
+		DirAccess.remove_absolute("user://settings_test.cfg")
+
+
+func _play_until_end() -> void:
+	var cm: CombatManager = _view.combat_manager
+	var guard := 0
+	while cm.current_phase == CombatManager.CombatPhase.SHOOTER and guard < 300:
+		cm.resolve_shooter_turn("attacca")
+		guard += 1
+	cm.finish_docking(CombatManager.auto_docking_result())
+	while cm.current_phase == CombatManager.CombatPhase.ROBOT and guard < 600:
+		var finisher: bool = float(cm.boss["hp"]) / cm.boss["max_hp"] <= CombatManager.FINISHER_THRESHOLD \
+			and CombatManager.can_afford_command("colpo_finale")
+		cm.resolve_robot_turn("colpo_finale" if finisher else "maglio_perforante")
+		guard += 1
+	await wait_physics_frames(1)
+
+
+# --- Stati del personale nella partita ---
+
+func test_injured_pilot_blocks_launch_and_heals_in_infirmary():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources["leghe"] = 2000
+	_setup_base_and_robot()
+	_build("infirmary")
+	var infirmary_id: int = _view._selected_room_id
+	var pilot: StaffData = GameState.staff[0]
+	pilot.salute = 20
+	_launch()
+	assert_null(_view._combat_view, "Injured pilot: no launch")
+	assert_string_contains(_view.error_label.text, pilot.name)
+
+	_view._on_assign_room(pilot)
+	assert_eq(pilot.assigned_room_id, infirmary_id)
+	for i in range(3):
+		_view._on_payroll(true)
+	assert_eq(pilot.salute, 20 + 3 * WellbeingManager.INFIRMARY_HEALING, "Heals in the infirmary")
+	assert_true(pilot.assigned_to_robot, "Still in the crew while healing")
+
+
+func test_staff_states_survive_save():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_use_test_save()
+	_build("quarters")
+	_view._on_recruit("PILOTA")
+	var s: StaffData = GameState.staff[0]
+	s.salute = 42
+	s.stanchezza = 17
+	s.stress = 63
+	assert_true(_view.save_game())
+	assert_true(_view.load_saved_game())
+	var loaded: StaffData = GameState.staff[0]
+	assert_eq([loaded.salute, loaded.stanchezza, loaded.stress], [42, 17, 63])
+
+
+# --- Fotonica: giorno/notte e Accumulatori ---
+
+func test_fotonica_clock_and_batteries_survive_save():
+	GameState.start_new_game("Test", GameData.EnergyType.FOTONICA, GameData.BaseType.MONTAGNA,
+		GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	_use_test_save()
+	assert_true(_view.hud.clock_label.visible, "Clock shown with Fotonica")
+	assert_string_contains(_view.hud.clock_label.text, "Giorno")
+	_build("generator")
+	_build("battery")
+	var bat_id: int = _view._selected_room_id
+	_view._on_power_cycle()
+	assert_gt(GameState.base_graph.nodes[bat_id].battery_charge, 0.0, "Charged by day")
+	assert_string_contains(_view.grid_label.text, "Accumulatori")
+
+	GameState.day_cycle = GameData.DAY_CYCLES + 3
+	var charge: float = GameState.base_graph.nodes[bat_id].battery_charge
+	assert_true(_view.save_game())
+	GameState.day_cycle = 0
+	assert_true(_view.load_saved_game())
+	assert_eq(GameState.day_cycle, GameData.DAY_CYCLES + 3)
+	assert_almost_eq(GameState.base_graph.nodes[bat_id].battery_charge, charge, 0.001)
+
+
+func test_clock_hidden_for_other_theses():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	assert_false(_view.hud.clock_label.visible)
+
+
+# --- Nucleare: Scorie nella partita ---
+
+func test_nuclear_waste_in_game():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_use_test_save()
+	assert_true(_view.waste_label.visible, "Waste panel shown with Nucleare")
+	assert_true(_view.hud.scorie_label.visible)
+	_build("generator")
+	GameState.scorie = 30
+	_view._on_power_cycle()
+	assert_eq(GameState.scorie, 31, "Generator Lv1 adds 1 per cycle")
+
+	# Radiazioni: il pannello del personale mostra la Salute aggiornata
+	_build("quarters")
+	_view._on_recruit("PILOTA")
+	GameState.scorie = NuclearManager.RADIATION_THRESHOLD
+	_view._on_power_cycle()
+	await wait_process_frames(1)
+	var entry_text := ""
+	for label in _view.staff_panel.find_children("*", "Label", true, false):
+		entry_text += label.text
+	assert_string_contains(entry_text, "Salute %d" % (100 - NuclearManager.RADIATION_INJURY))
+	GameState.scorie = 31
+	assert_string_contains(_view.waste_label.text, "+1 per ciclo")
+
+	_view.dispose_button.pressed.emit()
+	assert_eq(GameState.scorie, 31 - NuclearManager.EMERGENCY_BATCH)
+
+	_build("waste")
+	assert_string_contains(_view.waste_label.text, "-1 per ciclo", "Deposit outpaces the generator")
+
+	assert_true(_view.save_game())
+	GameState.scorie = 0
+	assert_true(_view.load_saved_game())
+	assert_eq(GameState.scorie, 31 - NuclearManager.EMERGENCY_BATCH, "Waste survives save")
+
+
+func test_waste_hidden_for_other_theses():
+	GameState.start_new_game("Test", GameData.EnergyType.FOTONICA, GameData.BaseType.MONTAGNA,
+		GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	assert_false(_view.waste_label.visible)
+	assert_false(_view.hud.scorie_label.visible)
+	assert_false(_view.get_node("%BuildPanel/BuildWaste").visible)
+
+
+# --- Magnetica nella partita ---
+
+func test_magnetica_in_game():
+	GameState.start_new_game("Test", GameData.EnergyType.MAGNETICA, GameData.BaseType.MONTAGNA,
+		GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	_use_test_save()
+	_build("generator")
+	var a: int = _view._selected_room_id
+	_build("generator")
+	var b: int = _view._selected_room_id
+	assert_true(_view.polarity_button.visible, "Flip button on generators")
+	assert_string_contains(_view.info_label.text, "1 coppia N–S")
+	_build("lab")
+	assert_string_contains(_view.info_label.text, "Interferenza", "Lab next to a generator")
+
+	# Tempesta in arrivo e salvataggio di poli e tempesta
+	_view._on_magnetic_cycle({ "warning": MagneticManager.STORM_WARNING, "flipped": "" })
+	assert_string_contains(_view.error_label.text, "Tempesta")
+	GameState.storm_countdown = 2
+	_view._selected_room_id = b
+	_view._on_flip_polarity()
+	assert_true(_view.save_game())
+	GameState.storm_countdown = -1
+	assert_true(_view.load_saved_game())
+	assert_eq(GameState.storm_countdown, 2)
+	assert_eq(GameState.base_graph.nodes[b].polarity, GameState.base_graph.nodes[a].polarity, "Flipped pole saved")
+	assert_eq(GameState.base_graph.nodes[b].polarity_cooldown, MagneticManager.FLIP_DOWNTIME)
+
+
+func test_polarity_button_hidden_for_other_theses():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_build("generator")
+	assert_false(_view.polarity_button.visible)
+
+
+# --- Xeno-Biologia nella partita ---
+
+func test_xeno_in_game():
+	GameState.start_new_game("Test", GameData.EnergyType.XENOBIOLOGIA, GameData.BaseType.MONTAGNA,
+		GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	_use_test_save()
+	assert_true(_view.hud.biomass_label.visible)
+	assert_true(_view.get_node("%BuildPanel/BuildGreenhouse").visible)
+	_build("generator")
+	_build("greenhouse")
+	var serra: int = _view._selected_room_id
+	_view._on_power_cycle()
+	assert_eq(GameState.biomassa, XenoManager.STARTING_BIOMASS + 3 - 1, "Grow 3, eat 1")
+	assert_string_contains(_view.grid_label.text, "Biomassa")
+
+	# Infestazione: messaggio, simbolo sulla stanza, disinfestazione a pagamento
+	_view._on_xeno_cycle({ "produced": 0, "consumed": 0, "starving": [], "infested": ["Serra (ID %d)" % serra], "cleaned": [] })
+	assert_string_contains(_view.error_label.text, "INFESTAZIONE")
+	GameState.base_graph.nodes[serra].infested = true
+	_view._selected_room_id = serra
+	_view._refresh_ui()
+	assert_true(_view.pest_control_button.visible)
+	assert_string_contains(_view.info_label.text, "INFESTATA", "Infestation shown on the greenhouse card")
+	assert_string_contains(_view.info_label.text, "FERMA: infestata")
+	assert_true(_view.save_game())
+	assert_true(_view.load_saved_game())
+	assert_true(GameState.base_graph.nodes[serra].infested, "Infestation saved")
+	assert_eq(GameState.biomassa, XenoManager.STARTING_BIOMASS + 2, "Biomass saved")
+	_view._on_pest_control()
+	assert_false(GameState.base_graph.nodes[serra].infested)
+
+
+# --- Psicotronica nella partita ---
+
+func test_psychic_in_game():
+	GameState.start_new_game("Test", GameData.EnergyType.PSICOTRONICA, GameData.BaseType.MONTAGNA,
+		GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	_use_test_save()
+	_setup_base_and_robot()
+	assert_true(GameState.base_graph.nodes.values().any(func(r): return r.type == RoomData.RoomType.BAR),
+		"The Bar is the thesis room")
+	assert_string_contains(_view.grid_label.text, "Relax")
+	var pilot: StaffData = GameState.staff[0]
+	pilot.stress = PsychicManager.MADNESS_STRESS
+	_view._on_power_cycle()
+	assert_true(pilot.mad)
+	assert_string_contains(_view.error_label.text, "FOLLIA")
+	_launch()
+	assert_null(_view._combat_view, "Mad pilot cannot launch")
+	assert_string_contains(_view.error_label.text, "folle")
+	assert_true(_view.save_game())
+	assert_true(_view.load_saved_game())
+	assert_true(GameState.staff[0].mad, "Madness saved")
+
+
+# --- Regressioni: HUD e manager collegati nella scena reale ---
+
+func test_hud_shows_resources_for_every_thesis():
+	for thesis in GameData.EnergyType.values():
+		GameState.start_new_game("Test", thesis, GameData.BaseType.MONTAGNA,
+			GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+		_view = BaseViewScene.instantiate()
+		add_child_autofree(_view)
+		assert_eq(_view.hud.energia_label.text, "⚡ %d" % GameState.resources["energia"], "Thesis %d: energy shown" % thesis)
+		assert_eq(_view.hud.leghe_label.text, "⚙️ %d" % GameState.resources["leghe"], "Thesis %d: alloys shown" % thesis)
+		assert_eq(_view.hud.fondi_label.text, "💰 %d" % GameState.resources["fondi"], "Thesis %d: funds shown" % thesis)
+		assert_eq(_view.hud.dati_label.text, "💾 %d" % GameState.resources["dati"], "Thesis %d: data shown" % thesis)
+		_view.free()
+
+
+func test_meltdown_and_sabotage_damage_rooms_in_game():
+	# Meltdown: il NuclearManager della scena deve avere il DamageManager
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_build("generator")
+	var gen: int = _view._selected_room_id
+	GameState.scorie = NuclearManager.MELTDOWN_THRESHOLD
+	_view.nuclear_manager.on_cycle(0.0)
+	assert_eq(GameState.base_graph.nodes[gen].hp, 100 - NuclearManager.MELTDOWN_DAMAGE, "Meltdown damages the generator")
+	_view.free()
+
+	# Sabotaggio: il PsychicManager della scena deve avere il DamageManager
+	GameState.start_new_game("Test", GameData.EnergyType.PSICOTRONICA, GameData.BaseType.GEOFRONT,
+		GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	_build("quarters")
+	_build("lab")
+	var lab: int = _view._selected_room_id
+	_view._on_recruit("PILOTA")
+	_view._on_assign_room(GameState.staff[0])
+	GameState.staff[0].stress = PsychicManager.MADNESS_STRESS
+	_view.psychic_manager.on_cycle([0.0])
+	# Almeno il danno del sabotaggio (la propagazione ai vicini può rimbalzarne un po' indietro)
+	assert_true(GameState.base_graph.nodes[lab].hp <= 100 - PsychicManager.SABOTAGE_DAMAGE, "Sabotage damages the room")
+
+
+# --- Quantistica nella partita ---
+
+func test_quantum_in_game():
+	GameState.start_new_game("Test", GameData.EnergyType.QUANTISTICA, GameData.BaseType.MONTAGNA,
+		GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	_use_test_save()
+	assert_true(_view.get_node("%BuildPanel/BuildStabilizer").visible)
+	_build("generator")
+	_build("stabilizer")
+	assert_string_contains(_view.grid_label.text, "Anomalie: 4%")
+	assert_string_contains(_view.grid_label.text, "Energia 60%–140%")
+	_view._on_quantum_cycle({ "anomaly": QuantumManager.Anomaly.GRAVITA, "text": "gravità invertita per 15 s" })
+	assert_string_contains(_view.error_label.text, "ANOMALIA")
+	GameState.gravity_cycles = 2
+	assert_true(_view.save_game())
+	GameState.gravity_cycles = 0
+	assert_true(_view.load_saved_game())
+	assert_eq(GameState.gravity_cycles, 2, "Gravity saved")
+
+
+# --- Pericoli dei Biomi nella partita ---
+
+func test_space_station_decompression_in_game():
+	GameState.start_new_game("Test", GameData.EnergyType.NUCLEARE, GameData.BaseType.STAZIONE_SPAZIALE,
+		GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	_use_test_save()
+	_build("quarters")
+	_build("lab")
+	var lab: int = _view._selected_room_id
+	_view._on_recruit("PILOTA")
+	var pilot: StaffData = GameState.staff[0]
+	_view._on_assign_room(pilot)
+	GameState.base_graph.nodes[lab].hp = 40
+	_view._refresh_ui()
+	assert_string_contains(_view.info_label.text, "Rischio decompressione")
+	# Un colpo la porta sotto un quarto: decompressione immediata al refresh
+	GameState.base_graph.nodes[lab].hp = 10
+	GameState.room_changed.emit()
+	assert_false(pilot in GameState.staff, "The pilot died in the breach")
+	assert_string_contains(_view.error_label.text, "DECOMPRESSIONE")
+	assert_true(_view.save_game())
+	assert_true(_view.load_saved_game())
+	assert_true(GameState.base_graph.nodes[lab].breached, "Breach saved")
+
+
+func test_flood_in_game():
+	GameState.start_new_game("Test", GameData.EnergyType.NUCLEARE, GameData.BaseType.SOTTOMARINO,
+		GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	_build("lab")
+	var lab: int = _view._selected_room_id
+	GameState.base_graph.nodes[lab].hp = 30
+	GameState.room_changed.emit()
+	assert_true(GameState.base_graph.nodes[lab].flooded)
+	await wait_process_frames(1)
+	assert_eq(_view.section_view.labels.size(), GameState.base_graph.nodes.size(), "One label per room, no duplicates")
+	assert_string_contains(_view.info_label.text, "Produzione: ferma")
+	assert_string_contains(_view.error_label.text, "ALLAGAMENTO")
+	assert_true(_view.pump_button.visible)
+	_view._on_pump()
+	assert_false(GameState.base_graph.nodes[lab].flooded)
+
+
+# --- Eventi tra il personale nella partita ---
+
+func test_staff_event_pauses_and_resolves():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_use_test_save()
+	_build("quarters")
+	_view._on_recruit("PILOTA")
+	var s: StaffData = GameState.staff[0]
+	s.stress = 90
+	var event: Dictionary = _view.staff_events_manager.possible_events().filter(
+		func(e): return e["type"] == StaffEventsManager.EventType.PANICO)[0]
+	_view.show_staff_event(event)
+	assert_true(_view.event_panel.visible)
+	assert_true(get_tree().paused, "The game waits for a decision")
+	assert_eq(_view.event_choices.get_child_count(), 3)
+	_view._on_staff_event_choice(event, StaffEventsManager.Choice.EMPATICO)
+	assert_false(get_tree().paused)
+	assert_false(_view.event_panel.visible)
+	assert_string_contains(_view.error_label.text, s.name)
+	assert_eq(s.stress, 90 - StaffEventsManager.PANIC_REST_STRESS)
+
+	s.lealta = 12
+	s.salary_bonus = 1
+	assert_true(_view.save_game())
+	assert_true(_view.load_saved_game())
+	assert_eq(GameState.staff[0].lealta, 12, "Loyalty saved")
+	assert_eq(GameState.staff[0].salary_bonus, 1, "Raise saved")
+
+
+# --- Traumi nella partita ---
+
+func test_traumatized_launch_needs_confirmation():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources["leghe"] = 2000
+	_setup_base_and_robot()
+	_use_test_save()
+	var pilot: StaffData = GameState.staff[0]
+	pilot.trauma = 70
+	assert_true(_view.save_game())
+	assert_true(_view.load_saved_game())
+	assert_eq(GameState.staff[0].trauma, 70, "Trauma saved")
+	_view.free()
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	pilot = GameState.staff[0]
+	_launch()
+	assert_null(_view._combat_view, "Waits for confirmation")
+	assert_true(_view.trauma_confirm.visible)
+	assert_string_contains(_view.trauma_confirm.dialog_text, pilot.name)
+	_view.trauma_confirm.hide()
+	var loyalty := pilot.lealta
+	_view._on_trauma_launch_confirmed()
+	assert_not_null(_view._combat_view, "Launched after confirming")
+	assert_eq(pilot.lealta, loyalty - TraumaManager.LAUNCH_LOYALTY)
+
+
+# --- Ricerca nella partita ---
+
+func test_research_in_game():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.resources["dati"] = 100
+	_build("generator")
+	_build("lab")
+	var cm: CombatManager = _view.combat_manager
+	cm.boss = { "level": 2 }
+	_view._on_combat_ended(true, { "leghe": 0, "dati": 0, "fondi": 0 })
+	assert_eq(GameState.scraps.size(), 1, "Victory leaves a scrap")
+	assert_string_contains(_view.error_label.text, "rottame")
+
+	_view.hud.research_button.pressed.emit()
+	assert_true(_view.research_overlay.visible)
+	var branch: int = GameState.scraps[0]["type"]
+	var tech_id: String = TechData.branch_techs(branch)[0]
+	_view.research_panel.research_started.emit(tech_id)
+	assert_true(ResearchManager.is_in_progress(tech_id))
+	assert_string_contains(_view.grid_label.text, TechData.TECHS[tech_id]["name"])
+	for i in range(TechData.get_cycles(tech_id)):
+		_view._on_payroll(true)
+	assert_true(ResearchManager.has(tech_id))
+	assert_string_contains(_view.error_label.text, "sbloccata")
+
+
+# --- Tubi pneumatici nella partita ---
+
+func test_tube_button_links_two_rooms():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.resources["leghe"] = 2000
+	var hangar := _place("hangar", Vector2i(0, 0))
+	var bar := _place("bar", Vector2i(6, 2))
+	_view._on_room_selected(hangar)
+	assert_true(_view.tube_button.disabled, "Locked until researched")
+	_view.research_manager.unlock(BaseLayout.TUBE_TECH)
+	assert_false(_view.tube_button.disabled)
+	_view.tube_button.button_pressed = true
+	_view._on_room_selected(bar)
+	assert_string_contains(_view.error_label.text, "Tubo pneumatico costruito")
+	assert_true(BaseLayout.has_tube(hangar))
+	assert_string_contains(_view.info_label.text, "1 tubo pneumatico")
+	assert_true(_view.tube_button.disabled, "One mouth per room")
+	assert_false(_view.tube_button.button_pressed)
+
+
+# --- Nemici nella partita ---
+
+func test_intelligence_report_and_nemesis_aftermath():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.energy_type = GameData.EnergyType.XENOBIOLOGIA
+	GameState.next_enemy = { "family": "sciame", "name": "Sciame", "nemesis": true, "ability": "sciame", "level": 1 }
+	GameState.resources["leghe"] = 2000
+	GameState.staff_changed.emit()
+	assert_string_contains(_view.robot_panel.pilots_label.text, "sconosciuto (serve un Radar)", "No Radar, no report")
+	_build("generator")
+	_build("radar")
+	assert_eq(EnemyManager.radar_level(), 1, "Radar powered by the Generator next to it")
+	assert_string_contains(_view.robot_panel.pilots_label.text, "Sciame Lv1 (NEMESI)")
+	assert_string_contains(_view.info_label.text, "Radar")
+	_view.combat_manager.encounter = GameState.next_enemy.duplicate()
+	_view.combat_manager.boss = { "level": 1 }
+	_view._on_combat_ended(true, { "leghe": 0, "dati": 0, "fondi": 0 })
+	assert_true(GameState.base_graph.nodes.values().any(func(r): return r.infested), "The swarm laid eggs")
+	assert_string_contains(_view.error_label.text, "uova")
+
+
+# --- Mappa del mondo nella partita ---
+
+func test_launch_needs_an_alarm_and_dilemma_asks_which_city():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.resources["leghe"] = 2000
+	_setup_base_and_robot()
+	_view._on_launch()
+	assert_null(_view._combat_view, "No alarm, no launch")
+	assert_string_contains(_view.error_label.text, "allarme")
+
+	var ids: Array = WorldData.REGIONS.keys()
+	WorldManager.start_attack([ids[0], ids[1]])
+	_view._on_launch()
+	assert_true(_view.dilemma_dialog.visible, "Two cities: choose one")
+	assert_null(_view._combat_view)
+	_view.dilemma_dialog.hide()
+	_view._choose_defense(ids[1])
+	assert_not_null(_view._combat_view, "Launched to defend the chosen city")
+	assert_eq(WorldManager.defending(), ids[1])
+	assert_string_contains(_view.hud.alert_label.text, WorldManager.region_name(ids[0]))
+
+
+func test_map_panel_and_funding_cut():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_view.hud.map_button.pressed.emit()
+	assert_true(_view.map_overlay.visible)
+	assert_eq(WorldMapView.region_ids().size(), WorldData.REGIONS.size(), "Every region is on the world map")
+	assert_string_contains(_view.map_panel.details.get_child(0).get_child(0).get_child(0).text,
+		WorldManager.region_name(GameState.home_region), "The home region's card by default")
+	for id in GameState.regions:
+		WorldManager.modify_panic(id, 100)
+	_view._on_world_cycle(_view.world_manager.on_cycle(false))
+	assert_true(_view.game_over_dialog.visible)
+	assert_string_contains(_view.game_over_dialog.dialog_text, "TAGLIO FONDI")
+	get_tree().paused = false
+	_view.game_over_dialog.hide()
+
+
+# --- Trama nella partita ---
+
+func test_story_scenes_pause_and_resume():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_view.show_story("Titolo", "Testo")
+	assert_true(_view.story_overlay.visible)
+	assert_true(get_tree().paused)
+	_view.story_choices.get_child(0).pressed.emit()
+	assert_false(_view.story_overlay.visible)
+	assert_false(get_tree().paused)
+
+
+func test_rival_choice_on_launch():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.resources["leghe"] = 2000
+	_setup_base_and_robot()
+	GameState.combat_count = StoryData.ACT1_VICTORIES
+	StoryManager.on_combat_ended(true)
+	WorldManager.start_attack([GameState.home_region])
+	GameState.attack["rival"] = true
+	_view._on_launch()
+	assert_true(_view.story_overlay.visible, "Asks what to do with the Black Robot")
+	assert_null(_view._combat_view)
+	_view.story_choices.get_child(0).pressed.emit()   # lascia fare a Raske
+	assert_false(WorldManager.is_alarm())
+	assert_eq(GameState.story["glory"], StoryData.GLORY_LET)
+
+
+func test_final_assault_and_victory_screen():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.resources["leghe"] = 2000
+	_setup_base_and_robot()
+	GameState.story["act"] = 3
+	GameState.story["project_stage"] = StoryData.PROJECT_STAGES
+	_view._on_launch()
+	assert_true(_view.story_overlay.visible, "Confirm the final assault")
+	_view.story_choices.get_child(0).pressed.emit()
+	assert_not_null(_view._combat_view, "Final assault launched without an alarm")
+	assert_eq(StoryManager.fight(), StoryManager.Fight.FINAL)
+	_view.combat_manager.current_phase = CombatManager.CombatPhase.ROBOT
+	_view.combat_manager._end_combat(true)
+	await wait_process_frames(2)
+	assert_true(_view.story_overlay.visible, "Ending scene")
+	_view.story_choices.get_child(0).pressed.emit()
+	assert_true(_view.game_over_dialog.visible)
+	assert_string_contains(_view.game_over_dialog.dialog_text, "VITTORIA")
+	assert_string_contains(_view.game_over_dialog.dialog_text, "Vittorie: 1")
+	get_tree().paused = false
+	_view.game_over_dialog.hide()
+
+
+func test_new_game_plus_keeps_techs():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.techs.append("corazza")
+	GameState.ng_plus_techs = GameState.techs.duplicate()
+	var setup = load("res://scenes/setup_screen.tscn").instantiate()
+	add_child_autofree(setup)
+	setup.name_input.text = "Rossi"
+	setup.archetype_option.select(GameData.RobotArchetype.TITANO_SOLITARIO)
+	setup.start_game()
+	assert_true(ResearchManager.has("corazza"), "Tech carried over")
+	assert_eq(GameState.robot.max_hp, 130 + 25, "Effects applied to the new robot")
+	assert_true(GameState.ng_plus_techs.is_empty(), "Used once")
+	assert_true(GameState.story["intro_pending"], "Intro scene for games started from the menu")

@@ -1,0 +1,24 @@
+[gd_resource type="Theme" format=3 uid="uid://fnl17l3ngfhg"]
+
+[resource]
+CheckBox/colors/checkbox_checked_color = Color(0.753, 0.157, 0.078, 1)
+CheckBox/colors/checkbox_unchecked_color = Color(0.078, 0.165, 0.227, 1)
+CheckBox/colors/font_color = Color(0.078, 0.165, 0.227, 1)
+CheckBox/colors/font_disabled_color = Color(0.306, 0.369, 0.42, 1)
+CheckBox/colors/font_focus_color = Color(0.078, 0.165, 0.227, 1)
+CheckBox/colors/font_hover_color = Color(0.753, 0.157, 0.078, 1)
+CheckBox/colors/font_hover_pressed_color = Color(0.753, 0.157, 0.078, 1)
+CheckBox/colors/font_pressed_color = Color(0.078, 0.165, 0.227, 1)
+CheckButton/colors/button_checked_color = Color(0.753, 0.157, 0.078, 1)
+CheckButton/colors/button_unchecked_color = Color(0.078, 0.165, 0.227, 1)
+CheckButton/colors/font_color = Color(0.078, 0.165, 0.227, 1)
+CheckButton/colors/font_disabled_color = Color(0.306, 0.369, 0.42, 1)
+CheckButton/colors/font_focus_color = Color(0.078, 0.165, 0.227, 1)
+CheckButton/colors/font_hover_color = Color(0.753, 0.157, 0.078, 1)
+CheckButton/colors/font_hover_pressed_color = Color(0.753, 0.157, 0.078, 1)
+CheckButton/colors/font_pressed_color = Color(0.078, 0.165, 0.227, 1)
+HeaderLabel/base_type = &"Label"
+HeaderLabel/colors/font_color = Color(0.753, 0.157, 0.078, 1)
+Label/colors/font_color = Color(0.078, 0.165, 0.227, 1)
+MutedLabel/base_type = &"Label"
+MutedLabel/colors/font_color = Color(0.306, 0.369, 0.42, 1)

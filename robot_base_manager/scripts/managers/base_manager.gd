@@ -1,0 +1,333 @@
+# base_manager.gd - Gestisce costruzione e potenziamento stanze, corridoi, cavi e robot
+class_name BaseManager
+extends Node
+
+
+## Costruisce una stanza nella vista in sezione, con l'angolo in alto a sinistra in cell.
+## Paga stanza e scavo, poi la collega alle stanze affiancate.
+## Ritorna l'ID della stanza, o -1 se il posto non va bene o le Leghe non bastano.
+func place_room(type: RoomData.RoomType, cell: Vector2i) -> int:
+	if BaseLayout.placement_error(type, cell) != "":
+		return -1
+	if GameState.resources["leghe"] < BaseLayout.placement_cost(type, cell):
+		return -1
+	var cells := RoomData.footprint(type, cell)
+	GameState.resources["leghe"] -= BaseLayout.dig_cost(cells)
+	BaseLayout.excavate(cells)
+	return build_room(type, cell)
+
+
+## Costruisce una nuova stanza del tipo specificato alla posizione data, senza
+## controllare il posto né scavare (lo fa place_room).
+## Verifica costo Leghe, sottrae risorse, aggiunge al grafo a livello 1 e la collega
+## con porta e cavo alle stanze affiancate. Se connect_to è una stanza esistente
+## non affiancata, la collega anche a quella.
+## Ritorna l'ID della stanza creata, o -1 se le risorse sono insufficienti.
+func build_room(type: RoomData.RoomType, position: Vector2i, connect_to: int = -1) -> int:
+	var cost: int = RoomData.BASE_COSTS[type]
+	if GameState.resources["leghe"] < cost:
+		return -1
+
+	GameState.resources["leghe"] -= cost
+
+	var room := RoomData.new()
+	room.type = type
+	room.level = 1
+	room.max_level = RoomData.max_level_of(type)
+	room.hp = 100
+	room.max_hp = 100
+	room.position = position
+	room.is_active = true
+
+	var graph: BaseGraph = GameState.base_graph
+	var room_id: int = graph.add_room(room)
+	var linked: Array[int] = BaseLayout.adjacent_rooms(room_id)
+	if graph.nodes.has(connect_to) and connect_to not in linked:
+		linked.append(connect_to)
+	for other in linked:
+		graph.add_edge(other, room_id, "corridoio")
+		graph.add_edge(other, room_id, "cavo_energia")
+	if type == RoomData.RoomType.GENERATORE:
+		var near := connect_to if graph.nodes.has(connect_to) else -1
+		for other in linked:
+			if near == -1 and graph.nodes[other].type == RoomData.RoomType.GENERATORE:
+				near = other
+		room.polarity = MagneticManager.pole_for_new_generator(near)
+
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return room_id
+
+
+## Costruisce a mano un corridoio, una scala o un ascensore tra due stanze, con il
+## suo cavo (GDD §2.2: i cavi passano nei corridoi), oppure un tubo pneumatico (senza cavo). Ritorna "" se costruito,
+## altrimenti il motivo per cui non si può.
+func build_passage(from_id: int, to_id: int, kind: String) -> String:
+	var plan: Dictionary = BaseLayout.plan_passage(from_id, to_id, kind)
+	if plan["error"] != "":
+		return plan["error"]
+	if GameState.resources["leghe"] < plan["cost"]:
+		return "Servono %d⚙️" % plan["cost"]
+	GameState.resources["leghe"] -= plan["cost"]
+	BaseLayout.excavate(plan["dig"])
+	var graph: BaseGraph = GameState.base_graph
+	for link in plan["links"]:
+		graph.add_edge(link["from"], link["to"], "corridoio", kind, link["length"], link["cells"], link["column"])
+		if kind != BaseGraph.TUBO:   # il tubo porta solo persone
+			graph.add_edge(link["from"], link["to"], "cavo_energia", kind, link["length"], [], link["column"])
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return ""
+
+
+## Ripristina porte e cavi distrutti della stanza: la porta con ogni stanza affiancata
+## e il cavo lungo ogni passaggio rimasto. Ritorna quanti collegamenti ha ricostruito
+## (si ferma quando le risorse finiscono).
+func restore_links(room_id: int) -> int:
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(room_id):
+		return 0
+	var restored := 0
+	for other in BaseLayout.adjacent_rooms(room_id):
+		if other not in graph.get_neighbors(room_id, "corridoio"):
+			if not build_corridor(room_id, other):
+				return restored
+			restored += 1
+	for other in graph.get_neighbors(room_id, "corridoio", BaseGraph.TUBO):
+		if other not in graph.get_neighbors(room_id, "cavo_energia"):
+			if not build_cable(room_id, other):
+				return restored
+			restored += 1
+	return restored
+
+
+## Collegamenti distrutti che restore_links può ricostruire: { corridors, cables }.
+func missing_links(room_id: int) -> Dictionary:
+	var graph: BaseGraph = GameState.base_graph
+	var result := { "corridors": 0, "cables": 0 }
+	if not graph.nodes.has(room_id):
+		return result
+	var walkable := graph.get_neighbors(room_id, "corridoio", BaseGraph.TUBO)
+	for other in BaseLayout.adjacent_rooms(room_id):
+		if other not in walkable:
+			result["corridors"] += 1
+			walkable.append(other)
+	var cabled := graph.get_neighbors(room_id, "cavo_energia")
+	for other in walkable:
+		if other not in cabled:
+			result["cables"] += 1
+	return result
+
+
+## Costruisce un corridoio tra due stanze. Costo: 5 Leghe. HP: 30.
+func build_corridor(from_id: int, to_id: int) -> bool:
+	if GameState.resources["leghe"] < 5:
+		return false
+
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(from_id) or not graph.nodes.has(to_id):
+		return false
+
+	GameState.resources["leghe"] -= 5
+	graph.add_edge(from_id, to_id, "corridoio")
+
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return true
+
+
+## Costruisce un cavo energia tra due stanze. Costo: 3 Leghe + 2 Energia. HP: 20.
+func build_cable(from_id: int, to_id: int) -> bool:
+	if GameState.resources["leghe"] < 3 or GameState.resources["energia"] < 2:
+		return false
+
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(from_id) or not graph.nodes.has(to_id):
+		return false
+
+	GameState.resources["leghe"] -= 3
+	GameState.resources["energia"] -= 2
+	graph.add_edge(from_id, to_id, "cavo_energia")
+
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return true
+
+
+## Potenzia una stanza esistente.
+## Costo: (costo_base × livello) Leghe + (10 × livello) Dati.
+## Limite massimo: livello 5.
+func upgrade_room(room_id: int) -> bool:
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(room_id):
+		return false
+
+	var room: RoomData = graph.nodes[room_id]
+	if not room.can_upgrade():
+		return false
+
+	var metal_cost: int = room.get_upgrade_metal_cost()
+	var research_cost: int = room.get_upgrade_research_cost()
+
+	if GameState.resources["leghe"] < metal_cost or GameState.resources["dati"] < research_cost:
+		return false
+
+	GameState.resources["leghe"] -= metal_cost
+	GameState.resources["dati"] -= research_cost
+	room.level += 1
+
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return true
+
+
+# --- Pannello di controllo della rete energetica (GDD §2.2) ---
+
+## Accende o spegne una stanza: spenta non assorbe carico e non lavora.
+func set_room_active(room_id: int, active: bool) -> bool:
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(room_id):
+		return false
+	graph.nodes[room_id].is_active = active
+	GameState.room_changed.emit()
+	return true
+
+
+## Installa un fusibile: in un blackout salta lui e la stanza non subisce danni.
+func install_fuse(room_id: int) -> bool:
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(room_id) or graph.nodes[room_id].has_fuse:
+		return false
+	if GameState.resources["leghe"] < RoomData.FUSE_COST:
+		return false
+	GameState.resources["leghe"] -= RoomData.FUSE_COST
+	graph.nodes[room_id].has_fuse = true
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return true
+
+
+## Ripristina un fusibile saltato: la stanza torna a ricevere energia.
+func reset_fuse(room_id: int) -> bool:
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(room_id) or not graph.nodes[room_id].fuse_blown:
+		return false
+	if GameState.resources["leghe"] < RoomData.FUSE_RESET_COST:
+		return false
+	GameState.resources["leghe"] -= RoomData.FUSE_RESET_COST
+	graph.nodes[room_id].fuse_blown = false
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return true
+
+
+## Installa una batteria UPS: tiene accesa la stanza durante i blackout.
+## Parte carica, poi si ricarica quando la stanza riceve energia dalla rete.
+func install_ups(room_id: int) -> bool:
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(room_id) or graph.nodes[room_id].has_ups:
+		return false
+	if GameState.resources["leghe"] < RoomData.UPS_METAL_COST or GameState.resources["dati"] < RoomData.UPS_DATA_COST:
+		return false
+	GameState.resources["leghe"] -= RoomData.UPS_METAL_COST
+	GameState.resources["dati"] -= RoomData.UPS_DATA_COST
+	var room: RoomData = graph.nodes[room_id]
+	room.has_ups = true
+	room.ups_charge = PowerManager.UPS_MAX_CHARGE
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return true
+
+
+## Tesi Magnetica: inverte il polo di un Generatore, che resta spento per un ciclo.
+func flip_polarity(room_id: int) -> bool:
+	var graph: BaseGraph = GameState.base_graph
+	if not graph.nodes.has(room_id) or graph.nodes[room_id].type != RoomData.RoomType.GENERATORE:
+		return false
+	if GameState.resources["leghe"] < MagneticManager.FLIP_COST:
+		return false
+	GameState.resources["leghe"] -= MagneticManager.FLIP_COST
+	var room: RoomData = graph.nodes[room_id]
+	room.polarity = MagneticManager.Pole.SUD if room.polarity == MagneticManager.Pole.NORD else MagneticManager.Pole.NORD
+	room.polarity_cooldown = MagneticManager.FLIP_DOWNTIME
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return true
+
+
+## Mercato: compra Leghe con i Fondi, a un cambio sfavorevole (MARKET_RATE Fondi per Lega).
+const MARKET_RATE := 3          # Fondi per una Lega comprata
+const SELL_ALLOYS_RATE := 2     # Leghe vendute per un Fondo
+const SELL_ENERGY_RATE := 5     # Energia venduta per un Fondo
+
+
+func buy_alloys(amount: int) -> bool:
+	var cost := amount * MARKET_RATE
+	if amount <= 0 or GameState.resources["fondi"] < cost:
+		return false
+	GameState.resources["fondi"] -= cost
+	GameState.resources["leghe"] += amount
+	GameState.resources_changed.emit()
+	return true
+
+
+## Vende Leghe o Energia al mercato: ritorna i Fondi incassati (0 se non basta la risorsa).
+func sell(resource: String, amount: int) -> int:
+	var rate := SELL_ALLOYS_RATE if resource == "leghe" else SELL_ENERGY_RATE
+	if amount < rate or GameState.resources.get(resource, 0) < amount:
+		return 0
+	var funds := amount / rate
+	GameState.resources[resource] -= funds * rate
+	GameState.resources["fondi"] += funds
+	GameState.resources_changed.emit()
+	return funds
+
+
+## Potenzia una statistica del Robot.
+## Costo: (15 × livello_stat) Leghe + (10 × livello_stat) Dati.
+## Limite: (max_livello_Hangar × 5).
+func upgrade_robot_stat(stat_name: String) -> bool:
+	if GameState.robot == null:
+		return false
+
+	var current_level: int
+	match stat_name:
+		"attacco":
+			current_level = GameState.robot.attacco
+		"difesa":
+			current_level = GameState.robot.difesa
+		"velocita":
+			current_level = GameState.robot.velocita
+		_:
+			return false
+
+	# Calcola il livello massimo dell'Hangar
+	var max_hangar_level := 0
+	for rid in GameState.base_graph.nodes:
+		var room: RoomData = GameState.base_graph.nodes[rid]
+		if room.type == RoomData.RoomType.HANGAR:
+			max_hangar_level = maxi(max_hangar_level, room.level)
+
+	var max_stat: int = GameState.robot.get_max_stat(max_hangar_level)
+	if current_level >= max_stat:
+		return false
+
+	var metal_cost: int = GameState.robot.get_upgrade_metal_cost(current_level)
+	var research_cost: int = GameState.robot.get_upgrade_research_cost(current_level)
+
+	if GameState.resources["leghe"] < metal_cost or GameState.resources["dati"] < research_cost:
+		return false
+
+	GameState.resources["leghe"] -= metal_cost
+	GameState.resources["dati"] -= research_cost
+
+	match stat_name:
+		"attacco":
+			GameState.robot.attacco += 1
+		"difesa":
+			GameState.robot.difesa += 1
+		"velocita":
+			GameState.robot.velocita += 1
+
+	GameState.resources_changed.emit()
+	return true

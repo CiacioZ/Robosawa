@@ -1,0 +1,140 @@
+# robot_panel.gd - Pannello robot con statistiche, piloti e potenziamento
+# Req 8.5
+extends PanelContainer
+
+@onready var stats_label := $VBox/StatsLabel
+@onready var pilots_label := $VBox/PilotsLabel
+signal upgrade_requested(stat_name: String)
+signal launch_requested
+
+@onready var upgrade_container := $VBox/UpgradeContainer
+@onready var launch_button := $VBox/LaunchButton
+## Per mostrare chi ripara il Robot (lo imposta la vista della base)
+var resource_manager: ResourceManager
+
+
+func _ready() -> void:
+	launch_button.pressed.connect(func(): launch_requested.emit())
+	GameState.staff_changed.connect(_refresh)
+	GameState.resources_changed.connect(_refresh)
+	# Lo Scramble Time dipende da stanze, corridoi e blackout
+	GameState.room_changed.connect(_refresh)
+	pilots_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	_refresh()
+
+
+func _refresh() -> void:
+	var robot: RobotData = GameState.robot
+	if robot == null:
+		stats_label.text = "Nessun Robot assemblato"
+		pilots_label.text = ""
+		return
+
+	var arch_name: String = GameData.ARCHETYPE_NAMES.get(robot.archetype, "Sconosciuto")
+	stats_label.text = "Robot: %s\nAttacco: %d | Difesa: %d | Velocità: %d\nHP: %d/%d\nRifornimento al lancio: %d⚡%s" % [
+		arch_name, robot.attacco, robot.difesa, robot.velocita, robot.hp, robot.max_hp,
+		CombatManager.refuel_cost(), "" if GameState.resources["energia"] >= CombatManager.refuel_cost() else " — NON BASTA, partirà a secco"
+	]
+
+	stats_label.text += _repair_text(robot)
+
+	# Piloti assegnati
+	var names: Array[String] = []
+	for pilot_id in robot.assigned_pilots:
+		for s in GameState.staff:
+			if s.id == pilot_id:
+				names.append(s.name)
+	pilots_label.text = "Piloti (%d/%d): %s" % [
+		robot.assigned_pilots.size(), robot.get_required_pilots(),
+		", ".join(names) if not names.is_empty() else "nessuno"
+	]
+	_refresh_scramble()
+	# Allarme della mappa del mondo: dove si combatte
+	if WorldManager.is_active():
+		if WorldManager.is_alarm():
+			var targets: Array = GameState.attack["targets"].map(func(t): return WorldManager.region_name(t))
+			pilots_label.text += "\n⚠ Bersaglio: %s" % " o ".join(targets)
+		else:
+			pilots_label.text += "\nNessun attacco: il Robot parte all'allarme"
+	# Trama (GDD §6.4): Rivale nell'Atto II, conto alla rovescia nell'Atto III
+	match StoryManager.act():
+		2:
+			if GameState.story["rival"] == "active":
+				pilots_label.text += "\nGloria di Raske: %d/100%s" % [GameState.story["glory"],
+					" — duello al prossimo allarme" if GameState.story["duel_pending"] else ""]
+		3:
+			pilots_label.text += "\n☄ Invasione tra %d attacchi · %s %d/%d" % [GameState.story["countdown"],
+				StoryManager.project_name(), GameState.story["project_stage"], StoryData.PROJECT_STAGES]
+	# Rapporto d'intelligence sul prossimo nemico (GDD §6.1)
+	var report := EnemyManager.intelligence_report()
+	if report != "":
+		pilots_label.text += "\n" + report
+		pilots_label.tooltip_text += ("\n\n" if pilots_label.tooltip_text != "" else "") + EnemyManager.intelligence_details()
+	# Affinità dell'equipaggio (GDD §4.2): conta per le mosse combinate
+	if robot.assigned_pilots.size() >= 2:
+		var crew := GameState.staff.filter(func(s): return s.id in robot.assigned_pilots)
+		pilots_label.text += "\nAffinità equipaggio: %d" % int(RelationsManager.group_affinity(crew))
+
+	# Aggiorna bottoni potenziamento
+	_refresh_upgrades(robot)
+
+
+## Danni del Robot e riparazione in corso (GDD §3.3).
+func _repair_text(robot: RobotData) -> String:
+	if not robot.is_damaged():
+		return ""
+	var text := "\n🔧 Danneggiato (%d%%): " % int(robot.integrity() * 100)
+	if resource_manager == null:
+		return text + "si ripara in Officina"
+	if resource_manager.robot_away:
+		return text + "in combattimento"
+	var workshops := resource_manager.repair_workshops()
+	if workshops.is_empty():
+		return text + "serve un'Officina accesa e alimentata"
+	var rate := 0
+	for id in workshops:
+		rate += roundi(resource_manager.repair_rate(id))
+	if GameState.resources["leghe"] < ResourceManager.REPAIR_METAL_PER_HP:
+		return text + "mancano le Leghe per ripararlo"
+	var cycles := ceili(float(robot.max_hp - robot.hp) / maxi(rate, 1))
+	return text + "+%d HP a ciclo, pronto tra %d s (%d⚙️)" % [rate,
+		cycles * int(ResourceManager.BASE_PRODUCTION_INTERVAL),
+		ceili((robot.max_hp - robot.hp) * ResourceManager.REPAIR_METAL_PER_HP)]
+
+
+## Scramble Time dell'equipaggio, con il dettaglio per Pilota nel tooltip.
+func _refresh_scramble() -> void:
+	var scramble := ScrambleTime.compute()
+	if scramble["pilots"].is_empty():
+		pilots_label.tooltip_text = ""
+		return
+	pilots_label.text += "\nScramble: %s" % ScrambleTime.describe(scramble["seconds"])
+	var lines: Array[String] = ["Tempo per raggiungere la cabina (conta il più lento):"]
+	for p in scramble["pilots"]:
+		var from: String = "nessuna stanza"
+		if GameState.base_graph.nodes.has(p["from"]):
+			from = RoomData.RoomType.keys()[GameState.base_graph.nodes[p["from"]].type].capitalize()
+		var t: String = "irraggiungibile" if p["seconds"] == ScrambleTime.UNREACHABLE else "%d s" % int(p["seconds"])
+		lines.append("%s: da %s, %s" % [p["name"], from, t])
+	lines.append("Verde < %d s: iniziativa · Gialla: il nemico colpisce la base · Rossa > %d s: Robot freddo" % [
+		int(ScrambleTime.GREEN_LIMIT), int(ScrambleTime.YELLOW_LIMIT)])
+	pilots_label.tooltip_text = "\n".join(lines)
+
+
+func _refresh_upgrades(robot: RobotData) -> void:
+	for child in upgrade_container.get_children():
+		child.queue_free()
+
+	for stat_name in ["attacco", "difesa", "velocita"]:
+		var current_val: int = robot.get(stat_name)
+		var metal_cost := robot.get_upgrade_metal_cost(current_val)
+		var research_cost := robot.get_upgrade_research_cost(current_val)
+
+		var btn := Button.new()
+		btn.text = "⬆ %s (%d⚙️ + %d💾)" % [stat_name.capitalize(), metal_cost, research_cost]
+		btn.disabled = (
+			GameState.resources.get("leghe", 0) < metal_cost or
+			GameState.resources.get("dati", 0) < research_cost
+		)
+		btn.pressed.connect(func(): upgrade_requested.emit(stat_name))
+		upgrade_container.add_child(btn)

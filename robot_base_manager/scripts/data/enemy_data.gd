@@ -1,0 +1,51 @@
+# enemy_data.gd - Famiglie di nemici, nemesi delle Tesi e adattamenti (GDD §1.1, §6.1)
+# Tabelle di dati pensate per essere ampliate: una famiglia o una nemesi nuova è una
+# voce qui; i comportamenti speciali (campo "ability") si agganciano in CombatManager,
+# un adattamento nuovo anche in EnemyManager.ADAPTATION_TRIGGERS.
+class_name EnemyData
+extends RefCounted
+
+## Famiglie comuni. Moltiplicatori su HP e Difesa dei nemici; "dodge" riduce i danni
+## che subiscono, "regen" è la frazione di HP recuperata a ogni turno.
+const FAMILIES := {
+	"corazzati": { "name": "Corazzati", "scrap": TechData.Branch.ROBOTICA,
+		"hp": 0.8, "defense": 1.5, "dodge": 1.0, "regen": 0.0,
+		"desc": "+50% Difesa, −20% HP" },
+	"veloci": { "name": "Veloci", "scrap": TechData.Branch.INFRASTRUTTURA,
+		"hp": 1.0, "defense": 1.0, "dodge": 0.75, "regen": 0.0,
+		"desc": "Attaccano per primi (niente iniziativa) e schivano: −25% danni subiti" },
+	"rigeneranti": { "name": "Rigeneranti", "scrap": TechData.Branch.XENOSCIENZA,
+		"hp": 1.0, "defense": 1.0, "dodge": 1.0, "regen": 0.05,
+		"desc": "Recuperano il 5% degli HP a ogni turno" },
+}
+
+## Nemesi di ogni Tesi (GDD §1.1). Il rottame di una nemesi è di un livello superiore.
+const NEMESES := {
+	GameData.EnergyType.NUCLEARE: { "id": "divoratori", "name": "Divoratori", "ability": "divoratori",
+		"scrap": TechData.Branch.INFRASTRUTTURA,
+		"desc": "Assorbono energia: ogni colpo ruba Energia alla base e aggiunge Scorie" },
+	GameData.EnergyType.PSICOTRONICA: { "id": "spettri", "name": "Spettri", "ability": "spettri",
+		"scrap": TechData.Branch.XENOSCIENZA,
+		"desc": "Attaccano la mente: passano attraverso metà della corazza e stressano i piloti" },
+	GameData.EnergyType.XENOBIOLOGIA: { "id": "sciame", "name": "Sciame", "ability": "sciame",
+		"scrap": TechData.Branch.XENOSCIENZA,
+		"desc": "Il doppio dei nemici con metà HP; a fine scontro depongono uova (infestazione)" },
+	GameData.EnergyType.FOTONICA: { "id": "vampiri", "name": "Vampiri d'Ombra", "ability": "vampiri",
+		"scrap": TechData.Branch.XENOSCIENZA,
+		"desc": "+50% di notte, −30% di giorno" },
+	GameData.EnergyType.QUANTISTICA: { "id": "viaggiatori", "name": "Viaggiatori", "ability": "viaggiatori",
+		"scrap": TechData.Branch.INFRASTRUTTURA,
+		"desc": "Si teletrasportano oltre le difese: un attacco su tre colpisce la base" },
+	GameData.EnergyType.MAGNETICA: { "id": "ferrofagi", "name": "Ferrofagi", "ability": "ferrofagi",
+		"scrap": TechData.Branch.ROBOTICA,
+		"desc": "Ogni colpo divora Leghe dalla base; lasciano due rottami" },
+}
+const NEMESIS_CHANCE := 1.0 / 3.0
+
+## Contromisure che il nemico sviluppa contro le tattiche più usate (GDD §6.1)
+const ADAPTATIONS := {
+	"corazza_ablativa": { "name": "Corazza ablativa", "desc": "−40% danni dal Maglio Perforante" },
+	"disturbatori": { "name": "Disturbatori di formazione", "desc": "L'affinità dell'equipaggio non dà bonus" },
+	"perforanti": { "name": "Armi perforanti e acide", "desc": "I comandi difensivi proteggono la metà e l'acido corrode il Robot" },
+	"formazioni_disperse": { "name": "Formazioni disperse", "desc": "Più nemici nella Sortita, con meno HP" },
+}

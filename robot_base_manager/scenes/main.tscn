@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://du8wj5rn7onmd"]
+
+[ext_resource type="PackedScene" path="res://scenes/main_menu.tscn" id="1"]
+
+[node name="Main" type="Node" unique_id=1670952612]
+
+[node name="MainMenu" parent="." unique_id=342158534 instance=ExtResource("1")]
+grow_horizontal = 2
+grow_vertical = 2

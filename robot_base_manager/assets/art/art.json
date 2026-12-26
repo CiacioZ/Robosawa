@@ -1,0 +1,901 @@
+{
+ "version": 1,
+ "cell": [
+  28,
+  26
+ ],
+ "sprite": {
+  "size": [
+   24,
+   24
+  ],
+  "anchor": [
+   12,
+   22
+  ],
+  "frames": 2,
+  "fps": 2.5,
+  "poses": [
+   "attesa",
+   "chiave",
+   "pc",
+   "martello",
+   "ampolla",
+   "cartella",
+   "rilassa",
+   "sciopero",
+   "dorme",
+   "a_letto",
+   "seduto",
+   "folle",
+   "medita"
+  ],
+  "roles": [
+   "PILOTA",
+   "TECNICO_HANGAR",
+   "MANUTENTORE_BASE",
+   "ADDETTO_SICUREZZA",
+   "TECNICO_LABORATORIO",
+   "MEDICO"
+  ],
+  "hair_styles": [
+   "corti",
+   "lunghi",
+   "coda"
+  ],
+  "body": "staff/body.png",
+  "skin": "staff/skin.png",
+  "hair": "staff/hair.png",
+  "icon_offset": {
+   "attesa": [
+    0,
+    -19
+   ],
+   "chiave": [
+    4,
+    -19
+   ],
+   "pc": [
+    2,
+    -19
+   ],
+   "martello": [
+    2,
+    -19
+   ],
+   "ampolla": [
+    2,
+    -19
+   ],
+   "cartella": [
+    3,
+    -19
+   ],
+   "rilassa": [
+    3,
+    -18
+   ],
+   "sciopero": [
+    2,
+    -21
+   ],
+   "dorme": [
+    5,
+    -13
+   ],
+   "a_letto": [
+    5,
+    -13
+   ],
+   "seduto": [
+    2,
+    -15
+   ],
+   "folle": [
+    1,
+    -19
+   ],
+   "medita": [
+    1,
+    -16
+   ]
+  }
+ },
+ "icons": {
+  "image": "staff/icons.png",
+  "size": [
+   9,
+   9
+  ],
+  "names": [
+   "z",
+   "cuore",
+   "nota",
+   "puntini",
+   "spirale",
+   "attenzione"
+  ]
+ },
+ "rooms": {
+  "GENERATORE": {
+   "image": "rooms/generatore.png",
+   "frames": 2,
+   "fps": 2.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 18,
+     "face": 1,
+     "pose": "chiave"
+    },
+    {
+     "x": 10,
+     "face": 1,
+     "pose": "chiave"
+    },
+    {
+     "x": 33,
+     "face": 1,
+     "pose": "chiave"
+    },
+    {
+     "x": 5,
+     "face": 1
+    },
+    {
+     "x": 54,
+     "face": -1
+    }
+   ]
+  },
+  "LABORATORIO": {
+   "image": "rooms/laboratorio.png",
+   "frames": 2,
+   "fps": 2.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 16,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 68,
+     "face": -1,
+     "pose": "ampolla"
+    },
+    {
+     "x": 46,
+     "face": -1,
+     "pose": "pc"
+    },
+    {
+     "x": 8,
+     "face": 1
+    },
+    {
+     "x": 77,
+     "face": -1
+    }
+   ]
+  },
+  "HANGAR": {
+   "image": "rooms/hangar.png",
+   "frames": 2,
+   "fps": 2.0,
+   "floor": 74,
+   "spots": [
+    {
+     "x": 10,
+     "face": 1,
+     "pose": "chiave",
+     "y": 48
+    },
+    {
+     "x": 10,
+     "face": 1,
+     "pose": "chiave",
+     "y": 22
+    },
+    {
+     "x": 21,
+     "face": 1,
+     "pose": "chiave",
+     "y": 74
+    },
+    {
+     "x": 48,
+     "face": -1,
+     "y": 74
+    },
+    {
+     "x": 53,
+     "face": -1,
+     "y": 74
+    },
+    {
+     "x": 26,
+     "face": 1,
+     "y": 74
+    }
+   ],
+   "overlay": "rooms/hangar_robot.png"
+  },
+  "ALLOGGI": {
+   "image": "rooms/alloggi.png",
+   "frames": 2,
+   "fps": 2.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 12,
+     "face": 1
+    },
+    {
+     "x": 6,
+     "face": 1
+    },
+    {
+     "x": 16,
+     "face": 1
+    }
+   ],
+   "beds": [
+    {
+     "x": 28,
+     "y": 18
+    },
+    {
+     "x": 46,
+     "y": 18
+    },
+    {
+     "x": 28,
+     "y": 9
+    },
+    {
+     "x": 46,
+     "y": 9
+    }
+   ]
+  },
+  "BAR": {
+   "image": "rooms/bar.png",
+   "frames": 2,
+   "fps": 3.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 18,
+     "face": 1,
+     "pose": "rilassa",
+     "y": 19,
+     "seat": true
+    },
+    {
+     "x": 38,
+     "face": -1,
+     "pose": "rilassa",
+     "y": 19,
+     "seat": true
+    },
+    {
+     "x": 8,
+     "face": 1,
+     "pose": "rilassa"
+    },
+    {
+     "x": 48,
+     "face": -1,
+     "pose": "rilassa"
+    },
+    {
+     "x": 28,
+     "face": 1,
+     "pose": "rilassa"
+    }
+   ]
+  },
+  "INFERMERIA": {
+   "image": "rooms/infermeria.png",
+   "frames": 2,
+   "fps": 2.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 14,
+     "face": 1,
+     "pose": "cartella"
+    },
+    {
+     "x": 8,
+     "face": 1,
+     "pose": "cartella"
+    },
+    {
+     "x": 3,
+     "face": 1,
+     "pose": "cartella"
+    }
+   ],
+   "beds": [
+    {
+     "x": 30,
+     "y": 18
+    },
+    {
+     "x": 47,
+     "y": 18
+    }
+   ]
+  },
+  "OFFICINA": {
+   "image": "rooms/officina.png",
+   "frames": 2,
+   "fps": 3.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 16,
+     "face": 1,
+     "pose": "martello"
+    },
+    {
+     "x": 42,
+     "face": 1,
+     "pose": "chiave"
+    },
+    {
+     "x": 70,
+     "face": -1,
+     "pose": "chiave"
+    },
+    {
+     "x": 8,
+     "face": 1
+    },
+    {
+     "x": 56,
+     "face": 1
+    }
+   ]
+  },
+  "ACCUMULATORE": {
+   "image": "rooms/accumulatore.png",
+   "frames": 4,
+   "fps": 1.5,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 7,
+     "face": 1
+    },
+    {
+     "x": 20,
+     "face": -1
+    },
+    {
+     "x": 14,
+     "face": 1
+    }
+   ]
+  },
+  "DEPOSITO_SCORIE": {
+   "image": "rooms/deposito_scorie.png",
+   "frames": 2,
+   "fps": 2.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 22,
+     "face": -1,
+     "pose": "chiave"
+    },
+    {
+     "x": 30,
+     "face": 1,
+     "pose": "chiave"
+    },
+    {
+     "x": 14,
+     "face": 1,
+     "pose": "chiave"
+    },
+    {
+     "x": 26,
+     "face": 1
+    }
+   ]
+  },
+  "SERRA": {
+   "image": "rooms/serra.png",
+   "frames": 2,
+   "fps": 2.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 26,
+     "face": 1,
+     "pose": "ampolla"
+    },
+    {
+     "x": 54,
+     "face": 1,
+     "pose": "ampolla"
+    },
+    {
+     "x": 80,
+     "face": -1,
+     "pose": "ampolla"
+    },
+    {
+     "x": 12,
+     "face": 1
+    },
+    {
+     "x": 40,
+     "face": 1
+    }
+   ]
+  },
+  "STABILIZZATORE": {
+   "image": "rooms/stabilizzatore.png",
+   "frames": 2,
+   "fps": 3.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 5,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 23,
+     "face": -1,
+     "pose": "pc"
+    },
+    {
+     "x": 2,
+     "face": 1,
+     "pose": "pc"
+    }
+   ]
+  },
+  "BIBLIOTECA": {
+   "image": "rooms/biblioteca.png",
+   "frames": 2,
+   "fps": 2.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 19,
+     "face": 1,
+     "pose": "cartella"
+    },
+    {
+     "x": 37,
+     "face": -1,
+     "pose": "cartella"
+    },
+    {
+     "x": 25,
+     "face": 1,
+     "pose": "cartella"
+    },
+    {
+     "x": 31,
+     "face": -1,
+     "pose": "cartella"
+    }
+   ]
+  },
+  "SALA_GIOCHI": {
+   "image": "rooms/sala_giochi.png",
+   "frames": 2,
+   "fps": 3.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 6,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 28,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 50,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 62,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 42,
+     "face": -1
+    }
+   ]
+  },
+  "GIARDINO_ZEN": {
+   "image": "rooms/giardino_zen.png",
+   "frames": 2,
+   "fps": 1.5,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 20,
+     "face": 1,
+     "pose": "medita"
+    },
+    {
+     "x": 46,
+     "face": -1,
+     "pose": "medita"
+    },
+    {
+     "x": 78,
+     "face": 1,
+     "pose": "medita"
+    },
+    {
+     "x": 104,
+     "face": -1,
+     "pose": "medita"
+    },
+    {
+     "x": 12,
+     "face": 1,
+     "pose": "medita"
+    },
+    {
+     "x": 60,
+     "face": 1,
+     "pose": "medita"
+    }
+   ]
+  },
+  "RADAR": {
+   "image": "rooms/radar.png",
+   "frames": 4,
+   "fps": 3.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 10,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 22,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 52,
+     "face": -1,
+     "pose": "pc"
+    },
+    {
+     "x": 4,
+     "face": 1
+    }
+   ]
+  },
+  "FONDERIA": {
+   "image": "rooms/fonderia.png",
+   "frames": 2,
+   "fps": 3.0,
+   "floor": 22,
+   "spots": [
+    {
+     "x": 22,
+     "face": 1,
+     "pose": "martello"
+    },
+    {
+     "x": 48,
+     "face": 1,
+     "pose": "chiave"
+    },
+    {
+     "x": 12,
+     "face": 1,
+     "pose": "martello"
+    },
+    {
+     "x": 52,
+     "face": -1
+    }
+   ]
+  }
+ },
+ "combat": {
+  "sortie": {
+   "pixel_height": 150,
+   "navicelle": {
+    "image": "combat/navicelle.png",
+    "size": [
+     16,
+     16
+    ],
+    "frames": 2,
+    "note": "righe: un colore per navicella; colonne: 2 fotogrammi di volo, poi il relitto"
+   },
+   "nemici": {
+    "image": "combat/nemici.png",
+    "size": [
+     16,
+     14
+    ],
+    "frames": 2,
+    "rows": [
+     "invasori",
+     "corazzati",
+     "veloci",
+     "rigeneranti",
+     "divoratori",
+     "spettri",
+     "sciame",
+     "vampiri",
+     "viaggiatori",
+     "ferrofagi"
+    ]
+   },
+   "esplosione": {
+    "image": "combat/esplosione.png",
+    "size": [
+     16,
+     16
+    ],
+    "frames": 6
+   },
+   "sbarramento": {
+    "image": "combat/sbarramento.png",
+    "size": [
+     32,
+     32
+    ],
+    "frames": 6
+   },
+   "scudo": {
+    "image": "combat/scudo.png",
+    "size": [
+     24,
+     24
+    ],
+    "frames": 2
+   },
+   "colpi": {
+    "image": "combat/colpi.png",
+    "size": [
+     8,
+     8
+    ],
+    "names": [
+     "laser",
+     "plasma",
+     "missile",
+     "fantasma"
+    ]
+   },
+   "mirino": {
+    "image": "combat/mirino.png",
+    "size": [
+     15,
+     15
+    ],
+    "names": [
+     "pronto",
+     "ricarica"
+    ]
+   },
+   "luna": {
+    "image": "combat/luna.png",
+    "size": [
+     24,
+     24
+    ]
+   }
+  },
+  "boss": {
+   "pixel_height": 100,
+   "robot": {
+    "image": "combat/robot.png",
+    "size": [
+     48,
+     60
+    ],
+    "anchor": [
+     24,
+     59
+    ],
+    "names": [
+     "idle",
+     "idle_b",
+     "maglio_carica",
+     "maglio",
+     "raggio_carica",
+     "raggio",
+     "scudo",
+     "evasione",
+     "colpito",
+     "finale"
+    ]
+   },
+   "boss": {
+    "image": "combat/boss.png",
+    "size": [
+     56,
+     60
+    ],
+    "anchor": [
+     28,
+     59
+    ],
+    "names": [
+     "idle",
+     "idle_b",
+     "carica_carica",
+     "carica",
+     "raffica_carica",
+     "raffica",
+     "colpito",
+     "sconfitto"
+    ],
+    "rows": [
+     "invasori",
+     "corazzati",
+     "veloci",
+     "rigeneranti",
+     "divoratori",
+     "spettri",
+     "sciame",
+     "vampiri",
+     "viaggiatori",
+     "ferrofagi",
+     "robot_nero"
+    ]
+   },
+   "impatto": {
+    "image": "combat/impatto.png",
+    "size": [
+     16,
+     16
+    ],
+    "frames": 4
+   },
+   "barriera": {
+    "image": "combat/barriera.png",
+    "size": [
+     12,
+     44
+    ],
+    "frames": 2
+   }
+  },
+  "docking": {
+   "pixel_height": 110,
+   "pilder": {
+    "image": "combat/pilder.png",
+    "size": [
+     22,
+     10
+    ],
+    "frames": 2
+   },
+   "testa": {
+    "image": "combat/testa.png",
+    "size": [
+     72,
+     46
+    ]
+   },
+   "nuvole": {
+    "image": "combat/nuvole.png",
+    "size": [
+     32,
+     12
+    ],
+    "frames": 3
+   },
+   "nucleo": {
+    "image": "combat/nucleo.png",
+    "size": [
+     48,
+     44
+    ],
+    "note": "attacchi: spalle (10,19) (38,19), anche (18,42) (30,42)"
+   },
+   "pezzi": {
+    "image": "combat/pezzi.png",
+    "size": [
+     18,
+     18
+    ],
+    "rows": [
+     "braccio",
+     "gamba"
+    ],
+    "note": "colonne: ruotato di 0, 90, 180, 270 gradi"
+   },
+   "lanciatore": {
+    "image": "combat/lanciatore.png",
+    "size": [
+     24,
+     14
+    ]
+   }
+  }
+ },
+ "world": {
+  "image": "world/mondo.png",
+  "size": [
+   192,
+   74
+  ],
+  "lon0": -180.0,
+  "lat0": 80.0,
+  "deg_per_pixel": 1.875,
+  "regions": {
+   "nord_america": "#ff0000",
+   "sud_america": "#00ff00",
+   "europa": "#0000ff",
+   "africa": "#ffff00",
+   "medio_oriente": "#ff00ff",
+   "asia": "#00ffff",
+   "giappone": "#ff8000",
+   "oceania": "#8000ff"
+  },
+  "anchors": {
+   "nord_america": [
+    42,
+    18
+   ],
+   "sud_america": [
+    63,
+    50
+   ],
+   "europa": [
+    102,
+    16
+   ],
+   "africa": [
+    105,
+    39
+   ],
+   "medio_oriente": [
+    120,
+    28
+   ],
+   "asia": [
+    146,
+    18
+   ],
+   "giappone": [
+    169,
+    23
+   ],
+   "oceania": [
+    167,
+    56
+   ]
+  },
+  "icons": {
+   "image": "world/icone.png",
+   "size": [
+    11,
+    11
+   ],
+   "names": [
+    "base",
+    "onu",
+    "allarme"
+   ]
+  }
+ }
+}
