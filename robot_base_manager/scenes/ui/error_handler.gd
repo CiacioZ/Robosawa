@@ -14,15 +14,33 @@ func check_build_resources(cost: int, resource: String = "leghe") -> bool:
 	return true
 
 
-## Verifica risorse per potenziamento stanza.
-func check_upgrade_resources(metal_cost: int, research_cost: int) -> bool:
-	if GameState.resources.get("leghe", 0) < metal_cost:
-		error_message.emit("Risorse insufficienti: servono %d Leghe" % metal_cost)
-		return false
-	if GameState.resources.get("dati", 0) < research_cost:
-		error_message.emit("Risorse insufficienti: servono %d Dati" % research_cost)
-		return false
+## Da dove viene ogni risorsa: si dice quando manca.
+const WHERE_FROM := {
+	"leghe": "le fa la Fonderia, o si comprano al mercato (pulsante 🛒 in alto)",
+	"fondi": "arrivano dalle regioni a ogni ciclo, meno gli stipendi",
+	"dati": "li producono i Laboratori",
+	"energia": "la producono i Generatori",
+}
+
+
+## Verifica un costo in più risorse: { risorsa: quantità }. Dice che cosa manca e da dove viene.
+func check_cost(cost: Dictionary) -> bool:
+	for resource in cost:
+		if GameState.resources.get(resource, 0) < cost[resource]:
+			error_message.emit("Mancano %d %s: %s" % [ceili(cost[resource] - GameState.resources.get(resource, 0)),
+				resource.capitalize(), WHERE_FROM.get(resource, "")])
+			return false
 	return true
+
+
+## Verifica risorse per costruire una stanza (dig: Leghe in più per lo scavo).
+func check_room_resources(type: RoomData.RoomType, dig := 0) -> bool:
+	return check_cost({ "leghe": RoomData.BASE_COSTS[type] + dig, "fondi": RoomData.FUNDS_COSTS[type] })
+
+
+## Verifica risorse per potenziamento stanza.
+func check_upgrade_resources(metal_cost: int, research_cost: int, funds_cost := 0) -> bool:
+	return check_cost({ "leghe": metal_cost, "fondi": funds_cost, "dati": research_cost })
 
 
 ## Verifica alloggi pieni per reclutamento (Req 3.8).

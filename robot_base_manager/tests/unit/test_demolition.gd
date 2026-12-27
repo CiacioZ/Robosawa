@@ -23,7 +23,7 @@ func _place(type: RoomData.RoomType, cell: Vector2i) -> int:
 func test_refund_is_half_of_what_was_spent():
 	var id := _place(RoomData.RoomType.LABORATORIO, Vector2i(0, 0))
 	var room: RoomData = GameState.base_graph.nodes[id]
-	assert_eq(room.demolition_refund(), 15, "Half of 30")
+	assert_eq(room.demolition_refund(), RoomData.BASE_COSTS[room.type] / 2, "Half of the alloys")
 	var spent: int = RoomData.BASE_COSTS[room.type]
 	for i in 2:
 		spent += room.get_upgrade_metal_cost()
@@ -44,8 +44,9 @@ func test_demolition_frees_cells_links_and_staff():
 	worker.post_room_id = lab
 	GameState.staff.append(worker)
 	var before: float = GameState.resources["leghe"]
-	assert_eq(_bm.demolish_room(lab), 15)
-	assert_eq(GameState.resources["leghe"], before + 15)
+	var refund: int = RoomData.BASE_COSTS[RoomData.RoomType.LABORATORIO] / 2
+	assert_eq(_bm.demolish_room(lab), refund)
+	assert_eq(GameState.resources["leghe"], before + refund)
 	assert_false(GameState.base_graph.nodes.has(lab))
 	assert_true(GameState.base_graph.get_edges_for_node(lab).is_empty(), "Doors and cables gone")
 	assert_eq(BaseLayout.placement_error(RoomData.RoomType.LABORATORIO, Vector2i(2, 0)), "", "Space free again")

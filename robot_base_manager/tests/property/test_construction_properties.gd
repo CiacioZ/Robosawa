@@ -189,8 +189,9 @@ func test_upgrade_robot_stat_correct_cost():
 
 		var metal_before: int = GameState.resources["leghe"]
 		var research_before: int = GameState.resources["dati"]
-		var expected_metal: int = 15 * current_level
-		var expected_research: int = 20 * current_level
+		var expected_metal: int = RobotData.UPGRADE_METAL * current_level
+		var expected_research: int = RobotData.UPGRADE_DATA * current_level
+		var funds_before: int = GameState.resources["fondi"]
 
 		var result: bool = _bm.upgrade_robot_stat(stat_name)
 		assert_true(result, "Iter %d: upgrade %s should succeed" % [i, stat_name])
@@ -198,6 +199,8 @@ func test_upgrade_robot_stat_correct_cost():
 			"Iter %d: metal cost for %s at level %d" % [i, stat_name, current_level])
 		assert_eq(research_before - GameState.resources["dati"], expected_research,
 			"Iter %d: research cost for %s at level %d" % [i, stat_name, current_level])
+		assert_eq(funds_before - GameState.resources["fondi"], RobotData.UPGRADE_FUNDS * current_level,
+			"Iter %d: funds cost for %s at level %d" % [i, stat_name, current_level])
 
 
 func test_upgrade_robot_stat_blocked_at_max():

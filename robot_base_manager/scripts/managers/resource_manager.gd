@@ -18,7 +18,7 @@ var production_timer: float = 0.0
 ## di prima e il Robot arrivava all'assalto finale indebolito.
 const LAB_DATA_PER_LEVEL := 2.0
 const FONDERIA_METAL_PER_LEVEL := 2.5
-const FONDERIA_ENERGY_PER_LEVEL := 2.0
+const FONDERIA_ENERGY_PER_LEVEL := 1.0   # era 2: con un Generatore in più la base minima si regge
 # Riparazione del Robot (GDD §2.1, §3.3): l'Officina è la stanza del Robot e ripara
 # quello danneggiato consumando Leghe; non produce niente (le Leghe le fa la Fonderia)
 const REPAIR_HP_PER_LEVEL := 3.0     # HP riparati a ciclo per livello di Officina
@@ -39,6 +39,9 @@ const FUNDING_PER_CYCLE := 20
 
 ## Tesi Quantistica: fattore casuale dell'Energia, estratto a ogni ciclo
 var quantum_factor: float = 1.0
+## Da dove è venuta e dove è andata ogni risorsa nell'ultimo ciclo (la leggono la barra in
+## alto, il manuale e i consigli): risorsa → { voce: quantità }.
+var flow := { "energia": {}, "leghe": {}, "dati": {}, "fondi": {} }
 ## Energia pagata dalle stanze nell'ultimo ciclo, e stanze rimaste al buio perché
 ## l'Energia non bastava (si azzera a ogni ciclo, la usa la vista per avvisare)
 var last_upkeep: float = 0.0
@@ -59,6 +62,8 @@ func _process(delta: float) -> void:
 			quantum_factor = randf_range(1.0 - spread, 1.0 + spread)
 		GameState.day_cycle += 1
 		unpaid_rooms = []
+		for resource in flow:
+			flow[resource] = {}
 		cycle_started.emit()
 		_produce_all_rooms()
 		payroll_processed.emit(process_payroll())
@@ -69,15 +74,31 @@ func _process(delta: float) -> void:
 ## senza finisce in GameState.unpaid_staff. Ritorna true se sono stati pagati tutti.
 func process_payroll() -> bool:
 	# Finanziamento dalle regioni della mappa (GDD §6.3), ridotto dal loro Panico
-	GameState.resources["fondi"] += WorldManager.funding() if WorldManager.is_active() else FUNDING_PER_CYCLE
+	var funding: int = WorldManager.funding() if WorldManager.is_active() else FUNDING_PER_CYCLE
+	GameState.resources["fondi"] += funding
+	_note("fondi", "Finanziamento dalle regioni", funding)
 	GameState.unpaid_staff = []
 	for s in GameState.staff:
 		if GameState.resources["fondi"] >= s.get_salary():
 			GameState.resources["fondi"] -= s.get_salary()
+			_note("fondi", "Stipendi", -s.get_salary())
 		else:
 			GameState.unpaid_staff.append(s.id)
 	GameState.resources_changed.emit()
 	return GameState.unpaid_staff.is_empty()
+
+
+## Segna una voce del bilancio dell'ultimo ciclo.
+func _note(resource: String, voice: String, amount: float) -> void:
+	flow[resource][voice] = flow[resource].get(voice, 0.0) + amount
+
+
+## Il saldo di una risorsa in un minuto, al ritmo dell'ultimo ciclo (senza spese e scontri).
+func per_minute(resource: String) -> float:
+	var total := 0.0
+	for voice in flow[resource]:
+		total += flow[resource][voice]
+	return total * 60.0 / BASE_PRODUCTION_INTERVAL
 
 
 func _produce_all_rooms() -> void:
@@ -103,6 +124,7 @@ func _produce_all_rooms() -> void:
 		var production := calculate_room_production(room_id)
 		for resource_type in production:
 			GameState.resources[resource_type] += production[resource_type]
+			_note(resource_type, "Generatori", production[resource_type])
 	for room_id in order:
 		var room: RoomData = graph.nodes[room_id]
 		if not room.is_active or not room.powered or room_id not in energy_network:
@@ -116,6 +138,7 @@ func _produce_all_rooms() -> void:
 			continue
 		GameState.resources["energia"] -= upkeep
 		last_upkeep += upkeep
+		_note("energia", "Consumo delle stanze", -upkeep)
 
 	for room_id in order:
 		var room: RoomData = graph.nodes[room_id]
@@ -135,10 +158,12 @@ func _produce_all_rooms() -> void:
 			continue
 		for resource_type in consumption:
 			GameState.resources[resource_type] -= consumption[resource_type]
+			_note(resource_type, "Fonderia", -consumption[resource_type])
 
 		var production := calculate_room_production(room_id)
 		for resource_type in production:
 			GameState.resources[resource_type] += production[resource_type]
+			_note(resource_type, "Laboratori" if room.type == RoomData.RoomType.LABORATORIO else "Fonderia", production[resource_type])
 
 	GameState.resources_changed.emit()
 
@@ -173,6 +198,7 @@ func _repair_robot(room_id: int) -> int:
 		return 0
 	robot.hp += hp
 	GameState.resources["leghe"] -= hp * REPAIR_METAL_PER_HP
+	_note("leghe", "Riparazione del Robot", -hp * REPAIR_METAL_PER_HP)
 	last_repair["hp"] += hp
 	last_repair["leghe"] += hp * REPAIR_METAL_PER_HP
 	return hp

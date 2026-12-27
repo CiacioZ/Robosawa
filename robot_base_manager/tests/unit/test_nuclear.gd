@@ -145,8 +145,8 @@ func test_tutorial_asks_nucleare_for_a_deposit():
 	GameState.tutorial_completed = false
 	tm.start()
 	var gen := _bm.build_room(RoomData.RoomType.GENERATORE, Vector2i.ZERO)
-	_bm.build_room(RoomData.RoomType.LABORATORIO, Vector2i.ZERO, gen)
-	_bm.build_room(RoomData.RoomType.HANGAR, Vector2i.ZERO, gen)
+	for type in [RoomData.RoomType.LABORATORIO, RoomData.RoomType.FONDERIA, RoomData.RoomType.HANGAR, RoomData.RoomType.GENERATORE]:
+		_bm.build_room(type, Vector2i.ZERO, gen)
 	for i in range(2):
 		_bm.build_room(RoomData.RoomType.ALLOGGI, Vector2i.ZERO, gen)
 	for i in range(3):
@@ -154,4 +154,4 @@ func test_tutorial_asks_nucleare_for_a_deposit():
 	assert_eq(tm.current_step, TutorialManager.TutorialStep.BUILD_THESIS_ROOM)
 	assert_string_contains(tm.get_current_instruction(), "Deposito Scorie")
 	_bm.build_room(RoomData.RoomType.DEPOSITO_SCORIE, Vector2i.ZERO, gen)
-	assert_true(tm.is_complete())
+	assert_eq(tm.current_step, TutorialManager.TutorialStep.ECONOMY, "Only the explanations are left")

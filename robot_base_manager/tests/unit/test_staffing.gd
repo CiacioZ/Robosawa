@@ -275,13 +275,15 @@ func test_starting_resources_cover_the_minimum_staff():
 		_start(GameData.EnergyType.NUCLEARE, archetype)
 		var robot: RobotData = GameState.robot
 		var crew: Array = StaffRules.base_crew(robot, GameData.EnergyType.NUCLEARE)
-		# Generatore, Laboratorio, Deposito Scorie, e l'Hangar se non ha già i Tecnici di lancio
-		var expected := 3 + (1 if robot.get_required_support() == 0 else 0)
+		# Due Generatori, Fonderia, Laboratorio, Deposito Scorie, e l'Hangar se non ha già i Tecnici di lancio
+		var expected := 5 + (1 if robot.get_required_support() == 0 else 0)
 		assert_eq(crew.size(), expected, "Archetype %d" % archetype)
 		var funds := GameState.starting_funds(robot, GameData.EnergyType.NUCLEARE)
 		var hires: int = StaffData.RECRUIT_COSTS[Role.PILOTA] * robot.get_required_pilots() \
 			+ 15 * (robot.get_required_support() + crew.size())
-		assert_eq(funds, hires + GameState.STARTING_FUNDS_MARGIN)
+		var rooms: int = GameState.starting_rooms(robot, GameData.EnergyType.NUCLEARE).reduce(
+			func(sum, type): return sum + RoomData.FUNDS_COSTS[type], 0)
+		assert_eq(funds, hires + rooms + GameState.STARTING_FUNDS_MARGIN)
 		assert_eq(GameState.starting_staff(robot, GameData.EnergyType.NUCLEARE), robot.get_crew_size() + crew.size())
 
 
@@ -335,8 +337,11 @@ func test_tutorial_asks_to_staff_the_rooms():
 	var gen := bm.build_room(Type.GENERATORE, Vector2i.ZERO)
 	var lab := bm.build_room(Type.LABORATORIO, Vector2i.ZERO, gen)
 	var hangar := bm.build_room(Type.HANGAR, Vector2i.ZERO, gen)
+	var foundry := bm.build_room(Type.FONDERIA, Vector2i.ZERO, gen)
+	assert_eq(tm.current_step, TutorialManager.TutorialStep.GRID)
+	var second := bm.build_room(Type.GENERATORE, Vector2i.ZERO, gen)
 	assert_eq(tm.current_step, TutorialManager.TutorialStep.BUILD_QUARTERS)
-	assert_string_contains(tm.get_current_instruction(), "0/4", "One pilot and three workers to house")
+	assert_string_contains(tm.get_current_instruction(), "0 su 6", "One pilot and five workers to house")
 	for i in 2:
 		bm.build_room(Type.ALLOGGI, Vector2i.ZERO, gen)
 	sm.assign_to_robot(sm.recruit("PILOTA"))
@@ -345,8 +350,9 @@ func test_tutorial_asks_to_staff_the_rooms():
 	assert_string_contains(text, "Generatore → Manutentore")
 	assert_string_contains(text, "Laboratorio → Tecnico di Laboratorio")
 	assert_string_contains(text, "Hangar → Tecnico Hangar")
-	sm.assign_to_room(sm.recruit("MANUTENTORE_BASE"), gen)
+	for id in [gen, second, foundry]:
+		sm.assign_to_room(sm.recruit("MANUTENTORE_BASE"), id)
 	sm.assign_to_room(sm.recruit("TECNICO_LABORATORIO"), lab)
 	assert_false(tm.is_complete())
 	sm.assign_to_room(sm.recruit("TECNICO_HANGAR"), hangar)
-	assert_true(tm.is_complete(), "Base staffed: the guide is over")
+	assert_eq(tm.current_step, TutorialManager.TutorialStep.ECONOMY, "Base staffed: only the explanations are left")

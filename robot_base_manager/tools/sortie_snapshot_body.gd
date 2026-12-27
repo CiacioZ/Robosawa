@@ -177,15 +177,15 @@ func _boss(cm: CombatManager, opts: Dictionary) -> void:
 	d.crisis_at = -1 if not opts.has("crisi") else d.crisis_at
 	if opts.has("intento"):
 		d.intent = opts["intento"]
-	if opts.has("difesa"):
-		d.stance = opts["difesa"]
+	if opts.has("parte"):
+		d.target = opts["parte"]
 	if opts.has("mossa"):
 		d.command = opts["mossa"]
 	if stadio != "decidi":
 		d.confirm()
 	if stadio == "esito":
-		d.needle = d.zone_center
-		d.calibrate()
+		d.test.score = 1.0
+		d.finish_test()
 		d.step(float(opts.get("istante", "0.6")))
 	if stadio == "sicure":
 		d.finisher_key(d.finisher.code[0])

@@ -9937,6 +9937,29 @@
       28
      ],
      "frames": 1
+    },
+    "capsule": {
+     "image": "combat/sortita/capsule.png",
+     "size": [
+      16,
+      16
+     ],
+     "frames": 5,
+     "names": [
+      "potenza",
+      "scudo",
+      "riparo",
+      "missili",
+      "rottame"
+     ]
+    },
+    "mina": {
+     "image": "combat/sortita/mina.png",
+     "size": [
+      16,
+      16
+     ],
+     "frames": 4
     }
    },
    "sfondo": {

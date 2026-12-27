@@ -10,6 +10,7 @@ extends Node
 
 const FEED_PER_LEVEL := 1          # Biomassa consumata da ogni Generatore, per livello
 const GREENHOUSE_PER_LEVEL := 3    # Biomassa prodotta da ogni Serra alimentata, per livello
+const DARK_PER_LEVEL := 1          # al buio la Serra cresce piano: così la base si riprende da sola
 const HYDROPONIC_PER_LEVEL := 4    # con le Colture idroponiche
 const SYMBIOSIS_MULTIPLIER := 1.15 # Generatori nutriti, con la Simbiosi
 const STARTING_BIOMASS := 40
@@ -46,10 +47,14 @@ static func get_consumption() -> int:
 static func get_production() -> int:
 	var total := 0
 	for room in GameState.base_graph.nodes.values():
-		if room.type == RoomData.RoomType.SERRA and room.is_active and room.powered and not room.infested \
-				and StaffRules.is_staffed(room):
-			total += int((HYDROPONIC_PER_LEVEL if ResearchManager.has("colture_idroponiche") else GREENHOUSE_PER_LEVEL)
-				* room.level * StaffRules.crew_multiplier(room))
+		if room.type != RoomData.RoomType.SERRA or not room.is_active or room.infested or not StaffRules.is_staffed(room):
+			continue
+		# Prima al buio non produceva niente: Generatori a digiuno, Serra spenta, e la base
+		# restava ferma per sempre (partita simulata del 2026-12-27)
+		var each := DARK_PER_LEVEL
+		if room.powered:
+			each = HYDROPONIC_PER_LEVEL if ResearchManager.has("colture_idroponiche") else GREENHOUSE_PER_LEVEL
+		total += int(each * room.level * StaffRules.crew_multiplier(room))
 	return total
 
 

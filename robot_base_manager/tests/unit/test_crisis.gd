@@ -60,7 +60,12 @@ func _duel_with(kind: ConsoleCrisis.Kind) -> BossDuel:
 func _next(d: BossDuel) -> void:
 	GameState.robot.hp = GameState.robot.max_hp
 	d.confirm()
-	d.step(BossDuel.AFTER_SECONDS)
+	while d.stage != BossDuel.Stage.DECIDE:
+		if d.stage == BossDuel.Stage.DEFEND:
+			for b in d.defense.blows:
+				b["result"] = "bene"
+			d.defense.done = true
+		d.step(0.2)
 
 
 # --- Guasti ---
@@ -68,23 +73,30 @@ func _next(d: BossDuel) -> void:
 func test_cable_takes_a_defence_offline_until_repaired():
 	var d := _duel_with(ConsoleCrisis.Kind.CAVO)
 	d.crisis.system = "scudo"
-	assert_ne(d.choose_stance("scudo"), "", "Shield offline")
-	assert_ne(d.pilot_stance(), "scudo", "Not even the pilot proposes it")
-	assert_eq(d.choose_stance("ripara"), "")
+	d.intent = "carica"
+	d._boss_turn()
+	assert_eq(d.defense.offline, "para", "No parrying")
+	d.stage = BossDuel.Stage.DECIDE
+	assert_true("ripara" in d.moves())
+	assert_eq(d.order("ripara"), "")
 	_next(d)
 	assert_true(d.crisis.resolved)
-	assert_eq(d.choose_stance("scudo"), "", "Back online")
-	assert_false("ripara" in d.stances())
+	assert_false("ripara" in d.moves())
+	d.intent = "carica"
+	d.staggered = false
+	d.last_result = {}
+	d._boss_turn()
+	assert_eq(d.defense.offline, "", "Back online")
 
 
 func test_cable_on_calibration_skips_it():
 	var d := _duel_with(ConsoleCrisis.Kind.CAVO)
 	d.calibration = true
 	d.crisis.system = "calibrazione"
-	assert_false(d.can_calibrate())
-	d.crisis.repair()
 	d.order("maglio_perforante")
-	assert_true(d.can_calibrate())
+	assert_false(d.can_test())
+	d.crisis.repair()
+	assert_true(d.can_test())
 
 
 func test_reactor_weakens_then_burns():
@@ -97,11 +109,13 @@ func test_reactor_weakens_then_burns():
 	assert_false(c.fast, "Too slow for the bonus")
 
 
-func test_repair_gives_up_the_defence():
+func test_repair_gives_up_the_attack():
 	var d := _duel_with(ConsoleCrisis.Kind.REATTORE)
-	d.intent = "carica"
-	assert_gt(d.guard_factor("ripara"), d.guard_factor("scudo"))
-	assert_lt(d.guard_factor("ripara"), d.guard_factor("affondo"))
+	var hp: int = _cm.boss["hp"]
+	d.order("ripara")
+	d.confirm()
+	assert_eq(_cm.boss["hp"], hp, "Nobody is shooting")
+	assert_true(d.crisis.resolved)
 
 
 func test_panic_is_calmed_by_the_right_phrase():
@@ -146,13 +160,14 @@ func test_steam_bursts_after_three_exchanges():
 func test_quantum_inversion_swaps_defences_for_two_exchanges():
 	var d := _duel_with(ConsoleCrisis.Kind.INVERSIONE)
 	d.intent = "carica"
-	assert_lt(d.guard_factor("evasione"), d.guard_factor("scudo"), "Inverted: Evasion means Shield")
+	d._boss_turn()
+	assert_eq(d.defense.answer("B"), "giu", "Inverted: down jumps")
+	assert_eq(d.defense.answer("D"), "para", "Parrying is still Space")
+	d.stage = BossDuel.Stage.DECIDE
 	_next(d)
 	assert_false(d.crisis.resolved)
 	_next(d)
 	assert_true(d.crisis.resolved, "Passes on its own")
-	d.intent = "carica"
-	assert_lt(d.guard_factor("scudo"), d.guard_factor("evasione"))
 
 
 func test_polarity_blocks_the_finisher():
@@ -166,7 +181,6 @@ func test_polarity_blocks_the_finisher():
 func test_blackout_hides_the_boss_until_the_light_is_back():
 	var d := _duel_with(ConsoleCrisis.Kind.BLACKOUT)
 	assert_true(d.intent_hidden())
-	assert_eq(d.forecast()["taken"], -1, "Nobody knows")
 	var c := d.crisis
 	assert_false(c.divert_batteries(), "No batteries yet")
 	var bm := BaseManager.new()
@@ -198,12 +212,17 @@ func test_psychic_resonance_needs_two_phrases():
 
 func test_fixing_at_once_boosts_the_next_exchanges():
 	var d := _duel_with(ConsoleCrisis.Kind.REATTORE)
-	d.choose_stance("ripara")
+	d.order("ripara")
 	_next(d)
 	assert_true(d.crisis.fast)
 	assert_eq(d.boost, BossDuel.BOOST_EXCHANGES)
+	d.covered = ""
+	d.momentum = 0
 	d.intent = "carica"
-	assert_almost_eq(d.attack_factor("scudo"), ConsoleCrisis.BOOST_AIM, 0.001)
+	var boosted := d.attack_factor("maglio_perforante", "corpo")
+	d.boost = 0
+	assert_almost_eq(boosted, d.attack_factor("maglio_perforante", "corpo") * ConsoleCrisis.BOOST_AIM, 0.001)
+	d.boost = BossDuel.BOOST_EXCHANGES
 	_next(d)
 	_next(d)
 	assert_eq(d.boost, 0, "Only two exchanges")
@@ -266,9 +285,6 @@ func test_console_shows_the_radio_phrases():
 
 func test_console_offers_the_repair():
 	var view := _view(ConsoleCrisis.Kind.REATTORE)
-	assert_true(view._stance_buttons.has("ripara"))
-	var press := InputEventKey.new()
-	press.keycode = KEY_R
-	press.pressed = true
-	view._unhandled_key_input(press)
-	assert_eq(view.duel.stance, "ripara")
+	assert_true(view.console._buttons.has("ripara"))
+	view.console.move_chosen.emit("ripara")
+	assert_eq(view.duel.command, "ripara")

@@ -1,7 +1,7 @@
 # console_crisis.gd - Guasti della console e imprevisti delle Tesi nello scontro col Boss
 # (GDD §5.2, "Gestione Crisi" e "Imprevisti Energia"). Una crisi va a scambi, non a tempo:
 # resta finché il giocatore non la risolve e intanto pesa sullo scontro. La maggior parte si
-# risolve scegliendo «Ripara il guasto» al posto della difesa; il panico e la risonanza con
+# risolve scegliendo «Ripara il guasto» al posto di un attacco; il panico e la risonanza con
 # la frase giusta alla radio; l'inversione passa da sola. Risolverla subito, nello scambio in
 # cui scoppia, potenzia i sistemi per i due scambi seguenti.
 # Guasti: cavo staccato, reattore surriscaldato, pilota in panico. Imprevisti: sfiato del
@@ -81,7 +81,8 @@ func setup(crisis_kind: Kind, lead: StaffData, rng: RandomNumberGenerator) -> vo
 func description() -> String:
 	match kind:
 		Kind.CAVO:
-			return "%s non funziona finché non ripari il cavo." % system.capitalize()
+			return "%s finché non ripari il cavo." % { "scudo": "Non puoi parare (Spazio)", "evasione": "Non puoi schivare di lato (← →)",
+				"calibrazione": "Le armi non si possono mirare" }[system]
 		Kind.REATTORE:
 			return "Attacco −20%. Se non lo ripari, tra poco il calore danneggia il Robot."
 		Kind.PANICO:
@@ -91,11 +92,11 @@ func description() -> String:
 		Kind.VAPORE:
 			return "La pressione sale: ripara entro %d scambi o il vapore scoppia (−%d%% HP)." % [BURST_AFTER, int(BURST_DAMAGE * 100)]
 		Kind.INVERSIONE:
-			return "Per due scambi Scudo ed Evasione sono scambiati: scegli l'uno per avere l'altra."
+			return "Per due scambi salto e schivata bassa sono scambiati: ↑ abbassa e ↓ salta."
 		Kind.POLARITA:
-			return "Colpo Finale bloccato e zona verde dimezzata finché non ripari."
+			return "Colpo Finale bloccato e mira più difficile finché non ripari."
 		Kind.BLACKOUT:
-			return "Non vedi più che cosa prepara il Boss. Ripara, devia gli Accumulatori o aspetta tre scambi."
+			return "Non vedi più che cosa prepara il mostro. Ripara, devia gli Accumulatori o aspetta tre scambi."
 		Kind.INFEZIONE:
 			return "A ogni scambio il Robot perde il %d%% degli HP finché non ripari." % int(INFECTION_DRAIN * 100)
 	return ""
@@ -103,7 +104,7 @@ func description() -> String:
 
 # --- Effetti sugli scambi ---
 
-## Si risolve scegliendo «Ripara il guasto» al posto della difesa.
+## Si risolve scegliendo «Ripara il guasto» al posto di un attacco.
 func can_repair() -> bool:
 	return not resolved and kind not in [Kind.PANICO, Kind.RISONANZA, Kind.INVERSIONE]
 
@@ -180,7 +181,7 @@ func repair() -> bool:
 	if not can_repair():
 		return false
 	_resolve(true, {
-		Kind.CAVO: "Cavo ricollegato: %s di nuovo online." % system.capitalize(),
+		Kind.CAVO: "Cavo ricollegato: tutto di nuovo online.",
 		Kind.REATTORE: "Reattore raffreddato.",
 		Kind.VAPORE: "Vapore sfiatato in tempo.",
 		Kind.POLARITA: "Polarità riallineata.",

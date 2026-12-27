@@ -29,6 +29,7 @@ func before_each():
 	add_child_autofree(_ev)
 	for i in range(4):
 		_bm.build_room(RoomData.RoomType.ALLOGGI, Vector2i.ZERO)
+	GameState.resources["fondi"] = 100
 
 
 func _recruit(n: int, role: String = "PILOTA") -> Array[StaffData]:

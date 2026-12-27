@@ -147,12 +147,13 @@ static func describe(room: RoomData) -> String:
 	return ""
 
 
-## Personale minimo per far funzionare la base iniziale (Generatore, Laboratorio,
-## Hangar, stanza della Tesi), oltre a Piloti e Tecnici di lancio: ruoli da reclutare.
+## Personale minimo per far funzionare la base iniziale (due Generatori, Laboratorio,
+## Fonderia, Hangar, stanza della Tesi), oltre a Piloti e Tecnici di lancio: ruoli da reclutare.
 static func base_crew(robot: RobotData, energy: int) -> Array:
 	if not enforced:
 		return []
-	var roles: Array = [StaffData.Role.MANUTENTORE_BASE, StaffData.Role.TECNICO_LABORATORIO]
+	var roles: Array = [StaffData.Role.MANUTENTORE_BASE, StaffData.Role.MANUTENTORE_BASE,
+		StaffData.Role.MANUTENTORE_BASE, StaffData.Role.TECNICO_LABORATORIO]
 	# I Tecnici di lancio del Modulare Magnetico stanno già nell'Hangar
 	if robot.get_required_support() < MIN_WORKERS:
 		roles.append(StaffData.Role.TECNICO_HANGAR)

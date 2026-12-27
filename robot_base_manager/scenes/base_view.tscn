@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://bq7vot4vplh6h" path="res://scenes/ui/map_panel.gd" id="6"]
 [ext_resource type="Script" uid="uid://dxgexljbqyb5r" path="res://scenes/ui/section_view.gd" id="7"]
 [ext_resource type="Script" uid="uid://do2g7xgcxwvi2" path="res://scenes/ui/world_map_view.gd" id="8"]
+[ext_resource type="Script" path="res://scenes/ui/guide_panel.gd" id="guida"]
 
 [node name="BaseView" type="Control" unique_id=1844468518]
 layout_mode = 3
@@ -116,21 +117,7 @@ theme_override_constants/separation = 6
 [node name="TutorialPanel" type="PanelContainer" parent="MapArea" unique_id=1236035924]
 unique_name_in_owner = true
 layout_mode = 2
-
-[node name="HBox" type="HBoxContainer" parent="MapArea/TutorialPanel" unique_id=1131259497]
-layout_mode = 2
-
-[node name="TutorialLabel" type="Label" parent="MapArea/TutorialPanel/HBox" unique_id=455609415]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-autowrap_mode = 3
-
-[node name="SkipButton" type="Button" parent="MapArea/TutorialPanel/HBox" unique_id=426166521]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-text = "Salta tutorial"
+script = ExtResource("guida")
 
 [node name="MapStage" type="Control" parent="MapArea" unique_id=1791344011]
 unique_name_in_owner = true

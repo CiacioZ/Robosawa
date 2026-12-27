@@ -365,7 +365,10 @@ func _process(delta: float) -> void:
 
 func _on_node_added(node: Node) -> void:
 	if node is BaseButton and not node.has_meta("muto"):
-		node.pressed.connect(_on_button.bind(node))
+		# un pulsante spostato da un contenitore all'altro rientra nell'albero: non si collega due volte
+		var action := _on_button.bind(node)
+		if not node.pressed.is_connected(action):
+			node.pressed.connect(action)
 	elif node is TabBar:
 		node.tab_changed.connect(func(_tab): play("scatto"))
 

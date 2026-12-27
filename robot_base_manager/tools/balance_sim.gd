@@ -152,6 +152,13 @@ func _flow_summary(rows: Array) -> void:
 			parts.append("%s %+.0f / %+.0f / %+.0f" % [res, totals.get(res + "/ciclo", 0.0) / minutes,
 				totals.get(res + "/scontri", 0.0) / minutes, totals.get(res + "/spese", 0.0) / minutes])
 		print("Atto %d (%.0f min in tutto): %s" % [act, minutes, "  |  ".join(parts)])
+	print("== spese volute e fermate da ogni risorsa (in equilibrio se si assomigliano) ==")
+	for act in [1, 2, 3]:
+		var sum := { "leghe": 0, "fondi": 0, "dati": 0 }
+		for r in rows:
+			for res in r["lacking"].get(act, {}):
+				sum[res] += r["lacking"][act][res]
+		print("Atto %d: %s" % [act, sum])
 
 
 ## Scontri normali a gruppi di 10 vittorie: livello nemico, potenza del Robot

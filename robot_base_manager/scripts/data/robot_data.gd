@@ -74,12 +74,23 @@ func _upgrade_growth(stat_level: int) -> float:
 	return stat_level * (1.0 + maxi(0, stat_level - UPGRADE_FREE_LEVEL) / UPGRADE_SCALE)
 
 
+## Un potenziamento costa Leghe, Fondi e Dati (2026-12-27: prima solo Leghe e Dati, e le
+## Leghe non bastavano mai; i Dati invece avanzavano a migliaia).
+const UPGRADE_METAL := 12
+const UPGRADE_FUNDS := 4
+const UPGRADE_DATA := 22
+
+
 func get_upgrade_metal_cost(stat_level: int) -> int:
-	return roundi(15 * _upgrade_growth(stat_level))
+	return roundi(UPGRADE_METAL * _upgrade_growth(stat_level))
+
+
+func get_upgrade_funds_cost(stat_level: int) -> int:
+	return roundi(UPGRADE_FUNDS * _upgrade_growth(stat_level))
 
 
 func get_upgrade_research_cost(stat_level: int) -> int:
-	return roundi(20 * _upgrade_growth(stat_level))
+	return roundi(UPGRADE_DATA * _upgrade_growth(stat_level))
 
 
 ## Limite di potenziamento: 5 per livello di Hangar, +5 con il Telaio avanzato.

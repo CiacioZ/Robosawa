@@ -41,6 +41,8 @@ var last_barrage := {}            # { pos, hits, dealt, killed, time } dell'ulti
 ## hits: [{ enemy, nav, dmg, shield, phased, base }] } (indici in navicelle ed enemies)
 var last_volley := {}
 var _volley_timer := VOLLEY_SECONDS
+var sortie_scraps := 0            # Leghe raccolte in volo dal giocatore (SortieGame)
+var boss_wounded := false         # nave madre distrutta: il Boss è arrivato ferito
 ## Aggancio (tra Sortita e Boss): la BaseView lo fa giocare; senza, si risolve da solo
 ## col risultato medio. docking: moltiplicatori delle statistiche del Robot per il Boss.
 var docking_enabled := false
@@ -109,6 +111,7 @@ const RAILGUN_PER_PAIR := 0.15           # Colpo Finale: +15% per coppia N–S n
 # potenza del Robot, i comandi speciali costano Energia a ogni uso
 const REFUEL_PER_STAT := 4         # ⚡ per punto di Attacco + Difesa + Velocità
 const COMMAND_ENERGY := {
+	"salva_missili": 6,
 	"attacco_combinato": 10,
 	"aggancio_magnetico": 20,
 	"salto_temporale": 20,
@@ -116,7 +119,7 @@ const COMMAND_ENERGY := {
 	"colpo_finale": 40,
 }
 const OFFENSIVE_SHOOTER := ["attacca", "concentra_fuoco"]
-const OFFENSIVE_ROBOT := ["maglio_perforante", "attacco_combinato", "colpo_finale"]
+const OFFENSIVE_ROBOT := ["maglio_perforante", "attacco_combinato", "salva_missili", "lama_stellare", "colpo_finale"]
 # Nemici (GDD §1.1, §6.1)
 const VAMPIRE_NIGHT := 1.5
 const VAMPIRE_DAY := 0.7
@@ -349,6 +352,8 @@ func _start_shooter_phase() -> void:
 	barrage_cooldown = 0.0
 	last_barrage = {}
 	last_volley = {}
+	sortie_scraps = 0
+	boss_wounded = false
 	_volley_timer = VOLLEY_SECONDS
 	shield_reserve = SHIELD_RESERVE * (fotonica_defense() if GameState.energy_type == GameData.EnergyType.FOTONICA else 1.0)
 
@@ -460,12 +465,6 @@ func _transition_to_robot() -> void:
 	phase_changed.emit(CombatPhase.ROBOT)
 
 
-## Avvia la Fase Robot: combattimento autonomo contro Boss (Req 5.12).
-func _start_robot_phase() -> void:
-	current_phase = CombatPhase.ROBOT
-	phase_changed.emit(CombatPhase.ROBOT)
-
-
 ## Impartisce un comando Robot (Req 5.13-5.16).
 func issue_robot_command(command: String) -> Dictionary:
 	var attacco := get_combat_stat("attacco")
@@ -484,6 +483,10 @@ func issue_robot_command(command: String) -> Dictionary:
 			damage = int((attacco + velocita) * (0.75 + crew_affinity() / 200.0))
 		"manovra_evasiva":
 			defense_bonus = int(velocita * 2)
+		"salva_missili":
+			damage = int(velocita * 2.1)
+		"lama_stellare":
+			damage = int(attacco * 1.3 + difesa * 0.8)
 		"arma_a_chiamata":
 			# Tecnologia Arma a chiamata: la base lancia l'arma al Robot
 			damage = int((attacco + difesa) * 3)
@@ -525,6 +528,10 @@ func _end_combat(victory: bool) -> void:
 	# Il Robot rientra in Hangar con i danni subiti: si ripara in Officina.
 	# Battuto nella Sortita perde SORTIE_DEFEAT_DAMAGE degli HP massimi; non scende
 	# mai sotto il relitto recuperabile.
+	if sortie_scraps > 0:      # rottami raccolti in volo: restano comunque
+		GameState.resources["leghe"] += sortie_scraps
+		rewards["leghe"] = rewards.get("leghe", 0) + sortie_scraps
+		rewards["raccolte"] = sortie_scraps
 	var robot: RobotData = GameState.robot
 	if current_phase != CombatPhase.ROBOT:
 		robot.hp = _launch_hp - (int(robot.max_hp * SORTIE_DEFEAT_DAMAGE) if not victory else 0)
@@ -751,6 +758,24 @@ func _volley() -> Dictionary:
 ## aim: moltiplicatore sul danno inflitto (calibrazione, difesa del Boss, crisi);
 ## guard: moltiplicatore sul danno subito (difesa scelta e colpo del Boss); 0 = il Boss non colpisce.
 func resolve_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) -> Dictionary:
+	var result := robot_strike(command, aim)
+	if result.is_empty() or result["outcome"] != "continue" or result.get("grappled", false) or result.has("restored"):
+		return result
+	result["taken"] = boss_blow(guard)
+	if current_phase == CombatPhase.ROBOT:
+		result.merge(end_exchange(), true)
+	else:
+		result["outcome"] = "defeat"
+	return result
+
+
+## Comando in corso, per il contrattacco del Boss: { command, damage, defense_bonus }
+var _strike := {}
+var _rage := 1.0
+
+
+## Prima metà dello scambio: il colpo del Robot, senza la risposta del Boss.
+func robot_strike(command: String, aim: float = 1.0) -> Dictionary:
 	if current_phase != CombatPhase.ROBOT:
 		return {}
 	_log_command(command)
@@ -778,7 +803,6 @@ func resolve_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) -
 			return { "command": command, "dealt": 0, "taken": 0, "outcome": "weapon_unavailable" }
 		called_weapon_used = true
 
-	var robot: RobotData = GameState.robot
 	# Disobbedienza: l'equipaggio poco leale può rifiutare l'attacco e difendersi
 	var refused := not berserk and command in OFFENSIVE_ROBOT and _refuses(_crew_disobedience())
 	var rage := TraumaManager.BERSERK_DAMAGE if berserk else 1.0
@@ -788,6 +812,8 @@ func resolve_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) -
 	_pay_command(command)
 	last_command = command
 	var cmd := issue_robot_command(command)
+	_strike = cmd
+	_rage = rage
 	var dealt := 0
 	# Psicotronica, sincronia neurale: colpo critico più probabile con piloti sereni
 	var critical: bool = cmd["damage"] > 0 and PsychicManager.is_active() \
@@ -809,25 +835,34 @@ func resolve_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) -
 		result["grappled"] = true
 		return result
 
-	var taken := _damage_from_boss(cmd, guard * rage)
+	return result
+
+
+## Un colpo del Boss che arriva a segno: ritorna i danni. guard: quanto ne passa (0 = niente).
+func boss_blow(guard: float = 1.0) -> int:
+	if current_phase != CombatPhase.ROBOT:
+		return 0
+	var taken := _damage_from_boss(_strike, guard * _rage)
 	var crew: Array = navicelle.filter(func(n): return n["hp"] > 0).map(func(n): return n["pilot"])
 	if taken > 0 and _enemy_hit(taken, crew):
 		taken = 0
-	robot.hp = maxi(robot.hp - taken, 0)
-	result["taken"] = taken
+	GameState.robot.hp = maxi(GameState.robot.hp - taken, 0)
 	_last_taken = taken
-	_regenerate_enemies()
-	if robot.hp <= 0:
+	if GameState.robot.hp <= 0:
 		_end_combat(false)
-		result["outcome"] = "defeat"
-		return result
+	return taken
 
+
+## Fine dello scambio: chi si rigenera recupera HP.
+func end_exchange() -> Dictionary:
+	_regenerate_enemies()
+	var robot: RobotData = GameState.robot
 	# Xeno-Biologia: rigenerazione organica a ogni turno
 	if GameState.energy_type == GameData.EnergyType.XENOBIOLOGIA:
 		var regen := maxi(1, int(robot.max_hp * XENO_REGEN_RATIO))
 		robot.hp = mini(robot.hp + regen, robot.max_hp)
-		result["regen"] = regen
-	return result
+		return { "regen": regen }
+	return {}
 
 
 ## Danno del comando (issue_robot_command) al Boss, con tutti i modificatori tranne quelli
@@ -1041,7 +1076,121 @@ func _get_staff_by_id(staff_id: int) -> StaffData:
 	return null
 
 
-# --- Sortita in tempo reale ---
+# --- Sortita pilotata dal giocatore (SortieGame) ---
+
+const HIT_TARGET := 3.3           # raffiche per abbattere un nemico quando le forze sono pari
+const WING_FIRE := 0.42           # quanto spara un compagno rispetto al giocatore
+const SOLO_FIRE := 1.6            # chi vola da solo ha armi più potenti
+const COLD_SECONDS := 9.0         # Zona Rossa: armi a metà potenza per i primi secondi
+const INITIATIVE_SECONDS := 9.0   # Zona Verde: per i primi secondi i nemici non sparano
+const WOUNDED_BOSS := 0.92        # HP del Boss se la nave madre è stata distrutta
+const SCRAP_PER_LEVEL := 0.2      # Leghe di un rottame: 1 + livello / 5
+
+
+## Le forze in campo per lo sparatutto: quanto sono robusti i nemici rispetto alle nostre
+## armi, quanto fanno male rispetto alla nostra difesa, gli effetti di Tesi, lancio,
+## nemesi e adattamenti. Le stesse grandezze della Sortita automatica, in rapporti.
+func sortie_forces() -> Dictionary:
+	var level: int = encounter.get("level", 1)
+	var enemy: Dictionary = enemies[0]
+	var alive := navicelle.filter(func(n): return n["hp"] > 0)
+	var powers := []
+	var armors := []
+	for nav in alive:
+		var pilot: StaffData = nav["pilot"]
+		var cmd := issue_tactical_command(pilot, "attacca")
+		powers.append(maxf((pilot.stats.get("attacco", 0) + pilot.stats.get("tecnica", 0) + get_combat_stat("attacco")) * cmd["effectiveness"], 1.0))
+		armors.append(maxf(pilot.stats.get("difesa", 0) + get_combat_stat("difesa") / 2.0, 1.0))
+	var power: float = powers.reduce(func(a, b): return a + b, 0.0) / maxi(powers.size(), 1)
+	var armor: float = armors.reduce(func(a, b): return a + b, 0.0) / maxi(armors.size(), 1)
+	var solo := alive.size() == 1
+	var arms: float = (1.0 + _get_energy_combat_modifier()) * (1.2 if ResearchManager.has("lanciarazzi") else 1.0) * (SOLO_FIRE if solo else 1.0)
+	var ships := []
+	for i in alive.size():
+		var pilot: StaffData = alive[i]["pilot"]
+		var skill: float = (0.32 + pilot.stats.get("tecnica", 0) * 0.055) * pilot.get_efficiency()
+		ships.append({ "nav": alive[i], "power": clampf(powers[i] / power, 0.7, 1.4) * arms, "armor": clampf(armors[i] / armor, 0.75, 1.4),
+			"skill": clampf(skill, 0.2, 0.92), "speed": clampf(148.0 + get_combat_stat("velocita") * 2.0 + pilot.stats.get("tecnica", 0) * 2.5, 150.0, 215.0),
+			"bubble": 1 if GameState.energy_type == GameData.EnergyType.FOTONICA else 0 })
+	if encounter.get("ability", "") == "spettri":
+		armor *= SPECTER_ARMOR
+	var mods := EnemyManager.family_mods(encounter)
+	var intro := plan != null and not plan.boss
+	var forces := {
+		"ships": ships, "level": level, "intro": intro, "mother": not intro,
+		"kind": _sortie_kind(),
+		"toughness": clampf((enemy["max_hp"] / maxf(power - enemy["defense"] * 0.5, 2.0)) / HIT_TARGET, 0.75, 1.9),
+		"mother_scale": 1.35 if StoryManager.fight() in [StoryManager.Fight.FINAL, StoryManager.Fight.DUEL] else 1.0,
+		"threat": clampf(enemy["attack"] / armor, 0.7, 2.2) * _damage_taken_multiplier(),
+		"dodge": mods["dodge"],
+		"speed": clampf(0.92 + level * 0.02, 0.92, 1.35) * (0.85 if intro else 1.0),
+		"calm": clampf(1.2 - level * 0.032, 0.66, 1.2) * (1.35 if FightPlan.fights_fought() < 2 else 1.0),
+		"phase": QUANTISTICA_PHASE_CHANCE if GameState.energy_type == GameData.EnergyType.QUANTISTICA else 0.0,
+		"deflect": 1.0 - MAGNETICA_DEFLECTION if MagneticManager.is_active() else 0.0,
+		"extra_bubble": 1 if ResearchManager.has("scudi_prismatici") else 0,
+		"piercing": EnemyManager.has_adaptation("perforanti"),
+		"dispersed": EnemyManager.has_adaptation("formazioni_disperse"),
+		"wing": WING_FIRE * (1.0 + (crew_affinity() - RelationsManager.DEFAULT) / 125.0),
+		"scrap": 1 + int(level * SCRAP_PER_LEVEL),
+		"cold_until": COLD_SECONDS if _cold_turns > 0 else 0.0, "cold_fire": COLD_FIRE,
+		"silent_until": INITIATIVE_SECONDS if _initiative_turns > 0 else 0.0,
+	}
+	_cold_turns = 0
+	_initiative_turns = 0
+	return forces
+
+
+## Che navi manda il nemico: quelle della nemesi, della famiglia o di Kurogane; l'assalto
+## finale le ha tutte.
+func _sortie_kind() -> String:
+	var species: String = encounter.get("species", [""])[0]
+	if species == EnemyData.FINAL_SPECIES[0]:
+		return "imperatore"
+	if species == "robot_nero":
+		return "kurogane"
+	for key in [encounter.get("ability", ""), encounter.get("family", "")]:
+		if SortieGame.ALIENS.has(key):
+			return key
+	return "invasori"
+
+
+## Un colpo a segno nello sparatutto: gli effetti delle nemesi. True se è finito sulla base.
+func sortie_hit(nav: Dictionary, damage: int) -> bool:
+	return _enemy_hit(damage, [nav["pilot"]])
+
+
+## Crolli e disobbedienza durante lo sparatutto: da chiamare ogni tanto. Ritorna i testi e
+## gli indici delle navicelle che si tirano indietro.
+func sortie_nerves(cover: bool) -> Dictionary:
+	var texts: Array = TraumaManager.check_breakdowns(navicelle)
+	var refused := []
+	_log_command("copri" if cover else "attacca")
+	for i in navicelle.size():
+		var nav: Dictionary = navicelle[i]
+		if nav["hp"] > 0 and not cover and nav["breakdown"] == TraumaManager.Breakdown.NONE and _refuses(nav["pilot"].disobedience_chance()):
+			refused.append(i)
+			texts.append("%s si tira indietro: «È troppo pericoloso!»" % nav["pilot"].name)
+	return { "texts": texts, "refused": refused }
+
+
+## La partita è finita: si passa al Boss (o si torna alla base).
+func finish_sortie(game: SortieGame) -> void:
+	if current_phase != CombatPhase.SHOOTER:
+		return
+	sortie_time = game.time
+	sortie_scraps = game.scraps
+	if game.result != "vittoria":
+		_end_combat(false)
+		return
+	for enemy in enemies:
+		enemy["hp"] = 0
+	if game.core_broken:
+		boss_wounded = true
+		boss["hp"] = maxi(int(boss["max_hp"] * WOUNDED_BOSS), 1)
+	_end_sortie()
+
+
+# --- Sortita automatica: scontri rapidi e simulatore ---
 
 ## Avanza la Sortita di delta secondi: scudi, formazione nemica, Pilota automatico e,
 ## allo scadere del timer, una raffica. Ritorna il risultato della raffica o {}.

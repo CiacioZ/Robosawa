@@ -52,6 +52,9 @@ var _checking_structure := false
 var damage_manager: DamageManager
 var save_manager: SaveManager
 var tutorial_manager: TutorialManager
+var advisor: AdvisorManager
+var manual: ManualPanel
+var spotlight: Spotlight
 var error_handler: ErrorHandler
 
 var _selected_room_id: int = -1
@@ -142,8 +145,8 @@ var right_panel := ""
 ## L'attacco in corso ha già aperto da solo il pannello del Robot
 var _alarm_opened := false
 @onready var error_label := %ErrorLabel
-@onready var tutorial_panel := %TutorialPanel
-@onready var tutorial_label := %TutorialLabel
+@onready var tutorial_panel: GuidePanel = %TutorialPanel
+@onready var tutorial_label: Label = tutorial_panel.what
 @onready var hud := $HUD
 @onready var quit_confirm := %QuitConfirm
 @onready var game_over_dialog := %GameOverDialog
@@ -182,7 +185,8 @@ func _ready() -> void:
 			if error_handler.check_build_resources(amount * BaseManager.MARKET_RATE, "fondi"):
 				base_manager.buy_alloys(amount))
 		%MarketBox.add_child(buy)
-	for offer in [["leghe", 50, "⚙️", BaseManager.SELL_ALLOYS_RATE], ["energia", 250, "⚡", BaseManager.SELL_ENERGY_RATE]]:
+	for offer in [["leghe", 50, "⚙️", BaseManager.SELL_ALLOYS_RATE], ["energia", 250, "⚡", BaseManager.SELL_ENERGY_RATE],
+			["dati", 100, "💾", BaseManager.SELL_DATA_RATE]]:
 		var sell := Button.new()
 		sell.text = "💱 Vendi %d%s (+%d💰)" % [offer[1], offer[2], offer[1] / offer[3]]
 		sell.tooltip_text = "Mercato: %d%s per un Fondo" % [offer[3], offer[2]]
@@ -231,13 +235,21 @@ func _ready() -> void:
 		GameState.hangar_priority = on
 		_refresh_ui()
 	)
-	%SkipButton.pressed.connect(func():
+	tutorial_panel.skip.pressed.connect(func():
+		if tutorial_manager.is_complete():
+			UiSettings.set_advice(false)
+			advisor.dismiss()
+			_show_error("Niente più consigli (si riaccendono dalle Opzioni)")
+			return
 		tutorial_manager.skip()
 		_show_error("Tutorial saltato")
 	)
+	tutorial_panel.ok.pressed.connect(_on_guide_ok)
+	tutorial_panel.more.pressed.connect(func(): _open_manual(tutorial_panel.page))
 	_refresh_ui()
 
 	tutorial_panel.visible = not GameState.tutorial_completed
+	_update_tutorial_panel()
 	tutorial_manager.start()
 	# Atto I: la scena d'apertura, solo per le partite avviate dalla schermata iniziale
 	if GameState.story.get("intro_pending", false):
@@ -258,12 +270,12 @@ func _ready() -> void:
 ## grande sta nel suggerimento, insieme a quello che fa.
 func _dress_build_card(card: Button, type: RoomData.RoomType) -> void:
 	card.theme_type_variation = RobosawaTheme.CARD_BUTTON
-	card.text = "%s  %d⚙️" % [SectionView._room_name(type), RoomData.BASE_COSTS[type]]
+	card.text = "%s\n%s" % [SectionView._room_name(type), RoomData.cost_text(type)]
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.clip_text = true
 	var room_size := "%d %s%s" % [RoomData.width_of(type), "casella" if RoomData.width_of(type) == 1 else "caselle",
 		" × 3 piani" if RoomData.height_of(type) > 1 else ""]
-	card.tooltip_text = "%s — %d⚙️, %s%s" % [SectionView._room_name(type), RoomData.BASE_COSTS[type], room_size,
+	card.tooltip_text = "%s — %s, %s%s" % [SectionView._room_name(type), RoomData.cost_text(type), room_size,
 		"\n" + card.tooltip_text if card.tooltip_text != "" else ""]
 	var picture := UiBits.room_view(type)
 	card.add_child(picture)
@@ -411,6 +423,11 @@ func _init_managers() -> void:
 	tutorial_manager.name = "TutorialManager"
 	tutorial_manager.set_staff_manager(staff_manager)
 	add_child(tutorial_manager)
+	advisor = AdvisorManager.new()
+	advisor.name = "AdvisorManager"
+	advisor.resources = resource_manager
+	advisor.staff_manager = staff_manager
+	add_child(advisor)
 
 	error_handler = ErrorHandler.new()
 	error_handler.name = "ErrorHandler"
@@ -479,6 +496,16 @@ func _connect_signals() -> void:
 	hud.research_requested.connect(_open_research)
 	hud.map_requested.connect(_open_map)
 	hud.log_requested.connect(_open_log)
+	hud.resources = resource_manager
+	hud.manual_requested.connect(_open_manual)
+	manual = ManualPanel.new()
+	manual.resources = resource_manager
+	add_child(manual)
+	manual.closed.connect(_close_manual)
+	spotlight = Spotlight.new()
+	spotlight.target = _guide_target
+	add_child(spotlight)
+	advisor.advice_ready.connect(_on_advice)
 	hud.pause_toggled.connect(set_time_paused)
 	log_panel = LogPanel.new()
 	add_child(log_panel)
@@ -530,7 +557,7 @@ func _build_room(type: String) -> void:
 	var room_type: RoomData.RoomType = BUILD_TYPES[type]
 	if not error_handler.check_room_limit(GameState.base_graph.nodes.size()):
 		return
-	if not error_handler.check_build_resources(RoomData.BASE_COSTS[room_type]):
+	if not error_handler.check_room_resources(room_type):
 		return
 	_unpress_passage_buttons()
 	_stop_assigning()
@@ -547,7 +574,7 @@ func _place_room(room_type: RoomData.RoomType, cell: Vector2i) -> void:
 	if error != "":
 		_refuse(error)
 		return
-	if not error_handler.check_build_resources(BaseLayout.placement_cost(room_type, cell)):
+	if not error_handler.check_room_resources(room_type, BaseLayout.placement_cost(room_type, cell) - RoomData.BASE_COSTS[room_type]):
 		return
 	var room_id := base_manager.place_room(room_type, cell)
 	if room_id < 0:
@@ -570,7 +597,7 @@ func _on_upgrade_room() -> void:
 	if not room.can_upgrade():
 		_refuse("Livello massimo raggiunto")
 		return
-	if not error_handler.check_upgrade_resources(room.get_upgrade_metal_cost(), room.get_upgrade_research_cost()):
+	if not error_handler.check_upgrade_resources(room.get_upgrade_metal_cost(), room.get_upgrade_research_cost(), room.get_upgrade_funds_cost()):
 		return
 	base_manager.upgrade_room(_selected_room_id)
 	Audio.play("squillo_potenzia")
@@ -776,6 +803,10 @@ func _on_assign_robot(staff: StaffData) -> void:
 
 ## Ogni ciclo di produzione è un ciclo di lavoro per il personale assegnato.
 func _on_work_cycle() -> void:
+	advisor.grid = _last_grid_report
+	advisor.on_cycle()
+	if manual.visible:
+		manual.refresh()
 	_check_robot_repaired()
 	for staff in GameState.staff:
 		if staff.assigned_room_id == -1 and not staff.assigned_to_robot:
@@ -1670,12 +1701,87 @@ func _on_game_over_confirmed() -> void:
 func _update_tutorial_panel() -> void:
 	if tutorial_manager.is_complete():
 		return
-	tutorial_label.text = "TUTORIAL — " + tutorial_manager.get_current_instruction()
+	var at := tutorial_manager.progress()
+	tutorial_panel.show_guide("TUTORIAL %d DI %d — %s" % [at[0], at[1], tutorial_manager.get_title()],
+		tutorial_manager.get_current_instruction(), tutorial_manager.get_explanation(), tutorial_manager.get_page(),
+		tutorial_manager.is_info(), "Salta tutorial")
 
 
 func _on_tutorial_completed() -> void:
 	tutorial_panel.visible = false
 	_show_error(tutorial_manager.get_current_instruction())
+
+
+## «Ho capito»: avanti col tutorial, o il consiglio è letto.
+func _on_guide_ok() -> void:
+	if tutorial_manager.is_complete():
+		advisor.dismiss()
+	else:
+		tutorial_manager.acknowledge()
+
+
+## Un consiglio dell'assistente usa lo stesso pannello del tutorial ({} lo chiude).
+func _on_advice(advice: Dictionary) -> void:
+	if not tutorial_manager.is_complete():
+		return
+	tutorial_panel.visible = not advice.is_empty()
+	if advice.is_empty():
+		return
+	Audio.play("apri")
+	tutorial_panel.show_guide("CONSIGLIO — " + advice["title"], "", advice["text"], advice["page"], true, "Niente consigli")
+
+
+## Mentre si legge il manuale il tempo della base si ferma, e poi riprende com'era.
+var _paused_by_manual := false
+
+
+func _close_manual() -> void:
+	manual.visible = false
+	if _paused_by_manual:
+		_paused_by_manual = false
+		set_time_paused(false)
+
+
+func _open_manual(page: String = "") -> void:
+	if not manual.visible and not time_paused:
+		_paused_by_manual = true
+		set_time_paused(true)
+	manual.grid = _last_grid_report
+	manual.show_page(page if page != "" else manual.current)
+	manual.move_to_front()
+
+
+## Che cosa indicare sullo schermo per il passo del tutorial (null se niente).
+func _guide_target() -> Control:
+	if tutorial_manager.is_complete() or not tutorial_panel.visible or section_view.placing_type != -1 or _assigning != null \
+			or manual.visible or _combat_view != null or story_overlay.visible:
+		return null
+	var step := tutorial_manager.current_step
+	var build := func(button: String) -> Control:
+		return %BuildPanel.get_node("Grid/" + button) if right_panel == "build" else build_toggle
+	match step:
+		TutorialManager.TutorialStep.WELCOME, TutorialManager.TutorialStep.ECONOMY:
+			return hud.leghe_label
+		TutorialManager.TutorialStep.BUILD_POWER, TutorialManager.TutorialStep.GRID:
+			return build.call("BuildGenerator")
+		TutorialManager.TutorialStep.BUILD_ROOMS:
+			var missing := tutorial_manager.get_missing_rooms()
+			return build.call({ RoomData.RoomType.LABORATORIO: "BuildLab", RoomData.RoomType.FONDERIA: "BuildFoundry",
+				RoomData.RoomType.HANGAR: "BuildHangar" }.get(missing[0] if not missing.is_empty() else -1, "BuildLab"))
+		TutorialManager.TutorialStep.BUILD_QUARTERS:
+			return build.call("BuildQuarters")
+		TutorialManager.TutorialStep.BUILD_THESIS_ROOM:
+			for button_name in _BUILD_BUTTONS:
+				if BUILD_TYPES[_BUILD_BUTTONS[button_name]] == GameData.THESIS_ROOMS.get(GameState.energy_type, -1):
+					return build.call(button_name)
+		TutorialManager.TutorialStep.RECRUIT_PILOTS, TutorialManager.TutorialStep.ASSIGN_PILOTS, \
+				TutorialManager.TutorialStep.ASSIGN_LAUNCH_CREW, TutorialManager.TutorialStep.STAFF_ROOMS:
+			return null if staff_panel.visible else staff_toggle
+		TutorialManager.TutorialStep.DEFENSE:
+			return hud.map_button
+		TutorialManager.TutorialStep.GROWTH:
+			return hud.manual_button
+	return null
 
 
 # --- Salvataggio automatico ---
@@ -1916,7 +2022,7 @@ func _update_info_panel() -> void:
 	_fit_room_box.call_deferred()
 
 	upgrade_button.disabled = not room.can_upgrade()
-	upgrade_button.text = "⬆ Potenzia stanza (%d⚙️ + %d💾)" % [room.get_upgrade_metal_cost(), room.get_upgrade_research_cost()] \
+	upgrade_button.text = "⬆ Potenzia (%d⚙️ %d💰 %d💾)" % [room.get_upgrade_metal_cost(), room.get_upgrade_funds_cost(), room.get_upgrade_research_cost()] \
 		if room.can_upgrade() else "Livello massimo"
 
 
@@ -2142,8 +2248,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		set_time_paused(not time_paused)
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_ESCAPE:
-		# Un passo alla volta: costruzione, riquadro della stanza, cassetti
-		if section_view.placing_type != -1:
+		# Un passo alla volta: manuale, costruzione, riquadro della stanza, cassetti
+		if manual.visible:
+			_close_manual()
+		elif section_view.placing_type != -1:
 			section_view.stop_placing()
 			_show_error("Costruzione annullata")
 		elif _assigning != null:

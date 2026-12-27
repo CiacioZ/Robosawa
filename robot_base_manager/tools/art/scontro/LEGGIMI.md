@@ -17,6 +17,7 @@ Per la Sortita (un minuto in tutto):
     python3 icons.py          # le icone sono le stesse dello scontro
     python3 export_navi.py    # navicelle, nave madre e tinte
     python3 installa_navi.py  # copia in assets/art/combat/sortita e aggiorna art.json
+    python3 capsule.py ../../../assets/art/combat/sortita   # capsule e mine dello sparatutto
     python3 navi.py           # solo un'anteprima: anteprima_navi.png
 
 Per l'Aggancio (un minuto in tutto):

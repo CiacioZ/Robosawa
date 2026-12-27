@@ -65,6 +65,14 @@ func _build(index: int, pilot: StaffData) -> void:
 	_bar.offset_bottom = -6
 
 
+## Con poco posto la scheda si stringe e la navicella si sovrappone un po' al volto.
+func tighten(on: bool) -> void:
+	custom_minimum_size.x = maxf(custom_minimum_size.x, 112.0) if not on else 84.0
+	_ship.position.x = 40.0 if on else 48.0
+	_ship.size.x = 42.0 if on else 52.0
+	_name.add_theme_font_size_override("font_size", 13 if on else 15)
+
+
 func _picture(texture: Texture2D, rect: Rect2) -> TextureRect:
 	var t := TextureRect.new()
 	t.texture = texture

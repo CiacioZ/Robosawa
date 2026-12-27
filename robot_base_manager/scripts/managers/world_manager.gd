@@ -67,7 +67,19 @@ static func funding() -> int:
 		if not region["withdrawn"]:
 			total += WorldData.REGIONS[id]["funding"] * (1.0 - region["panic"] / 100.0)
 	# Atto II: se il Rivale ha conquistato le nazioni, parte dei fondi va a lui
-	return int(round(total * StoryManager.funding_multiplier()))
+	return int(round(total * trust() * StoryManager.funding_multiplier()))
+
+
+## La fiducia del mondo: all'inizio le regioni pagano poco, e ogni vittoria le convince a
+## dare di più (2026-12-27: prima il finanziamento era fisso, e nei primi minuti, con poco
+## personale da pagare, i Fondi si accumulavano senza servire a niente).
+const TRUST_START := 0.9
+const TRUST_PER_VICTORY := 0.035
+const TRUST_MAX := 1.6
+
+
+static func trust() -> float:
+	return minf(TRUST_START + TRUST_PER_VICTORY * GameState.stats.get("victories", 0), TRUST_MAX)
 
 
 static func modify_panic(region_id: String, delta: int, cause := "altro") -> void:

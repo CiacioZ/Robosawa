@@ -32,7 +32,10 @@ func test_world_starts_calm():
 
 func test_funding_falls_with_panic_and_withdrawal():
 	var full := WorldManager.funding()
-	assert_between(full, 16, 20, "Enough for the salaries of a staffed base")
+	assert_between(full, 13, 16, "Enough for the salaries of the starting base, not much more")
+	GameState.stats["victories"] = 10
+	assert_gt(WorldManager.funding(), full, "Victories earn trust, and trust pays")
+	GameState.stats["victories"] = 0
 	for id in GameState.regions:
 		WorldManager.modify_panic(id, 40)
 	assert_lt(WorldManager.funding(), full)

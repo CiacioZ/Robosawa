@@ -1,0 +1,264 @@
+# manual_pages.gd - Il manuale della base (2026-12-27)
+# Come funziona ogni cosa, in parole semplici e con i numeri veri (presi dalle costanti del
+# gioco, così non invecchiano). Lo mostra ManualPanel; il tutorial e i consigli rimandano
+# alle stesse pagine. `live` aggiunge in cima a una pagina i numeri della base di adesso.
+class_name ManualPages
+extends RefCounted
+
+const PER_MINUTE := 60.0 / ResourceManager.BASE_PRODUCTION_INTERVAL
+
+
+## Tutte le pagine, in ordine: { id, title, text }.
+static func all() -> Array:
+	var pages := [
+		{ "id": "inizio", "title": "🏠 Come si gioca", "text": _start() },
+		{ "id": "energia", "title": "⚡ Energia", "text": _energy() },
+		{ "id": "leghe", "title": "⚙️ Leghe", "text": _alloys() },
+		{ "id": "fondi", "title": "💰 Fondi", "text": _funds() },
+		{ "id": "dati", "title": "💾 Dati", "text": _data() },
+		{ "id": "rete", "title": "🔌 Rete e guasti", "text": _grid() },
+		{ "id": "personale", "title": "👥 Personale", "text": _staff() },
+		{ "id": "morale", "title": "🙂 Morale", "text": _morale() },
+		{ "id": "allarmi", "title": "🌍 Allarmi e mappa", "text": _alarms() },
+		{ "id": "robot", "title": "🤖 Robot", "text": _robot() },
+		{ "id": "scontri", "title": "🎯 Gli scontri", "text": _fights() },
+	]
+	if _THESIS.has(GameState.energy_type):
+		pages.append({ "id": "tesi", "title": "🔬 La tua Tesi", "text": _THESIS[GameState.energy_type] })
+	if _BIOMES.has(GameState.base_type):
+		pages.append({ "id": "luogo", "title": "🏔 Il luogo", "text": _BIOMES[GameState.base_type] })
+	return pages
+
+
+static func page(id: String) -> Dictionary:
+	for p in all():
+		if p["id"] == id:
+			return p
+	return {}
+
+
+# --- I numeri di adesso ---
+
+## La situazione della tua base per la pagina data ("" se non c'è niente da dire).
+static func live(id: String, resources: ResourceManager, grid: Dictionary) -> String:
+	match id:
+		"energia", "leghe", "fondi", "dati":
+			var text := "Adesso: %d  (%s al minuto)" % [GameState.resources.get(id, 0), signed(resources.per_minute(id))]
+			for voice in resources.flow[id]:
+				text += "\n   %s %s" % [signed(resources.flow[id][voice] * PER_MINUTE), voice.to_lower()]
+			return text
+		"rete":
+			return "Adesso la tua rete porta %d kW e le stanze ne chiedono %d." % [grid.get("capacity", 0.0), grid.get("load", 0.0)]
+		"personale":
+			var missing := StaffRules.unstaffed_rooms()
+			return "Adesso: %d persone. %s" % [GameState.staff.size(), "Ogni stanza ha il suo addetto." if missing.is_empty() else
+				"Ferme senza addetto: %s." % ", ".join(missing.map(func(r): return "%s (serve un %s)" % [
+					StaffRules.room_name(r.type), StaffRules.ROLE_NAMES[StaffRules.worker_role(r.type)]]))]
+		"morale":
+			return "Adesso: Sanità Mentale %d, Armonia %d." % [GameState.sanita, GameState.armonia]
+		"robot":
+			var robot: RobotData = GameState.robot
+			return "" if robot == null else "Adesso: HP %d su %d — Attacco %d, Difesa %d, Velocità %d." % [
+				robot.hp, robot.max_hp, robot.attacco, robot.difesa, robot.velocita]
+	return ""
+
+
+## Numero con il segno: +24, −3, 0.
+static func signed(value: float) -> String:
+	var n := roundi(value)
+	return "0" if n == 0 else ("+%d" % n if n > 0 else "−%d" % -n)
+
+
+# --- Le pagine ---
+
+static func _start() -> String:
+	return "\n".join([
+		"Il mondo ha un Robot solo, il tuo. La base serve a tenerlo in piedi.",
+		"",
+		"Il giro è sempre lo stesso:",
+		"1. Costruisci stanze e metti qualcuno a farle lavorare.",
+		"2. Le stanze producono risorse da sole, ogni %d secondi." % ResourceManager.BASE_PRODUCTION_INTERVAL,
+		"3. Circa ogni %d minuti suona l'allarme: lanci il Robot e combatti." % (WorldManager.ATTACK_INTERVAL / PER_MINUTE),
+		"4. Dopo lo scontro ripari il Robot, curi i Piloti e spendi il bottino.",
+		"",
+		"Le quattro risorse sono in alto: ⚡ Energia, ⚙️ Leghe, 💰 Fondi, 💾 Dati. Il numero tra parentesi è quanto sale o scende in un minuto. Se una è in rosso, cliccala: si apre la pagina che spiega da dove viene.",
+		"",
+		"Il tempo non si ferma mentre costruisci. Per ragionare con calma premi P: in pausa puoi costruire, assumere e dare ordini.",
+		"",
+		"La storia ha tre atti: vinci %d scontri per il secondo, dove arriva il Dr. Raske con il suo Robot nero; poi prepari l'arma che chiude la guerra." % StoryData.ACT1_VICTORIES])
+
+
+static func _energy() -> String:
+	return "\n".join([
+		"L'Energia è la benzina della base. La fanno i Generatori e si accumula in alto a sinistra.",
+		"",
+		"Chi la produce:",
+		"• Generatore: %d ⚡ al minuto per livello, se c'è un Manutentore." % (2.0 * PER_MINUTE),
+		"",
+		"Chi la consuma:",
+		"• Ogni stanza accesa, in proporzione ai suoi kW: un Laboratorio %d ⚡ al minuto, un Hangar %d." % [
+			RoomData.LOAD_KW[RoomData.RoomType.LABORATORIO] * RoomData.ENERGY_PER_KW * PER_MINUTE,
+			RoomData.LOAD_KW[RoomData.RoomType.HANGAR] * RoomData.ENERGY_PER_KW * PER_MINUTE],
+		"• La Fonderia, che ne usa %d ⚡ in più al minuto per fondere le Leghe." % (ResourceManager.FONDERIA_ENERGY_PER_LEVEL * PER_MINUTE),
+		"• Il Robot: ogni lancio fa il pieno, e le armi più forti ne chiedono altra in combattimento.",
+		"",
+		"Se finisce, le stanze restano al buio e smettono di lavorare. Rimedi: un altro Generatore, potenziarne uno, o spegnere le stanze che non servono.",
+		"Se avanza, si vende al mercato («⚡ Rete e mercato»): %d ⚡ per 1 💰." % BaseManager.SELL_ENERGY_RATE])
+
+
+static func _alloys() -> String:
+	return "\n".join([
+		"Le Leghe sono il metallo: servono per costruire, scavare, potenziare il Robot e ripararlo.",
+		"",
+		"Da dove vengono:",
+		"• Fonderia: %d ⚙️ al minuto per livello, se c'è un Manutentore. È l'unica stanza che le produce: costruiscila presto." % (ResourceManager.FONDERIA_METAL_PER_LEVEL * PER_MINUTE),
+		"• Scontri vinti, più i rottami che raccogli volando nella Sortita.",
+		"• Mercato («⚡ Rete e mercato»): %d 💰 per 1 ⚙️. È il modo più rapido quando hai Fondi che avanzano." % BaseManager.MARKET_RATE,
+		"",
+		"Dove vanno:",
+		"• Riparare il Robot costa 1 ⚙️ ogni %d HP: tienine sempre una scorta prima di un attacco." % int(1.0 / ResourceManager.REPAIR_METAL_PER_HP),
+		"• Le stanze tecniche (Hangar, Generatore, Officina) chiedono soprattutto Leghe; quelle per le persone (Bar, Infermeria, Biblioteca) soprattutto Fondi."])
+
+
+static func _funds() -> String:
+	return "\n".join([
+		"I Fondi sono i soldi delle nazioni: pagano le persone e le attrezzature delle stanze.",
+		"",
+		"Da dove vengono:",
+		"• Ogni regione della 🌍 Mappa paga in continuazione. Paga meno se ha Panico, e smette del tutto se il Panico arriva a %d." % WorldManager.WITHDRAW_PANIC,
+		"• La fiducia cresce: ogni vittoria convince le regioni a dare un po' di più.",
+		"• Vittorie, missioni dell'ONU e vendite al mercato.",
+		"",
+		"Dove vanno:",
+		"• Stipendi: %d 💰 al minuto per persona. Più gente assumi, meno Fondi restano." % (StaffData.SALARY_PER_CYCLE * PER_MINUTE),
+		"• Assumere costa %d 💰, un Pilota %d." % [StaffData.RECRUIT_COSTS[StaffData.Role.TECNICO_HANGAR], StaffData.RECRUIT_COSTS[StaffData.Role.PILOTA]],
+		"• Attrezzature delle stanze e del Robot.",
+		"",
+		"Se non bastano per gli stipendi chi non è pagato si demoralizza, la Sanità Mentale crolla e a zero l'equipaggio si ammutina. Prima di arrivarci vendi al mercato quello che avanza: Leghe, Energia o Dati."])
+
+
+static func _data() -> String:
+	return "\n".join([
+		"I Dati sono quello che i Laboratori scoprono.",
+		"",
+		"Da dove vengono:",
+		"• Laboratorio: %d 💾 al minuto per livello, e ogni Tecnico di Laboratorio che ci lavora ne aggiunge la metà." % (ResourceManager.LAB_DATA_PER_LEVEL * PER_MINUTE),
+		"• I rottami dei mostri battuti, da analizzare in 🔬 Ricerca.",
+		"",
+		"A che cosa servono:",
+		"• 🔬 Ricerca: tecnologie che restano per tutta la partita. Un Laboratorio che ricerca non produce Dati: averne due aiuta.",
+		"• Potenziare le stanze e il Robot.",
+		"• Se avanzano, si vendono come brevetti al mercato: %d 💾 per 1 💰." % BaseManager.SELL_DATA_RATE])
+
+
+static func _grid() -> String:
+	return "\n".join([
+		"La corrente passa nei cavi, e i cavi passano nei corridoi: una stanza lavora solo se è collegata a un Generatore.",
+		"",
+		"• Le stanze affiancate si collegano da sole. L'Hangar, alto tre piani, collega quelle che tocca. Per le altre: corridoio, scala o ascensore in «🏗 Costruisci».",
+		"• Ogni Generatore porta %d kW per livello. Ogni stanza ne occupa qualcuno: Alloggi %d, Laboratorio %d, Fonderia %d, Hangar %d." % [
+			PowerManager.GENERATOR_KW_PER_LEVEL, RoomData.LOAD_KW[RoomData.RoomType.ALLOGGI], RoomData.LOAD_KW[RoomData.RoomType.LABORATORIO],
+			RoomData.LOAD_KW[RoomData.RoomType.FONDERIA], RoomData.LOAD_KW[RoomData.RoomType.HANGAR]],
+		"• Se le stanze chiedono più kW di quanti ce ne sono, qualcuna va in blackout e può danneggiarsi.",
+		"",
+		"I kW e l'Energia ⚡ sono due cose diverse: i kW dicono quante stanze puoi tenere accese insieme, l'Energia è la scorta che si consuma.",
+		"",
+		"Per proteggere una stanza: 🧯 Fusibile (salta lui, non la stanza) e 🔋 UPS (la tiene accesa per un po'). «Priorità all'Hangar» gli dà la corrente per primo.",
+		"Le stanze danneggiate le ripara un Manutentore assegnato lì."])
+
+
+static func _staff() -> String:
+	return "\n".join([
+		"Una stanza vuota non lavora: serve almeno una persona del ruolo giusto, al massimo %d. Ogni addetto oltre il primo rende il %d%% in più." % [
+			StaffRules.MAX_WORKERS, StaffRules.EXTRA_WORKER_BONUS * 100],
+		"",
+		"• Manutentore: Generatore, Fonderia, Deposito Scorie; ripara le stanze.",
+		"• Tecnico di Laboratorio: Laboratorio, Radar, Serra, Stabilizzatore.",
+		"• Tecnico Hangar: Hangar (senza, il Robot non parte) e Officina.",
+		"• Medico: Infermeria.",
+		"• Addetto Sicurezza: tiene a bada risse e parassiti.",
+		"• Pilota: guida il Robot. Si assegna con «→ Robot».",
+		"",
+		"Ogni livello di Alloggi dà %d letti: senza letti non puoi assumere." % StaffManager.BEDS_PER_LEVEL,
+		"",
+		"Chi lavora si stanca e si stressa, e rende meno. Le pause le fanno da soli, se c'è dove andare: Alloggi per dormire, Bar per rilassarsi, Infermeria per curarsi. Costruiscile prima che servano.",
+		"",
+		"Ognuno ha un carattere, che si scopre col tempo: certi caratteri nella stessa stanza litigano, altri lavorano meglio insieme."])
+
+
+static func _morale() -> String:
+	return "\n".join([
+		"Due numeri in alto dicono come sta la gente.",
+		"",
+		"Sanità Mentale: quanto l'equipaggio regge la guerra. Scende con sconfitte, morti e stipendi non pagati; risale con la calma. A zero c'è l'ammutinamento, e la partita finisce.",
+		"",
+		"Armonia: quanto le persone vanno d'accordo. Sopra 75 le stanze producono il 10% in più, sotto 25 il 20% in meno. Sale quando risolvi i diverbi.",
+		"",
+		"Quando due litigano, o qualcuno chiede un aumento, si apre una scelta: ascoltare costa tempo o Fondi, ma lascia meno rancore."])
+
+
+static func _alarms() -> String:
+	return "\n".join([
+		"Circa ogni %d minuti gli invasori attaccano una regione. Suona l'allarme e hai %d secondi per lanciare il Robot dal pannello «🤖 Robot»." % [
+			WorldManager.ATTACK_INTERVAL / PER_MINUTE, WorldManager.ATTACK_COUNTDOWN * ResourceManager.BASE_PRODUCTION_INTERVAL],
+		"",
+		"Per partire servono: un Hangar acceso e con corrente, un Tecnico Hangar, tutti i Piloti al loro posto e in salute.",
+		"",
+		"• Vinci: nella regione il Panico scende, e la regione ti ricompensa con la sua specialità (in Europa Leghe, in Giappone Dati…).",
+		"• Perdi: il Panico sale e il Robot torna malconcio.",
+		"• Non parti: il Panico sale ancora di più.",
+		"",
+		"Il Panico taglia i Fondi della regione. Nella 🌍 Mappa vedi come sta ogni regione e che cosa offre.",
+		"Il tempo che i Piloti impiegano a raggiungere la cabina conta: tienili vicini all'Hangar. Il Radar ti dice in anticipo chi arriva e qual è il suo punto debole."])
+
+
+static func _robot() -> String:
+	return "\n".join([
+		"I danni restano: il Robot non torna nuovo da solo.",
+		"",
+		"• L'Officina lo ripara tra uno scontro e l'altro: %d HP al minuto per livello, al costo di 1 ⚙️ ogni %d HP." % [
+			ResourceManager.REPAIR_HP_PER_LEVEL * PER_MINUTE, int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
+		"• Si potenzia nel pannello «🤖 Robot»: Attacco (danni), Difesa (danni subiti), Velocità (armi rapide e precisione). Ogni passo costa Leghe, Fondi e Dati.",
+		"• Il limite è 5 per ogni livello dell'Hangar.",
+		"• I nemici crescono a ogni scontro: se resti fermo, ti superano.",
+		"",
+		"Conta anche chi lo guida: Attacco e Tecnica dei Piloti, quanto sono riposati e quanto vanno d'accordo."])
+
+
+static func _fights() -> String:
+	return "\n".join([
+		"Uno scontro importante ha tre parti.",
+		"",
+		"🚀 Sortita. Guidi una navicella: ti muovi con le frecce, spari tenendo premuto Spazio e scatti con Maiusc per passare in mezzo ai colpi. Gli altri Piloti volano con te; con Tab prendi i comandi della loro navicella, e ognuna ha un'arma diversa. I nemici lasciano capsule: raccoglile.",
+		"",
+		"🔗 Aggancio. Le parti si uniscono al Robot: più sei preciso, più bonus ha contro il Boss.",
+		"",
+		"👹 Boss. A tempo fermo scegli l'arma e la parte del mostro da colpire. Ogni arma ha la sua prova di abilità, scalda il Robot e poi si ricarica. Quando attacca lui, guarda che colpo prepara: si salta, ci si abbassa, si schiva o si para.",
+		"",
+		"Gli scontri comuni si possono fare in fretta: dai un ordine e i Piloti pensano al resto."])
+
+
+const _THESIS := {
+	GameData.EnergyType.NUCLEARE: "Tanta Energia (+25%), ma i Generatori producono Scorie ☢.\n\n• Il Deposito Scorie le smaltisce: tienine abbastanza da compensare i Generatori.\n• Da 50 Scorie in su le radiazioni fanno ammalare tutti.\n• Da 100 in su ogni pochi secondi c'è il rischio che un reattore esploda.\n• In emergenza puoi smaltirle pagando, in «⚡ Rete e mercato».",
+	GameData.EnergyType.PSICOTRONICA: "Il reattore si nutre delle menti: più alta è la Sanità Mentale, più Energia ottieni.\n\n• Ogni livello di Bar (o di un'altra stanza sociale) protegge 4 persone. Chi resta scoperto si stressa di continuo.\n• A 90 di Stress una persona impazzisce e può sabotare la base.\n• In cambio i Piloti mettono a segno più colpi critici.",
+	GameData.EnergyType.XENOBIOLOGIA: "I Generatori sono vivi e mangiano Biomassa 🧬.\n\n• La Serra la coltiva: senza, i Generatori smettono di produrre. Al buio cresce piano, un terzo del normale, ma basta a ripartire.\n• Non accumularne troppa: sopra 50 attira i parassiti, che bloccano le stanze e si allargano.\n• Il Robot è organico e guarisce un poco da solo.",
+	GameData.EnergyType.FOTONICA: "Vai a luce solare: di giorno tanta Energia, di notte niente.\n\n• L'Accumulatore si carica di giorno e tiene accesa la base di notte: averne due è prudente.\n• In alto vedi quanto manca al tramonto.\n• In combattimento gli scudi della tua flotta durano di più.",
+	GameData.EnergyType.QUANTISTICA: "L'Energia cambia a caso a ogni ciclo, dalla metà a una volta e mezza.\n\n• La base subisce anomalie: stanze che si scambiano di posto, gravità invertita.\n• Lo Stabilizzatore le riduce e rende l'Energia più regolare.\n• In combattimento certi colpi nemici ti attraversano senza farti niente.",
+	GameData.EnergyType.MAGNETICA: "I Generatori hanno un polo, Nord o Sud.\n\n• Due Generatori vicini di polo opposto si aiutano, dello stesso polo si disturbano. Il polo si inverte con pochi ⚙️.\n• I Laboratori accanto a un Generatore ricevono interferenze: tienili lontani.\n• Ogni tanto arriva una tempesta magnetica, con un po' di preavviso.",
+}
+
+const _BIOMES := {
+	GameData.BaseType.MONTAGNA: "La roccia protegge: quando il nemico colpisce la base, i danni sono il 30% in meno.
+
+Ogni tanto però la terra trema e rovina le stanze. Un Manutentore libero è una buona assicurazione.",
+	GameData.BaseType.SOTTOMARINO: "Il mare raffredda i Generatori: Energia +15%. La corrosione però rallenta le riparazioni.
+
+Una stanza ridotta sotto metà degli HP si allaga: non lavora e fa ammalare chi c'è dentro. Riparala, o usa le pompe.",
+	GameData.BaseType.GEOFRONT: "Nessun bonus e nessun guaio particolare: il posto migliore per imparare.",
+	GameData.BaseType.FORTEZZA_ITINERANTE: "La base cammina: dalla 🌍 Mappa puoi spostarla vicino alle regioni in pericolo.
+
+Lo spazio però è poco, 15 stanze al massimo: scegli bene, e quando è piena potenzia.",
+	GameData.BaseType.STAZIONE_SPAZIALE: "Il sole non manca mai: +20% Energia con la Fotonica. Le pareti però sono fragili: gli attacchi alla base fanno il 25% di danni in più.
+
+Una stanza ridotta molto male si squarcia, e chi è dentro rischia la vita. Ripara presto.",
+}

@@ -1,4 +1,4 @@
-# test_sortie.gd - Unit test della Sortita in tempo reale (task.md §6.2)
+# test_sortie.gd - Unit test della Sortita automatica: scontri rapidi e simulatore (task.md §6.2)
 # Raffiche a tempo, Fuoco di sbarramento ad area, scudi per navicella, assetti e
 # Pilota automatico.
 extends GutTest
@@ -174,34 +174,12 @@ func test_autopilot_finishes_the_sortie():
 	assert_ne(_cm.current_phase, CombatManager.CombatPhase.SHOOTER, "The sortie ends on its own")
 
 
-# --- Console ---
-
-func test_console_drives_the_sortie():
-	var view: Control = load("res://scenes/combat/combat_phase_shooter.tscn").instantiate()
-	add_child_autofree(view)
-	view.set_process(false)   # il tempo lo scandisce il test
-	view.set_combat_manager(_cm)
-	view._on_barrage_requested(_cm.best_barrage_target())
-	assert_gt(_cm.barrage_cooldown, 0.0, "The click fires a barrage")
-	assert_gt(_cm.last_barrage["hits"], 0)
-	assert_string_contains(view.log_label.text, "Sbarramento")
-	view._set_stance("difendi")
-	assert_eq(_cm.stance, "difendi")
-	assert_true(view._stance_buttons["difendi"].button_pressed)
-	view._on_shield_pressed(0)
-	assert_true(_cm.navicelle[0]["shield"])
-	view._toggle_pause()
-	var t := _cm.sortie_time
-	view._process(1.0)
-	assert_eq(_cm.sortie_time, t, "Paused: time stands still")
-	view._toggle_pause()
-	view._process(CombatManager.VOLLEY_SECONDS)
-	assert_gt(_cm.sortie_time, t)
-	assert_string_contains(view.log_label.text, "Raffica")
-
+# --- Scena degli scontri rapidi ---
 
 ## La scena non anticipa i conti: chi è colpito cala quando il colpo arriva.
 func test_scene_shows_hits_when_they_land():
+	_cm.plan = FightPlan.new()
+	_cm.plan.quick = true
 	var view: Control = load("res://scenes/combat/combat_phase_shooter.tscn").instantiate()
 	add_child_autofree(view)
 	view.set_process(false)
@@ -233,10 +211,13 @@ func test_scene_shows_hits_when_they_land():
 
 
 func test_farewell_ends_on_its_own_or_with_space():
+	_cm.plan = FightPlan.new()
+	_cm.plan.quick = true
 	var view: Control = load("res://scenes/combat/combat_phase_shooter.tscn").instantiate()
 	add_child_autofree(view)
 	view.set_process(false)
 	view.set_combat_manager(_cm)
+	view.order_card.choose("metodo")
 	view.arena.stage.set_process(false)
 	watch_signals(view)
 	for e in _cm.enemies:

@@ -1,0 +1,469 @@
+# shooter_stage.gd - La scena della Sortita pilotata (2026-12-27)
+# Mette in scena SortieGame con i disegni della Sortita: stesso cielo, stesse navi, stessa
+# nave madre di SortieStage, ma qui tutto si muove dove dice la partita. Non decide niente:
+# legge posizioni e avvenimenti e ne fa colpi, scoppi, lampi e suoni.
+class_name ShooterStage
+extends SortieStage
+
+const MOTHER_HIDDEN := -128.0      # finché non tocca a lei, la nave madre spunta appena
+const TRAIL := 5
+
+var game: SortieGame:
+	set(value):
+		game = value
+		_over = -1.0
+		_now = 0.0
+var _trail := []                   # dove è passata la navicella durante lo scatto
+var _ghost_hit := -9.0
+var _haze := 0.6
+
+
+func _process(delta: float) -> void:
+	if game == null or combat_manager == null or not is_visible_in_tree() or size.y < 10.0:
+		return
+	_fit(float(CombatArt.phase("sortie").get("pixel_height", 270)), BACK_SIZE.x)
+	game.field = Vector2(view.size)
+	if not frozen:
+		_clock += delta
+		_calm_down(delta, 0.0)
+	_follow(delta)
+	var offset := _shake_offset()
+	_back.position = (offset * 0.3).round()
+	_mother.position = (offset * 0.5).round()
+	_mother_lights.position = _mother.position
+	for node in [_aliens, _fleet, _front, _light]:
+		node.position = offset
+	for node in [_back, _mother, _mother_lights, _aliens, _fleet, _front, _light]:
+		node.queue_redraw()
+	queue_redraw()
+
+
+func won() -> bool:
+	return is_over() and game.result == "vittoria"
+
+
+func arrived() -> bool:
+	return _fitted and _clock > 1.0
+
+
+# --- Posizioni ---
+
+func ship_at(i: int) -> Vector2:
+	var p: Vector2 = game.ships[i]["pos"]
+	var late := clampf(1.1 - _clock * 1.1 + i * 0.08, 0.0, 1.0)
+	p += Vector2(0, sin(_clock * 2.4 + i * 1.7) * 1.0 + late * late * 120.0)
+	if won():
+		var k := maxf(ending_time() - 0.75 - i * 0.07, 0.0)
+		p.y -= 260.0 * k * k
+	return p
+
+
+func ship_alive(i: int) -> bool:
+	return i < game.ships.size() and game.ships[i]["nav"]["hp"] > 0
+
+
+func ship_ratio(i: int) -> float:
+	return float(game.ships[i]["nav"]["hp"]) / maxf(game.ships[i]["nav"]["max_hp"], 1.0)
+
+
+func shown_hp(i: int) -> int:
+	return game.ships[i]["nav"]["hp"]
+
+
+func mother_at() -> Vector2:
+	if game.mother.is_empty():
+		return Vector2(roundf((view.size.x - SortieGame.MOTHER_SIZE.x) / 2.0 + sin(_clock * 0.35) * 22.0), MOTHER_HIDDEN)
+	var p := game.mother_pos()
+	return Vector2(p.x, maxf(p.y, MOTHER_HIDDEN)).round()
+
+
+# --- Regia ---
+
+func _follow(delta: float) -> void:
+	if _over < 0.0:
+		_now = game.time
+		if game.stage == SortieGame.Stage.OVER:
+			_over = _now
+	else:
+		_now += delta
+	for e in game.events:
+		_play(e[0], e[1], e[2])
+	game.events.clear()
+	_booms = _booms.filter(func(b): return _now < b[1] + BOOM_SECONDS)
+	_blasts = _blasts.filter(func(b): return _now < b[1] + BLAST_SECONDS)
+	texts = texts.filter(func(t): return _clock - t[3] < 1.2)
+	var wanted := 0.6 if game.mother.is_empty() else 0.0
+	_haze = move_toward(_haze, wanted, delta * 0.5)
+	if _mother.material is ShaderMaterial:
+		(_mother.material as ShaderMaterial).set_shader_parameter("haze", Color("#141a3a", _haze))
+	if game._alive(game.lead) and game.ships[game.lead]["dash"] > 0.0:
+		_trail.push_front(game.ships[game.lead]["pos"])
+		if _trail.size() > TRAIL:
+			_trail.pop_back()
+	elif not _trail.is_empty():
+		_trail.pop_back()
+	if won():
+		_scroll += delta * maxf(ending_time() - 0.75, 0.0) * 12.0
+		if has_boss() and ending_time() > 0.9:
+			_shake = maxf(_shake, 1.2)
+
+
+## Ogni avvenimento della partita: che cosa si vede e che cosa si sente.
+func _play(what: String, at: Vector2, data: Variant) -> void:
+	match what:
+		"sparo":
+			if data[0] == game.lead:
+				_shot_sound(data[1])
+		"sparo_nemico":
+			Audio.play("laser_nemico", -9.0)
+		"centro":
+			_burst(at, 2, Vector2(0, 40), Color("#d8fbff") if not data else Color("#8a97a8"))
+		"esplode":
+			_booms.append([at, _now, "piccola"])
+			_shake = maxf(_shake, 1.5)
+			_burst(at, 12, Vector2.ZERO, Color("#ffd86a"))
+			_burst(at, 7, Vector2.ZERO, plasma)
+			Audio.play("esplosione", -4.0)
+		"colpita":
+			var by_me: bool = data[0] == game.lead
+			_shake = maxf(_shake, 5.0 if by_me else 1.5)
+			_burst(at, 10, Vector2(0, 40), plasma)
+			_say("−%d" % data[1], at + Vector2(0, -22), Color("#ff7a5a"), by_me)
+			if by_me:
+				_flash = maxf(_flash, 0.35)
+				Audio.play("danno", -2.0)
+		"scudo":
+			_burst(at, 10, Vector2.ZERO, LASER)
+			Audio.play("scudo_colpo")
+		"base":
+			Audio.play("danno", -3.0)
+			_booms.append([Vector2(at.x, view.size.y - 24.0), _now, "piccola"])
+			_say("BASE COLPITA", at + Vector2(0, -26), Color("#ff7a5a"))
+		"attraversa":
+			_burst(at, 5, Vector2.ZERO, GHOST)
+			_say("sfasato", at + Vector2(0, -20), GHOST)
+		"devia":
+			_burst(at, 5, Vector2(0, -60), Color("#9fd8ff"))
+		"abbattuta":
+			_booms.append([at, _now, "grande"])
+			_ship[data]["gone"] = _now
+			_shake = maxf(_shake, 9.0)
+			_burst(at, 24, Vector2.ZERO, Color("#ffd86a"))
+			Audio.play("abbattuta")
+		"presa":
+			var label: Array = { "potenza": ["ARMI PIÙ FORTI", UiPalette.YELLOW], "scudo": ["SCUDO", Color("#8fe3ff")],
+				"riparo": ["+%d HP" % SortieGame.REPAIR, Color("#9af07a")], "missili": ["+1 SBARRAMENTO", Color("#ff9a7a")],
+				"rottame": ["+%d⚙" % game.forces.get("scrap", 2), Color("#dbe4e6")] }.get(data, ["", Color.WHITE])
+			_say(label[0], at + Vector2(0, -20), label[1], data == "potenza")
+			_burst(at, 8, Vector2(0, -30), label[1])
+			var useful: bool = data != "rottame"
+			Audio.play("mira_ok" if useful else "seleziona", -4.0, 1.3 if useful else 1.5)
+		"scatto":
+			Audio.play("schivata", -3.0)
+		"sbarramento":
+			_blasts.append([at, _now])
+			_flash = 0.55
+			_shake = maxf(_shake, 9.0)
+			_burst(at, 34, Vector2.ZERO, Color("#ffd86a"))
+			for k in 6:
+				_booms.append([at + Vector2.from_angle(k * TAU / 6.0 + randf()) * randf_range(26, 86), _now + k * 0.05, "piccola"])
+			Audio.play("sbarramento")
+			Audio.play("esplosione_grande", 0.0, 1.0, 0.12)
+		"cambio", "ordine":
+			Audio.play("assetto")
+		"cancella", "mina":
+			_burst(at, 6, Vector2.ZERO, plasma)
+			if what == "mina":
+				_booms.append([at, _now, "piccola"])
+				Audio.play("esplosione", -8.0, 1.4)
+		"salto":
+			_burst(at, 10, Vector2.ZERO, GHOST)
+			Audio.play("scatto", -10.0, 1.6)
+		"raggio":
+			Audio.play("carica", -9.0, 1.4)
+		"ondata":
+			if data == 1:
+				Audio.play("arrivo_alieno", -2.0)
+		"nave_madre":
+			Audio.play("arrivo_alieno", 2.0, 0.7)
+			_shake = maxf(_shake, 4.0)
+		"scudo_madre":
+			_ghost_hit = _clock
+			_burst(at, 3, Vector2(0, 50), Color("#9fd8ff"))
+		"torretta":
+			_booms.append([at, _now, "grande"])
+			_shake = maxf(_shake, 6.0)
+			_burst(at, 22, Vector2(0, 40), Color("#ffd86a"))
+			Audio.play("esplosione_grande", -3.0, 1.2)
+		"nucleo":
+			_say("NUCLEO SCOPERTO!", at + Vector2(0, 34), UiPalette.YELLOW, true)
+			Audio.play("guasto", -4.0)
+		"nucleo_rotto":
+			_flash = 0.9
+			_shake = maxf(_shake, 14.0)
+			for k in 12:
+				_booms.append([at + Vector2(randf_range(-170, 170), randf_range(-60, 20)), _now + k * 0.09, "grande" if k % 2 == 0 else "piccola"])
+			Audio.play("esplosione_grande", 3.0, 0.8)
+
+
+## Ogni arma ha la sua voce; bassa, perché spara di continuo.
+func _shot_sound(weapon: String) -> void:
+	var pitch: float = { "perforante": 0.7, "ventaglio": 1.25, "onda": 0.7, "ricerca": 1.5 }.get(weapon, 1.05)
+	match weapon:
+		"ricerca":
+			Audio.play("scatto", -13.0, pitch)
+		"onda":
+			Audio.play("schivata", -13.0, pitch)
+		_:
+			Audio.play("laser", -13.0, pitch)
+
+
+# --- Disegno ---
+
+func _draw_aliens() -> void:
+	if game == null:
+		return
+	var rows: Array = CombatArt.info("sortie", "aliene").get("rows", [])
+	for a in game.aliens:
+		var flash: bool = game.time - a["flash"] < FLASH_SECONDS and a["flash"] >= 0.0
+		var tint := Color(6, 6, 6) if flash else Color.WHITE
+		if a["ghost"]:
+			tint = Color(0.8, 0.8, 1.4, 0.22 + 0.08 * sin(_clock * 14.0))
+		_cell(_aliens, "aliene", int(_clock * 9.0 + a["id"] * 3) % 8, maxi(rows.find(a["kind"]), 0), a["pos"], tint)
+
+
+func _draw_fleet() -> void:
+	if game == null:
+		return
+	for i in game.ships.size():
+		var s: Dictionary = game.ships[i]
+		var p := ship_at(i)
+		var row: int = i % 5
+		if not ship_alive(i):
+			var t: float = _now - _ship[i]["gone"]
+			if _ship[i]["gone"] >= 0.0 and t < 5.0 and t > 0.12:
+				var dim := clampf(1.0 - t / 5.0, 0.0, 1.0)
+				_cell(_fleet, "navicelle", 8, row, p + Vector2(t * 5.0, t * t * 3.0), Color(dim, dim, dim, minf(dim * 2.0, 1.0)))
+			continue
+		if i == game.lead:
+			for k in _trail.size():
+				_cell(_fleet, "navicelle", 0, row, _trail[k], Color(0.5, 0.9, 1.6, 0.42 - k * 0.07))
+		var breakdown: int = s["nav"].get("breakdown", 0)
+		var tint := Color.WHITE
+		if breakdown == TraumaManager.Breakdown.CATATONIA:
+			tint = Color(0.42, 0.44, 0.58)
+		elif breakdown == TraumaManager.Breakdown.BERSERK:
+			tint = Color(1.5, 0.75, 0.7).lerp(Color.WHITE, 0.5 + 0.5 * sin(_clock * 16.0))
+		elif i != game.lead:
+			tint = Color(0.82, 0.84, 0.94)       # i compagni un po' più spenti: la tua si trova subito
+		if s["flash"] >= 0.0 and game.time - s["flash"] < FLASH_SECONDS:
+			tint = Color(6, 6, 6)
+		elif s["grace"] > 0.0 and s["dash"] <= 0.0 and int(_clock * 16.0) % 2 == 0 and not is_over():
+			tint.a = 0.35
+		_cell(_fleet, "navicelle", int(_clock * 10.0 + i * 3) % 8, row, p, tint)
+		if ship_ratio(i) < 0.4:
+			for k in 5:
+				var f := fposmod(_clock * 1.3 + k * 0.2, 1.0)
+				var r := 1.0 + f * 3.0
+				_fleet.draw_rect(Rect2((p + Vector2(5 + sin(k * 2.0 + _clock * 3.0) * 3.0, 6 + f * 26.0) - Vector2.ONE * r).round(), Vector2.ONE * roundf(r * 2.0)),
+					Color(0.16, 0.14, 0.2, 0.75 * (1.0 - f)))
+
+
+func _draw_front() -> void:
+	if game == null:
+		return
+	_draw_parts()
+	_draw_bars()
+	for d in game.drops:
+		_draw_drop(d)
+	for s in game.shots:
+		_draw_shot(s)
+	for i in game.ships.size():
+		if ship_alive(i) and game.ships[i]["bubble"] > 0 and not won():
+			_draw_strip(_front, _effect("scudo"), int(_clock * 8.0) % 6, ship_at(i), Color(1, 1, 1, 0.75))
+	if ship_alive(game.lead) and not is_over():
+		_draw_lead(ship_at(game.lead))
+	for b in game.beams:
+		_draw_beam(b)
+	for b in game.bullets:
+		_draw_bullet(b)
+	for b in _blasts:
+		_draw_wave(b)
+	for b in _booms:
+		var k: float = (_now - b[1]) / BOOM_SECONDS
+		if k < 0.0:
+			continue
+		if b[2] == "grande":
+			_draw_strip(_front, CombatArt.info("boss", "effetti").get("esplosione_grande", {}), int(k * 12.0), b[0])
+		else:
+			_draw_strip(_front, _effect("esplosione"), int(k * 10.0), b[0])
+	_draw_sparks(_front)
+	if won() and has_boss():
+		_draw_descent()
+
+
+## La navicella del giocatore: quattro angoli gialli attorno e, al centro, il punto che i
+## colpi devono toccare per farle male.
+func _draw_lead(p: Vector2) -> void:
+	p = p.round()
+	var c := UiPalette.YELLOW
+	for sx in [-1, 1]:
+		for sy in [-1, 1]:
+			var corner := p + Vector2(sx * 21, sy * 19)
+			_front.draw_rect(Rect2(corner - Vector2(4 if sx > 0 else 0, 0), Vector2(5, 1)), c)
+			_front.draw_rect(Rect2(corner - Vector2(0, 3 if sy > 0 else 0), Vector2(1, 4)), c)
+	_front.draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), Color("#0b0916"))
+	_front.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color.WHITE if int(_clock * 6.0) % 2 == 0 else LASER)
+
+
+func _draw_bars() -> void:
+	for a in game.aliens:
+		if a["hp"] < a["max_hp"] and not a["ghost"]:
+			_bar((a["pos"] + Vector2(-11, -21)).round(), 22, clampf(a["hp"] / a["max_hp"], 0.0, 1.0))
+
+
+func _bar(at: Vector2, width: int, left: float) -> void:
+	_front.draw_rect(Rect2(at - Vector2.ONE, Vector2(width + 2, 4)), Color("#0b0916"))
+	_front.draw_rect(Rect2(at, Vector2(maxf(roundf(width * left), 1.0), 2)),
+		Color("#7fe36a") if left > 0.5 else (Color("#ecaa11") if left > 0.25 else Color("#ff5a3c")))
+
+
+## Torrette e nucleo della nave madre: quanto resistono ancora, e i buchi di quelle distrutte.
+func _draw_parts() -> void:
+	if game.mother.is_empty() or game.mother["state"] == "arriva":
+		return
+	var closed: bool = game.mother["state"] == "torrette"
+	for p in game.mother["parts"]:
+		var at := game.part_pos(p).round()
+		var r := 21.0 if p["core"] else 9.0
+		if p["hp"] <= 0.0:
+			_front.draw_circle(at, r * 0.8, Color("#0b0916"))
+			_front.draw_circle(at + Vector2(1, 1), r * 0.45, Color("#5a1a14").lerp(Color("#d8502a"), 0.5 + 0.5 * sin(_clock * 9.0 + at.x)))
+			for k in 4:
+				var f := fposmod(_clock * 0.9 + k * 0.25, 1.0)
+				_front.draw_circle((at + Vector2(sin(k * 2.0 + _clock) * 3.0, -f * 22.0)).round(), 2.0 + f * 4.0, Color(0.16, 0.14, 0.2, 0.6 * (1.0 - f)))
+			continue
+		if game.time - p["flash"] < FLASH_SECONDS and p["flash"] >= 0.0:
+			_front.draw_circle(at, r, Color(1, 1, 1, 0.85))
+		if p["core"] and closed:
+			# finché ci sono torrette il nucleo è dietro uno scudo
+			var hit := _clock - _ghost_hit < 0.15
+			_front.draw_arc(at, r + 6.0, 0, TAU, 40, Color("#9fd8ff", 0.9 if hit else 0.4 + 0.15 * sin(_clock * 4.0)), 2.0)
+			continue
+		var pulse := 1.0 + 0.12 * sin(_clock * 8.0)
+		_front.draw_arc(at, (r + 5.0) * pulse, 0, TAU, 32, Color(UiPalette.YELLOW, 0.85), 1.0)
+		_bar(at + Vector2(-16 if p["core"] else -11, r + 8.0), 32 if p["core"] else 22, clampf(p["hp"] / p["max_hp"], 0.0, 1.0))
+
+
+func _draw_drop(d: Dictionary) -> void:
+	var late: bool = d["pos"].y > game.field.y - 40.0
+	if late and int(_clock * 12.0) % 2 == 0:
+		return
+	var info := _effect("capsule")
+	_draw_strip(_front, info, maxi((info.get("names", []) as Array).find(d["kind"]), 0), d["pos"] + Vector2(0, sin(_clock * 4.0 + d["born"]) * 1.5))
+
+
+func _draw_shot(s: Dictionary) -> void:
+	var p: Vector2 = s["pos"]
+	var c: Color = FLEET_COLORS[int(s["ship"]) % 5] if game.ships.size() > 1 else LASER
+	var soft: float = 1.0 if s["ship"] == game.lead else 0.6
+	var dir: Vector2 = s["vel"].normalized()
+	match s["kind"]:
+		"perforante":
+			_front.draw_line(p - dir * 26.0, p, Color(c, soft), 4.0)
+			_front.draw_line(p - dir * 22.0, p, Color(1, 1, 1, soft), 2.0)
+		"onda":
+			var r := game.shot_reach(s)
+			_front.draw_arc(p + Vector2(0, r * 0.7), r, -PI * 0.86, -PI * 0.14, 18, Color(c, 0.9 * soft), 4.0)
+			_front.draw_arc(p + Vector2(0, r * 0.7), r - 1.0, -PI * 0.8, -PI * 0.2, 18, Color(1, 1, 1, 0.9 * soft), 1.0)
+		"ricerca":
+			for n in 5:
+				_front.draw_rect(Rect2((p - dir * (6.0 + n * 4.0)).round() - Vector2.ONE, Vector2(3, 3)), Color("#ffb040", soft) if n < 2 else Color(0.72, 0.7, 0.78, 0.5 - n * 0.08))
+			var info := _effect("missile")
+			var tex := PixelArt.texture(info.get("image", ""))
+			if tex != null:
+				_front.draw_set_transform(p.round(), dir.angle() + PI / 2.0, Vector2(0.55, 0.55))
+				_front.draw_texture(tex, -PixelArt.vec(info["size"]) / 2.0, Color(1, 1, 1, soft))
+				_front.draw_set_transform(Vector2.ZERO)
+		_:
+			var length := 11.0 if s["kind"] == "gemelli" else 7.0
+			_front.draw_line(p - dir * length, p, Color(c, soft), 3.0)
+			_front.draw_line(p - dir * (length - 3.0), p, Color(1, 1, 1, soft), 1.0)
+
+
+## I colpi nemici: bordo scuro, colore del Boss, cuore chiaro. Si devono vedere bene.
+func _draw_bullet(b: Dictionary) -> void:
+	var p: Vector2 = b["pos"].round()
+	if b.get("ghost", false):
+		_front.draw_circle(p, b["r"], Color(GHOST, 0.3))
+		return
+	if b["kind"] == "mina":
+		_draw_strip(_front, _effect("mina"), int(_clock * 6.0) % 4, p)
+		return
+	var r: float = b["r"] + (0.8 * sin(_clock * 12.0) if b["kind"] == "grande" else 0.0)
+	_front.draw_circle(p, r + 1.6, Color("#0b0916"))
+	_front.draw_circle(p, r + 0.4, plasma)
+	_front.draw_circle(p, r * 0.55, plasma.lightened(0.8))
+
+
+func _draw_beam(b: Dictionary) -> void:
+	var t: float = game.time - b["start"]
+	var x: float = roundf(b["x"])
+	if t < SortieGame.BEAM_WARN:
+		var on := int(t * 16.0) % 2 == 0
+		_front.draw_rect(Rect2(x - 1, b["y"], 2, game.field.y - b["y"]), Color(plasma, 0.75 if on else 0.35))
+		return
+	var k := clampf((t - SortieGame.BEAM_WARN) / SortieGame.BEAM_TIME, 0.0, 1.0)
+	var w := SortieGame.BEAM_WIDTH * (1.0 - k * k)
+	_front.draw_rect(Rect2(x - w - 1, b["y"], w * 2 + 2, game.field.y - b["y"]), Color("#0b0916", 0.8))
+	_front.draw_rect(Rect2(x - w, b["y"], w * 2, game.field.y - b["y"]), plasma)
+	_front.draw_rect(Rect2(x - w * 0.45, b["y"], w * 0.9, game.field.y - b["y"]), plasma.lightened(0.85))
+
+
+func _draw_wave(b: Array) -> void:
+	var info := _effect("onda")
+	var tex := PixelArt.texture(info.get("image", ""))
+	if tex == null:
+		return
+	var cell := PixelArt.vec(info["size"])
+	var reach := Vector2(1.0, 0.62) * SortieGame.BOMB_RADIUS * 2.0 * Vector2(cell.x / 208.0, cell.y / 84.0)
+	var frame := clampi(int((_now - b[1]) / BLAST_SECONDS * int(info["frames"])), 0, int(info["frames"]) - 1)
+	_front.draw_texture_rect_region(tex, Rect2(((b[0] as Vector2) - reach / 2.0).round(), reach.round()), Rect2(frame * cell.x, 0, cell.x, cell.y))
+
+
+func _draw_light() -> void:
+	if game == null:
+		return
+	if has_boss():
+		var core := 0.24 if game.mother.is_empty() or game.mother["state"] != "nucleo" else 0.55
+		_radial_at(_light, _capsule(), 64.0 + 8.0 * sin(_clock * 1.6), Color(plasma, core * (1.0 - _descent() if won() else 1.0)))
+	for i in game.ships.size():
+		if ship_alive(i):
+			_radial_at(_light, ship_at(i) + Vector2(0, 17), 15.0 + 2.0 * sin(_clock * 31.0 + i), Color(0.35, 0.65, 1.0, 0.55))
+	for a in game.aliens:      # chi sta per sparare raccoglie energia: è il momento di spostarsi
+		if a["charge"] >= 0.0:
+			var k := clampf((game.time - a["charge"]) / SortieGame.CHARGE_TIME, 0.0, 1.0)
+			_radial_at(_light, a["pos"] + Vector2(0, 12), 8.0 + 18.0 * k, Color(plasma, k))
+	if not game.mother.is_empty():
+		for p in game.mother["parts"]:
+			if p["charge"] >= 0.0 and p["hp"] > 0.0:
+				var k := clampf((game.time - p["charge"]) / SortieGame.CHARGE_TIME, 0.0, 1.0)
+				_radial_at(_light, game.part_pos(p), 12.0 + 26.0 * k, Color(plasma, k))
+	for b in game.bullets:
+		if not b.get("ghost", false):
+			_radial_at(_light, b["pos"], b["r"] * 3.4, Color(plasma, 0.35))
+	for b in game.beams:
+		if game.time - b["start"] >= SortieGame.BEAM_WARN:
+			_radial_at(_light, Vector2(b["x"], b["y"]), 40.0, Color(plasma, 0.8))
+	for d in game.drops:
+		_radial_at(_light, d["pos"], 15.0, Color(1.0, 0.9, 0.6, 0.25 + 0.1 * sin(_clock * 6.0)))
+	for b in _blasts:
+		_radial_at(_light, b[0], 150.0 * (1.0 - (_now - b[1]) / BLAST_SECONDS), Color(1.0, 0.55, 0.2, 0.7))
+	for b in _booms:
+		var k: float = (_now - b[1]) / BOOM_SECONDS
+		if k >= 0.0:
+			_radial_at(_light, b[0], (90.0 if b[2] == "grande" else 50.0) * (1.0 - k), Color(1.0, 0.5, 0.2, 0.5))
+	if won() and has_boss() and _descent() > 0.0:
+		_radial_at(_light, _descent_point(_descent()), 60.0, Color(plasma, 0.7))
+	if _flash > 0.0:
+		_light.draw_rect(Rect2(-20, -20, view.size.x + 40, view.size.y + 40), Color(1.0, 0.95, 0.85, _flash * _flash * 0.8))

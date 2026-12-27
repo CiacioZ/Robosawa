@@ -364,10 +364,17 @@ func _build_options_panel() -> VBoxContainer:
 	quick.button_pressed = UiSettings.quick_fights
 	quick.toggled.connect(func(on): UiSettings.set_quick_fights(on))
 	right.add_child(quick)
+	var advice := CheckBox.new()
+	advice.name = "Advice"
+	advice.text = "Consigli durante la partita"
+	advice.tooltip_text = "Quando nella base succede qualcosa di nuovo, una riga spiega che cosa fare"
+	advice.button_pressed = UiSettings.advice
+	advice.toggled.connect(func(on): UiSettings.set_advice(on))
+	right.add_child(advice)
 	var calibrate := CheckBox.new()
 	calibrate.name = "Calibration"
-	calibrate.text = "Calibrazione dei colpi contro il Boss"
-	calibrate.tooltip_text = "Ferma l'ago nella zona verde. Senza, i colpi partono sempre con la potenza normale"
+	calibrate.text = "Prove di abilità delle armi contro il Boss"
+	calibrate.tooltip_text = "Ritmo, mira, sequenza e carica. Senza, i colpi partono sempre con la potenza normale (difendersi resta da giocare)"
 	calibrate.button_pressed = UiSettings.calibration
 	calibrate.toggled.connect(func(on): UiSettings.set_calibration(on))
 	right.add_child(calibrate)

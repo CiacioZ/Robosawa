@@ -109,28 +109,86 @@ func test_special_commands_cost_energy():
 # --- Mercato e Dati ---
 
 func test_market_buys_alloys_with_funds():
-	GameState.resources["fondi"] = 40
+	GameState.resources["fondi"] = 30
 	var leghe: int = GameState.resources["leghe"]
 	assert_true(_bm.buy_alloys(10))
-	assert_eq(GameState.resources["fondi"], 40 - 10 * BaseManager.MARKET_RATE)
+	assert_eq(GameState.resources["fondi"], 30 - 10 * BaseManager.MARKET_RATE)
 	assert_eq(GameState.resources["leghe"], leghe + 10)
 	assert_false(_bm.buy_alloys(10), "Not enough funds")
 
 
-func test_upgrades_cost_double_data():
+func test_upgrades_cost_data_and_funds():
 	var lab := _bm.build_room(RoomData.RoomType.LABORATORIO, Vector2i.ZERO)
 	assert_eq(_room(lab).get_upgrade_research_cost(), 20)
-	assert_eq(GameState.robot.get_upgrade_research_cost(RobotData.UPGRADE_FREE_LEVEL), 20 * RobotData.UPGRADE_FREE_LEVEL)
+	assert_eq(GameState.robot.get_upgrade_research_cost(RobotData.UPGRADE_FREE_LEVEL), RobotData.UPGRADE_DATA * RobotData.UPGRADE_FREE_LEVEL)
+	var before := GameState.resources.duplicate()
+	assert_true(_bm.upgrade_room(lab))
+	assert_eq(before["fondi"] - GameState.resources["fondi"], RoomData.FUNDS_COSTS[RoomData.RoomType.LABORATORIO], "Equipment is paid in funds")
+	assert_eq(before["leghe"] - GameState.resources["leghe"], RoomData.BASE_COSTS[RoomData.RoomType.LABORATORIO], "Structure in alloys")
+	GameState.resources["fondi"] = 0
+	assert_false(_bm.upgrade_room(lab), "Alloys alone are not enough")
+	assert_eq(_bm.build_room(RoomData.RoomType.BAR, Vector2i.ZERO), -1, "Nor to build")
+
+
+## Le Leghe sono la struttura, i Fondi le attrezzature: le stanze per le persone pesano sui
+## Fondi, quelle tecniche sulle Leghe.
+func test_every_room_costs_both_alloys_and_funds():
+	for type in RoomData.BASE_COSTS:
+		assert_gt(RoomData.BASE_COSTS[type], 0)
+		assert_gt(RoomData.FUNDS_COSTS[type], 0)
+	assert_gt(RoomData.FUNDS_COSTS[RoomData.RoomType.BAR], RoomData.BASE_COSTS[RoomData.RoomType.BAR] * 2)
+	assert_lte(RoomData.FUNDS_COSTS[RoomData.RoomType.HANGAR], RoomData.BASE_COSTS[RoomData.RoomType.HANGAR])
+
+
+## Il bilancio dell'ultimo ciclo dice da dove viene ogni risorsa e dove va.
+func test_flow_explains_the_last_cycle():
+	var gen := _bm.build_room(RoomData.RoomType.GENERATORE, Vector2i.ZERO)
+	_bm.build_room(RoomData.RoomType.FONDERIA, Vector2i.ZERO, gen)
+	var rm := ResourceManager.new()
+	add_child_autofree(rm)
+	var before := GameState.resources.duplicate()
+	rm._process(ResourceManager.BASE_PRODUCTION_INTERVAL)
+	for resource in rm.flow:
+		var total := 0.0
+		for voice in rm.flow[resource]:
+			total += rm.flow[resource][voice]
+		assert_almost_eq(float(GameState.resources[resource] - before[resource]), total, 0.001, "%s adds up" % resource)
+		assert_almost_eq(rm.per_minute(resource), total * 12.0, 0.01)
+	assert_gt(rm.flow["leghe"]["Fonderia"], 0.0)
+	assert_lt(rm.flow["energia"]["Fonderia"], 0.0)
+	assert_gt(rm.flow["energia"]["Generatori"], 0.0)
+
+
+## La base minima con le scorte di partenza si regge da sola: niente va sotto zero.
+func test_starting_base_is_sustainable():
+	GameState.start_new_game("Test", GameData.EnergyType.XENOBIOLOGIA, GameData.BaseType.GEOFRONT,
+		GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	var gen := -1
+	for type in GameState.starting_rooms(GameState.robot, GameState.energy_type):
+		var id := _bm.build_room(type, Vector2i.ZERO, gen)
+		assert_ne(id, -1, "Affordable")
+		if gen == -1:
+			gen = id
+	assert_almost_eq(float(GameState.resources["leghe"]), float(GameState.STARTING_METAL_MARGIN), 0.1)
+	var rm := ResourceManager.new()
+	add_child_autofree(rm)
+	rm._process(ResourceManager.BASE_PRODUCTION_INTERVAL)
+	for resource in rm.flow:
+		assert_gt(rm.per_minute(resource), 0.0, "%s grows from the first minute" % resource)
+	var load := 0.0
+	for room in GameState.base_graph.nodes.values():
+		load += room.get_load_kw()
+	assert_lte(load, PowerManager.GENERATOR_KW_PER_LEVEL * 2.0, "Two generators carry the minimum base")
 
 
 func test_robot_upgrades_grow_faster_than_linear():
 	var robot: RobotData = GameState.robot
 	var free := RobotData.UPGRADE_FREE_LEVEL
-	assert_eq(robot.get_upgrade_metal_cost(free), 15 * free, "Linear up to the free level")
+	assert_eq(robot.get_upgrade_metal_cost(free), RobotData.UPGRADE_METAL * free, "Linear up to the free level")
 	var step := robot.get_upgrade_metal_cost(free + 2) - robot.get_upgrade_metal_cost(free + 1)
 	var later := robot.get_upgrade_metal_cost(free + 6) - robot.get_upgrade_metal_cost(free + 5)
 	assert_gt(later, step, "Each level costs more than the previous jump")
-	assert_gt(robot.get_upgrade_metal_cost(free + 5), 15 * (free + 5) * 2, "Late upgrades are rare")
+	assert_gt(robot.get_upgrade_metal_cost(free + 5), RobotData.UPGRADE_METAL * (free + 5) * 2, "Late upgrades are rare")
 
 
 func test_market_sells_alloys_and_energy():
@@ -140,6 +198,7 @@ func test_market_sells_alloys_and_energy():
 	assert_eq(_bm.sell("energia", 250), 250 / BaseManager.SELL_ENERGY_RATE)
 	assert_eq(GameState.resources["energia"], 1000 - 250)
 	assert_eq(GameState.resources["fondi"], 50 / BaseManager.SELL_ALLOYS_RATE + 250 / BaseManager.SELL_ENERGY_RATE)
+	assert_eq(_bm.sell("dati", 100), 100 / BaseManager.SELL_DATA_RATE, "Patents")
 	assert_eq(_bm.sell("leghe", 5000), 0, "Cannot sell what you do not have")
 	assert_lt(1.0 / BaseManager.SELL_ALLOYS_RATE, float(BaseManager.MARKET_RATE), "Selling pays less than buying costs")
 

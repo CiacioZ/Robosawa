@@ -57,36 +57,31 @@ func _docking() -> Control:
 
 # --- Sortita ---
 
-func test_sortie_space_fires_and_prompt_says_when():
+func test_sortie_p_pauses_and_keys_reach_the_ship():
 	var view := _sortie()
-	assert_eq(view.prompt.key(), "SPAZIO")
-	var hp := 0
-	for e in _cm.enemies:
-		hp += e["hp"]
-	_key(view, KEY_SPACE)
-	var after := 0
-	for e in _cm.enemies:
-		after += maxi(e["hp"], 0)
-	assert_lt(after, hp, "Space fires on the thickest group")
-	assert_gt(_cm.barrage_cooldown, 0.0)
-	view._refresh()
-	assert_eq(view.prompt.key(), "", "Nothing to press while it recharges")
-	assert_string_contains(view.prompt.text(), "pronto tra")
-
-
-func test_sortie_p_pauses_and_s_shields_the_weakest():
-	var view := _sortie()
+	var game: SortieGame = view.play.game
+	view._process(0.1)
+	assert_eq(view.play.prompt.key(), "SPAZIO", "First things first: how to shoot and move")
 	_key(view, KEY_P)
 	assert_true(view.paused)
-	_key(view, KEY_SPACE)
-	assert_eq(_cm.barrage_cooldown, 0.0, "Paused: no shots")
+	var t := game.time
+	view._process(0.5)
+	assert_eq(game.time, t, "Paused: time stands still")
+	_key(view, KEY_E)
+	assert_eq(game.bombs, 1, "Paused: no shots")
 	_key(view, KEY_P)
-	assert_false(view.paused)
-	_cm.navicelle[1]["hp"] = 1
-	view._refresh()
-	assert_eq(view.prompt.key(), "S", "The ship about to fall comes first")
-	_key(view, KEY_S)
-	assert_true(_cm.navicelle[1]["shield"])
+	_key(view, KEY_E)
+	assert_eq(game.bombs, 0, "E fires the barrage")
+	_key(view, KEY_SHIFT)
+	assert_gt(game.ships[game.lead]["dash_cool"], 0.0, "Shift dashes")
+	_key(view, KEY_TAB)
+	assert_eq(game.lead, 1, "Tab takes the next ship")
+	_key(view, KEY_3)
+	assert_eq(game.lead, 2, "Numbers pick one")
+	_key(view, KEY_Q)
+	assert_true(game.cover)
+	view._process(0.1)
+	assert_true(view.play._cards[2].button_pressed, "The console shows whose ship it is")
 
 
 func test_quick_sortie_needs_one_order():
@@ -99,7 +94,7 @@ func test_quick_sortie_needs_one_order():
 	view._process(0.5)
 	assert_eq(_cm.sortie_time, t, "Waits for the order")
 	view.order_card.choose("prudenza")
-	assert_false(view.console.visible, "No console to learn")
+	assert_null(view.play, "No ship to fly")
 	var guard := 0
 	while _cm.current_phase == CombatManager.CombatPhase.SHOOTER and guard < 3000:
 		view._process(0.02)
@@ -113,7 +108,8 @@ func test_quick_sortie_can_be_played_in_full():
 	var view := _sortie()
 	view.order_card.full_requested.emit()
 	assert_false(_cm.sortie_auto)
-	assert_true(view.console.visible)
+	assert_not_null(view.play, "The player takes the controls")
+	assert_false(view.arena.visible)
 	assert_true(_cm.plan.docking and _cm.plan.finisher, "The whole fight, not only the Sortie")
 
 
@@ -160,8 +156,8 @@ func test_speed_and_options_are_saved():
 	assert_lt(UiSettings.combat_time_scale(), 1.0)
 	var view := _sortie()
 	var t := _cm.sortie_time
-	view._process(1.0)
-	assert_almost_eq(_cm.sortie_time - t, UiSettings.combat_time_scale(), 0.001, "Everything slows down")
+	view._process(0.2)
+	assert_almost_eq(_cm.sortie_time - t, 0.2 * UiSettings.combat_time_scale(), 0.02, "Everything slows down")
 	UiSettings.set_quick_fights(false)
 	UiSettings.set_calibration(false)
 	var cfg := ConfigFile.new()

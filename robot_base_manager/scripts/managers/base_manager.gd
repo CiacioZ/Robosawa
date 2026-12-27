@@ -3,13 +3,25 @@ class_name BaseManager
 extends Node
 
 
+## Bastano Leghe, Fondi e Dati?
+static func can_pay(metal: int, funds := 0, data := 0) -> bool:
+	return GameState.resources["leghe"] >= metal and GameState.resources["fondi"] >= funds \
+		and GameState.resources["dati"] >= data
+
+
+static func _pay(metal: int, funds := 0, data := 0) -> void:
+	GameState.resources["leghe"] -= metal
+	GameState.resources["fondi"] -= funds
+	GameState.resources["dati"] -= data
+
+
 ## Costruisce una stanza nella vista in sezione, con l'angolo in alto a sinistra in cell.
 ## Paga stanza e scavo, poi la collega alle stanze affiancate.
-## Ritorna l'ID della stanza, o -1 se il posto non va bene o le Leghe non bastano.
+## Ritorna l'ID della stanza, o -1 se il posto non va bene o le risorse non bastano.
 func place_room(type: RoomData.RoomType, cell: Vector2i) -> int:
 	if BaseLayout.placement_error(type, cell) != "":
 		return -1
-	if GameState.resources["leghe"] < BaseLayout.placement_cost(type, cell):
+	if not can_pay(BaseLayout.placement_cost(type, cell), RoomData.FUNDS_COSTS[type]):
 		return -1
 	var cells := RoomData.footprint(type, cell)
 	GameState.resources["leghe"] -= BaseLayout.dig_cost(cells)
@@ -19,16 +31,14 @@ func place_room(type: RoomData.RoomType, cell: Vector2i) -> int:
 
 ## Costruisce una nuova stanza del tipo specificato alla posizione data, senza
 ## controllare il posto né scavare (lo fa place_room).
-## Verifica costo Leghe, sottrae risorse, aggiunge al grafo a livello 1 e la collega
+## Verifica il costo in Leghe e Fondi, sottrae risorse, aggiunge al grafo a livello 1 e la collega
 ## con porta e cavo alle stanze affiancate. Se connect_to è una stanza esistente
 ## non affiancata, la collega anche a quella.
 ## Ritorna l'ID della stanza creata, o -1 se le risorse sono insufficienti.
 func build_room(type: RoomData.RoomType, position: Vector2i, connect_to: int = -1) -> int:
-	var cost: int = RoomData.BASE_COSTS[type]
-	if GameState.resources["leghe"] < cost:
+	if not can_pay(RoomData.BASE_COSTS[type], RoomData.FUNDS_COSTS[type]):
 		return -1
-
-	GameState.resources["leghe"] -= cost
+	_pay(RoomData.BASE_COSTS[type], RoomData.FUNDS_COSTS[type])
 
 	var room := RoomData.new()
 	room.type = type
@@ -188,7 +198,7 @@ func build_cable(from_id: int, to_id: int) -> bool:
 
 
 ## Potenzia una stanza esistente.
-## Costo: (costo_base × livello) Leghe + (10 × livello) Dati.
+## Costo: (costo di costruzione × livello) in Leghe e Fondi + (20 × livello) Dati.
 ## Limite massimo: livello 5.
 func upgrade_room(room_id: int) -> bool:
 	var graph: BaseGraph = GameState.base_graph
@@ -199,14 +209,10 @@ func upgrade_room(room_id: int) -> bool:
 	if not room.can_upgrade():
 		return false
 
-	var metal_cost: int = room.get_upgrade_metal_cost()
-	var research_cost: int = room.get_upgrade_research_cost()
-
-	if GameState.resources["leghe"] < metal_cost or GameState.resources["dati"] < research_cost:
+	var cost: Array = [room.get_upgrade_metal_cost(), room.get_upgrade_funds_cost(), room.get_upgrade_research_cost()]
+	if not can_pay(cost[0], cost[1], cost[2]):
 		return false
-
-	GameState.resources["leghe"] -= metal_cost
-	GameState.resources["dati"] -= research_cost
+	_pay(cost[0], cost[1], cost[2])
 	room.level += 1
 
 	GameState.resources_changed.emit()
@@ -288,10 +294,12 @@ func flip_polarity(room_id: int) -> bool:
 	return true
 
 
-## Mercato: compra Leghe con i Fondi, a un cambio sfavorevole (MARKET_RATE Fondi per Lega).
-const MARKET_RATE := 3          # Fondi per una Lega comprata
+## Mercato: quello che avanza diventa quello che manca, a un cambio sfavorevole.
+const MARKET_RATE := 2          # Fondi per una Lega comprata (era 3 fino al 2026-12-27)
 const SELL_ALLOYS_RATE := 2     # Leghe vendute per un Fondo
 const SELL_ENERGY_RATE := 5     # Energia venduta per un Fondo
+const SELL_DATA_RATE := 5       # Dati venduti per un Fondo (brevetti)
+const SELL_RATES := { "leghe": SELL_ALLOYS_RATE, "energia": SELL_ENERGY_RATE, "dati": SELL_DATA_RATE }
 
 
 func buy_alloys(amount: int) -> bool:
@@ -304,9 +312,9 @@ func buy_alloys(amount: int) -> bool:
 	return true
 
 
-## Vende Leghe o Energia al mercato: ritorna i Fondi incassati (0 se non basta la risorsa).
+## Vende Leghe, Energia o Dati al mercato: ritorna i Fondi incassati (0 se non basta la risorsa).
 func sell(resource: String, amount: int) -> int:
-	var rate := SELL_ALLOYS_RATE if resource == "leghe" else SELL_ENERGY_RATE
+	var rate: int = SELL_RATES.get(resource, SELL_ENERGY_RATE)
 	if amount < rate or GameState.resources.get(resource, 0) < amount:
 		return 0
 	var funds := amount / rate
@@ -317,7 +325,7 @@ func sell(resource: String, amount: int) -> int:
 
 
 ## Potenzia una statistica del Robot.
-## Costo: (15 × livello_stat) Leghe + (10 × livello_stat) Dati.
+## Costo in Leghe, Fondi e Dati: cresce con la statistica (RobotData).
 ## Limite: (max_livello_Hangar × 5).
 func upgrade_robot_stat(stat_name: String) -> bool:
 	if GameState.robot == null:
@@ -345,14 +353,11 @@ func upgrade_robot_stat(stat_name: String) -> bool:
 	if current_level >= max_stat:
 		return false
 
-	var metal_cost: int = GameState.robot.get_upgrade_metal_cost(current_level)
-	var research_cost: int = GameState.robot.get_upgrade_research_cost(current_level)
-
-	if GameState.resources["leghe"] < metal_cost or GameState.resources["dati"] < research_cost:
+	var cost: Array = [GameState.robot.get_upgrade_metal_cost(current_level),
+		GameState.robot.get_upgrade_funds_cost(current_level), GameState.robot.get_upgrade_research_cost(current_level)]
+	if not can_pay(cost[0], cost[1], cost[2]):
 		return false
-
-	GameState.resources["leghe"] -= metal_cost
-	GameState.resources["dati"] -= research_cost
+	_pay(cost[0], cost[1], cost[2])
 
 	match stat_name:
 		"attacco":

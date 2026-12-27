@@ -60,7 +60,22 @@ func test_generators_eat_and_greenhouses_grow():
 	assert_eq(report["produced"], XenoManager.GREENHOUSE_PER_LEVEL)
 	assert_eq(GameState.biomassa, XenoManager.STARTING_BIOMASS - 2 + 3 - 2)
 	_room(serra).powered = false
-	assert_eq(XenoManager.get_production(), 0, "Dark greenhouse does not grow")
+	assert_eq(XenoManager.get_production(), XenoManager.DARK_PER_LEVEL, "Dark greenhouse grows slowly")
+	_room(serra).is_active = false
+	assert_eq(XenoManager.get_production(), 0, "Switched off it does not")
+
+
+func test_a_starved_base_recovers_on_its_own():
+	var gen := _bm.build_room(RoomData.RoomType.GENERATORE, Vector2i.ZERO)
+	var serra := _bm.build_room(RoomData.RoomType.SERRA, Vector2i.ZERO, gen)
+	GameState.biomassa = 0
+	_room(gen).fed = false
+	_room(serra).powered = false
+	var fed := 0
+	for i in 4:
+		_xm.on_cycle(_safe())
+		fed += 1 if _room(gen).fed else 0
+	assert_gt(fed, 0, "No dead end: a starving base with a greenhouse starts again")
 
 
 func test_starving_generator_stops():
@@ -153,6 +168,7 @@ func test_pest_control_costs_funds():
 	var a := _bm.build_room(RoomData.RoomType.LABORATORIO, Vector2i.ZERO)
 	assert_false(_xm.pest_control(a), "Nothing to clean")
 	_room(a).infested = true
+	GameState.resources["fondi"] = 1000
 	assert_true(_xm.pest_control(a))
 	assert_false(_room(a).infested)
 	assert_eq(GameState.resources["fondi"], 1000 - XenoManager.PEST_CONTROL_COST)

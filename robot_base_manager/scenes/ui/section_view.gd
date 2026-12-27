@@ -602,7 +602,8 @@ func _draw_ghost(layer: SectionLayer, font: Font) -> void:
 		layer.draw_texture_rect_region(tex, rect, Rect2(Vector2.ZERO, art), Color(color.lightened(0.5), 0.75))
 	layer.draw_rect(rect, Color(color, 0.22))
 	layer.draw_rect(rect, color, false, 2.0)
-	var text := "%s: %d⚙️" % [_room_name(placing_type), BaseLayout.placement_cost(placing_type, _hover)] if ok else error
+	var text := "%s: %s" % [_room_name(placing_type), RoomData.cost_text(placing_type,
+		BaseLayout.placement_cost(placing_type, _hover) - RoomData.BASE_COSTS[placing_type])] if ok else error
 	_text(layer, font, rect.position + Vector2(4, NOTE_FONT_SIZE + BEAM * zoom + 4), text, Color.WHITE, NOTE_FONT_SIZE, maxf(rect.size.x - 8, 160.0))
 
 

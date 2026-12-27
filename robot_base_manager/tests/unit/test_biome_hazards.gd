@@ -137,6 +137,7 @@ func test_pumps_cost_funds():
 	var lab := _base_with(RoomData.RoomType.LABORATORIO)
 	assert_false(_bio.pump(lab), "Nothing to pump")
 	_room(lab).flooded = true
+	GameState.resources["fondi"] = 1000
 	assert_true(_bio.pump(lab))
 	assert_false(_room(lab).flooded)
 	assert_eq(GameState.resources["fondi"], 1000 - BiomeManager.PUMP_COST)

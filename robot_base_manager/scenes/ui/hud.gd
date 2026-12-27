@@ -8,6 +8,8 @@ signal research_requested
 signal map_requested
 signal log_requested
 signal pause_toggled(paused: bool)
+## Il manuale, alla pagina chiesta ("" = l'ultima letta)
+signal manual_requested(page: String)
 
 @onready var energia_label := $HBox/EnergiaLabel
 @onready var leghe_label := $HBox/LegheLabel
@@ -26,6 +28,12 @@ signal pause_toggled(paused: bool)
 @onready var scorie_label := $HBox/ScorieLabel
 @onready var biomass_label := $HBox/BiomassLabel
 var settings_button: Button
+var manual_button: Button
+## Per le entrate al minuto accanto a ogni risorsa (la imposta la vista della base)
+var resources: ResourceManager:
+	set(value):
+		resources = value
+		_on_resources_changed()
 var _settings: PopupPanel
 
 
@@ -39,6 +47,21 @@ func _ready() -> void:
 	map_button.pressed.connect(func(): map_requested.emit())
 	log_button.pressed.connect(func(): log_requested.emit())
 	pause_button.toggled.connect(func(on): pause_toggled.emit(on))
+	# Cliccare una risorsa apre la sua pagina del manuale
+	for entry in [[energia_label, "energia"], [leghe_label, "leghe"], [fondi_label, "fondi"], [dati_label, "dati"],
+			[sanita_label, "morale"], [armonia_label, "morale"], [scorie_label, "tesi"], [biomass_label, "tesi"], [clock_label, "tesi"]]:
+		var label: Label = entry[0]
+		label.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		label.gui_input.connect(func(event):
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				manual_requested.emit(entry[1]))
+	manual_button = Button.new()
+	manual_button.name = "ManualButton"
+	manual_button.text = "📖"
+	manual_button.tooltip_text = "Manuale: come funzionano energia, risorse, personale, allarmi e scontri"
+	manual_button.pressed.connect(func(): manual_requested.emit(""))
+	$HBox.add_child(manual_button)
+	$HBox.move_child(manual_button, pause_button.get_index())
 	# Volume e dimensione dell'interfaccia, prima dei pulsanti a destra
 	settings_button = Button.new()
 	settings_button.name = "SettingsButton"
@@ -149,14 +172,42 @@ func _update_scorie() -> void:
 
 
 func _on_resources_changed() -> void:
-	energia_label.text = "⚡ %d" % GameState.resources.get("energia", 0)
-	leghe_label.text = "⚙️ %d" % GameState.resources.get("leghe", 0)
-	fondi_label.text = "💰 %d" % GameState.resources.get("fondi", 0)
-	dati_label.text = "💾 %d" % GameState.resources.get("dati", 0)
+	_show_resource(energia_label, "⚡", "energia")
+	_show_resource(leghe_label, "⚙️", "leghe")
+	_show_resource(fondi_label, "💰", "fondi")
+	_show_resource(dati_label, "💾", "dati")
 	_update_clock()
 	_update_scorie()
 	_update_biomass()
 	_update_alert()
+
+
+const _RESOURCE_HELP := {
+	"energia": "Energia: tiene accese le stanze e fa il pieno al Robot",
+	"leghe": "Leghe: costruzione, potenziamenti e riparazione del Robot",
+	"fondi": "Fondi: stipendi, assunzioni e attrezzature",
+	"dati": "Dati: ricerca e potenziamenti",
+}
+
+
+## La scorta e, tra parentesi, quanto sale o scende al minuto; nel suggerimento le voci.
+## In rosso se sta finendo.
+func _show_resource(label: Label, icon: String, id: String) -> void:
+	var amount: float = GameState.resources.get(id, 0)
+	label.text = "%s %d" % [icon, amount]
+	var tip: String = _RESOURCE_HELP[id]
+	var falling := false
+	if resources != null and not resources.flow[id].is_empty():
+		var rate := resources.per_minute(id)
+		label.text += " (%s)" % ManualPages.signed(rate)
+		for voice in resources.flow[id]:
+			tip += "\n%s al minuto: %s" % [ManualPages.signed(resources.flow[id][voice] * ManualPages.PER_MINUTE), voice.to_lower()]
+		falling = rate < 0.0 and amount < -rate * 2.0
+	label.tooltip_text = tip + "\nClicca per saperne di più"
+	if falling:
+		label.add_theme_color_override("font_color", UiPalette.DANGER)
+	else:
+		label.remove_theme_color_override("font_color")
 
 
 ## Allarme della mappa del mondo: regione attaccata e secondi per lanciare il Robot.

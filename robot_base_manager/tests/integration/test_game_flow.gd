@@ -49,6 +49,8 @@ func _launch() -> void:
 func _setup_base_and_robot() -> void:
 	_build("generator")
 	_build("lab")
+	_build("foundry")
+	_build("generator")
 	_build("hangar")
 	var hangar_id: int = _view._selected_room_id
 	for i in range(ceili(float(GameState.robot.get_crew_size()) / StaffManager.BEDS_PER_LEVEL)):
@@ -94,9 +96,16 @@ func test_tutorial_guides_setup_for_every_archetype():
 		var tm: TutorialManager = _view.tutorial_manager
 		assert_true(GameState.base_graph.nodes.is_empty(), "Arch %d: base starts empty" % arch)
 		assert_true(_view.tutorial_panel.visible, "Arch %d: tutorial panel shown" % arch)
-		assert_string_contains(_view.tutorial_label.text, "mancano")
+		assert_string_contains(_view.tutorial_panel.why.text, "Leghe", "It starts from the resources")
+		assert_true(_view.tutorial_panel.ok.visible, "Nothing to do but read")
+		_view.tutorial_panel.ok.pressed.emit()
+		assert_string_contains(_view.tutorial_label.text, "Generatore")
+		assert_not_null(_view._guide_target(), "Something to point at")
 
 		_setup_base_and_robot()
+		for i in 3:
+			assert_true(_view.tutorial_panel.ok.visible, "Arch %d: lesson %d" % [arch, i])
+			_view.tutorial_panel.ok.pressed.emit()
 
 		assert_true(tm.is_complete(), "Arch %d: tutorial completed by player actions" % arch)
 		assert_false(_view.tutorial_panel.visible, "Arch %d: panel hidden when done" % arch)
@@ -121,7 +130,8 @@ func test_layout_has_no_overlaps_in_crowded_game():
 		GameState.base_graph.nodes[_view._selected_room_id].level = 5
 	_view._refresh_ui()
 	_view.tutorial_panel.visible = true
-	_view.tutorial_label.text = "TUTORIAL — " + TutorialManager.INSTRUCTIONS[TutorialManager.TutorialStep.BUILD_ROOMS] + " (mancano: Laboratorio, Generatore, Hangar)"
+	_view.tutorial_panel.show_guide("TUTORIAL 12 DI 13", TutorialManager.INSTRUCTIONS[TutorialManager.TutorialStep.DEFENSE],
+		TutorialManager.explain(TutorialManager.TutorialStep.DEFENSE), "allarmi", true, "Salta tutorial")
 	# Barra in alto nel caso peggiore: Scorie (Nucleare) e allarme di un dilemma con nomi lunghi
 	WorldManager.start_attack(["medio_oriente", "nord_america"])
 	_view._update_alarm()
@@ -395,7 +405,7 @@ func test_section_zoom():
 func test_skipping_tutorial_hides_panel_without_changes():
 	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA)
 	var metal: int = GameState.resources["leghe"]
-	_view.get_node("%SkipButton").pressed.emit()
+	_view.tutorial_panel.skip.pressed.emit()
 	assert_false(_view.tutorial_panel.visible)
 	assert_true(GameState.tutorial_completed)
 	assert_eq(GameState.resources["leghe"], metal, "Skipping must not change resources")
@@ -557,6 +567,8 @@ func test_save_and_load_resume_game_mid_tutorial():
 
 	# La partita caricata prosegue normalmente fino al combattimento
 	_build("hangar")
+	_build("foundry")
+	_build("generator")
 	for i in range(2):
 		_build("quarters")
 	for i in range(3):
@@ -564,6 +576,8 @@ func test_save_and_load_resume_game_mid_tutorial():
 	for s in GameState.staff:
 		_view._on_assign_robot(s)
 	_build("waste")   # Nucleare: il tutorial chiede il Deposito Scorie
+	for i in 3:
+		_view.tutorial_panel.ok.pressed.emit()
 	assert_true(_view.tutorial_manager.is_complete(), "Tutorial completes after load")
 	var outcome := _play_combat()
 	assert_true(outcome == "victory" or outcome == "defeat", "Combat after load: %s" % outcome)

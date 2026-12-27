@@ -130,7 +130,7 @@ func test_boss_scene_effects_background_and_icons():
 		assert_eq(PixelArt.texture(e["image"]).get_size(), PixelArt.vec(e["size"]) * Vector2(float(e["frames"]), 1), key)
 	for key in boss["sfondo"]:
 		assert_eq(PixelArt.texture(boss["sfondo"][key]).get_size(), BossStage.BACK_SIZE, key)
-	for id in BossDuel.STANCES.keys() + BossDuel.INTENTS.keys() + ["energia", "ignoto", "maglio_perforante", "attacco_combinato",
+	for id in DuelConsole.ICONS.values() + BossDuel.INTENTS + ["energia", "ignoto", "maglio_perforante", "attacco_combinato",
 			"scudo_energetico", "manovra_evasiva", "colpo_finale", "aggancio_magnetico", "salto_temporale", "arma_a_chiamata"]:
 		assert_not_null(CombatLook.icon(id), "Icon for %s" % id)
 

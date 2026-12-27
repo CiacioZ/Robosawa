@@ -37,23 +37,44 @@ var fed: bool = true
 ## Riceve energia in questo momento: calcolato dal PowerManager, non salvato
 var powered: bool = true
 
+## Costo di una stanza, in due monete (2026-12-27: prima era tutto in Leghe, che finivano
+## subito mentre i Fondi si accumulavano). Le Leghe sono la struttura, i Fondi le
+## attrezzature: le stanze tecniche pesano sulle Leghe, quelle per le persone sui Fondi.
 const BASE_COSTS := {
-	RoomType.GENERATORE: 20,
+	RoomType.GENERATORE: 15,
+	RoomType.LABORATORIO: 15,
+	RoomType.HANGAR: 40,
+	RoomType.ALLOGGI: 10,
+	RoomType.OFFICINA: 20,
+	RoomType.BAR: 10,
+	RoomType.INFERMERIA: 15,
+	RoomType.ACCUMULATORE: 25,
+	RoomType.DEPOSITO_SCORIE: 20,
+	RoomType.SERRA: 15,
+	RoomType.STABILIZZATORE: 20,
+	RoomType.BIBLIOTECA: 10,
+	RoomType.SALA_GIOCHI: 10,
+	RoomType.GIARDINO_ZEN: 15,
+	RoomType.RADAR: 20,
+	RoomType.FONDERIA: 15
+}
+const FUNDS_COSTS := {
+	RoomType.GENERATORE: 15,
 	RoomType.LABORATORIO: 30,
-	RoomType.HANGAR: 50,
+	RoomType.HANGAR: 30,
 	RoomType.ALLOGGI: 15,
-	RoomType.OFFICINA: 25,
-	RoomType.BAR: 25,
+	RoomType.OFFICINA: 20,
+	RoomType.BAR: 30,
 	RoomType.INFERMERIA: 35,
-	RoomType.ACCUMULATORE: 30,
-	RoomType.DEPOSITO_SCORIE: 30,
-	RoomType.SERRA: 25,
-	RoomType.STABILIZZATORE: 30,
-	RoomType.BIBLIOTECA: 30,
-	RoomType.SALA_GIOCHI: 30,
-	RoomType.GIARDINO_ZEN: 40,
-	RoomType.RADAR: 35,
-	RoomType.FONDERIA: 25
+	RoomType.ACCUMULATORE: 15,
+	RoomType.DEPOSITO_SCORIE: 20,
+	RoomType.SERRA: 20,
+	RoomType.STABILIZZATORE: 25,
+	RoomType.BIBLIOTECA: 40,
+	RoomType.SALA_GIOCHI: 40,
+	RoomType.GIARDINO_ZEN: 45,
+	RoomType.RADAR: 30,
+	RoomType.FONDERIA: 20
 }
 
 ## Larghezza in caselle nella vista in sezione (GDD §2, da 1 a 4)
@@ -120,6 +141,11 @@ const UPS_METAL_COST := 25
 const UPS_DATA_COST := 10
 
 
+## Il costo di costruzione come si legge sui pulsanti (dig: Leghe in più per lo scavo).
+static func cost_text(t: RoomType, dig := 0) -> String:
+	return "%d⚙️ %d💰" % [BASE_COSTS[t] + dig, FUNDS_COSTS[t]]
+
+
 static func width_of(t: RoomType) -> int:
 	return WIDTH[t]
 
@@ -175,6 +201,10 @@ func demolition_refund() -> int:
 
 func get_upgrade_metal_cost() -> int:
 	return BASE_COSTS[type] * level
+
+
+func get_upgrade_funds_cost() -> int:
+	return FUNDS_COSTS[type] * level
 
 
 func get_upgrade_research_cost() -> int:

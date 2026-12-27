@@ -23,8 +23,8 @@ const MIN_LAYOUT := Vector2(1024, 576)
 
 ## Velocità dei minigiochi (moltiplica il tempo di calibrazione, Aggancio, Colpo Finale, Sortita)
 ## Le istruzioni nascoste dal giocatore. La chiave è cambiata con i nuovi combattimenti
-## (2026-12-26), così le regole nuove si vedono anche se quelle vecchie erano nascoste
-const BRIEFINGS_KEY := "hidden_briefings_2"
+## (2026-12-27), così le regole nuove si vedono anche se quelle vecchie erano nascoste
+const BRIEFINGS_KEY := "hidden_briefings_3"
 const COMBAT_SPEEDS := { "lenta": 0.65, "normale": 1.0, "veloce": 1.5 }
 const COMBAT_SPEED_NAMES := { "lenta": "Lenta", "normale": "Normale", "veloce": "Veloce" }
 
@@ -35,6 +35,8 @@ var ui_scale := DEFAULT_SCALE
 var combat_speed := "normale"
 var calibration := true
 var quick_fights := true
+## Consigli dell'assistente durante la partita (AdvisorManager)
+var advice := true
 ## Istruzioni prima delle fasi del combattimento (PhaseBriefing): quelle da non mostrare più.
 ## Senza schermo (test, simulatore) non compaiono, a meno di accenderle per un test.
 var briefings_in_headless := false
@@ -60,6 +62,7 @@ func _ready() -> void:
 			combat_speed = "normale"
 		calibration = bool(config.get_value("combat", "calibration", calibration))
 		quick_fights = bool(config.get_value("combat", "quick_fights", quick_fights))
+		advice = bool(config.get_value("ui", "advice", advice))
 	if DisplayServer.get_name() != "headless":
 		_fit_window_to_screen()
 	get_tree().root.size_changed.connect(_apply)
@@ -73,6 +76,14 @@ func set_ui_scale(value: float) -> void:
 	var config := ConfigFile.new()
 	config.load(settings_path)
 	config.set_value("ui", "scale", ui_scale)
+	config.save(settings_path)
+
+
+func set_advice(on: bool) -> void:
+	advice = on
+	var config := ConfigFile.new()
+	config.load(settings_path)
+	config.set_value("ui", "advice", on)
 	config.save(settings_path)
 
 

@@ -164,6 +164,8 @@ func serialize_state() -> Dictionary:
 	data["story"] = GameState.story.duplicate()
 	data["stats"] = GameState.stats.duplicate()
 	data["event_log"] = GameState.event_log.duplicate(true)
+	data["advice_seen"] = GameState.advice_seen.duplicate()
+	data["bestiary"] = GameState.bestiary.duplicate(true)
 	data["world"] = {
 		"regions": GameState.regions.duplicate(true), "home_region": GameState.home_region,
 		"attack": GameState.attack.duplicate(true), "attack_timer": GameState.attack_timer,
@@ -266,6 +268,8 @@ func deserialize_state(data: Dictionary) -> bool:
 		GameState.stats[key] = int(stats[key])
 	# Registro degli eventi (assente nei salvataggi più vecchi)
 	GameState.event_log = []
+	GameState.advice_seen = data.get("advice_seen", [])
+	GameState.bestiary = data.get("bestiary", {})
 	for entry in data.get("event_log", []):
 		if entry is Dictionary:
 			GameState.event_log.append({ "cycle": int(entry.get("cycle", 0)), "text": str(entry.get("text", "")) })

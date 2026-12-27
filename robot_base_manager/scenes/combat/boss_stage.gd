@@ -19,7 +19,10 @@ const ENDING_SECONDS := 3.4
 
 const CHARGES := { "maglio_perforante": "maglio_carica", "aggancio_magnetico": "scudo",
 	"attacco_combinato": "raggio_carica", "arma_a_chiamata": "finale", "scudo_energetico": "scudo",
-	"manovra_evasiva": "evasione", "salto_temporale": "evasione", "colpo_finale": "finale" }
+	"manovra_evasiva": "evasione", "salto_temporale": "evasione", "colpo_finale": "finale",
+	"salva_missili": "raggio_carica", "lama_stellare": "maglio_carica", "raffredda": "scudo" }
+## Quanto dura il gesto con cui il Robot si difende
+const ACT_SECONDS := 0.45
 
 var duel: BossDuel
 var texts := []                    # scritte dei danni, disegnate dal pannello: [testo, punto, colore, età]
@@ -122,6 +125,21 @@ func boss_center() -> Vector2:
 	return boss_spot() + PixelArt.vec(measure(boss_kind(), "centro", null), Vector2(0, -70))
 
 
+## Dove sta una parte del mostro (DuelData.PARTS), per colpirla e per segnarla.
+func part_spot(id: String) -> Vector2:
+	var kind := boss_kind()
+	var middle := PixelArt.vec(measure(kind, "centro", null), Vector2(0, -70))
+	match id:
+		"testa":
+			return boss_spot() + point(kind, "idle", "bocca", Vector2(-4, -boss_height() * 0.84)) + Vector2(6, -6)
+		"braccia":
+			var hit := PixelArt.vec(measure(kind, "bersaglio", null), Vector2(-24, -70))
+			return boss_spot() + Vector2(hit.x - 20.0, middle.y * 0.78)
+		"gambe":
+			return boss_spot() + Vector2(middle.x + 14.0, DuelData.LOW_PART.get(kind, -15.0))
+	return boss_spot() + middle + Vector2(8, 0)
+
+
 func boss_height() -> float:
 	return float(measure(boss_kind(), "alto", 140))
 
@@ -201,7 +219,7 @@ var _boss := {}
 
 func _direct() -> void:
 	var kind := boss_kind()
-	_robot = { "anim": "idle", "t": -1.0, "at": robot_spot(), "tint": Color.WHITE, "hold": -1, "ghost": false }
+	_robot = { "anim": "idle", "t": -1.0, "at": robot_spot(), "tint": Color.WHITE, "hold": -1, "ghost": false, "squash": 1.0 }
 	_boss = { "kind": kind, "anim": "idle", "t": -1.0, "at": boss_spot(), "tint": Color.WHITE, "alpha": 1.0 }
 	_effects = []
 	texts = []
@@ -211,12 +229,23 @@ func _direct() -> void:
 			_direct_waiting()
 			if duel.stage == BossDuel.Stage.FINISHER:
 				dark = 0.55
+		BossDuel.Stage.STRIKE:
+			_direct_robot_blow(duel.stage_time)
+			_show_break(duel.stage_time - 0.55)
+			if duel.command == "colpo_finale":
+				dark = 0.6
+		BossDuel.Stage.DEFEND:
+			_direct_defense()
+		BossDuel.Stage.AFTER when not duel.auto:
+			_direct_pause(duel.stage_time)
 		BossDuel.Stage.AFTER:
 			_direct_robot_blow(duel.stage_time)
 			if duel.stage_time >= HALF:
 				_direct_boss_blow(duel.stage_time - HALF)
 			if duel.command == "colpo_finale" and duel.stage_time < HALF:
 				dark = 0.6
+		BossDuel.Stage.OVER when not duel.auto and GameState.robot.hp <= 0:
+			_direct_defeat(duel.stage_time)
 		BossDuel.Stage.OVER:
 			_direct_ending(duel.stage_time)
 			if duel.command == "colpo_finale" and duel.stage_time < HALF:
@@ -239,7 +268,13 @@ func _cue_stage() -> void:
 			elif duel.intent == "devastante" and not duel.auto and not duel.intent_hidden():
 				Audio.play("ruggito_%d" % _roar(), -2.0, 0.85)
 		BossDuel.Stage.CALIBRATE:
-			Audio.play("carica", -4.0, 1.2)
+			if duel.test.kind != "ritmo":
+				Audio.play("carica", -6.0, 1.2)
+		BossDuel.Stage.DEFEND:
+			Audio.play("ruggito_%d" % _roar(), -4.0, 1.1)
+		BossDuel.Stage.AFTER:
+			if not duel.auto and duel.staggered:
+				Audio.play("ruggito_%d" % _roar(), -3.0, 0.7)
 		BossDuel.Stage.FINISHER:
 			Audio.play("carica")
 			Audio.play("lama", -3.0, 0.8, 0.3)
@@ -253,9 +288,6 @@ func _direct_waiting() -> void:
 				_boss["anim"] = "carica_carica"
 			"raffica":
 				_boss["anim"] = "raffica_carica"
-			"guardia":
-				_boss["anim"] = "guardia"
-				_effects.append(["barriera", _boss_front(), true, 0.55])
 			"accumulo", "devastante":
 				var fierce: bool = duel.intent == "devastante"
 				_boss["anim"] = "accumulo"
@@ -269,18 +301,14 @@ func _direct_waiting() -> void:
 		BossDuel.Stage.DECIDE:
 			if duel.auto:
 				return
-			match duel.stance:
-				"scudo":
-					_robot["anim"] = "scudo"
-					_effects.append(["barriera", _robot["at"] + Vector2(46, -62), false, 0.35])
-				"evasione":
-					_robot["anim"] = "evasione"
-					_robot["hold"] = 2
-				"affondo":
-					_robot["anim"] = CHARGES.get(duel.command, "idle")
+			_robot["anim"] = CHARGES.get(duel.command, "idle")
+			if duel.command == "raffredda":
+				_effects.append(["barriera", _robot["at"] + Vector2(46, -62), false, 0.35])
+			if duel.covered != "" and not duel.intent_hidden():
+				_effects.append(["barriera", part_spot(duel.covered) + Vector2(-16, 4), true, 0.55])
 		BossDuel.Stage.CALIBRATE:
 			_robot["anim"] = CHARGES.get(duel.command, "idle")
-			_charge_glow()
+			_charge_glow(0.6 + 1.4 * duel.test.level if duel.test != null and duel.test.kind == "carica" else 1.0)
 		BossDuel.Stage.FINISHER:
 			_robot["anim"] = "finale"
 			_charge_glow(1.6)
@@ -300,11 +328,10 @@ func _direct_robot_blow(t: float) -> void:
 	var command: String = duel.last_result.get("command", duel.command)
 	if duel.command == "colpo_annullato":
 		command = duel.command
-	var chest := boss_target()
+	var chest := boss_target() if duel.auto or not duel.needs_target() else part_spot(duel.target)
 	var hit := -1.0        # quando arriva il colpo
-	if duel.last_intent == "guardia" and t < HALF:
-		_boss["anim"] = "guardia"
-		_effects.append(["barriera", _boss_front(), true, 0.7])
+	if not duel.auto and duel.covered != "" and duel.covered == duel.target and t < 0.9:
+		_effects.append(["barriera", part_spot(duel.covered) + Vector2(-16, 4), true, 0.8])
 	if t < HALF:
 		match command:
 			"maglio_perforante", "aggancio_magnetico":
@@ -336,6 +363,42 @@ func _direct_robot_blow(t: float) -> void:
 				if t > 0.38 and t < 1.2:
 					_beam("raggio_finale", _robot["at"] + point(robot_kind(), "raggio", "petto", Vector2(20, -84)), chest, t)
 					_shake = maxf(_shake, 3.0)
+			"salva_missili":
+				_robot["anim"] = "raggio"
+				_robot["t"] = minf(t, 0.2)
+				hit = 0.58
+				var shoulder: Vector2 = _robot["at"] + Vector2(-6, -104)
+				for i in 5:
+					var f := (t - 0.08 - i * 0.06) / 0.42
+					if f > 0.0 and _once("missile%d" % i):
+						Audio.play("scatto", -2.0, 1.1 + i * 0.06)
+					if f > 0.0 and f < 1.0:
+						_effects.append(["missile", shoulder, chest + Vector2((i - 2) * 7, (i % 3 - 1) * 9), f, i])
+					elif f >= 1.0 and f < 2.2:
+						_effects.append(["esplosione", chest + Vector2((i - 2) * 9, (i % 3 - 1) * 11), (f - 1.0) / 1.2])
+			"lama_stellare":
+				hit = 0.46
+				var reach := maxf(boss_spot().x - robot_spot().x - 84.0, 20.0)
+				var go := clampf((t - 0.08) / 0.3, 0.0, 1.0)
+				var back := clampf((t - 0.78) / 0.42, 0.0, 1.0)
+				_robot["anim"] = "maglio" if t < 0.9 else "idle"
+				_robot["t"] = minf(t * 0.7, 0.2) if t < 0.9 else -1.0
+				_robot["ghost"] = go > 0.0 and go < 1.0
+				_robot["at"] += Vector2(roundf(reach * go * go * (1.0 - back * back * (3.0 - 2.0 * back))), 0)
+				if t > 0.3 and _once("suono"):
+					Audio.play("lama", 0.0, 1.1)
+				if t > 0.34 and t < 0.86:
+					_effects.append(["fendente", chest, (t - 0.34) / 0.52])
+			"raffredda", "ripara", "colpo_annullato":
+				_robot["anim"] = "scudo"
+				_robot["t"] = t
+				if _once("suono"):
+					Audio.play("ripara" if command == "ripara" else "scudo_su")
+				if command == "raffredda":
+					_effects.append(["fumo", _robot["at"] + Vector2(-16, -96 - 24.0 * fposmod(t * 1.4, 1.0)), fposmod(t * 1.4, 1.0)])
+					_effects.append(["fumo", _robot["at"] + Vector2(18, -92 - 24.0 * fposmod(t * 1.4 + 0.5, 1.0)), fposmod(t * 1.4 + 0.5, 1.0)])
+					if duel.last_result.get("healed", 0) > 0 and t > 0.2:
+						_label("+%d HP" % duel.last_result["healed"], robot_spot() + Vector2(0, -132), Color("#9af07a"), t - 0.2)
 			"scudo_energetico":
 				if _once("suono"):
 					Audio.play("scudo_su")
@@ -351,12 +414,171 @@ func _direct_robot_blow(t: float) -> void:
 				_robot["at"] += Vector2(-26.0 * sin(clampf(t / 0.6, 0.0, 1.0) * PI * 0.5), 0)
 	if hit >= 0.0 and dealt > 0 and t >= hit:
 		_land_hit("robot_colpisce", chest, t - hit, dealt, true, command)
-		if t < HALF - 0.12 and duel.last_intent != "guardia":
+		if t < HALF - 0.12:
 			_boss["anim"] = "colpito"
 			_boss["t"] = t - hit
 			_boss["at"] += Vector2(roundf(12.0 * exp(-(t - hit) * 4.0)), 0)
 		if t - hit < 0.09:
 			_boss["tint"] = Color(6, 6, 6)
+
+
+## Una parte si è rotta: la scritta e gli scoppi sul punto.
+func _show_break(t: float) -> void:
+	if duel.broken_now == "" or t < 0.0:
+		if t > 0.0 and duel.last_result.has("found"):
+			_label(duel.last_result["found"], part_spot(duel.target) + Vector2(-20, 34), Color("#9af07a") if "!" in duel.last_result["found"] else Color("#b8c4d8"), t, 24)
+		return
+	var at := part_spot(duel.broken_now)
+	if _once("rotta"):
+		Audio.play("esplosione_grande", 0.0, 0.9)
+		_shake = maxf(_shake, 10.0)
+		_burst(at, 30, Vector2(40, -120), Color("#ffb040"))
+	for i in 3:
+		var f := (t - i * 0.12) / 0.6
+		if f > 0.0 and f < 1.0:
+			_effects.append(["esplosione", at + Vector2([0, 14, -12][i], [0, -12, 10][i]), f])
+	_label("%s: DISTRUTTA!" % duel.part_name(duel.broken_now).to_upper(), at + Vector2(-20, 30), UiPalette.YELLOW, t, 26)
+
+
+## Il mostro non attacca: è stordito, bloccato, o sta raccogliendo energia.
+func _direct_pause(t: float) -> void:
+	if duel.staggered:
+		_boss["anim"] = "colpito"
+		_boss["t"] = minf(t, 0.2)
+		_boss["at"] += Vector2(roundf(sin(_clock * 9.0) * 2.0), 0)
+		_label("STORDITO", boss_spot() + Vector2(0, -boss_height() - 10.0), Color("#8fe3ff"), t)
+	elif duel.intent == "accumulo":
+		if _once("ricarica"):
+			Audio.play("carica", 0.0, 0.7)
+		_boss["anim"] = "accumulo"
+		_effects.append(["alone", boss_center(), 90.0 + 60.0 * t, Color(1.0, 0.5, 0.15, 0.5)])
+		_embers(_boss["at"], 0.6)
+		_label("RACCOGLIE ENERGIA…", boss_spot() + Vector2(0, -boss_height() - 10.0), Color("#ffb13b"), t)
+	elif duel.last_result.get("grappled", false):
+		_boss["anim"] = "guardia"
+		_label("BLOCCATO", boss_spot() + Vector2(0, -boss_height() - 10.0), Color("#8fe3ff"), t)
+
+
+## L'attacco del mostro, colpo per colpo: ogni tipo si vede arrivare in un modo diverso.
+func _direct_defense() -> void:
+	var d := duel.defense
+	if d == null:
+		return
+	var now := d.time
+	var shown := -1
+	for i in d.blows.size():
+		var b: Dictionary = d.blows[i]
+		var k: float = 1.0 - (b["at"] - now) / d.lead      # 0 = si comincia a vedere, 1 = arriva
+		var after: float = now - b["at"]
+		if k > 0.0 and after < 0.3:
+			if shown < 0:
+				shown = i
+			_show_blow(b, k, after, i)
+		if b["result"] in ["bene", "perfetta"]:
+			var age: float = now - b["pressed"]
+			var perfect: bool = b["result"] == "perfetta"
+			var parried: bool = b["kind"] == "D"
+			if _once("evitato%d" % i):
+				Audio.play("parata" if parried else "schivata", 0.0, 1.15 if perfect else 1.0)
+				if perfect:
+					_flash = maxf(_flash, 0.25)
+					_burst(robot_spot() + Vector2(30, -70), 10, Vector2(60, -40), Color("#8fe3ff"))
+			_label("PERFETTO!" if perfect else "BENE", robot_spot() + Vector2(-74, -84), Color("#8fe3ff") if perfect else Color("#c8f0a0"), age, 26)
+	for hit in duel.blows_taken:
+		var age: float = duel.stage_time - hit[2]
+		if age < 1.2:
+			_land_hit("preso%d" % hit[0], robot_spot() + Vector2(12, -76), age, hit[1], false, "devastante" if duel.attack.get("big", false) else "carica")
+			if hit[3]:
+				_label("PEZZO SGANCIATO", robot_spot() + Vector2(-10, -104), Color("#8fe3ff"), age, 20)
+			if age < 0.4:
+				_robot["anim"] = "colpito"
+				_robot["t"] = age
+				_robot["at"] += Vector2(roundf(-14.0 * exp(-age * 5.0)), 0)
+			if age < 0.09:
+				_robot["tint"] = Color(6, 6, 6)
+	# il gesto del Robot: para, si abbassa, salta o si sposta
+	var since: float = now - d.last["at"]
+	if since < ACT_SECONDS and _robot["anim"] != "colpito":
+		var arc := sin(clampf(since / ACT_SECONDS, 0.0, 1.0) * PI)
+		var act: String = d.last["act"]
+		if d.swapped:
+			act = { "su": "giu", "giu": "su" }.get(act, act)
+		match act:
+			"para":
+				_robot["anim"] = "scudo"
+				_robot["t"] = since + 0.1
+				_effects.append(["barriera", _robot["at"] + Vector2(46, -62), false, arc])
+			"giu":
+				_robot["squash"] = 1.0 - 0.36 * arc
+			"su":
+				_robot["anim"] = "evasione"
+				_robot["hold"] = 2
+				_robot["at"] += Vector2(0, roundf(-62.0 * arc))
+			"lato":
+				_robot["anim"] = "evasione"
+				_robot["t"] = since
+				_robot["ghost"] = true
+				_robot["at"] += Vector2(roundf(-46.0 * arc), 0)
+
+
+func _show_blow(b: Dictionary, k: float, after: float, i: int) -> void:
+	var robot := robot_spot()
+	var mouth: Vector2 = boss_spot() + point(_boss["kind"], "raffica", "bocca", point(_boss["kind"], "raffica", "petto", Vector2(-40, -100)))
+	var travel := clampf((k - 0.4) / 0.6, 0.0, 1.0)
+	match b["kind"]:
+		"D":      # un colpo dritto al petto: si para
+			_boss["anim"] = "raffica_carica" if k < 0.4 else "raffica"
+			_boss["t"] = -1.0 if k < 0.4 else k * 0.4
+			if k < 0.4:
+				_effects.append(["alone", mouth, 16.0 + 50.0 * k, Color(1.0, 0.6, 0.2, 0.9)])
+			elif after < 0.0:
+				if _once("colpo%d" % i):
+					Audio.play("laser_nemico", 1.0, 0.7)
+				_effects.append(["plasma", mouth.lerp(robot + Vector2(26, -76), travel), int(_clock * 18.0) % 4])
+		"A":      # una lama d'aria all'altezza della testa: ci si abbassa
+			_boss["anim"] = "raffica_carica" if k < 0.4 else "raffica"
+			_boss["t"] = -1.0 if k < 0.4 else k * 0.4
+			if k >= 0.4 and after < 0.22:
+				if _once("colpo%d" % i):
+					Audio.play("lama", -4.0, 1.4)
+				var x := lerpf(boss_spot().x - 40.0, robot.x + 6.0, travel) - maxf(after, 0.0) * 700.0
+				_effects.append(["falce", Vector2(x, robot.y - 112.0)])
+			elif k < 0.4:
+				_effects.append(["alone", boss_spot() + Vector2(-30, -112), 14.0 + 50.0 * k, Color(0.7, 0.9, 1.0, 0.8)])
+		"B":      # un'onda che corre sul terreno: si salta
+			_boss["anim"] = "carica_carica"
+			_boss["at"] += Vector2(0, roundf(-10.0 * sin(clampf(k / 0.4, 0.0, 1.0) * PI)))
+			if k >= 0.4 and after < 0.22:
+				if _once("colpo%d" % i):
+					Audio.play("passo_gigante", 1.0)
+					_shake = maxf(_shake, 3.0)
+				_effects.append(["onda_terra", Vector2(lerpf(boss_spot().x - 46.0, robot.x + 8.0, travel) - maxf(after, 0.0) * 500.0, ground())])
+		"C":      # il mostro stesso si lancia addosso: ci si sposta
+			var reach := maxf(boss_spot().x - robot.x - float(measure(_boss["kind"], "slancio", 60)) - 18.0, 20.0)
+			_boss["anim"] = "carica_carica" if k < 0.55 else "carica"
+			_boss["t"] = -1.0 if k < 0.55 else (k - 0.55) * 0.6
+			if k >= 0.55 and _once("colpo%d" % i):
+				Audio.play("passo_gigante", 1.0)
+			var rush := clampf((k - 0.5) / 0.5, 0.0, 1.0)
+			_boss["at"] += Vector2(roundf(-reach * rush * rush * (1.0 - clampf(after / 0.3, 0.0, 1.0))), 0)
+			if k < 0.55:
+				_boss["at"] += Vector2(roundf(10.0 * k), 0)
+
+
+## Il Robot è caduto: crolla e fuma.
+func _direct_defeat(t: float) -> void:
+	for hit in duel.blows_taken.slice(-1):
+		_land_hit("ultimo", robot_spot() + Vector2(12, -76), t, hit[1], false, "devastante")
+	if t < 0.5:
+		_robot["anim"] = "colpito"
+		_robot["t"] = t
+		return
+	if _once("robot_ko"):
+		Audio.play("demolisci")
+	_robot["anim"] = "ko"
+	_robot["t"] = t - 0.5
+	_robot["tint"] = Color(0.8, 0.72, 0.78)
+	_effects.append(["fumo", robot_spot() + Vector2(-8, -80 - fposmod(_clock * 22.0, 30.0)), fposmod(_clock * 0.9, 1.0)])
 
 
 ## Il Maglio Perforante: il pugno parte, colpisce e torna al braccio.
@@ -391,7 +613,6 @@ func _rocket_punch(t: float, target: Vector2) -> float:
 ## Il colpo del Boss sul Robot. t = secondi da quando tocca a lui.
 func _direct_boss_blow(t: float) -> void:
 	var taken: int = duel.last_result.get("taken", 0)
-	var blocked := duel.last_right and not duel.auto
 	var blow: String = { "carica": "carica", "devastante": "carica", "accumulo": "" }.get(duel.last_intent, "raffica")
 	var chest: Vector2 = robot_spot() + Vector2(12, -76)
 	if duel.last_intent == "accumulo":
@@ -401,7 +622,7 @@ func _direct_boss_blow(t: float) -> void:
 		_effects.append(["alone", boss_center(), 90.0 + 60.0 * t, Color(1.0, 0.5, 0.15, 0.5)])
 		_embers(_boss["at"], 0.6)
 		return
-	if blow == "" or (taken == 0 and not blocked):
+	if blow == "" or taken == 0:
 		return     # fermato prima di colpire
 	var hit := 0.42
 	if _once("boss_parte"):
@@ -432,33 +653,16 @@ func _direct_boss_blow(t: float) -> void:
 				Audio.play("laser_nemico", 3.0, 0.7)
 			if f > 0.0 and f < 1.0:
 				_effects.append(["plasma", mouth.lerp(chest + Vector2(0, i * 9 - 14), f), int(_clock * 18.0 + i) % 4])
-			elif f >= 1.0 and f < 1.7 and not (blocked and duel.stance == "evasione"):
+			elif f >= 1.0 and f < 1.7:
 				_effects.append(["scoppio", chest + Vector2(6, i * 9 - 14), (f - 1.0) / 0.7])
-	# la risposta del Robot
-	if blocked:
-		var dodging: bool = BossDuel.INTENTS[duel.last_intent]["answer"] == "evasione"
-		if dodging:
-			_robot["anim"] = "evasione" if t < 0.95 else "idle"
-			_robot["t"] = t if t < 0.95 else -1.0
-			_robot["ghost"] = true
-			_robot["at"] += Vector2(roundf(-34.0 * sin(clampf(t / 0.95, 0.0, 1.0) * PI)), 0)
-		else:
-			_robot["anim"] = "scudo" if t < 1.1 else "idle"
-			_robot["t"] = t
-			_effects.append(["barriera", _robot["at"] + Vector2(46, -62), false, clampf(1.6 - t, 0.0, 1.0)])
-		if t >= hit - 0.1 and _once("difesa"):
-			Audio.play("schivata" if dodging else "parata")
-		if t >= hit:
-			_label("SCHIVATO" if dodging else "PARATO", robot_spot() + Vector2(0, -156), Color("#8fe3ff"), t - hit)
 	if t >= hit and taken > 0:
 		_land_hit("boss_colpisce", chest, t - hit, taken, false, blow if duel.last_intent != "devastante" else "devastante")
-		if not blocked:
-			if t < 1.05:
-				_robot["anim"] = "colpito"
-				_robot["t"] = t - hit
-				_robot["at"] += Vector2(roundf(-14.0 * exp(-(t - hit) * 4.0)), 0)
-			if t - hit < 0.09:
-				_robot["tint"] = Color(6, 6, 6)
+		if t < 1.05:
+			_robot["anim"] = "colpito"
+			_robot["t"] = t - hit
+			_robot["at"] += Vector2(roundf(-14.0 * exp(-(t - hit) * 4.0)), 0)
+		if t - hit < 0.09:
+			_robot["tint"] = Color(6, 6, 6)
 
 
 ## Scontro finito: l'ultimo colpo, poi crolla il Boss (o il Robot).
@@ -529,8 +733,8 @@ func _land_hit(id: String, at: Vector2, age: float, amount: int, on_boss: bool, 
 		Color("#ffe26b") if on_boss else Color("#ff7a5a"), age)
 
 
-func _label(text: String, at: Vector2, color: Color, age: float) -> void:
-	texts.append([text, at + Vector2(0, -10.0 * minf(age, 1.0)), color, age])
+func _label(text: String, at: Vector2, color: Color, age: float, big := 34) -> void:
+	texts.append([text, at + Vector2(0, -10.0 * minf(age, 1.0)), color, age, big])
 
 
 ## Braci che salgono da chi accumula energia.
@@ -593,12 +797,7 @@ func _draw_shadows() -> void:
 		return
 	var wide := float(measure(_boss["kind"], "ombra", 52))
 	_shadow(_boss["at"], wide * 0.9 + 8.0 if wide > 0.0 else 34.0)     # chi vola ha un'ombra piccola
-	_shadow(_robot["at"], 40.0)
-
-
-## Dove sta la barriera del Boss: davanti al corpo, appoggiata a terra.
-func _boss_front() -> Vector2:
-	return Vector2(boss_target().x - 34.0, minf(boss_center().y, ground() - 62.0))
+	_shadow(Vector2(_robot["at"].x, ground()), 40.0)       # anche mentre salta
 
 
 func _draw_beast() -> void:
@@ -623,6 +822,11 @@ func _draw_robot() -> void:
 	if _robot["ghost"]:
 		for i in 2:
 			_paint(_fighters, robot_kind(), frame, _robot["at"] + Vector2(12 + i * 13, 0), Color(0.45, 0.8, 1.0, 0.34 - i * 0.14))
+	if _robot["squash"] < 1.0:      # si abbassa: il disegno si schiaccia sui piedi
+		_fighters.draw_set_transform(_robot["at"], 0.0, Vector2(1.0 + (1.0 - _robot["squash"]) * 0.35, _robot["squash"]))
+		_paint(_fighters, robot_kind(), frame, Vector2.ZERO, _robot["tint"])
+		_fighters.draw_set_transform(Vector2.ZERO)
+		return
 	_paint(_fighters, robot_kind(), frame, _robot["at"], _robot["tint"])
 
 
@@ -660,6 +864,15 @@ func _draw_front() -> void:
 				_strip(_front, "fumo", int(e[2] * 8.0), e[1])
 			"esplosione":
 				_strip(_front, "esplosione_grande", int(e[2] * 12.0), e[1])
+			"missile":
+				_draw_missile(e[1], e[2], e[3], e[4])
+			"fendente":
+				_draw_slash(e[1], e[2])
+			"falce":
+				for n in 4:
+					_front.draw_arc(e[1] + Vector2(n * 9.0, 0), 15.0 - n * 2.0, PI * 0.62, PI * 1.38, 12, Color(Color("#dff6ff") if n == 0 else Color("#6ec8ff"), 1.0 - n * 0.24), 5.0 - n)
+			"onda_terra":
+				_draw_ground_wave(e[1])
 			"barriera":
 				_strip(_front, "barriera", int(_clock * 9.0) % 6, e[1], Color(1, 1, 1, e[3]), e[2])
 	_draw_sparks(_front)
@@ -685,6 +898,40 @@ func _draw_beam(key: String, from: Vector2, to: Vector2, t: float) -> void:
 	_front.draw_set_transform(Vector2.ZERO)
 	_front.draw_circle(from.round(), cell.y * 0.42, Color("#ffe07a"))
 	_front.draw_circle(from.round(), cell.y * 0.30, Color("#ffffff"))
+
+
+## Un missile della Salva: parte dalle spalle, sale e piomba sul punto.
+func _draw_missile(from: Vector2, to: Vector2, k: float, i: int) -> void:
+	var up := from + Vector2(-20.0 + i * 16.0, -60.0 - i * 9.0)
+	var down := to + Vector2(-46.0, -74.0 + i * 8.0)
+	var at := func(f: float) -> Vector2: return from.bezier_interpolate(up, down, to, clampf(f, 0.0, 1.0))
+	for n in range(9, 0, -1):
+		var p: Vector2 = at.call(k - n * 0.035)
+		_front.draw_rect(Rect2((p - Vector2.ONE * (1.0 + n * 0.2)).round(), Vector2.ONE * roundf(2.0 + n * 0.4)), Color("#ffb040") if n < 3 else Color(0.75, 0.72, 0.8, 0.5 - n * 0.045))
+	var info := CombatArt.info("sortie", "effetti").get("missile", {}) as Dictionary
+	var tex := PixelArt.texture(info.get("image", ""))
+	if tex != null:
+		var here: Vector2 = at.call(k)
+		_front.draw_set_transform(here.round(), (here - at.call(k - 0.03)).angle() + PI / 2.0, Vector2(0.75, 0.75))
+		_front.draw_texture(tex, -PixelArt.vec(info["size"]) / 2.0)
+		_front.draw_set_transform(Vector2.ZERO)
+
+
+## La Lama Stellare: una falce di luce che attraversa il punto colpito.
+func _draw_slash(at: Vector2, k: float) -> void:
+	var open := clampf(k * 3.0, 0.0, 1.0)
+	var fade := clampf((1.0 - k) * 1.8, 0.0, 1.0)
+	for n in 3:
+		var r := 58.0 - n * 7.0
+		_front.draw_arc(at + Vector2(-34, -10), r, -PI * 0.42, -PI * 0.42 + PI * 0.84 * open, 22, Color([Color("#3aa0ff"), Color("#9fe4ff"), Color.WHITE][n], fade), 7.0 - n * 2.0)
+
+
+func _draw_ground_wave(at: Vector2) -> void:
+	for n in 5:
+		var h := [30.0, 22.0, 15.0, 9.0, 5.0][n] as float
+		var x := at.x + n * 11.0
+		_front.draw_colored_polygon(PackedVector2Array([Vector2(x - 9, at.y + 4), Vector2(x - 2, at.y - h), Vector2(x + 9, at.y + 4)]).duplicate(), Color("#ffb13b").lerp(Color("#7a3a1c"), n * 0.22))
+	_front.draw_colored_polygon(PackedVector2Array([at + Vector2(-5, 4), at + Vector2(-2, -20), at + Vector2(5, 4)]), Color("#fff2c0"))
 
 
 ## L'arma a chiamata: un raggio che scende dall'orbita.

@@ -1,43 +1,118 @@
-# tutorial_manager.gd - Guida i primi passi: approntare la base e il Robot
+# tutorial_manager.gd - Guida i primi passi: costruire la base capendo come funziona
 # Il tutorial non modifica lo stato di gioco: osserva cosa ha fatto il giocatore,
 # mostra l'indicazione successiva e avanza quando il passo corrente è soddisfatto.
-# Saltarlo lascia la partita identica, solo senza indicazioni.
+# Dal 2026-12-27 ogni passo dice anche il perché: che cosa produce la stanza, che cosa
+# consuma, da dove vengono le risorse. I passi che spiegano soltanto si chiudono con
+# «Ho capito» (acknowledge). Saltarlo lascia la partita identica, solo senza indicazioni.
 class_name TutorialManager
 extends Node
 
-enum TutorialStep { BUILD_ROOMS, BUILD_QUARTERS, RECRUIT_PILOTS, ASSIGN_PILOTS, ASSIGN_LAUNCH_CREW, BUILD_THESIS_ROOM, STAFF_ROOMS, COMPLETE }
+enum TutorialStep { WELCOME, BUILD_POWER, BUILD_ROOMS, GRID, BUILD_QUARTERS, RECRUIT_PILOTS, ASSIGN_PILOTS,
+	ASSIGN_LAUNCH_CREW, BUILD_THESIS_ROOM, STAFF_ROOMS, ECONOMY, DEFENSE, GROWTH, COMPLETE }
 
-var current_step: TutorialStep = TutorialStep.BUILD_ROOMS
+var current_step: TutorialStep = TutorialStep.WELCOME
 var _staff_manager: StaffManager
 
 signal step_changed(step: TutorialStep)
 signal tutorial_completed
 
-# Stanze della base minima richieste al primo passo
+# Stanze della base minima richieste dopo il primo Generatore
 const REQUIRED_ROOMS := [
 	RoomData.RoomType.LABORATORIO,
-	RoomData.RoomType.GENERATORE,
+	RoomData.RoomType.FONDERIA,
 	RoomData.RoomType.HANGAR,
 ]
+## Generatori della base minima: uno solo non regge tutte le stanze
+const REQUIRED_GENERATORS := 2
 
+## I passi che spiegano e basta: si chiudono con «Ho capito»
+const INFO_STEPS := [TutorialStep.WELCOME, TutorialStep.ECONOMY, TutorialStep.DEFENSE, TutorialStep.GROWTH]
+
+const TITLES := {
+	TutorialStep.WELCOME: "Le quattro risorse",
+	TutorialStep.BUILD_POWER: "Prima di tutto, la corrente",
+	TutorialStep.BUILD_ROOMS: "Le stanze che producono",
+	TutorialStep.GRID: "I kW della rete",
+	TutorialStep.BUILD_QUARTERS: "Un letto per tutti",
+	TutorialStep.RECRUIT_PILOTS: "I Piloti",
+	TutorialStep.ASSIGN_PILOTS: "L'equipaggio del Robot",
+	TutorialStep.ASSIGN_LAUNCH_CREW: "Chi lancia i componenti",
+	TutorialStep.BUILD_THESIS_ROOM: "La stanza della tua Tesi",
+	TutorialStep.STAFF_ROOMS: "Le stanze vuote non lavorano",
+	TutorialStep.ECONOMY: "Da dove vengono le risorse",
+	TutorialStep.DEFENSE: "Quando suona l'allarme",
+	TutorialStep.GROWTH: "E adesso?",
+}
+
+## Che cosa fare
 const INSTRUCTIONS := {
-	TutorialStep.BUILD_ROOMS: "Costruisci Laboratorio, Generatore e Hangar: apri «🏗 Costruisci», scegli la stanza e poi il posto nella sezione: le stanze affiancate sullo stesso piano si collegano da sole (passaggio e cavo), e l'Hangar, alto tre piani, collega le stanze che tocca.",
-	TutorialStep.BUILD_QUARTERS: "Costruisci Alloggi («🏗 Costruisci») per l'equipaggio e per il personale delle stanze: ogni livello ospita 4 persone.",
-	TutorialStep.RECRUIT_PILOTS: "Recluta i Piloti: apri «👥 Personale», scegli il ruolo e premi Recluta.",
-	TutorialStep.ASSIGN_PILOTS: "Assegna i Piloti al Robot con il pulsante \"→ Robot\" nel Personale.",
-	TutorialStep.ASSIGN_LAUNCH_CREW: "Il Robot Modulare lancia i componenti dalla base: recluta Tecnici Hangar e assegnali all'Hangar (nel Personale «📍 Scegli stanza» accanto al nome, poi clic sull'Hangar).",
+	TutorialStep.WELCOME: "Guarda i numeri in alto a sinistra: sono le tue scorte.",
+	TutorialStep.BUILD_POWER: "Apri «🏗 Costruisci», scegli il Generatore e poi il posto nella sezione.",
+	TutorialStep.BUILD_ROOMS: "Costruisci Laboratorio, Fonderia e Hangar, affiancati al Generatore.",
+	TutorialStep.GRID: "Costruisci un secondo Generatore, affiancato alle altre stanze.",
+	TutorialStep.BUILD_QUARTERS: "Costruisci gli Alloggi che servono all'equipaggio.",
+	TutorialStep.RECRUIT_PILOTS: "Apri «👥 Personale», scegli Pilota e premi Recluta.",
+	TutorialStep.ASSIGN_PILOTS: "Nel Personale premi «→ Robot» accanto a ogni Pilota.",
+	TutorialStep.ASSIGN_LAUNCH_CREW: "Recluta Tecnici Hangar e assegnali all'Hangar: nel Personale «📍 Scegli stanza», poi clic sull'Hangar.",
 	TutorialStep.BUILD_THESIS_ROOM: "Costruisci la stanza indispensabile della tua Tesi.",
-	TutorialStep.STAFF_ROOMS: "Le stanze di lavoro non funzionano da sole: recluta il personale e assegnalo (nel Personale «📍 Scegli stanza» accanto al nome, poi clic sulla stanza). Da 1 a 3 addetti per stanza.",
-	TutorialStep.COMPLETE: "Base e Robot pronti! Quando suona l'allarme hai 60 secondi per lanciare il Robot: controlla la 🌍 Mappa. Buona fortuna, Professore."
+	TutorialStep.STAFF_ROOMS: "Recluta chi manca e mandalo al lavoro: nel Personale «📍 Scegli stanza» accanto al nome, poi clic sulla stanza.",
+	TutorialStep.ECONOMY: "Controlla le entrate: il numero tra parentesi è quanto sale o scende in un minuto.",
+	TutorialStep.DEFENSE: "Dai un'occhiata alla 🌍 Mappa e al pannello «🤖 Robot».",
+	TutorialStep.GROWTH: "Prossime stanze consigliate: Officina, Infermeria, Bar.",
+	TutorialStep.COMPLETE: "Base e Robot pronti! Buona fortuna, Professore.",
 }
 
 
-## Indicazione del passo BUILD_THESIS_ROOM per ogni Tesi che ha una stanza indispensabile
+## Perché farlo, e come funziona. Con i numeri veri del gioco.
+static func explain(step: TutorialStep) -> String:
+	var m := ManualPages.PER_MINUTE
+	match step:
+		TutorialStep.WELCOME:
+			return "⚡ Energia tiene accese le stanze. ⚙️ Leghe servono per costruire e riparare. 💰 Fondi pagano le persone e le attrezzature. 💾 Dati servono per la ricerca e i potenziamenti. Clicca su una risorsa quando vuoi sapere da dove viene. Il tempo scorre: con P lo fermi e costruisci con calma."
+		TutorialStep.BUILD_POWER:
+			return "Il Generatore fa due cose: produce %d ⚡ al minuto, che si accumulano, e porta %d kW, cioè quante stanze puoi tenere accese insieme. Ogni stanza costa Leghe (la struttura) e Fondi (le attrezzature)." % [
+				2.0 * m, PowerManager.GENERATOR_KW_PER_LEVEL]
+		TutorialStep.BUILD_ROOMS:
+			return "Il Laboratorio produce Dati. La Fonderia trasforma Energia in Leghe, ed è l'unica stanza che le fa: senza, finiscono in fretta. L'Hangar tiene il Robot. Le stanze affiancate si collegano da sole, con porta e cavo; l'Hangar, alto tre piani, unisce quelle che tocca."
+		TutorialStep.GRID:
+			return "Ogni stanza accesa occupa kW e consuma un po' di ⚡. Se chiedono più kW di quanti ne porti, qualcuna va in blackout. La situazione è in «⚡ Rete e mercato»."
+		TutorialStep.BUILD_QUARTERS:
+			return "Ogni livello di Alloggi ha %d letti. Senza un letto libero non puoi assumere nessuno. E chi è stanco viene a dormire qui da solo." % StaffManager.BEDS_PER_LEVEL
+		TutorialStep.RECRUIT_PILOTS:
+			return "I Piloti guidano le navicelle e il Robot. Assumere costa Fondi una volta, poi c'è lo stipendio: %d 💰 al minuto per ogni persona." % (StaffData.SALARY_PER_CYCLE * m)
+		TutorialStep.ASSIGN_PILOTS:
+			return "Solo chi è assegnato al Robot parte per la battaglia. Contano le loro statistiche, quanto sono riposati e quanto vanno d'accordo."
+		TutorialStep.ASSIGN_LAUNCH_CREW:
+			return "Il Robot Modulare si monta in volo: i Tecnici Hangar lanciano braccia e gambe dalla base."
+		TutorialStep.BUILD_THESIS_ROOM:
+			return THESIS_ROOM_INSTRUCTIONS.get(GameState.energy_type, "")
+		TutorialStep.STAFF_ROOMS:
+			return "Ogni stanza di lavoro vuole almeno una persona del suo mestiere, fino a %d. Ogni addetto in più la fa rendere di più, ma è un altro stipendio." % StaffRules.MAX_WORKERS
+		TutorialStep.ECONOMY:
+			return "Leghe: dalla Fonderia e dagli scontri vinti. Fondi: dalle regioni, meno gli stipendi. Dati: dai Laboratori. Se una scorta avanza e un'altra manca, in «⚡ Rete e mercato» le scambi: %d 💰 per una Lega." % BaseManager.MARKET_RATE
+		TutorialStep.DEFENSE:
+			return "Circa ogni %d minuti una regione viene attaccata e hai %d secondi per lanciare il Robot. Se perdi o non parti, lì cresce il Panico, e una regione nel panico paga meno Fondi. I danni del Robot restano finché un'Officina non li ripara, con le Leghe: tienine una scorta." % [
+				WorldManager.ATTACK_INTERVAL / m, WorldManager.ATTACK_COUNTDOWN * ResourceManager.BASE_PRODUCTION_INTERVAL]
+		TutorialStep.GROWTH:
+			return "L'Officina ripara il Robot, l'Infermeria cura i Piloti feriti, il Bar toglie lo Stress. Con i Dati avvia una 🔬 Ricerca e potenzia il Robot: i nemici diventano più forti a ogni scontro. Tutto il resto è nel 📖 Manuale, sempre in alto."
+	return ""
+
+
+## La pagina del manuale che approfondisce il passo
+const PAGES := {
+	TutorialStep.WELCOME: "inizio", TutorialStep.BUILD_POWER: "energia", TutorialStep.BUILD_ROOMS: "leghe",
+	TutorialStep.GRID: "rete", TutorialStep.BUILD_QUARTERS: "personale", TutorialStep.RECRUIT_PILOTS: "personale",
+	TutorialStep.ASSIGN_PILOTS: "robot", TutorialStep.ASSIGN_LAUNCH_CREW: "robot", TutorialStep.BUILD_THESIS_ROOM: "tesi",
+	TutorialStep.STAFF_ROOMS: "personale", TutorialStep.ECONOMY: "fondi", TutorialStep.DEFENSE: "allarmi",
+	TutorialStep.GROWTH: "inizio",
+}
+
+## Spiegazione del passo BUILD_THESIS_ROOM per ogni Tesi che ha una stanza indispensabile
 const THESIS_ROOM_INSTRUCTIONS := {
 	GameData.EnergyType.FOTONICA: "Con la Fotonica i Generatori di notte non producono: costruisci un Accumulatore collegato alla rete. Si carica di giorno e alimenta la base di notte.",
 	GameData.EnergyType.NUCLEARE: "Con il Nucleare i Generatori producono Scorie: costruisci un Deposito Scorie collegato alla rete per smaltirle, o rischi radiazioni e meltdown.",
 	GameData.EnergyType.PSICOTRONICA: "Con la Psicotronica il reattore si nutre delle menti: costruisci un Bar collegato alla rete. Ogni livello protegge 4 persone; senza abbastanza Bar lo Stress sale e chi arriva a 90 impazzisce.",
-	GameData.EnergyType.QUANTISTICA: "Con la Quantistica la base è soggetta ad anomalie: stanze che si scambiano di posto e gravità invertita. Costruisci uno Stabilizzatore Quantistico collegato alla rete: riduce le anomalie e rende l'energia più regolare.",
+	GameData.EnergyType.QUANTISTICA: "Con la Quantistica la base è soggetta ad anomalie: stanze che si scambiano di posto e gravità invertita. Costruisci uno Stabilizzatore collegato alla rete: riduce le anomalie e rende l'energia più regolare.",
 	GameData.EnergyType.XENOBIOLOGIA: "Con la Xeno-Biologia i Generatori vanno nutriti di Biomassa: costruisci una Serra collegata alla rete prima che la scorta finisca. Non accumularne troppa: attira parassiti."
 }
 
@@ -52,6 +127,9 @@ func start() -> void:
 	if GameState.tutorial_completed:
 		current_step = TutorialStep.COMPLETE
 		return
+	# Una partita ripresa con la base già avviata non ricomincia dalle presentazioni
+	if current_step == TutorialStep.WELCOME and GameState.base_graph != null and not GameState.base_graph.nodes.is_empty():
+		current_step = TutorialStep.BUILD_POWER
 	GameState.room_changed.connect(_update)
 	GameState.staff_changed.connect(_update)
 	step_changed.emit(current_step)
@@ -63,28 +141,69 @@ func skip() -> void:
 	_complete()
 
 
+## «Ho capito»: chiude un passo che spiega soltanto.
+func acknowledge() -> void:
+	if not is_info():
+		return
+	current_step = (current_step + 1) as TutorialStep
+	if current_step == TutorialStep.COMPLETE:
+		_complete()
+		return
+	step_changed.emit(current_step)
+	_update()
+
+
 func is_complete() -> bool:
 	return current_step == TutorialStep.COMPLETE
 
 
+## Vero se il passo spiega soltanto, e aspetta «Ho capito».
+func is_info() -> bool:
+	return current_step in INFO_STEPS
+
+
+func get_title() -> String:
+	return TITLES.get(current_step, "")
+
+
+func get_page() -> String:
+	return PAGES.get(current_step, "inizio")
+
+
+## I passi di questa partita (senza quelli che non servono) e a che punto siamo: [3, 13].
+func progress() -> Array:
+	var steps := []
+	for step in TutorialStep.values():
+		if step == TutorialStep.COMPLETE or (step == TutorialStep.ASSIGN_LAUNCH_CREW and _required_support() == 0) \
+				or (step == TutorialStep.BUILD_THESIS_ROOM and not GameData.THESIS_ROOMS.has(GameState.energy_type)):
+			continue
+		steps.append(step)
+	return [maxi(steps.find(current_step), 0) + 1, steps.size()]
+
+
+## Perché farlo, e come funziona.
+func get_explanation() -> String:
+	return explain(current_step)
+
+
 func get_current_instruction() -> String:
 	var text: String = INSTRUCTIONS.get(current_step, "")
-	if current_step == TutorialStep.BUILD_THESIS_ROOM:
-		text = THESIS_ROOM_INSTRUCTIONS.get(GameState.energy_type, text)
+	if current_step == TutorialStep.BUILD_THESIS_ROOM and GameData.THESIS_ROOMS.has(GameState.energy_type):
+		text = "Costruisci: %s." % StaffRules.room_name(GameData.THESIS_ROOMS[GameState.energy_type])
 	match current_step:
 		TutorialStep.BUILD_ROOMS:
 			var names: Array[String] = []
 			for type in get_missing_rooms():
-				names.append(RoomData.RoomType.keys()[type].capitalize())
+				names.append(StaffRules.room_name(type))
 			text += " (mancano: %s)" % ", ".join(names)
 		TutorialStep.BUILD_QUARTERS:
-			text += " (posti: %d/%d)" % [_staff_capacity(), _crew_size()]
+			text += " (letti: %d su %d)" % [_staff_capacity(), _crew_size()]
 		TutorialStep.RECRUIT_PILOTS:
-			text += " (%d/%d)" % [_pilot_count(), _required_pilots()]
+			text += " (%d su %d)" % [_pilot_count(), _required_pilots()]
 		TutorialStep.ASSIGN_PILOTS:
-			text += " (%d/%d)" % [GameState.robot.assigned_pilots.size(), _required_pilots()]
+			text += " (%d su %d)" % [GameState.robot.assigned_pilots.size(), _required_pilots()]
 		TutorialStep.ASSIGN_LAUNCH_CREW:
-			text += " (%d/%d)" % [CombatManager.count_launch_technicians(), _required_support()]
+			text += " (%d su %d)" % [CombatManager.count_launch_technicians(), _required_support()]
 		TutorialStep.STAFF_ROOMS:
 			var missing: Array[String] = []
 			for room in StaffRules.unstaffed_rooms():
@@ -95,11 +214,7 @@ func get_current_instruction() -> String:
 
 ## Tipi di stanza della base minima non ancora presenti.
 func get_missing_rooms() -> Array:
-	var present: Array = []
-	if GameState.base_graph != null:
-		for id in GameState.base_graph.nodes:
-			present.append(GameState.base_graph.nodes[id].type)
-	return REQUIRED_ROOMS.filter(func(type): return type not in present)
+	return REQUIRED_ROOMS.filter(func(type): return _count_rooms(type) == 0)
 
 
 ## Avanza finché i passi risultano già soddisfatti dallo stato di gioco.
@@ -118,8 +233,15 @@ func _update() -> void:
 
 func _is_step_done(step: TutorialStep) -> bool:
 	match step:
+		TutorialStep.WELCOME:
+			# Chi costruisce subito ha già capito da dove si comincia
+			return GameState.base_graph != null and not GameState.base_graph.nodes.is_empty()
+		TutorialStep.BUILD_POWER:
+			return _count_rooms(RoomData.RoomType.GENERATORE) > 0
 		TutorialStep.BUILD_ROOMS:
 			return get_missing_rooms().is_empty()
+		TutorialStep.GRID:
+			return _count_rooms(RoomData.RoomType.GENERATORE) >= REQUIRED_GENERATORS
 		TutorialStep.BUILD_QUARTERS:
 			return _staff_capacity() >= _crew_size()
 		TutorialStep.RECRUIT_PILOTS:
@@ -130,7 +252,7 @@ func _is_step_done(step: TutorialStep) -> bool:
 			return CombatManager.count_launch_technicians() >= _required_support()
 		TutorialStep.BUILD_THESIS_ROOM:
 			return not GameData.THESIS_ROOMS.has(GameState.energy_type) \
-				or _has_room(GameData.THESIS_ROOMS[GameState.energy_type])
+				or _count_rooms(GameData.THESIS_ROOMS[GameState.energy_type]) > 0
 		TutorialStep.STAFF_ROOMS:
 			return StaffRules.unstaffed_rooms().is_empty()
 	return false
@@ -150,11 +272,10 @@ func _required_pilots() -> int:
 	return GameState.robot.get_required_pilots() if GameState.robot != null else 0
 
 
-func _has_room(type: RoomData.RoomType) -> bool:
-	for id in GameState.base_graph.nodes:
-		if GameState.base_graph.nodes[id].type == type:
-			return true
-	return false
+func _count_rooms(type: RoomData.RoomType) -> int:
+	if GameState.base_graph == null:
+		return 0
+	return GameState.base_graph.nodes.values().filter(func(r): return r.type == type).size()
 
 
 ## Tecnici Hangar di lancio richiesti (solo Modulare Magnetico).

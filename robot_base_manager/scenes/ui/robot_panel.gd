@@ -158,13 +158,12 @@ func _refresh_upgrades(robot: RobotData) -> void:
 	for stat_name in ["attacco", "difesa", "velocita"]:
 		var current_val: int = robot.get(stat_name)
 		var metal_cost := robot.get_upgrade_metal_cost(current_val)
+		var funds_cost := robot.get_upgrade_funds_cost(current_val)
 		var research_cost := robot.get_upgrade_research_cost(current_val)
 
 		var btn := Button.new()
-		btn.text = "⬆ %s (%d⚙️ + %d💾)" % ["Velocità" if stat_name == "velocita" else stat_name.capitalize(), metal_cost, research_cost]
-		btn.disabled = (
-			GameState.resources.get("leghe", 0) < metal_cost or
-			GameState.resources.get("dati", 0) < research_cost
-		)
+		btn.text = "⬆ %s (%d⚙️ %d💰 %d💾)" % ["Velocità" if stat_name == "velocita" else stat_name.capitalize(),
+			metal_cost, funds_cost, research_cost]
+		btn.disabled = not BaseManager.can_pay(metal_cost, funds_cost, research_cost)
 		btn.pressed.connect(func(): upgrade_requested.emit(stat_name))
 		upgrade_container.add_child(btn)

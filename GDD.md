@@ -42,9 +42,9 @@ La visuale è laterale (Sezione). La struttura è dominata dall'**Hangar Vertica
 
 ### 2.1 Economia e Risorse
 *   **Energia Omega (⚡):** "Benzina" per la base e "Mana" per le mosse speciali.
-*   **Leghe (⚙️):** Materiale da costruzione e riparazione fisica del Robot.
-*   **Fondi (💰):** Denaro per stipendi, reclutamento e mazzette politiche.
-*   **Dati (💾):** Valuta per l'Albero Tecnologico.
+*   **Leghe (⚙️):** Materiale da costruzione e riparazione fisica del Robot. *(Le produce la Fonderia, presente fin dall'inizio.)*
+*   **Fondi (💰):** Denaro per stipendi, reclutamento e mazzette politiche. *(Dal 2026-12-27 servono anche per costruire e potenziare: ogni stanza ha un costo in Leghe e uno in Fondi.)*
+*   **Dati (💾):** Valuta per l'Albero Tecnologico. *(Quelli che avanzano si vendono come brevetti.)*
 *   **Sanità Mentale (🧠):** Risorsa critica. Se scende a 0, Game Over (Ammutinamento).
 
 ### 2.2 Sistema Logistico "S.L.E." (Simulazione Logistica Energetica)
@@ -117,16 +117,16 @@ Ogni personaggio ha tratti procedurali (es. *Narcisista, Claustrofobico, Leader,
 
 ## 5. BATTLE SYSTEM: "L'OPERATORE IN CONSOLE"
 
-Il giocatore **NON** pilota direttamente. Il giocatore agisce come **Supporto Tattico** dalla sala comandi.
+Il giocatore **NON** pilota direttamente il Robot. Il giocatore agisce come **Supporto Tattico** dalla sala comandi. *(Dal 2026-12-27, su richiesta dell'utente dopo le prove, nella Sortita pilota una navicella e contro il Boss esegue di persona la prova di ogni arma e le parate.)*
 
 ### 5.1 Interfaccia (HUD)
 Schermo diviso: 70% Azione Cinematografica (AI vs AI) / 30% Console Comandi (Interattiva).
 
 ### 5.2 Loop di Combattimento
-1.  **Fase Sortita (Shoot-em-up):** Gestione scudi e fuoco di sbarramento mentre il robot si avvicina al boss. *(Implementata il 2026-11-09: in tempo reale, le navicelle volano e sparano da sole; dalla console si mira la salva ad area, si alzano gli scudi delle singole navicelle e si cambia l'assetto. Finisce quando cade l'ultimo nemico o l'ultima navicella. Pilota automatico per chi non vuole giocarla. Dal 2026-12-26 i nemici sono le navicelle aliene di scorta al Boss: ogni famiglia e ogni nemesi ha la sua nave, coi colori del Boss, e la nave madre che lo trasporta incombe sullo sfondo.)*
+1.  **Fase Sortita (Shoot-em-up):** Gestione scudi e fuoco di sbarramento mentre il robot si avvicina al boss. *(Implementata il 2026-11-09: in tempo reale, le navicelle volano e sparano da sole; dalla console si mira la salva ad area, si alzano gli scudi delle singole navicelle e si cambia l'assetto. Finisce quando cade l'ultimo nemico o l'ultima navicella. Pilota automatico per chi non vuole giocarla. Dal 2026-12-26 i nemici sono le navicelle aliene di scorta al Boss: ogni famiglia e ogni nemesi ha la sua nave, coi colori del Boss, e la nave madre che lo trasporta incombe sullo sfondo. Dal 2026-12-27 è uno sparatutto di circa un minuto: il giocatore pilota una navicella, i compagni volano accanto, ogni nave aliena si muove e spara a modo suo e alla fine si affronta la nave madre.)*
 2.  **Fase Boss (1vs1):**
-    *   **Attacco:** Il pilota chiama la mossa. Il giocatore esegue un minigioco di calibrazione (es. allineare frequenze, mirare reticolo). *Successo = Critico*. *(Implementato il 2026-11-10: il Pilota chiama la mossa secondo il carattere, il giocatore può ordinarne un'altra; calibrazione = ago da fermare nella zona verde. Dal 2026-12-26 lo scontro è a scambi: il tempo si ferma, il giocatore vede che cosa prepara il Boss, sceglie mossa e difesa con la previsione dei danni; la calibrazione è facoltativa.)*
-    *   **Difesa:** Allarme Visivo/Sonoro. QTE rapido per attivare Scudi o Evasione. *(Implementato il 2026-11-10: carica pesante → Scudo, raffica rapida → Evasione; per ora solo allarme visivo. Dal 2026-12-26 non è più un QTE: la difesa si sceglie a tempo fermo.)*
+    *   **Attacco:** Il pilota chiama la mossa. Il giocatore esegue un minigioco di calibrazione (es. allineare frequenze, mirare reticolo). *Successo = Critico*. *(Implementato il 2026-11-10: il Pilota chiama la mossa secondo il carattere, il giocatore può ordinarne un'altra; calibrazione = ago da fermare nella zona verde. Dal 2026-12-26 lo scontro è a scambi: il tempo si ferma, il giocatore vede che cosa prepara il Boss, sceglie mossa e difesa con la previsione dei danni; la calibrazione è facoltativa. Dal 2026-12-27 si scelgono arma e parte del mostro da colpire; ogni arma ha una prova diversa — ritmo, mira, sequenza, carica — e ogni mostro un punto debole.)*
+    *   **Difesa:** Allarme Visivo/Sonoro. QTE rapido per attivare Scudi o Evasione. *(Implementato il 2026-11-10: carica pesante → Scudo, raffica rapida → Evasione; per ora solo allarme visivo. Dal 2026-12-26 non è più un QTE: la difesa si sceglie a tempo fermo. Dal 2026-12-27 ogni specie attacca con la sua sequenza di colpi, da parare, saltare o schivare a tempo, con il tasto giusto mostrato in anticipo.)*
     *   **Gestione Crisi:** Risolvere guasti sulla console (es. ricollegare cavi virtuali, raffreddare reattore, calmare pilota via radio). *(Implementata il 2026-11-10: rara, una crisi al massimo per scontro; ripararla in fretta potenzia i sistemi per qualche scambio.)*
     *   **Imprevisti Energia:** (Es. Nucleare: Sfiato vapore obbligatorio / Dimensionale: Comandi invertiti). *(Implementati il 2026-11-10, uno per Tesi: Nucleare sfiato del vapore, Quantistica comandi invertiti, Magnetica polarità invertita, Fotonica blackout di luce, Psicotronica risonanza psichica, Xenobiologia infezione organica.)*
 3.  **Fase Finisher:** Cutscene interattiva per l'arma finale (Sblocco tasti di sicurezza + Pressione sincrona). *(Implementata il 2026-11-10: codice di tre tasti, se scade il tempo il colpo è annullato; poi anelli da premere quando si chiudono, diversi per archetipo; danno da ×0,7 a ×1,5.)*

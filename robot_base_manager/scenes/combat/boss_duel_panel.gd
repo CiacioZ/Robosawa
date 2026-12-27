@@ -1,10 +1,12 @@
 # boss_duel_panel.gd - Lo schermo dello scontro col Boss
-# La scena in pixel art la disegna BossStage; qui sopra stanno le parti da leggere: che cosa
-# prepara il Boss, la barra di calibrazione, sicure e anelli del Colpo Finale, i danni.
+# La scena in pixel art la disegna BossStage; qui sopra stanno le parti da leggere: i segni
+# sulle parti del mostro, le prove delle armi, i colpi da evitare, sicure e anelli del Colpo
+# Finale, i danni.
 class_name BossDuelPanel
 extends Control
 
 signal clicked
+signal part_clicked(id: String)
 
 const COLOR_BAR := Color("#16283a")
 const COLOR_ZONE := Color("#3fae5e")
@@ -42,8 +44,22 @@ func _process(_delta: float) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		clicked.emit()
+		var id := part_at(event.position)
+		if id != "":
+			part_clicked.emit(id)
+		else:
+			clicked.emit()
 		accept_event()
+
+
+## La parte del mostro sotto il puntatore, mentre si sceglie ("" se nessuna).
+func part_at(at: Vector2) -> String:
+	if stage == null or duel == null or duel.auto or duel.stage != BossDuel.Stage.DECIDE:
+		return ""
+	for id in duel.targets():
+		if stage.to_screen(stage.part_spot(id)).distance_to(at) < 26.0:
+			return id
+	return ""
 
 
 func _draw() -> void:
@@ -57,9 +73,13 @@ func _draw_overlay() -> void:
 	match duel.stage:
 		BossDuel.Stage.DECIDE:
 			if not duel.auto:
+				_draw_parts()
 				_draw_intent()
 		BossDuel.Stage.CALIBRATE:
-			_draw_calibration()
+			_draw_test()
+		BossDuel.Stage.DEFEND:
+			_draw_damage()
+			_draw_defense()
 		BossDuel.Stage.FINISHER:
 			_draw_finisher()
 		_:
@@ -90,25 +110,23 @@ func _plate(rect: Rect2, color: Color, border: Color) -> void:
 	_overlay.draw_style_box(CombatLook.plate(color, border, 8, 2, 0), rect)
 
 
-## Sopra la testa del Boss: l'icona e il nome del colpo che prepara.
+## Sopra la testa del mostro: il nome dell'attacco che prepara.
 func _draw_intent() -> void:
 	if stage == null:
 		_text(intent_text(), size / 2.0, 20, Color.WHITE)
 		return
 	var hidden := duel.intent_hidden()
-	var strong: bool = hidden or BossDuel.INTENTS[duel.intent]["power"] >= 1.0
-	var color := COLOR_ALARM if strong else UiPalette.YELLOW
-	var title: String = "NON SI VEDE" if hidden else BossDuel.INTENTS[duel.intent]["name"]
+	var big: bool = hidden or duel.intent == "devastante"
+	var color := COLOR_ALARM if big else UiPalette.YELLOW
+	var title := intent_text()
 	var w := CombatLook.DISPLAY.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 58.0
 	var at := stage.to_screen(stage.boss_spot() + Vector2(0, -stage.boss_height() - 22.0))
 	var cramped := at.y < 24.0
 	if cramped:       # scena bassa (c'è un guasto da riparare): accanto alla testa, non sopra
-		at = Vector2(at.x - 62.0 * stage.scale_px() - w / 2.0, 30.0)
+		at = Vector2(at.x + 74.0 * stage.scale_px() + w / 2.0, 30.0)
 	at.y += roundf(sin(Time.get_ticks_msec() / 260.0) * 2.0)
 	at.x = clampf(at.x, w / 2.0 + 8.0, size.x - w / 2.0 - 8.0)
 	var rect := Rect2(at.x - w / 2.0, at.y - 18, w, 36)
-	if not cramped:
-		_overlay.draw_colored_polygon(PackedVector2Array([Vector2(at.x - 8, rect.end.y - 1), Vector2(at.x + 8, rect.end.y - 1), Vector2(at.x, rect.end.y + 9)]), color)
 	_plate(rect, Color("#150e1c", 0.94), color)
 	var tex := CombatLook.icon("ignoto" if hidden else duel.intent)
 	if tex != null:
@@ -116,11 +134,35 @@ func _draw_intent() -> void:
 	_overlay.draw_string(CombatLook.DISPLAY, rect.position + Vector2(44, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 
 
-## Che cosa prepara il Boss, a parole.
+## Che cosa prepara il mostro, a parole.
 func intent_text() -> String:
 	if duel.intent_hidden():
-		return "Blackout: non si vede che cosa prepara il Boss"
-	return "Il Boss prepara: %s" % BossDuel.INTENTS[duel.intent]["name"]
+		return "NON SI VEDE"
+	return "RACCOGLIE ENERGIA" if duel.intent == "accumulo" else str(duel.attack.get("name", "")).to_upper()
+
+
+## Le parti da colpire: un anello con gli HP che restano; quella scelta è gialla e più grande.
+func _draw_parts() -> void:
+	if stage == null or not duel.needs_target():
+		return
+	var mouse := part_at(_overlay.get_local_mouse_position())
+	for id in duel.targets():
+		var at := stage.to_screen(stage.part_spot(id)).round()
+		var p: Dictionary = duel.parts[id]
+		var chosen: bool = id == duel.target
+		var r := 19.0 if chosen else 13.0
+		var color := UiPalette.YELLOW if chosen else (Color.WHITE if id == mouse else Color("#c8d6e0"))
+		_overlay.draw_circle(at, r + 4.0, Color("#0b0916", 0.55))
+		_overlay.draw_arc(at, r, 0, TAU, 40, Color("#0b0916"), 7.0, true)
+		_overlay.draw_arc(at, r, -PI / 2.0, -PI / 2.0 + TAU * float(p["hp"]) / p["max_hp"], 40, color, 4.0, true)
+		if chosen:
+			for k in 4:
+				var a := k * PI / 2.0 + Time.get_ticks_msec() / 900.0
+				_overlay.draw_line(at + Vector2.from_angle(a) * (r - 6.0), at + Vector2.from_angle(a) * (r + 9.0), color, 2.0, true)
+			_overlay.draw_circle(at, 2.5, color)
+		if chosen or id == mouse:
+			var label := duel.part_name(id) + (" (protetta)" if id == duel.covered else "")
+			_text(label, at + Vector2(0, r + 22.0), 15, color, 6, CombatLook.TEXT_BOLD)
 
 
 ## Danni ed esiti: la scritta scatta in grande e poi sale.
@@ -134,35 +176,188 @@ func _draw_damage() -> void:
 			continue
 		var pop := 1.0 + 0.7 * exp(-age * 14.0)
 		var at := stage.to_screen(t[1])
-		_text(t[0], Vector2(at.x, maxf(at.y, 44.0)), int(34 * pop), t[2], 12)      # mai fuori dalla scena
+		_text(t[0], Vector2(at.x, maxf(at.y, 44.0)), int(t[4] * pop), t[2], 12)      # mai fuori dalla scena
 	if duel.command == "colpo_finale" and duel.last_result.get("dealt", 0) > 0 and duel.stage_time < 0.44:
 		_text("COLPO FINALE!", Vector2(size.x / 2.0, 52), 40, UiPalette.YELLOW, 14)
 
 
-# --- Calibrazione ---
+# --- Le prove delle armi ---
 
-func _draw_calibration() -> void:
-	var w := minf(size.x * 0.56, 760.0)
-	var bar := Rect2(size.x / 2.0 - w / 2.0, 44, w, 26)
-	_plate(bar.grow_individual(16, 30, 16, 20), Color("#0c1420", 0.92), CombatLook.EDGE)
-	_overlay.draw_string(CombatLook.DISPLAY, bar.position + Vector2(0, -10), "CALIBRAZIONE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiPalette.YELLOW)
-	_overlay.draw_string(CombatLook.TEXT, bar.position + Vector2(0, -10), "al centro +25%   ·   zona verde +10%   ·   fuori −10%",
-		HORIZONTAL_ALIGNMENT_RIGHT, w, 14, UiPalette.TEXT)
+func _draw_test() -> void:
+	var t := duel.test
+	if t == null:
+		return
+	match t.kind:
+		"ritmo":
+			_draw_rhythm(t)
+		"mira":
+			_draw_aiming(t)
+		"sequenza":
+			_draw_sequence(t)
+		"carica":
+			_draw_charge(t)
+
+
+func _banner(title: String, hint: String) -> Rect2:
+	var w := minf(size.x * 0.56, 720.0)
+	var box := Rect2(size.x / 2.0 - w / 2.0, 14, w, 104)
+	_plate(box, Color("#0c1420", 0.9), CombatLook.EDGE)
+	_overlay.draw_string(CombatLook.DISPLAY, box.position + Vector2(18, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiPalette.YELLOW)
+	_overlay.draw_string(CombatLook.TEXT, box.position + Vector2(18, 24), hint, HORIZONTAL_ALIGNMENT_RIGHT, w - 36, 14, UiPalette.TEXT)
+	return box
+
+
+## Maglio: le tacche corrono verso la linea, una per pugno.
+func _draw_rhythm(t: WeaponTest) -> void:
+	var box := _banner("TRE PUGNI A TEMPO", "premi quando il pugno è sulla linea")
+	var y := box.position.y + 66.0
+	var line := box.position.x + 110.0
+	var speed := (box.size.x - 150.0) / 1.5
+	_overlay.draw_rect(Rect2(box.position.x + 18, y - 3, box.size.x - 36, 6), COLOR_BAR)
+	_overlay.draw_rect(Rect2(line - t.margin * speed, y - 20, t.margin * speed * 2.0, 40), Color(COLOR_ZONE, 0.55))
+	_overlay.draw_rect(Rect2(line - t.margin * 0.45 * speed, y - 20, t.margin * 0.9 * speed, 40), Color(COLOR_CRIT, 0.6))
+	_overlay.draw_rect(Rect2(line - 2, y - 26, 4, 52), Color("#fff2c0"))
+	var icon := CombatLook.icon("maglio_perforante")
+	for b in t.beats:
+		var x: float = line + (b["at"] - t.time) * speed
+		if b["quality"] >= 0.0:
+			if t.time - b["at"] < 0.5:
+				_text("PERFETTO" if b["quality"] >= 1.0 else ("BENE" if b["quality"] > 0.0 else "MANCATO"), Vector2(line + 90.0, y - 14 + 0 * x),
+					17, COLOR_CRIT if b["quality"] >= 1.0 else (COLOR_ZONE if b["quality"] > 0.0 else COLOR_ALARM), 6)
+			continue
+		if x < box.end.x - 10.0 and x > box.position.x:
+			_overlay.draw_circle(Vector2(x, y), 21, Color("#0b0916"))
+			_overlay.draw_circle(Vector2(x, y), 18, UiPalette.RED)
+			if icon != null:
+				_overlay.draw_texture_rect(icon, Rect2(Vector2(x - 14, y - 14), Vector2(28, 28)), false)
+
+
+## Raggio: il cerchio vaga sul mostro, il mirino lo insegue.
+func aim_center() -> Vector2:
+	return stage.to_screen(stage.part_spot(duel.target)) if stage != null else size / 2.0
+
+
+## Raggio della prova di mira, in punti dello schermo.
+func aim_reach() -> float:
+	return minf(size.y * 0.36, 130.0)
+
+
+func _draw_aiming(t: WeaponTest) -> void:
+	_banner("TIENI IL MIRINO SUL BERSAGLIO", "frecce o mouse")
+	var center := aim_center()
+	center.y = maxf(center.y, aim_reach() * 0.8 + 60.0)
+	var reach := aim_reach()
+	var goal := center + t.target * reach
+	var here := center + t.sight * reach
+	var on := t.sight.distance_to(t.target) <= t.margin
+	_overlay.draw_circle(goal, t.margin * reach + 3.0, Color("#0b0916", 0.5))
+	_overlay.draw_arc(goal, t.margin * reach, 0, TAU, 48, COLOR_CRIT if on else COLOR_ALARM, 4.0, true)
+	_overlay.draw_circle(goal, 4.0, COLOR_CRIT if on else COLOR_ALARM)
+	for dir: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		_overlay.draw_line(here + dir * 7.0, here + dir * 24.0, Color("#0b0916"), 6.0)
+		_overlay.draw_line(here + dir * 8.0, here + dir * 23.0, UiPalette.YELLOW, 3.0)
+	_overlay.draw_arc(here, 15.0, 0, TAU, 32, UiPalette.YELLOW, 2.0, true)
+	var bar := Rect2(size.x / 2.0 - 180, 56, 360, 18)
 	_overlay.draw_rect(bar, COLOR_BAR)
-	for i in 41:       # tacche dello strumento
-		var x := bar.position.x + w * i / 40.0
-		_overlay.draw_rect(Rect2(x, bar.position.y, 1, 8 if i % 5 == 0 else 4), Color("#3c6480"))
-	var zone := Rect2(bar.position.x + (duel.zone_center - duel.zone_half) * w, bar.position.y, 2.0 * duel.zone_half * w, bar.size.y)
-	var core := Rect2(bar.position.x + (duel.zone_center - duel.zone_half / 3.0) * w, bar.position.y, 2.0 * duel.zone_half / 3.0 * w, bar.size.y)
-	for part in [[zone, COLOR_ZONE], [core, COLOR_CRIT]]:
-		_overlay.draw_rect(part[0], part[1])
-		_overlay.draw_rect(Rect2(part[0].position, Vector2(part[0].size.x, 6)), (part[1] as Color).lightened(0.35))
+	_overlay.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(t.inside / ((WeaponTest.AIM_SECONDS - WeaponTest.AIM_WARMUP) * 0.85), 0.0, 1.0), bar.size.y)), COLOR_ZONE)
 	_overlay.draw_rect(bar, Color("#7fa8c0"), false, 2.0)
-	var needle := bar.position.x + duel.needle * w
-	_overlay.draw_rect(Rect2(needle - 4, bar.position.y - 6, 8, bar.size.y + 12), Color("#0b0916"))
-	_overlay.draw_rect(Rect2(needle - 2, bar.position.y - 4, 4, bar.size.y + 8), Color("#fff2c0"))
-	_overlay.draw_colored_polygon(PackedVector2Array([Vector2(needle - 9, bar.position.y - 9), Vector2(needle + 9, bar.position.y - 9), Vector2(needle, bar.position.y + 4)]), COLOR_NEEDLE)
-	_timer(bar, 1.0 - duel.stage_time / BossDuel.CALIBRATE_SECONDS, COLOR_NEEDLE)
+	_timer(bar, t.left(), COLOR_NEEDLE)
+
+
+## Missili: le frecce da ripetere, una alla volta.
+func _draw_sequence(t: WeaponTest) -> void:
+	var box := _banner("AGGANCIA I BERSAGLI", "ripeti le frecce, in ordine")
+	var n := t.keys.size()
+	for i in n:
+		var rect := Rect2(size.x / 2.0 + (i - n / 2.0) * 58.0 + 4.0, box.position.y + 36.0, 50, 46)
+		var done: bool = i < t.pressed.size()
+		var color := UiPalette.YELLOW if i == t.pressed.size() else Color("#8fa4b4")
+		if done:
+			color = COLOR_ZONE if t.pressed[i] else COLOR_ALARM
+		draw_key(_overlay, rect.grow(3.0) if i == t.pressed.size() else rect, { "↑": "su", "↓": "giu", "←": "lato", "→": "destra" }[t.keys[i]], color)
+	_timer(Rect2(box.position.x + 18, box.position.y + 40, box.size.x - 36, 44), t.left(), COLOR_NEEDLE)
+
+
+## Lama: la barra sale finché si tiene premuto, sempre più in fretta.
+func _draw_charge(t: WeaponTest) -> void:
+	var box := _banner("CARICA E LASCIA", "tieni premuto Spazio, lascia nella zona verde")
+	var bar := Rect2(box.position.x + 18, box.position.y + 44, box.size.x - 36, 26)
+	var full := bar.size.x / 1.12
+	_overlay.draw_rect(bar, COLOR_BAR)
+	_overlay.draw_rect(Rect2(bar.position.x + full, bar.position.y, bar.end.x - bar.position.x - full, bar.size.y), Color("#5a1a1c"))
+	_overlay.draw_rect(Rect2(bar.position.x + t.zone * full, bar.position.y, t.margin * full, bar.size.y), COLOR_ZONE)
+	_overlay.draw_rect(Rect2(bar.position, Vector2(t.level * full, bar.size.y)), Color(UiPalette.YELLOW.lerp(COLOR_ALARM, clampf(t.level - 0.7, 0.0, 0.4) * 2.0), 0.85))
+	_overlay.draw_rect(Rect2(bar.position.x + t.zone * full - 1, bar.position.y - 5, 3, bar.size.y + 10), Color("#fff2c0"))
+	_overlay.draw_rect(Rect2(bar.position.x + (t.zone + t.margin) * full - 1, bar.position.y - 5, 3, bar.size.y + 10), Color("#fff2c0"))
+	_overlay.draw_rect(bar, Color("#7fa8c0"), false, 2.0)
+	if not t.holding:
+		_timer(bar, t.left(), COLOR_NEEDLE)
+
+
+# --- Difendersi ---
+
+## Un tasto disegnato con la sua freccia (su, giu, lato, destra), la barra (para) o «?».
+static func draw_key(on: CanvasItem, rect: Rect2, act: String, color: Color) -> void:
+	on.draw_rect(rect, Color("#0b0916"))
+	on.draw_rect(rect.grow(-2), color)
+	on.draw_rect(Rect2(rect.position + Vector2(2, rect.size.y - 5), Vector2(rect.size.x - 4, 3)), color.darkened(0.4))
+	var c := rect.get_center() - Vector2(0, 1)
+	var u := minf(rect.size.x, rect.size.y) * 0.3
+	var ink := Color("#141a28")
+	match act:
+		"para":
+			on.draw_rect(Rect2(c.x - rect.size.x * 0.32, c.y - u * 0.35, rect.size.x * 0.64, u * 0.8), ink)
+		"?":
+			var f := CombatLook.DISPLAY
+			var fs := int(rect.size.y * 0.7)
+			on.draw_string(f, Vector2(c.x - f.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0, c.y + fs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+		_:
+			var dir: Vector2 = { "su": Vector2.UP, "giu": Vector2.DOWN, "lato": Vector2.LEFT, "destra": Vector2.RIGHT }.get(act, Vector2.UP)
+			var side := dir.orthogonal()
+			on.draw_colored_polygon(PackedVector2Array([c + dir * u * 1.15, c + side * u * 0.95 + dir * u * 0.1, c - side * u * 0.95 + dir * u * 0.1]), ink)
+			on.draw_rect(Rect2(c - dir * u * 0.45 - (dir.abs() * u * 0.6 + side.abs() * u * 0.32), dir.abs() * u * 1.2 + side.abs() * u * 0.64), ink)
+
+
+## Dopo qualche scontro, contro un attacco già visto il tasto grande non compare più: ci sono
+## la fila in alto e i movimenti del mostro.
+const HELP_FIGHTS := 7
+
+
+## Il colpo che arriva: un anello che si stringe sul Robot e il tasto giusto.
+func _draw_defense() -> void:
+	var d := duel.defense
+	if d == null or stage == null:
+		return
+	var i := d.next()
+	# in alto: la fila dei colpi, con com'è andata
+	var n := d.blows.size()
+	for k in n:
+		var b: Dictionary = d.blows[k]
+		var rect := Rect2(size.x / 2.0 + (k - n / 2.0) * 44.0 + 3.0, 16, 38, 32)
+		var known: bool = duel.attack_known() and not duel.intent_hidden()
+		var color := { "perfetta": COLOR_CRIT, "bene": COLOR_ZONE, "preso": COLOR_ALARM }.get(b["result"], UiPalette.CREAM if k == i else Color("#8fa4b4")) as Color
+		draw_key(_overlay, rect, d.answer(b["kind"]) if known or b["result"] != "" else "?", color)
+	if i < 0:
+		return
+	var b: Dictionary = d.blows[i]
+	var left: float = b["at"] - d.time
+	if left > d.lead:
+		return
+	var center := stage.to_screen(stage.robot_spot() + Vector2(0, -62))
+	var r := 17.0 * stage.scale_px()
+	var k := clampf(left / d.lead, 0.0, 1.0)
+	var close := left <= d.window
+	var color := COLOR_CRIT if close else UiPalette.YELLOW
+	_overlay.draw_arc(center, r, 0, TAU, 48, Color("#0b0916", 0.8), 8.0, true)
+	_overlay.draw_arc(center, r, 0, TAU, 48, Color.WHITE, 3.0, true)
+	_overlay.draw_arc(center, r + 60.0 * stage.scale_px() * k, 0, TAU, 64, Color(color, 1.0 - k * 0.5), 5.0, true)
+	if not duel.intent_hidden() and (FightPlan.fights_fought() < HELP_FIGHTS or not duel.attack_known()):
+		var word: String = DuelData.BLOWS[b["kind"]]["word"]
+		if d.swapped and b["kind"] in ["A", "B"]:
+			word = "Comandi invertiti!"
+		var top := maxf(center.y - 74.0 * stage.scale_px() - 46.0, 78.0)
+		draw_key(_overlay, Rect2(center.x - 28, top, 56, 46), d.answer(b["kind"]), color)
+		_text(word.to_upper(), Vector2(center.x, top - 9.0), 20, color, 7)
 
 
 func _timer(under: Rect2, left: float, color: Color) -> void:

@@ -139,8 +139,6 @@ func _boss_fight() -> BossDuel:
 func test_finisher_replaces_the_calibration():
 	var d := _boss_fight()
 	assert_eq(d.command, "colpo_finale")
-	d.intent = "carica"
-	d.choose_stance("scudo")
 	var hp: int = _cm.boss["hp"]
 	d.confirm()
 	assert_eq(d.stage, BossDuel.Stage.FINISHER)
@@ -150,7 +148,7 @@ func test_finisher_replaces_the_calibration():
 	while d.finisher._sync_time + 0.01 < ring["close"]:
 		d.step(0.01)
 	d.finisher_key("SPAZIO")
-	assert_eq(d.stage, BossDuel.Stage.AFTER)
+	assert_eq(d.stage, BossDuel.Stage.STRIKE)
 	assert_gt(d.aim, 1.3, "A perfect finisher hits much harder")
 	assert_lt(_cm.boss["hp"], hp)
 	assert_eq(_cm.last_command, "colpo_finale")
@@ -166,7 +164,8 @@ func test_aborted_finisher_costs_half_the_energy():
 	assert_eq(d.command, "colpo_annullato")
 	assert_eq(GameState.resources["energia"], energy - CombatManager.COMMAND_ENERGY["colpo_finale"] / 2.0)
 	assert_eq(_cm.boss["hp"], hp, "No damage to the Boss")
-	d.step(BossDuel.AFTER_SECONDS)
+	while d.stage != BossDuel.Stage.DECIDE:
+		d.step(0.3)
 	assert_eq(d.command, "colpo_finale", "The pilot tries again")
 
 
@@ -182,7 +181,7 @@ func test_finisher_waits_for_its_introduction():
 	var d := _boss_fight()
 	d.finisher_enabled = false
 	d.confirm()
-	assert_eq(d.stage, BossDuel.Stage.AFTER, "Resolved at normal power in the first fights")
+	assert_eq(d.stage, BossDuel.Stage.STRIKE, "Resolved at normal power in the first fights")
 	assert_eq(_cm.last_command, "colpo_finale")
 
 

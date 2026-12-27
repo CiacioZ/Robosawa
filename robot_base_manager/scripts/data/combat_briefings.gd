@@ -14,11 +14,11 @@ const PHASES := [SORTITA, AGGANCIO, BOSS, FINISHER]
 ## Imprevisto della Tesi nello scontro col Boss: che cosa fare
 const THESIS_CRISIS := {
 	GameData.EnergyType.NUCLEARE: "Vapore sotto pressione: ripara entro tre scambi, o scoppia e danneggia il Robot.",
-	GameData.EnergyType.PSICOTRONICA: "Risonanza psichica: il Pilota sente voci. Scegli alla radio, in due scambi, la frase adatta al suo carattere.",
+	GameData.EnergyType.PSICOTRONICA: "Risonanza psichica: il Pilota sente voci e fa di testa sua. Scegli alla radio, in due scambi, la frase adatta al suo carattere.",
 	GameData.EnergyType.XENOBIOLOGIA: "Infezione organica: a ogni scambio il Robot perde HP finché non ripari.",
-	GameData.EnergyType.FOTONICA: "Blackout di luce: non vedi più che cosa prepara il Boss. Ripara o devia gli Accumulatori.",
-	GameData.EnergyType.QUANTISTICA: "Comandi invertiti: per due scambi Scudo ed Evasione sono scambiati.",
-	GameData.EnergyType.MAGNETICA: "Polarità invertita: Colpo Finale bloccato e zona verde dimezzata finché non ripari.",
+	GameData.EnergyType.FOTONICA: "Blackout di luce: non vedi più che cosa prepara il mostro. Ripara o devia gli Accumulatori.",
+	GameData.EnergyType.QUANTISTICA: "Comandi invertiti: per due scambi ↑ e ↓ sono scambiati.",
+	GameData.EnergyType.MAGNETICA: "Polarità invertita: Colpo Finale bloccato e mira più difficile finché non ripari.",
 }
 
 
@@ -38,29 +38,36 @@ static func get_briefing(phase: String, cm: CombatManager) -> Dictionary:
 
 static func _sortita(cm: CombatManager) -> Dictionary:
 	var no_boss: bool = cm != null and cm.plan != null and not cm.plan.boss
+	var solo: bool = cm != null and cm.navicelle.size() == 1
 	var tips: Array[String] = [
-		"La scritta grande sotto il campo ti dice sempre che cosa puoi fare in quel momento.",
-		"Sparano solo le navi nemiche con la freccia sotto: quando si illuminano, il colpo sta per partire.",
-		"Alza lo scudo solo sulle navicelle che stanno per cadere: la riserva finisce in fretta e cala finché lo scudo resta alzato.",
-		"«Concentra fuoco» fa più danni ma ne fa subire di più; «Difendi» e «Copri» proteggono ma rallentano la Sortita.",
+		"Il tuo bersaglio è solo il puntino bianco al centro della navicella: i colpi possono sfiorarti le ali.",
+		"Una nave aliena si illumina un attimo prima di sparare: è il momento di spostarsi.",
+		"Raccogli le capsule: ⬆ armi più forti, scudo, riparazione, sbarramento. Gli ingranaggi sono rottami, e a fine scontro diventano Leghe.",
 	]
+	if solo:
+		tips.append("Voli da solo: la navicella è più robusta e con Tab cambia arma.")
+	else:
+		tips.append("Se la tua navicella cade passi ai comandi di un'altra, ma ogni navicella persa indebolisce il Robot.")
 	if GameState.energy_type == GameData.EnergyType.QUANTISTICA:
-		tips.append("Quantistica: lo Sfasamento fa passare a vuoto un colpo nemico su quattro.")
+		tips.append("Quantistica: un colpo nemico su quattro ti attraversa senza farti niente.")
 	elif GameState.energy_type == GameData.EnergyType.MAGNETICA:
-		tips.append("Magnetica: il campo devia il 30% dei colpi nemici.")
+		tips.append("Magnetica: il tuo campo fa rimbalzare quasi un colpo su tre.")
+	elif GameState.energy_type == GameData.EnergyType.FOTONICA:
+		tips.append("Fotonica: ogni navicella parte già con uno scudo.")
 	if cm != null and cm.scramble_message != "":
 		tips.append("Questo lancio: " + cm.scramble_message)
 	return {
 		"title": "FASE 1 — SORTITA",
-		"goal": "Le navicelle volano e sparano da sole ogni 2 secondi; i nemici in prima fila rispondono. %s" % (
-			"È solo un'avanguardia: abbattila tutta e hai vinto. Se cadono tutte le navicelle, lo scontro è perso." if no_boss
-			else "Abbatti tutti i nemici per arrivare al Boss. Ogni navicella abbattuta indebolisce il Robot; se cadono tutte, lo scontro è perso."),
+		"goal": "Prendi i comandi di una navicella%s. %s" % ["" if solo else ": gli altri Piloti volano con te",
+			"È solo un'avanguardia: tre ondate e hai vinto." if no_boss
+			else "Quattro ondate di navi aliene, ognuna con il suo modo di attaccare, poi la nave madre che porta il mostro: distruggi le torrette e il nucleo prima che lo sganci, e il mostro arriverà ferito."],
 		"keys": [
-			["Spazio o clic", "Fuoco di sbarramento: un'esplosione sul gruppo di nemici più fitto, o dove clicchi. Si ricarica in 6 secondi."],
-			["S", "Alza lo scudo della navicella più malridotta (o clicca il nome di un Pilota): subisce il 40%% dei danni. Riserva: %.0f secondi per tutta la flotta." % (cm.shield_reserve if cm != null else CombatManager.SHIELD_RESERVE)],
-			["1 – 5", "Assetto: 1 Attacca · 2 Concentra fuoco · 3 Difendi · 4 Copri · 5 Ritirata."],
-			["P", "Pausa: a gioco fermo puoi cambiare assetto e scudi."],
-		],
+			["Frecce, WASD o mouse", "Ti muovi in tutte le direzioni."],
+			["Spazio o clic", "Tieni premuto per sparare."],
+			["Maiusc", "Scatto: per un attimo i colpi ti attraversano. (Anche tasto destro.)"],
+			["E", "Sbarramento: colpisce tutti lì davanti e cancella i colpi nemici. Ne hai pochi."],
+			["Tab", "Cambia arma." if solo else "Passa a un'altra navicella: ognuna ha un'arma diversa. (Anche 1 – %d.)" % (cm.navicelle.size() if cm != null else 3)],
+		] + ([] if solo else [["Q", "Ordine ai compagni: all'attacco, o tutti attorno a te."]]) + [["P", "Pausa."]],
 		"tips": tips,
 	}
 
@@ -115,30 +122,41 @@ static func _aggancio(cm: CombatManager) -> Dictionary:
 	}
 
 
-static func _boss(cm: CombatManager) -> Dictionary:
+static func _boss(_cm: CombatManager) -> Dictionary:
 	var tips: Array[String] = [
-		"Carica pesante e colpo devastante: Scudo. Raffica rapida: Evasione. La difesa giusta dimezza i danni.",
-		"Quando il Boss accumula energia non colpisce: attacca a fondo, poi alza lo Scudo.",
-		"Quando chiude la guardia i tuoi colpi rendono poco: buon momento per riparare o risparmiare Energia.",
-		"Il Colpo Finale costa 40⚡ e si sblocca quando il Boss scende sotto il 30%.",
+		"Ogni arma ha la sua prova di abilità e rende di più su certe parti (⬆). Usare la stessa due volte di fila rende poco: il mostro se l'aspetta.",
+		"Ogni mostro ha un punto debole e una resistenza, da scoprire provando. Quello che impari resta per tutta la partita; un Radar di livello 2 lo dice subito.",
+		"Una parte che si rompe stordisce il mostro per uno scambio, e gli toglie qualcosa: senza testa niente colpi devastanti, senza artigli meno danni, senza zampe è più lento, senza corazza tutto gli fa più male.",
+		"Le armi scaldano il Robot. Se il calore è al massimo usa «Difesa totale»: raffredda, ripara un po' e per quel turno difendersi è più facile.",
+		"Una difesa perfetta dà slancio: il colpo dopo fa più danni.",
+		"Il Colpo Finale costa 40⚡ e si sblocca quando il mostro scende sotto il 30%.",
 	]
+	match GameState.robot_archetype:
+		GameData.RobotArchetype.TITANO_SOLITARIO:
+			tips.append("Il Titano è il Robot più robusto: può incassare qualche colpo in più.")
+		GameData.RobotArchetype.SQUADRA_COMBINATA:
+			tips.append("Con la Squadra più occhi sorvegliano il mostro: hai un po' più di tempo per difenderti.")
+		GameData.RobotArchetype.MODULARE_MAGNETICO:
+			tips.append("Il Modulare è fragile, ma il primo colpo di ogni scambio fa solo sganciare un pezzo: danni ridotti del %d%%." % roundi((1.0 - DuelData.DETACH) * 100))
 	if MagneticManager.is_active():
 		tips.append("Magnetica: Aggancio magnetico (20⚡), una volta per scontro.")
 	if QuantumManager.is_active():
 		tips.append("Quantistica: Salto temporale (20⚡), una volta per scontro: annulla l'ultimo colpo subito.")
 	if ResearchManager.has("arma_chiamata"):
 		tips.append("Arma a chiamata (30⚡), una volta per scontro.")
-	tips.append("A volte scoppia un guasto (riquadro ⚠): «Ripara» lo risolve al posto della difesa. Risolverlo subito potenzia il Robot per due scambi.")
 	if THESIS_CRISIS.has(GameState.energy_type):
-		tips.append("Imprevisto della tua Tesi — " + THESIS_CRISIS[GameState.energy_type])
+		tips.append("A volte scoppia un guasto: «Ripara» lo risolve al posto di un attacco. Quello della tua Tesi — " + THESIS_CRISIS[GameState.energy_type])
 	return {
 		"title": "FASE 3 — SCONTRO COL BOSS",
-		"goal": "Lo scontro va a scambi, e il tempo è fermo finché decidi. A sinistra vedi che cosa prepara il Boss; scegli la mossa del Robot e la difesa, guarda la previsione dei danni e premi «Esegui». Vince chi azzera per primo gli HP dell'altro.",
+		"goal": "Si va a turni. Prima tocca a te, a tempo fermo: scegli l'arma, la parte del mostro da colpire, ed esegui la prova dell'arma. Poi attacca lui: guarda che colpo arriva e rispondi quando l'anello si chiude sul Robot.",
 		"keys": [
-			["1 – 6", "La mossa del Robot. Il Pilota ne propone già una: puoi cambiarla o lasciarla."],
-			["S · E · A · R", "La difesa: Scudo, Evasione, tutto in Attacco, Ripara (solo con un guasto)."],
-			["Spazio", "Esegui. Poi, se il colpo si può calibrare, ferma l'ago nella zona verde (Invio per saltare)."],
-			["P", "Pausa."],
+			["1 – 8", "Scegli l'arma."],
+			["← →  o clic", "Scegli la parte da colpire."],
+			["Spazio", "Esegui. Poi la prova: a tempo, mirando, con le frecce, o tenendo premuto (Invio per saltarla)."],
+			["Spazio", "In difesa: para i colpi diretti al petto."],
+			["↑", "In difesa: salta le onde sul terreno."],
+			["↓", "In difesa: abbassati sotto i colpi alti."],
+			["← →", "In difesa: spostati quando ti carica."],
 		],
 		"tips": tips,
 	}

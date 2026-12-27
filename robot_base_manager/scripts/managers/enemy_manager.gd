@@ -13,7 +13,7 @@ const HISTORY_SIZE := 3
 const ADAPT_SHARE := 0.5
 
 const ROBOT_COMMANDS := ["maglio_perforante", "scudo_energetico", "attacco_combinato", "manovra_evasiva",
-	"colpo_finale", "aggancio_magnetico", "salto_temporale", "arma_a_chiamata"]
+	"colpo_finale", "aggancio_magnetico", "salto_temporale", "arma_a_chiamata", "salva_missili", "lama_stellare"]
 const DEFENSIVE := ["scudo_energetico", "manovra_evasiva", "difendi", "copri", "ritirata"]
 const SHOOTER_COMMANDS := ["attacca", "concentra_fuoco", "difendi", "copri", "ritirata", "sbarramento"]
 

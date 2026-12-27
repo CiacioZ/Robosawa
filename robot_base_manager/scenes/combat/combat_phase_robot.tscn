@@ -127,96 +127,6 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Choice" type="HBoxContainer" parent="VBox/Console/Decide"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 16
-
-[node name="Intent" type="VBoxContainer" parent="VBox/Console/Decide/Choice"]
-custom_minimum_size = Vector2(212, 0)
-layout_mode = 2
-
-[node name="Title" type="Label" parent="VBox/Console/Decide/Choice/Intent"]
-layout_mode = 2
-theme_type_variation = &"HeaderLabel"
-text = "IL BOSS PREPARA"
-
-[node name="IntentRow" type="HBoxContainer" parent="VBox/Console/Decide/Choice/Intent"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="IntentIcon" type="TextureRect" parent="VBox/Console/Decide/Choice/Intent/IntentRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 48)
-layout_mode = 2
-expand_mode = 1
-
-[node name="IntentName" type="Label" parent="VBox/Console/Decide/Choice/Intent/IntentRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-theme_type_variation = &"HeaderLabel"
-theme_override_font_sizes/font_size = 19
-autowrap_mode = 3
-
-[node name="IntentHint" type="Label" parent="VBox/Console/Decide/Choice/Intent"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(212, 0)
-layout_mode = 2
-autowrap_mode = 3
-
-[node name="Moves" type="VBoxContainer" parent="VBox/Console/Decide/Choice"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Title" type="Label" parent="VBox/Console/Decide/Choice/Moves"]
-layout_mode = 2
-theme_type_variation = &"HeaderLabel"
-text = "LA TUA MOSSA"
-
-[node name="CommandsContainer" type="GridContainer" parent="VBox/Console/Decide/Choice/Moves" unique_id=47908696]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 6
-columns = 3
-
-[node name="Stances" type="VBoxContainer" parent="VBox/Console/Decide/Choice"]
-custom_minimum_size = Vector2(248, 0)
-layout_mode = 2
-
-[node name="Title" type="Label" parent="VBox/Console/Decide/Choice/Stances"]
-layout_mode = 2
-theme_type_variation = &"HeaderLabel"
-text = "LA TUA DIFESA"
-
-[node name="StancesContainer" type="VBoxContainer" parent="VBox/Console/Decide/Choice/Stances"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 5
-
-[node name="ConfirmRow" type="HBoxContainer" parent="VBox/Console/Decide/Choice/Moves"]
-layout_mode = 2
-size_flags_vertical = 10
-theme_override_constants/separation = 16
-
-[node name="ForecastLabel" type="Label" parent="VBox/Console/Decide/Choice/Moves/ConfirmRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
-autowrap_mode = 3
-
-[node name="ConfirmButton" type="Button" parent="VBox/Console/Decide/Choice/Moves/ConfirmRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(210, 46)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"PrimaryButton"
-theme_override_font_sizes/font_size = 18
-text = "ESEGUI  (Spazio)"
-
 [node name="Live" type="VBoxContainer" parent="VBox/Console"]
 unique_name_in_owner = true
 visible = false
@@ -236,7 +146,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
-text = "Salta la calibrazione (Invio)"
+text = "Salta la prova (Invio)"
 
 [node name="LogLabel" type="Label" parent="VBox" unique_id=1097729599]
 unique_name_in_owner = true

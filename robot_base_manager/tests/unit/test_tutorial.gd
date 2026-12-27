@@ -31,8 +31,20 @@ func before_each():
 func _build_required_rooms() -> int:
 	var gen_id: int = _bm.build_room(RoomData.RoomType.GENERATORE, Vector2i(1, 0))
 	_bm.build_room(RoomData.RoomType.LABORATORIO, Vector2i(0, 0), gen_id)
+	_bm.build_room(RoomData.RoomType.FONDERIA, Vector2i(3, 1), gen_id)
 	_bm.build_room(RoomData.RoomType.HANGAR, Vector2i(0, 1), gen_id)
+	_bm.build_room(RoomData.RoomType.GENERATORE, Vector2i(4, 0), gen_id)
 	return gen_id
+
+
+## Le lezioni che spiegano soltanto si chiudono con «Ho capito».
+func _read_lessons() -> int:
+	var read := 0
+	while _tm.is_info():
+		assert_gt(_tm.get_explanation().length(), 60, "A lesson explains something")
+		_tm.acknowledge()
+		read += 1
+	return read
 
 
 func _build_quarters(connect_to: int) -> void:
@@ -86,7 +98,7 @@ func test_new_game_starts_from_zero_with_or_without_tutorial():
 		assert_eq(GameState.robot.assigned_pilots.size(), 0, "Robot should start without pilots")
 		assert_eq(GameState.resources["leghe"], GameState.starting_metal(GameState.robot, GameState.energy_type),
 			"Starting metal must not depend on the tutorial")
-		assert_eq(GameState.resources["fondi"], GameState.starting_funds(GameState.robot),
+		assert_eq(GameState.resources["fondi"], GameState.starting_funds(GameState.robot, GameState.energy_type),
 			"Starting funds must not depend on the tutorial")
 		assert_eq(GameState.sanita, GameState.STARTING_SANITA)
 		assert_eq(GameState.tutorial_completed, not with_tutorial)
@@ -111,7 +123,7 @@ func test_starting_resources_cover_minimal_setup_for_every_archetype():
 			_sm.assign_to_robot(pilot)
 		_assign_launch_crew()
 		var thesis_rooms := _build_thesis_room(gen_id)
-		assert_eq(GameState.base_graph.nodes.size(), 3 + ceili(float(GameState.robot.get_crew_size()) / StaffManager.BEDS_PER_LEVEL) + thesis_rooms,
+		assert_eq(GameState.base_graph.nodes.size(), 5 + ceili(float(GameState.robot.get_crew_size()) / StaffManager.BEDS_PER_LEVEL) + thesis_rooms,
 			"%s: all minimal rooms should be affordable" % label)
 		assert_eq(GameState.robot.assigned_pilots.size(), GameState.robot.get_required_pilots(),
 			"%s: robot should be fully crewed" % label)
@@ -123,10 +135,48 @@ func test_starting_resources_cover_minimal_setup_for_every_archetype():
 
 # --- Guida ---
 
-func test_tutorial_starts_at_build_rooms():
+func test_tutorial_starts_from_the_resources():
 	_tm.start()
-	assert_eq(_tm.current_step, TutorialManager.TutorialStep.BUILD_ROOMS)
+	assert_eq(_tm.current_step, TutorialManager.TutorialStep.WELCOME)
+	for resource in ["Energia", "Leghe", "Fondi", "Dati"]:
+		assert_string_contains(_tm.get_explanation(), resource)
+	_tm.acknowledge()
+	assert_eq(_tm.current_step, TutorialManager.TutorialStep.BUILD_POWER)
+	_tm.acknowledge()
+	assert_eq(_tm.current_step, TutorialManager.TutorialStep.BUILD_POWER, "A step with something to do is not skipped by reading")
 	assert_false(_tm.is_complete())
+
+
+## Ogni passo dice che cosa fare, perché, e a quale pagina del manuale andare.
+func test_every_step_explains_why():
+	for step in TutorialManager.TutorialStep.values():
+		if step == TutorialManager.TutorialStep.COMPLETE:
+			continue
+		var steps := TutorialManager.TutorialStep.keys()
+		assert_true(TutorialManager.TITLES.has(step), "%s has a title" % steps[step])
+		assert_gt(TutorialManager.explain(step).length(), 60, "%s says why" % steps[step])
+		assert_false(ManualPages.page(TutorialManager.PAGES[step]).is_empty(), "%s has its page" % steps[step])
+	# Le meccaniche che il primo tutorial taceva
+	var all := ""
+	for step in TutorialManager.TutorialStep.values():
+		all += TutorialManager.explain(step)
+	for word in ["Fonderia", "kW", "blackout", "stipendio", "Panico", "%d secondi" % (WorldManager.ATTACK_COUNTDOWN * 5), "Officina", "mercato"]:
+		assert_string_contains(all, word)
+
+
+func test_manual_has_a_page_for_every_thesis_and_place():
+	for energy in GameData.EnergyType.values():
+		GameState.energy_type = energy
+		for base in GameData.BaseType.values():
+			GameState.base_type = base
+			var ids := ManualPages.all().map(func(p): return p["id"])
+			assert_has(ids, "tesi", "Thesis %d" % energy)
+			assert_has(ids, "luogo", "Base %d" % base)
+	for page in ManualPages.all():
+		assert_gt(page["text"].length(), 80, page["title"])
+	assert_eq(ManualPages.signed(3.4), "+3")
+	assert_eq(ManualPages.signed(-2.6), "−3")
+	assert_eq(ManualPages.signed(0.2), "0")
 
 
 func test_tutorial_follows_player_actions():
@@ -147,6 +197,8 @@ func test_tutorial_follows_player_actions():
 	assert_string_contains(_tm.get_current_instruction(), "Serra", "Instruction for the chosen thesis")
 
 	_build_thesis_room(gen_id)
+	assert_eq(_tm.current_step, TutorialManager.TutorialStep.ECONOMY)
+	assert_eq(_read_lessons(), 3, "Economy, defence, what next")
 	assert_true(_tm.is_complete(), "Tutorial should complete when the robot is crewed and the thesis room built")
 	assert_true(GameState.tutorial_completed)
 
@@ -157,7 +209,7 @@ func test_tutorial_waits_until_step_is_done():
 	_bm.build_room(RoomData.RoomType.LABORATORIO, Vector2i(0, 0), gen_id)
 
 	assert_eq(_tm.current_step, TutorialManager.TutorialStep.BUILD_ROOMS)
-	assert_eq(_tm.get_missing_rooms(), [RoomData.RoomType.HANGAR])
+	assert_eq(_tm.get_missing_rooms(), [RoomData.RoomType.FONDERIA, RoomData.RoomType.HANGAR])
 	assert_string_contains(_tm.get_current_instruction(), "Hangar")
 
 
@@ -192,8 +244,11 @@ func test_tutorial_instruction_not_empty():
 			fail_test("Tutorial stuck at step %d" % _tm.current_step)
 			return
 		assert_true(_tm.get_current_instruction().length() > 0, "Instruction should not be empty")
+		if _tm.is_info():
+			_read_lessons()
+			continue
 		match _tm.current_step:
-			TutorialManager.TutorialStep.BUILD_ROOMS:
+			TutorialManager.TutorialStep.BUILD_POWER:
 				gen_id = _build_required_rooms()
 			TutorialManager.TutorialStep.BUILD_QUARTERS:
 				_build_quarters(gen_id)
@@ -220,4 +275,5 @@ func test_modulare_tutorial_asks_for_launch_crew():
 	assert_string_contains(_tm.get_current_instruction(), "Tecnici Hangar")
 	_assign_launch_crew()
 	_build_thesis_room(gen_id)
+	_read_lessons()
 	assert_true(_tm.is_complete())

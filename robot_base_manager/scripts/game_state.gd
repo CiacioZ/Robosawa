@@ -63,6 +63,10 @@ var story: Dictionary = {}
 var stats: Dictionary = {}
 ## Registro degli eventi della partita: [{ cycle, text }], dal più vecchio al più recente
 var event_log: Array[Dictionary] = []
+## Consigli dell'assistente già dati in questa partita (AdvisorManager)
+var advice_seen: Array = []
+## Quello che si è scoperto combattendo: specie → { armi: [provate], colpi: [attacchi visti] }
+var bestiary: Dictionary = {}
 const EVENT_LOG_MAX := 200
 ## Un avviso identico ripetuto entro questi cicli (30 s) non si riscrive nel registro
 const EVENT_LOG_REPEAT_CYCLES := 6
@@ -142,6 +146,8 @@ func start_new_game(prof_name: String, energy: GameData.EnergyType, base: GameDa
 	biomassa = XenoManager.STARTING_BIOMASS if energy == GameData.EnergyType.XENOBIOLOGIA else 0
 	gravity_cycles = 0
 	event_log = []
+	advice_seen = []
+	bestiary = {}
 
 	base_graph = BaseGraph.new()
 	base_graph.excavated = BaseLayout.initial_excavation(base)
@@ -164,16 +170,21 @@ func start_new_game(prof_name: String, energy: GameData.EnergyType, base: GameDa
 	sanita_changed.emit(sanita)
 
 
-## Leghe iniziali: coprono la base minima (Laboratorio, Generatore, Hangar,
-## Alloggi per equipaggio e personale minimo, la stanza indispensabile della Tesi), più un margine.
+## Stanze della base minima: due Generatori, Laboratorio, Fonderia, Hangar, Alloggi per
+## equipaggio e personale minimo, la stanza indispensabile della Tesi.
+static func starting_rooms(r: RobotData, energy: int = -1) -> Array:
+	var rooms: Array = [RoomData.RoomType.GENERATORE, RoomData.RoomType.GENERATORE, RoomData.RoomType.LABORATORIO,
+		RoomData.RoomType.FONDERIA, RoomData.RoomType.HANGAR]
+	for i in ceili(float(starting_staff(r, energy)) / StaffManager.BEDS_PER_LEVEL):
+		rooms.append(RoomData.RoomType.ALLOGGI)
+	if GameData.THESIS_ROOMS.has(energy):
+		rooms.append(GameData.THESIS_ROOMS[energy])
+	return rooms
+
+
+## Leghe iniziali: coprono la base minima, più un margine.
 static func starting_metal(r: RobotData, energy: int = -1) -> int:
-	var thesis_room: int = RoomData.BASE_COSTS[GameData.THESIS_ROOMS[energy]] \
-		if GameData.THESIS_ROOMS.has(energy) else 0
-	return thesis_room + RoomData.BASE_COSTS[RoomData.RoomType.LABORATORIO] \
-		+ RoomData.BASE_COSTS[RoomData.RoomType.GENERATORE] \
-		+ RoomData.BASE_COSTS[RoomData.RoomType.HANGAR] \
-		+ RoomData.BASE_COSTS[RoomData.RoomType.ALLOGGI] * ceili(float(starting_staff(r, energy)) / StaffManager.BEDS_PER_LEVEL) \
-		+ STARTING_METAL_MARGIN
+	return starting_rooms(r, energy).reduce(func(sum, t): return sum + RoomData.BASE_COSTS[t], STARTING_METAL_MARGIN)
 
 
 ## Vero di giorno (primi DAY_CYCLES cicli della giornata), falso di notte.
@@ -187,13 +198,15 @@ func cycles_to_dawn_or_dusk() -> int:
 	return GameData.DAY_CYCLES - t if t < GameData.DAY_CYCLES else GameData.DAY_CYCLES + GameData.NIGHT_CYCLES - t
 
 
-## Fondi iniziali: coprono il reclutamento dell'equipaggio minimo (Piloti e
-## Tecnici Hangar di lancio) e del personale che fa funzionare la base minima,
-## più un margine per i primi stipendi.
+## Fondi iniziali: coprono le attrezzature della base minima, il reclutamento
+## dell'equipaggio (Piloti e Tecnici Hangar di lancio) e del personale che la fa
+## funzionare, più un margine per i primi stipendi.
 static func starting_funds(r: RobotData, energy: int = -1) -> int:
 	var total: int = StaffData.RECRUIT_COSTS[StaffData.Role.PILOTA] * r.get_required_pilots() \
 		+ StaffData.RECRUIT_COSTS[StaffData.Role.TECNICO_HANGAR] * r.get_required_support() \
 		+ STARTING_FUNDS_MARGIN
+	for type in starting_rooms(r, energy):
+		total += RoomData.FUNDS_COSTS[type]
 	for role in StaffRules.base_crew(r, energy):
 		total += StaffData.RECRUIT_COSTS[role]
 	return total
