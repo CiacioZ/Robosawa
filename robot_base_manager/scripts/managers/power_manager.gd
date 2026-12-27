@@ -201,7 +201,7 @@ func _update_network(dist: Dictionary, tick: bool, was_powered: Dictionary, repo
 		report["battery_max"] += get_battery_storage(b)
 
 
-func get_battery_storage(room: RoomData) -> float:
+static func get_battery_storage(room: RoomData) -> float:
 	return BATTERY_STORAGE_PER_LEVEL * room.level * (1.5 if ResearchManager.has("celle_alta_densita") else 1.0)
 
 

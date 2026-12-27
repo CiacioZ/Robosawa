@@ -1,0 +1,332 @@
+"""stanze.py - Le stanze della base: modelli 3D visti di fronte e un po' dall'alto, ridotti a pixel
+art. Una casella della mappa = 56 × 52 pixel. In alto c'è la trave (10 pixel) dove il gioco scrive il
+nome; in basso il bordo del pavimento (3 pixel). Ogni stanza è una funzione del tempo t (0..1)."""
+import numpy as np, sys, json, os
+from engine import *
+from varianti import lch,rgb
+from robot import grooves,vents
+CW,CH=56,52; TRAVE=10; FONDO=3; DEP=40; PIT=-14
+S14,C14=np.sin(np.radians(14)),np.cos(np.radians(14)); PAV=DEP*S14           # quanti pixel di pavimento si vedono
+def hexs(c): return '#%02x%02x%02x'%tuple(int(v) for v in c)
+def T(h,spec=0.6,cr=1.0,rim=None,lo=0.30,hi=1.30):
+    """una rampa di sei toni da un colore: ombre più fredde, luci più calde"""
+    L,C,H=lch(hexrgb(h)); out=[]
+    for k in np.linspace(0,1,6):
+        l=L*(lo+(hi-lo)*k**0.92); dh=(-22*(1-k)**1.5 if 60<H<300 else 18*(1-k)**1.5) ; out.append(hexs(rgb(min(l,0.985),C*cr*(0.80+0.35*np.sin(np.pi*min(k+0.12,1))),H+dh)))
+    return Mat(out,rim=rim or out[-1],spec=spec)
+def G(h):
+    """un materiale che fa luce"""
+    L,C,H=lch(hexrgb(h)); return Mat([hexs(rgb(min(L*k,0.99),C*c,H)) for k,c in((0.72,1.1),(0.85,1.1),(1.0,1.0),(1.10,0.75),(1.2,0.45),(1.3,0.15))],glow=True)
+COM=dict(acc=T('#8496a4',1.4),acc2=T('#5a6a78',1.0),scu=T('#2c3642',0.8),nero=T('#171d26',0.8,lo=0.45),cre=T('#e6d8b8',0.8),bia=T('#e8eeee',0.8,lo=0.42,hi=1.1),ros=T('#d0341e',1.0),ara=T('#e8862a',1.0),oro=T('#e6ae2c',1.2),ver=T('#4a9c4a',0.6),fog=T('#5aa83c',0.3),fog2=T('#2f7a40',0.3),blu=T('#2e68b4',1.0),azz=T('#5cb4d8',1.2),vio=T('#8456b8',0.8),rosa=T('#d86a94',0.8),leg=T('#a06a3a',0.5),leg2=T('#6e4426',0.4),pie=T('#8a8a88',0.3),sab=T('#dcc896',0.2,lo=0.55,hi=1.15),ram=T('#c47a46',1.3),
+ ve=Mat(['#0d2a3a','#134054','#1f6074','#3c93a0','#7cc8c8','#d8fff4'],rim='#ffffff',spec=2.5),gG=G('#6cf04a'),gC=G('#3cd8f0'),gY=G('#ffcf4a'),gR=G('#ff4a30'),gO=G('#ff9a30'),gM=G('#ff5ac0'),gV=G('#a868ff'),gW=G('#fff2d0'),gB=G('#4a8cff'),gT=G('#30e8b0'),pel=T('#e8b48c',0.3),skinA=T('#6cc05a',1.0))
+KEY=(-0.30,0.80,0.52); SUN=(0.7,0.5,-0.1)
+class St:
+    def __init__(s,w,h=1): s.m=Model(); s.W=w*CW; s.H=h*CH; s.top=s.H-FONDO-TRAVE; s.luci=[]
+    def g(s): s.m.group(); return s.m
+    def box(s,x,y,z,w,h,d,mat,r=0.5,**k):
+        """scatola: x,y = angolo in basso a sinistra del davanti; z = profondità (0 davanti, 40 in fondo)"""
+        s.m.group().box(tr(x+w/2,y+h/2,-(z+d/2)),w/2,h/2,d/2,mat,r=min(r,w/2,h/2,d/2)*0.9,**k); return s
+    def add(s,x,y,z,w,h,d,mat,r=0.3,**k): s.m.box(tr(x+w/2,y+h/2,-(z+d/2)),w/2,h/2,d/2,mat,r=min(r,w/2,h/2,d/2)*0.9,**k); return s
+    def cyl(s,x,y,z,r,h,mat,b=0.4,**k): s.m.group().cyl(tr(x,y+h/2,-z),r,h/2,mat,b=min(b,h/2.2,r/2),**k); return s      # verticale: base in (x,y)
+    def hcyl(s,x,y,z,r,l,mat,b=0.4,**k): s.m.group().cyl(tr(x+l/2,y,-z)@rz(90),r,l/2,mat,b=b,**k); return s                  # orizzontale
+    def disc(s,x,y,z,r,d,mat,b=0.3,**k): s.m.group().cyl(tr(x,y,-z)@rx(90),r,d/2,mat,b=min(b,d/2.2),**k); return s
+    def ell(s,x,y,z,a,b,c,mat,**k): s.m.group().ell(tr(x,y,-z),a,b,c,mat,**k); return s
+    def limb(s,a,b,r1,r2,mat,**k): s.m.group().limb((a[0],a[1],-a[2]),(b[0],b[1],-b[2]),r1,r2,mat,**k); return s
+    def tor(s,x,y,z,R,r,mat,rot=None,**k): s.m.group().torus(tr(x,y,-z)@(rot if rot is not None else rx(90)),R,r,mat,**k); return s
+    def luce(s,x,y,r,c,modo=''): s.luci.append([round(x),round(s.H-FONDO-y),r,c,modo]); return s     # y dal pavimento
+def pannelli(sx,sy,k=-0.13,off=0.5,var=0.06):
+    def f(p,n):
+        row=np.floor((p[:,1]+200)/sy); x=(p[:,0]+400+row%2*off*sx)%sx; y=(p[:,1]+200)%sy; return (np.where((x<1.0)|(y<1.0),k,0)+var*np.sin(row*7.1+np.floor((p[:,0]+400+row%2*off*sx)/sx)*3.7)).astype(np.float32)
+    return f
+def doghe(s,k=-0.13):
+    def f(p,n): return (np.where((p[:,0]+400)%s<1.0,k,0)+0.05*np.sin(np.floor((p[:,0]+400)/s)*5.3)).astype(np.float32)
+    return f
+def mattonelle(s,k=0.10):
+    def f(p,n): return (k*(((np.floor((p[:,0]+400)/s)+np.floor((p[:,2]+400)/s))%2)*2-1)).astype(np.float32)
+    return f
+def righe(mat,ax,passo,w,ph=0.0,lo=-99,hi=99,bx=1):
+    """righe di un altro materiale"""
+    def f(p,n): return np.zeros(len(p),np.float32),[(mat,(((p[:,ax]+400+ph)%passo)<w)&(p[:,bx]>lo)&(p[:,bx]<hi))]
+    return f
+def dipinto(fn):
+    """fn(x,y) → elenco di (materiale, maschera), in pixel dal centro del pezzo"""
+    def f(p,n): return np.zeros(len(p),np.float32),fn(p[:,0],p[:,1])
+    return f
+def hz(s=3.0): return lambda p,n:(np.zeros(len(p),np.float32),[('nero',((p[:,0]+p[:,1]+400)%(2*s))<s)])
+def guscio(s,muro,pav,trave,wp=None,fp=None,zocc='scu',lampade=(),fascia=None):
+    """parete, pavimento, trave col nome, montanti"""
+    W,H=s.W,s.H; top=s.top+TRAVE
+    s.box(-4,-3,DEP,W+8,H+20,4,muro,r=0.1,pat=wp or pannelli(22,15)); s.box(-4,-6,-1.0,W+8,6,DEP+1,pav,r=0.1,pat=fp or mattonelle(9))
+    s.box(-4,-6,-2.4,W+8,5.2,1.6,'scu',r=0.3); s.box(-4,0,DEP-2,W+8,3,2,zocc,r=0.4)
+    if fascia: s.box(-4,fascia[0],DEP-0.8,W+8,fascia[1],1,fascia[2],r=0.2)
+    for x in(-2.4,W-0.6): s.box(x,-4,-3,3.0,H+4,DEP+3,'scu',r=0.4)
+    s.box(-4,(s.top+0.4)/C14,-3,W+8,TRAVE+2,9,trave,r=0.8); s.box(-4,(s.top+0.4)/C14-0.8,-2.4,W+8,1.3,8,'scu',r=0.3)
+    for x in lampade: s.box(x-6,(s.top)/C14-3.2,6,12,2.0,7,'gW',r=0.6); s.luce(x,s.top-4,34,'#ffe2b0','lampada')
+def schermo(s,x,y,z,w,h,mat='gC',fn=None,bordo='nero',d=2.4): s.box(x,y,z,w,h,d,bordo,r=0.7); s.box(x+1.2,y+1.2,z-0.5,w-2.4,h-2.4,1,mat,r=0.2,pat=dipinto(fn) if fn else None); return s
+def onda(t,mat='nero',a=2.0,f=0.9): return lambda x,y:[(mat,np.abs(y-a*np.sin(x*f+t*2*np.pi))>0.9)]
+def testo(t,mat='nero',seed=1):
+    def f(x,y): r=np.floor((y+50+t*8)/2.0); w=np.sin(r*12.9+seed)*4; return [(mat,((y+50+t*8)%2.0<0.9)|(x>w))]
+    return f
+def ecg(t):
+    def f(x,y):
+        d=np.round(x-(-7+14*(t%1))); h=np.select([np.abs(d)<0.5,d==1,d==-1],[4.0,-2.6,1.2],0.0); lo,hi=np.minimum(h,0)-0.6,np.maximum(h,0)+0.6; return [('nero',~((y>lo)&(y<hi)))]
+    return f
+def console(s,x,z,w,mat='acc2',sch='gC',t=0.0,h=9.0):
+    s.box(x,0,z,w,h,8,mat,r=0.8,pat=pannelli(8,6,-0.12)); s.box(x+0.5,h-0.4,z-0.6,w-1,1.6,8,'scu',r=0.5)
+    n=max(int(w/4),1)
+    for i in range(n): s.box(x+1.6+i*(w-3)/n,h+0.9,z+1.0,1.7,0.8,1.6,('gR','gY','gG','gC')[(i+int(t*4))%4],r=0.2)
+    schermo(s,x+w*0.12,h+2.6,z+5,w*0.76,8.4,sch,onda(t))
+# ============================================================ le sedici stanze
+def generatore(t,tesi=0):
+    s=St(2); guscio(s,'muro','pav','trave',lampade=(20,)); c=('gG','gM','gT','gY','gV','gR')[tesi]; a=2*np.pi*t; pul=0.5+0.5*np.sin(a)
+    for y in(28,33): s.hcyl(0,y,36,1.7,62,'ram' if y<30 else 'acc'); 
+    s.cyl(8,0,34,2.2,34,'acc2'); s.disc(24,23,38,5.6,2,'cre'); s.disc(24,23,36.6,4.2,1,'nero'); s.limb((24,23,35),(24+3.4*np.cos(2.4-pul*1.3),23+3.4*np.sin(2.4-pul*1.3),35),0.7,0.4,'gR')
+    console(s,4,16,22,'acc2',c,t)
+    # il reattore: due basamenti e la camera col nucleo della Tesi
+    s.box(58,0,14,48,4,22,'scu',r=1.2); s.box(60,3.4,16,44,2.2,19,'oro',r=0.6,pat=hz(3.4)); s.cyl(82,5,26,14,3.4,'acc',b=0.8); s.cyl(82,28,26,14,5,'acc',b=0.8); s.cyl(82,32,26,8,7,'acc2')
+    for x in(63,101): s.cyl(x,5,24,3.2,28,'acc2',b=0.6,pat=righe('oro',1,7,2.0)); s.ell(x,34,24,3.6,2.6,3.6,'ros')
+    s.cyl(82,8,37,11.0,21,'nero',b=0.4)
+    if tesi==0:                                             # barre nell'acqua azzurro-verde
+        for i in range(5): s.cyl(73.6+i*4.2,9,20-abs(i-2)*-1.0,1.5,8+6*(0.5+0.5*np.sin(a+i*1.3)),'gG' if i%2 else 'gC')
+    elif tesi==1:                                           # un cervello di cristallo
+        s.ell(82,19+pul,20,8.4,6.4,6,'gM',pat=lambda p,n:np.where(np.sin(p[:,0]*1.5+2*np.sin(p[:,1]*1.1))>0.25,0.0,-0.5).astype(np.float32)); s.ell(82,12+pul,20,2,3.4,2,'rosa'); s.tor(82,19,18,10,0.6,'gV',rot=rx(90)@rz(t*180)@rx(20))
+    elif tesi==2:                                           # un cuore alieno che batte
+        k=1+0.10*pul; s.ell(82,18,20,7*k,8.4*k,6,'skinA'); [s.limb((82,18,16),(82+9.6*np.cos(q),18+9*np.sin(q),17),1.6,0.6,'fog2') for q in(0.6,1.7,2.7,3.9,5.4)]; s.ell(82,18,13.6,3.4*k,4.2*k,1.6,'gT')
+    elif tesi==3:                                           # un prisma di luce
+        for i in range(3): s.m.group().spike(tr(82,18.4,-20)@ry(t*120+i*60)@rx(180*(i%2)),5.4,0.6,9.4,'gY' if i%2 else 'gW')
+    elif tesi==4:                                           # un cubo dentro un cubo
+        for r,mt in((7.2,'vio'),(4.2,'gV')): s.m.group().box(tr(82,18,-20+(-6 if r<5 else 0))@ry(45+90*t)@rx(35),r,r,r,mt,r=0.4,pat=None if r<5 else (lambda p,n:(np.zeros(len(p),np.float32),[('gV',(np.sort(np.abs(p),1)[:,1]>6.0))])))
+    else:                                                   # due poli e l'arco che li unisce
+        s.ell(75,18,20,3.6,8,4,'gR'); s.ell(89,18,20,3.6,8,4,'gB')
+        for k in range(3): P=[(78+i*2.0,18+(k-1)*5+2.0*np.sin(i*2.1+a*2+k),16) for i in range(5)]; [s.limb(P[i],P[i+1],0.7,0.7,'gW') for i in range(4)]
+    for x in(70.6,93.4): s.box(x-0.8,8,13.4,1.6,21,2,'acc',r=0.4)
+    for y in(12.6,24.4): s.m.group().torus(tr(82,y,-26),13.0,0.7,'acc')
+    s.luce(82,18,40,{0:'#5cff70',1:'#ff64c8',2:'#30f0b8',3:'#ffd860',4:'#a868ff',5:'#ff5a48'}[tesi],'pulsa'); return s
+def laboratorio(t):
+    s=St(3); guscio(s,'muro','pav','trave',lampade=(34,104),fascia=(16,1.4,'azz')); a=2*np.pi*t
+    # bancone con schermi e microscopio
+    s.box(6,0,18,58,8.4,12,'bia',r=0.8,pat=pannelli(14.5,9)); s.box(5,8,17,60,1.5,14,'acc',r=0.5)
+    schermo(s,9,17,33,24,14,'gC',lambda x,y:[('nero',(np.hypot(x-6*np.sin(a),y)>4.4)&(np.abs(y)>0.6)&(np.abs(x+7)>0.8))]); schermo(s,35,18,33,15,12,'gT',testo(t))
+    schermo(s,12,10.4,24,13,7.4,'gC',onda(t)); s.box(30,9.4,22,5,1.4,5,'scu'); s.limb((31,10,24),(34.4,16,24),0.9,0.9,'acc'); s.limb((34.4,16,24),(31.6,17.4,24),1.4,1.0,'nero')
+    for i,(x,c,h) in enumerate(((42,'gM',5),(47,'gG',6.4),(52,'gC',4.4),(57,'gY',5.6))): s.m.group().spike(tr(x,9.6,-23),2.2,0.8,h,'ve'); s.m.group().spike(tr(x,9.8,-22.2),1.9,1.2,h*0.5,c)
+    # il tubo col campione
+    s.cyl(82,0,24,9.4,4,'acc2',b=0.8); s.cyl(82,31,24,9.4,6,'acc2',b=0.8); s.cyl(82,3.6,27,8.0,28,'ve',b=0.2,pat=righe('gT',1,9,1.0,ph=-t*9)); b=1.6*np.sin(a); s.ell(82,16+b,18,4.6,5.4,3.4,'skinA'); s.ell(82,21.4+b,17,3.6,3.2,3,'skinA')
+    for d in(-1.5,1.5): s.ell(82+d,21.4+b,13.8,0.9,1.3,0.7,'gY')
+    for k in range(5): s.limb((82+(k-2)*1.7,12+b,17),(82+(k-2)*2.3+1.6*np.sin(a+k),6.4+b,17),1.0,0.4,'fog2')
+    for x in(74.4,89.6): s.box(x-0.6,4,15.6,1.2,28,1.6,'acc',r=0.3)
+    s.luce(82,18,34,'#40ffc0','pulsa')
+    # scaffali di campioni, lavagna luminosa con l'elica
+    s.box(100,0,30,34,34,8,'acc2',r=0.8); 
+    for k in range(3):
+        s.box(102,3+k*10.4,29,30,8.6,2,'nero',r=0.4)
+        for i in range(5): s.cyl(105+i*6,3.4+k*10.4,28,1.7,4.4+((i*7+k*3)%3),('gG','gM','gO','gC','gV')[(i+k*2)%5] if (i+k)%2 else 've',b=0.3)
+    s.box(140,2,30,22,33,2,'scu',r=0.8)
+    for k in range(9):
+        y=6+k*3.2; q=k*0.75+a; s.limb((151+7*np.cos(q),y,28),(151-7*np.cos(q),y,28),0.5,0.5,'azz'); s.ell(151+7*np.cos(q),y,27.4-2*np.sin(q),1.3,1.3,1,'gC'); s.ell(151-7*np.cos(q),y,27.4+2*np.sin(q),1.3,1.3,1,'gM')
+    s.luce(151,18,26,'#50d8ff','pulsa'); return s
+def alloggi(t):
+    s=St(2); guscio(s,'muro','pav','trave',wp=doghe(9),lampade=(20,)); a=2*np.pi*t
+    s.box(4,0,30,11,27,9,'acc',r=0.8,pat=grooves([(0,0)],0.6,-0.4)); s.box(6,20,29.4,3,1,1,'scu'); s.box(11,20,29.4,3,1,1,'scu'); s.box(4,27,30,11,3,9,'leg',r=0.5)
+    s.box(19,17,38,17,13,1.6,'nero',r=0.6); s.box(20.4,18.4,37.4,14.2,10.2,1,'gB',pat=dipinto(lambda x,y:[('gY',np.hypot(x-2,y+1)<2.8),('nero',(y<-2.6-1.2*np.sin(x*0.8))),('gW',(np.abs(x+4.5)<0.6)&(np.abs(y-3)<0.6))]))       # poster
+    s.ell(27,0.4,16,13,0.6,8,'ros'); s.cyl(22,0,28,3.6,6,'leg'); s.cyl(22,6,28,0.8,5,'acc'); s.m.group().spike(tr(22,10,-28),3.2,1.8,3.6,'gO'); s.luce(22,12,18,'#ffb060','')
+    # due letti a castello
+    for x in(42,78):
+        for q in(0,29): s.box(x+q,0,14,1.7,34,1.7,'acc',r=0.4); s.box(x+q,0,33,1.7,34,1.7,'acc',r=0.4)
+        for k,c in((4,'blu'),(20,'ros')):
+            s.box(x,k,14,31,2.2,20,'acc2',r=0.5); s.box(x+1.4,k+2,15,28,2.8,18,'cre',r=1.0); s.box(x+10,k+2.4,14.2,19,3.0,19,c if x<60 else ('ver' if k<9 else 'vio'),r=1.0); s.ell(x+5.2,k+5.4,23,3.6,1.7,6,'bia')
+        for k in range(6): s.box(x+24,2+k*4.6,12.6,5.4,0.9,1,'acc',r=0.3)
+    return s
+def bar(t):
+    s=St(2); guscio(s,'muro','pav','trave',fp=mattonelle(7,0.16),lampade=(),zocc='leg2'); a=2*np.pi*t; on=int(t*4)
+    # scaffale delle bottiglie, retroilluminato
+    s.box(12,14,32,58,20,6,'leg2',r=0.8)
+    for k in range(2):
+        s.box(14,16+k*9,31.4,54,7.6,1.4,'gO',r=0.3,pat=lambda p,n:np.where(np.abs(p[:,0])>22,-0.3,0.0).astype(np.float32))
+        for i in range(11): h=4.0+((i*5+k*3)%4)*0.6; c=('ver','ros','oro','azz','vio','cre')[(i*2+k)%6]; s.cyl(17+i*4.9,16.4+k*9,30,1.4,h*0.65,c,b=0.4); s.cyl(17+i*4.9,16.4+k*9+h*0.6,30,0.6,h*0.5,c,b=0.2)
+    s.luce(41,24,40,'#ff9a50','')
+    s.box(8,0,17,60,10.4,9,'leg',r=0.8,pat=doghe(6,-0.2)); s.box(6,10,15,64,1.8,12,'leg2',r=0.8); s.box(8,1.6,16.4,60,0.9,1,'oro',r=0.3)
+    s.cyl(56,11.6,20,2.2,3.0,'acc'); s.cyl(56,14.4,20,0.7,4,'oro'); s.box(53.6,17,19,3,1.2,1.4,'oro'); s.cyl(26,11.6,20,1.3,2.6,'gY'); s.cyl(44,11.6,19,1.3,2.6,'gR')
+    for x in(18,38,58): s.cyl(x,0,9,2.6,0.8,'acc'); s.cyl(x,0.6,9,0.7,6.4,'acc'); s.cyl(x,6.6,9,3.2,1.8,'ros',b=0.7)
+    # juke-box e insegna al neon
+    s.box(82,0,22,17,19,12,'leg',r=2.0); s.m.group().cyl(tr(90.5,19,-28)@rx(90),8.5,6,'leg2',b=0.8); s.m.group().cyl(tr(90.5,19,-21.4)@rx(90),6.6,0.8,('gM','gC','gY','gG')[on],b=0.2); s.disc(90.5,19,20.6,3.6,0.8,'nero'); s.disc(90.5,19,20,1.2,0.6,'gW')
+    for i in range(4): s.box(84.4+i*3.3,3,21.2,2,7+2.4*np.sin(a+i*1.7),1,('gR','gO','gY','gC')[(i+on)%4],r=0.3)
+    s.luce(90,16,26,('#ff5ac0','#40d8ff','#ffd050','#70ff60')[on],'')
+    n='gM' if on%2 else 'gC'; [s.limb((a_[0],a_[1],36),(b_[0],b_[1],36),0.6,0.6,m_) for a_,b_,m_ in(((72.4,30),(79.6,30),n),((72.4,30),(76,25.6),n),((79.6,30),(76,25.6),n),((76,25.6),(76,21),n),((73.6,21),(78.4,21),n),((76,28),(79,33),'gY'))]; s.luce(76,27,14,'#ff70d0' if on%2 else '#50d8ff',''); return s
+def infermeria(t):
+    s=St(2); guscio(s,'muro','pav','trave',wp=mattonelle(6.5,0.03),lampade=(34,84),fascia=(12,1.4,'gT')); a=2*np.pi*t
+    s.box(4,0,30,17,30,8,'bia',r=1.0,pat=grooves([(0,0)],0.6,-0.4)); s.box(9.4,18,29,6,2,1,'ros',r=0.2); s.box(11.4,16,29,2,6,1,'ros',r=0.2)
+    for i in range(3): s.cyl(7+i*4,30,33,1.3,3.2,('gC','ros','ver')[i])
+    for x,c in((32,'azz'),(70,'ver')):
+        s.box(x,3,14,34,2.4,18,'acc',r=0.6); [s.cyl(x+q,0,16,1.2,3.4,'scu') for q in(3,31)]; s.box(x+1,5.2,15,32,2.8,16,'bia',r=1.0); s.box(x+12,5.6,14.4,21,2.8,17,c,r=1.0); s.ell(x+6,8.4,23,4,1.8,6,'bia'); s.box(x-0.4,3,14,1.6,12,18,'acc',r=0.6)
+        schermo(s,x+16,19,34,15,11,'gG' if x<60 else 'gC',ecg(t+x*0.013))
+        s.cyl(x+4,8,33,0.7,24,'acc'); s.ell(x+6,27,31.6,1.8,3.2,1.2,'gC' if x<60 else 'gR'); s.limb((x+6,24,31),(x+8,12,28),0.4,0.4,'cre'); s.luce(x+23,24,18,'#60ff90' if x<60 else '#50d0ff','')
+    return s
+def officina(t):
+    s=St(3); guscio(s,'muro','pav','trave',lampade=(44,128),fascia=(28,2.4,'oro')); a=2*np.pi*t
+    # pannello degli attrezzi e banco
+    s.box(6,14,37,40,18,2,'leg2',r=0.6)
+    for i in range(6):
+        x=10+i*6.4; s.box(x,17,35.6,1.4,11-(i%3)*2,1.4,'acc',r=0.4); s.box(x-1,26-(i%3)*2,35.4,3.4,2.4,1.6,('acc','ros','acc','oro','acc','blu')[i],r=0.6)
+    s.box(4,0,18,46,8,13,'acc2',r=0.8,pat=pannelli(11.5,8,-0.2)); s.box(3,7.6,16.6,48,1.8,15,'leg',r=0.6); s.box(33,9.2,20,9,3.4,5,'blu',r=0.7); s.box(37,12,20.6,1.8,3.6,3.4,'acc'); s.box(41,12,20.6,1.8,3.6,3.4,'acc')
+    s.box(9,9.2,22,8,4.4,5,'ros',r=0.6); s.box(11.4,13.2,23.4,3.2,1.2,2,'nero')
+    # il braccio del Robot appeso alla gru
+    s.box(54,33,20,62,2.6,3,'oro',r=0.5,pat=hz(3)); s.box(78+4*np.sin(a),30,18.6,9,4,6,'acc2',r=0.8); cx=82.5+4*np.sin(a); s.limb((cx,30,21),(cx,24.4,21),0.7,0.7,'acc')
+    s.box(cx-7,14,15,14,11,12,'na',r=2.4); s.box(cx-8,11.6,14,16,3.0,14,'cre',r=0.8); s.box(cx-5,3.8,15.6,10,8.4,11,'acc',r=2.0,pat=grooves([(0,-2.2),(0,0.6),(0,3.2)],0.5,-0.3)); s.box(cx-4.4,16,14,8.8,6,1.4,'ros',r=0.8)
+    s.box(64,0,12,37,2.6,20,'scu',r=0.8,pat=hz(3))
+    for k in range(6): q=k*1.05+a*1.0; s.ell(cx-8-2.6*((k*0.37+t)%1)*3,8+4*((k*0.37+t)%1)*np.sin(q),12,0.8,0.8,0.6,'gY')
+    s.ell(cx-7,8.6,12.4,1.8,1.8,1,'gW'); s.luce(cx-7,8.6,26,'#a8e0ff','scintille')
+    # tornio e trapano
+    s.box(110,0,17,50,7,14,'ver',r=1.0,pat=pannelli(16.6,8,-0.18)); s.box(112,7,20,12,11,9,'ver',r=1.2); s.disc(126,13,23,4.6,3,'acc',pat=lambda p,n:np.where(np.abs(((np.arctan2(p[:,2],p[:,0])+a*2)%(2*np.pi/3))-1)<0.25,-0.35,0.0).astype(np.float32)); s.hcyl(127,13,24,1.9,18,'ram'); s.box(145,7,20,8,9,8,'acc2',r=0.8)
+    s.box(117,11,19.4,3,2,1,'gG'); s.box(121,11,19.4,2,2,1,'gR'); s.box(154,0,30,10,30,8,'acc2',r=0.8); s.box(152,19,22,12,9,9,'ara',r=1.0); s.cyl(158,12,26,1.0,7,'acc'); return s
+def accumulatore(t,carica=2):
+    s=St(1); guscio(s,'muro','pav','trave')
+    for i,x in enumerate((15,41)):
+        s.cyl(x,0,22,10.6,3.4,'scu',b=0.8); s.cyl(x,3,22,9.2,25,'nero',b=0.5); s.cyl(x,27.6,22,10,3,'acc',b=0.7); s.cyl(x,30,22,3.6,3.6,'ram'); s.ell(x,34,22,2.6,2.2,2.6,'gC' if carica else 'acc')
+        for k in range(4): s.m.group().torus(tr(x,6.6+k*5.6,-22),9.0,1.5,('gY' if (k<carica and not(k==carica-1 and t>0.6)) else 'scu')); 
+        for d in(-9.6,9.6): s.box(x+d-0.9,3,20,1.8,25,2.4,'oro' if i==0 else 'ros',r=0.5)
+    s.limb((15,34,22),(41,34,22),0.8,0.8,'nero'); s.box(24.6,10,30,7,11,3,'acc2',r=0.6); s.box(26,14,29,4.2,5,1,'gY' if carica>1 else 'gR',pat=dipinto(lambda x,y:[('nero',np.abs(x+y*0.55*np.sign(0.2-y))>0.9)])); s.luce(28,16,30,'#ffd860','pulsa' if carica else ''); return s
+def deposito(t):
+    s=St(2); guscio(s,'muro','pav','trave',lampade=(26,),fascia=(27,3,'oro')); a=2*np.pi*t
+    # vasca di raffreddamento
+    s.box(4,0,12,46,12,22,'acc2',r=1.2,pat=righe('oro',0,99,0)); s.box(4,9.6,11.4,46,2.6,23,'oro',r=0.6,pat=hz(3)); s.box(7,11.4,14,40,1.2,18,'gG',r=0.2,pat=lambda p,n:(0.0*p[:,0]-0.25*(np.sin(p[:,0]*0.7+a)+np.sin(p[:,2]*0.8-a)>0.6)).astype(np.float32))
+    for i in range(4): s.cyl(13+i*9.4,8,24,2.0,7+1.0*np.sin(a+i),'acc',b=0.5); s.cyl(13+i*9.4,14.6+1.0*np.sin(a+i),24,2.0,1.2,'gG')
+    for k in range(4): q=(t+k*0.25)%1; s.ell(12+k*10,12.6+q*5,14,1.0*(1-q)+0.3,1.0*(1-q)+0.3,0.6,'gG')
+    s.luce(27,14,38,'#70ff40','pulsa')
+    # bidoni col trifoglio
+    trif=dipinto(lambda x,y:[('nero',(np.hypot(x,y)<1.0)|((np.hypot(x,y)>1.7)&(np.hypot(x,y)<4.0)&(((np.arctan2(y,x)+np.pi/2+np.pi/6)%(2*np.pi/3))<np.pi/3)))])
+    for x,y,z in((62,0,20),(76,0,22),(90,0,20),(103,0,23),(69,13,22),(83,13,22),(97,13,23)): s.cyl(x,y,z,6.2,12.4,'oro',b=0.7,pat=righe('scu',1,99,0)); s.m.group().torus(tr(x,y+4,-z),6.2,0.5,'scu'); s.m.group().torus(tr(x,y+8.6,-z),6.2,0.5,'scu')
+    for x,y,z in((76,6.2,15.4),(69,19.2,15.4),(97,19.2,16.4)): s.m.group().box(tr(x,y,-z),4.2,4.2,0.4,'oro',r=0.2,pat=trif)
+    s.box(56,31,24,52,2.4,3,'acc',r=0.5); s.limb((84,31,25),(84,28.6,25),1.4,1.0,'ros'); return s
+def serra(t):
+    s=St(3); guscio(s,'muro','pav','trave',lampade=(),zocc='ver'); a=2*np.pi*t; r=np.random.default_rng(3)
+    def pianta(x,y,z,h,tipo,k):
+        w=0.6*np.sin(a+k)
+        if tipo==0: 
+            for q in range(5): an=(q-2)*0.5; s.limb((x,y,z),(x+h*0.8*np.sin(an)+w,y+h*np.cos(an),z-1),0.9,0.5,'fog' if q%2 else 'fog2')
+            s.ell(x+w,y+h+0.6,z-2,1.3,1.3,1,('ros','oro','rosa')[k%3])
+        elif tipo==1: s.limb((x,y,z),(x+w*0.5,y+h*0.7,z),0.7,0.5,'fog2'); [s.ell(x+w*0.6+dx,y+h*0.6+dy,z-1,2.2,1.7,1.6,'fog' if dx else 'fog2') for dx,dy in((-2,0),(2,0.6),(0,2.6))]; s.ell(x+1+w,y+h*0.5,z-3.4,1.2,1.3,1,'ros')
+        else: [s.ell(x+dx*1.2,y+1.6,z-abs(dx)*0.2,2.4,2.0,2.0,('fog','fog2','ver')[(k+i)%3]) for i,dx in enumerate((-2,0,2))]
+    for x0 in(6,66):                                         # scaffali idroponici con luci viola
+        for q in(0,46): s.box(x0+q,0,26,2,35,10,'bia',r=0.4)
+        for k in range(2):
+            y=1.4+k*17; s.box(x0,y,24,48,3.4,12,'bia',r=0.8); s.box(x0+2,y+2.8,25,44,1,10,'leg2',r=0.2); s.box(x0+3,y+15.2,27,42,1.2,6,'gV' if k else 'gM',r=0.3)
+            for i in range(5): pianta(x0+7+i*8.6,y+3.4,28,7.0+r.random()*2.0,(k+int(x0>30)*2+(i%2 if k else 0))%3,i+k*3)
+            s.luce(x0+24,y+10,28,'#c060ff' if k else '#ff60c0','')
+    # l'albero nella vasca, con la pioggia di gocce
+    s.cyl(143,0,22,16,7,'acc2',b=1.2); s.cyl(143,6.4,22,14.4,1,'leg2'); s.limb((143,7,22),(141,17,22),2.4,1.7,'leg2'); s.limb((141,17,22),(148,23,21),1.5,0.8,'leg2'); s.limb((141,17,22),(134,22,22),1.4,0.7,'leg2')
+    for x,y,z,q in((133,24,22,6),(149,25,20,6.4),(141,28,24,7.4),(141,24,15,5.4),(126,20,24,3.6),(156,21,24,3.6)): s.ell(x+0.5*np.sin(a+x),y,z,q,q*0.72,q*0.8,'fog' if z<22 else 'fog2',pat=lambda p,n:(0.22*np.sin(p[:,0]*2.3)*np.sin(p[:,1]*2.6+1)).astype(np.float32))
+    for x,y in((131,21),(147,22),(140,26),(152,25)): s.ell(x,y,13.4,1.5,1.6,1.2,'ara')
+    for k in range(6): q=(t+k*0.17)%1; s.ell(124+k*7.4,33-q*24,17,0.5,1.3,0.5,'gC')
+    s.hcyl(120,34,20,1.0,46,'azz'); s.luce(142,24,36,'#b0ffb0',''); return s
+def stabilizzatore(t):
+    s=St(1); guscio(s,'muro','pav','trave'); a=360*t
+    s.cyl(28,0,22,15,3,'scu',b=0.8); s.cyl(28,2.8,22,12,2.4,'acc',b=0.6,pat=None); s.cyl(28,33,22,12,4,'acc2',b=0.8)
+    for x in(8,48): s.m.group().spike(tr(x,0,-24),3.2,1.6,20,'acc2'); s.ell(x,21,24,2.4,2.4,2.4,'gV')
+    s.ell(28,19,22,4.4,4.4,4.4,'gV'); s.ell(28,19,17.4,2.2,2.2,1,'gW')
+    for R,r_,an,ax in((12.6,1.2,a,20),(9.6,1.1,-a+40,70),(7.0,0.9,a+90,115)): s.m.group().torus(tr(28,19,-22)@rz(ax)@rx(an if R!=9.6 else an)@rx(70),R,r_,'bia' if R>12 else ('oro' if R>9 else 'azz'))
+    for k in range(4): q=2*np.pi*(t+k/4); s.ell(28+15*np.cos(q),19+9*np.sin(q*1.0),22+8*np.sin(q),0.9,0.9,0.9,'gC')
+    s.luce(28,19,36,'#a060ff','pulsa'); return s
+def biblioteca(t):
+    s=St(2); guscio(s,'muro','pav','trave',wp=doghe(8),fp=doghe(7,-0.12),zocc='leg2'); a=2*np.pi*t; r=np.random.default_rng(8)
+    for x0,w in((3,38),(72,36)):
+        s.box(x0,0,29,w,35,9,'leg2',r=0.8)
+        for k in range(4):
+            y=2+k*8.2; s.box(x0+1.6,y,28.4,w-3.2,7.2,2,'nero',r=0.3); x=x0+2.4
+            while x<x0+w-4.4: q=r.choice([1.6,2.0,2.4,2.8]); h=r.uniform(4.6,6.6); s.box(x,y,27.4,q,h,3,('ros','blu','ver','cre','ara','vio','oro','leg')[r.integers(0,8)],r=0.3,pat=righe('oro',1,99,0)); x+=q+0.15
+    s.ell(56,0.4,16,17,0.6,9,'ros'); s.box(46.6,14,37.6,20,16,1.6,'oro',r=0.6); s.box(48.2,15.6,36.8,16.8,12.8,1,'gB',pat=dipinto(lambda x,y:[('fog2',(y<-1.5+2*np.sin(x*0.6))),('gW',(np.hypot(x-4,y-3)<1.7)),('bia',(y<3.4-np.abs(x+3)*1.1)&(y>0.4))]))
+    # poltrone e lampada
+    for x,d in((38,1),(66,-1)):
+        s.box(x-5,0.6,17,10,6,9,'ver',r=1.8); s.box(x-5 if d>0 else x+2,4,18,3.4,10,9,'ver',r=1.5); s.box(x-5,5,15.6,10,2.8,2.6,'ver',r=1.1)
+    s.cyl(52,0,26,3.4,1,'oro'); s.cyl(52,1,26,0.7,19,'oro'); s.m.group().spike(tr(52,18.4,-26),4.6,2.2,5.6,'gO'); s.luce(52,19,36,'#ffc070',''); s.cyl(52,0,14,4.4,5.4,'leg',b=0.6); s.box(49.6,5.6,12.6,5,1.2,3.6,'blu',r=0.3)
+    s.cyl(101,0,18,3.2,2,'leg2'); s.cyl(101,1.6,18,0.8,4,'oro'); s.ell(101,10.6,18,5.2,5.2,5.2,'blu',pat=lambda p,n:(np.zeros(len(p),np.float32),[('fog',np.sin(np.arctan2(p[:,0],p[:,2])*3+a+1.4*np.sin(p[:,1]*0.7))>0.35)])); s.tor(101,10.6,18,6.2,0.5,'oro',rot=rx(90)@rz(0)); return s
+def giochi(t):
+    s=St(3); guscio(s,'muro','pav','trave',fp=mattonelle(7,0.22),lampade=()); a=2*np.pi*t; on=int(t*4)
+    for i,(x,c,g) in enumerate(((5,'ros','gC'),(27,'blu','gY'),(49,'vio','gG'))):       # cabinati
+        s.box(x,0,24,18,30,13,c,r=1.2); s.box(x+1,29,22,16,5.2,4,'nero',r=0.8); s.box(x+2.2,30.2,21.4,13.6,2.8,1,('gM','gC','gO')[(i+on)%3],r=0.4)
+        s.box(x+1.6,14.6,23,14.8,13,2,'nero',r=0.6)
+        fn=[lambda X,Y:[('nero',~((np.abs(X-4*np.sin(a))<1.6)&(Y<-3.4)|((Y>0)&((X+20+2*np.sin(a))%4<2.2)&((Y+20)%3<1.6))|((np.abs(X-1)<0.6)&(np.abs(Y-(-3+6*t))<1.0))))],lambda X,Y:[('nero',~((np.abs(np.hypot(X-3*np.cos(a),Y-2*np.sin(a)))<2.2)|(Y<-4.4)))],lambda X,Y:[('nero',~(((np.floor((X+20)/2.4)*7+np.floor((Y+20)/2.4)*3)%5<2)&(Y<-1.5+0*X)|((np.abs(X)<2.4)&(np.abs(Y-(4-6*t))<1.2))))]][i]
+        s.box(x+2.8,15.8,22,12.4,10.6,1,g,r=0.2,pat=dipinto(fn)); s.box(x,10.6,18,18,2.6,7,c,r=0.8); s.cyl(x+5,13,20,0.6,2.6,'acc'); s.ell(x+5,15.6,20,1.4,1.4,1.4,'gR'); s.box(x+10,13,19.4,1.8,0.9,1.8,'gY'); s.box(x+13,13,19.4,1.8,0.9,1.8,'gC'); s.luce(x+9,20,20,('#50e0ff','#ffd850','#70ff60')[i],'schermo')
+    # biliardo
+    s.box(78,7.4,9,44,3.6,21,'leg2',r=1.0); s.box(80.4,10.6,11,39.2,1.0,17,'fog2',r=0.3); [s.cyl(x,0,z,1.6,8,'leg2') for x in(81,119) for z in(11,27)]
+    for x,z,c in((90,18,'bia'),(104,15,'ros'),(108,20,'oro'),(111,16,'blu'),(99,23,'nero')): s.ell(x,12.2,z,1.3,1.3,1.3,c)
+    s.box(84,28,20,32,2.0,6,'ver',r=0.7); s.box(85,27.2,20.6,30,1,4.8,'gW',r=0.3); s.luce(100,18,34,'#fff0c0','')
+    # schermo gigante e divano
+    schermo(s,126,14,36,37,20,'gB',lambda X,Y:[('gO',np.hypot(X+6,Y+1)<4.4),('gR',(np.abs(X-7-1.5*np.sin(a))<2.8)&(Y>-7)&(Y<4)),('gY',(np.abs(X-7-1.5*np.sin(a))<1.6)&(np.abs(Y-5.4)<1.4)),('nero',Y<-6.6),('gW',(np.abs(Y-(X+6)*0.12)<0.7)&(X>-5)&(X<4))]); s.luce(144,22,36,'#70a0ff','schermo')
+    s.box(128,0.6,12,34,5.4,9,'ros',r=1.8); s.box(128,4,18,34,8,4,'ros',r=1.6,pat=doghe(11,-0.3)); s.box(126.4,1,11.4,4,8,11,'ros',r=1.4); s.box(159.6,1,11.4,4,8,11,'ros',r=1.4); return s
+def zen(t):
+    s=St(4); guscio(s,'muro','pav','trave',wp=doghe(28,-0.22),fp=lambda p,n:(0.10*np.sin((p[:,2]*1.0+2.2*np.sin(p[:,0]*0.06))*2.1)).astype(np.float32),zocc='leg2'); a=2*np.pi*t
+    # pareti di carta illuminate e luna dipinta
+    for i in range(8): s.box(3+i*27.6,4,38.6,24.6,29,1.2,'carta',r=0.3,pat=lambda p,n:np.where((np.abs((p[:,0]+40)%8.2)<0.9)|(np.abs((p[:,1]+40)%9.7)<0.9),-0.30,0.0).astype(np.float32))
+    s.disc(71.4,24,37,8.4,0.8,'gW'); s.luce(71,24,46,'#ffe8b0','')
+    # laghetto col ponte e il torii
+    s.ell(150,0.3,14,32,0.7,11,'pie'); s.ell(150,0.8,14,29,0.6,9,'gB',pat=lambda p,n:(np.where(np.sin(p[:,0]*0.5+a)+np.sin(p[:,2]*1.4-a)>1.1,0.4,-0.35)).astype(np.float32))
+    for k in range(2): q=a+k*np.pi; s.ell(150+16*np.cos(q),1.6,14+4*np.sin(q),2.6,0.6,1.1,'gO' if k else 'gR')
+    P=[(128+i*5.5,2+7*np.sin(np.pi*i/8),18) for i in range(9)]; [s.limb(P[i],P[i+1],1.6,1.6,'ros') for i in range(8)]; [s.limb((p[0],p[1]+1,16),(p[0],p[1]+6,16),0.7,0.7,'ros') for p in P[::2]]; Q=[(p[0],p[1]+6,16) for p in P]; [s.limb(Q[i],Q[i+1],0.8,0.8,'ros') for i in range(8)]
+    for x in(188,208): s.cyl(x,0,26,1.8,27,'ros')
+    s.box(181,26,24.4,34,3,4,'ros',r=0.8,pat=None); s.box(179,29,24,38,2,5,'nero',r=0.7); s.box(185,21,25,26,2,2.4,'ros',r=0.5)
+    # ciliegio, rocce, lanterna, bambù
+    s.limb((30,0,24),(27,11,24),2.8,2.0,'leg2'); s.limb((27,11,24),(36,20,22),1.8,0.9,'leg2'); s.limb((27,11,24),(18,19,24),1.6,0.8,'leg2')
+    for x,y,z,q in((16,22,24,7),(28,26,25,8.4),(39,23,21,7),(27,20,16,5),(44,18,24,4),(9,17,25,4)): s.ell(x+0.5*np.sin(a+x),y,z,q,q*0.68,q*0.8,'rosa',pat=lambda p,n:(0.24*np.sin(p[:,0]*2.1)*np.sin(p[:,1]*2.5+1)).astype(np.float32))
+    for k in range(6): q=(t+k*0.17)%1; s.ell(12+k*7+4*np.sin(q*5+k),18-q*17,13,0.9,0.7,0.6,'rosa')
+    for x,z,q in((64,18,5),(71,14,3.4),(59,12,2.4),(112,20,4.6),(118,15,3)): s.ell(x,q*0.45,z,q,q*0.8,q*0.8,'pie')
+    s.cyl(92,0,22,3.2,2,'pie'); s.cyl(92,2,22,1.4,9,'pie'); s.box(88.4,10.6,18.6,7.2,5.6,7,'pie',r=0.6); s.box(89.8,11.8,18,4.4,3.4,1,'gO',r=0.3); s.m.group().spike(tr(92,16,-22),6.2,0.8,4,'pie'); s.luce(92,13,26,'#ffb050','fiamma')
+    for i,x in enumerate((168,173,177,219)): s.cyl(x,0,32,1.1,34,'fog2',b=0.3,pat=lambda p,n:np.where(((p[:,1]+60)%7)<0.9,-0.4,0.0).astype(np.float32)); [s.limb((x,y,31),(x+d*5+0.5*np.sin(a+y),y+1.6,30),0.9,0.3,'fog') for y,d in((16+i*2,1),(23+i,-1),(29,1))]
+    return s
+def radar(t):
+    s=St(2); guscio(s,'muro','pav','trave',lampade=()); a=-2*np.pi*t
+    def sw(x,y):
+        q=np.hypot(x,y); an=(np.arctan2(y,x)-a)%(2*np.pi); b=(np.hypot(x-5,y-4)<1.3)|(np.hypot(x+6,y-2)<1.1)|(np.hypot(x-1,y+7)<1.1)
+        return [('scuV',an>0.9),('gT',(an<0.28)|(np.abs(q-5)<0.45)|(np.abs(q-10)<0.45)|(np.abs(x)<0.4)|(np.abs(y)<0.4)),('gR',b)]
+    s.disc(60,20,37,15.6,2.4,'acc',b=0.8); s.m.group().box(tr(60,20,-35.4),13.4,13.4,0.4,'gG',r=0.1,pat=dipinto(lambda x,y:[('acc',np.hypot(x,y)>13.2)]+[(m_,k&(np.hypot(x,y)<=13.2)) for m_,k in sw(x,y)])); s.luce(60,20,40,'#40ffb0','pulsa')
+    schermo(s,5,16,35,24,14,'gB',lambda x,y:[('fog',(np.sin(x*0.8+1)+np.sin(y*1.1+x*0.3)>0.5)),('gR',(np.hypot(x-3,y-1)<1.2+0.8*np.sin(-a)))]); schermo(s,84,18,35,22,12,'gT',onda(t,a=3.0))
+    for x,c in((6,'gC'),(88,'gO')): console(s,x,14,18,'acc2',c,t)
+    s.box(34,0,16,44,6.4,8,'acc2',r=1.0,pat=pannelli(11,8)); s.box(34,6,15,44,1.6,10,'scu',r=0.5); [s.box(37+i*5.2,7.4,17,2.6,0.8,2,('gR','gY','gC','gG')[(i+int(t*8))%4],r=0.2) for i in range(8)]; return s
+def fonderia(t):
+    s=St(3); guscio(s,'muro','pav','trave',wp=pannelli(14,7,-0.2),lampade=(96,)); a=2*np.pi*t
+    # l'altoforno
+    s.box(108,0,12,52,8,25,'scu',r=1.5); s.box(112,6,14,44,27,22,'mat',r=2.0,pat=pannelli(9,5,-0.3)); s.box(122,32,18,24,6,14,'acc2',r=1.0); s.box(121,9,12.6,26,14,3,'scu',r=1.4); s.box(123,10.6,11.8,22,11,1.4,'gO',r=0.6,pat=lambda p,n:(np.zeros(len(p),np.float32),[('gW',p[:,1]<-1.5+2.4*np.sin(p[:,0]*0.7+a)+1.2*np.sin(p[:,0]*1.6-a*2)),('gR',p[:,1]>2.6+1.4*np.sin(p[:,0]*0.6-a))]))
+    [s.box(121+i*6.2,9,11,1.6,14,1.4,'nero',r=0.4) for i in range(5)]; s.luce(134,15,52,'#ff8030','fiamma')
+    # crogiolo che cola nello stampo
+    s.box(36,33,20,66,2.6,3,'oro',r=0.5,pat=hz(3)); s.limb((66,33,21),(66,28,21),0.8,0.8,'acc'); M_=tr(66,22,-21)@rz(-16); s.m.group().cyl(M_,7.6,6.4,'acc2',b=1.0); s.m.group().torus(M_@tr(0,6,0),7.4,1.0,'scu'); s.m.group().cyl(M_@tr(0,6.2,0),6.4,0.5,'gO',b=0.1)
+    s.limb((74.6,25,20),(76.4,21,20),1.2,1.1,'gY'); s.limb((76.4,21,20),(77,7,20),1.1,1.0+0.4*np.sin(a),'gO'); s.box(66,0,13,26,6,15,'scu',r=1.0); s.box(68.4,5.6,15,21,0.9,11,'gO',r=0.2,pat=lambda p,n:(np.zeros(len(p),np.float32),[('gW',np.hypot(p[:,0],p[:,2])<3+np.sin(a)),('gR',np.abs(p[:,0])>8.4)])); s.luce(77,10,34,'#ff9a40','fiamma')
+    for k in range(5): q=(t+k*0.2)%1; s.ell(77+(k-2)*5*q,7+13*q*(1-q)*2.2,12,0.8,0.8,0.6,'gY')
+    # incudine e lingotti
+    s.box(16,0,18,9,5,9,'leg2',r=0.8); s.box(13,5,18.6,15,4,7,'acc2',r=0.9); s.m.group().spike(tr(13,7,-22)@rz(90),1.9,0.6,5,'acc2'); s.box(17,8.8,20,8,1.2,4,'gO',r=0.3); s.luce(20,9,16,'#ff8030','')
+    for i,(x,y) in enumerate(((34,0),(44,0),(54,0),(39,4.2),(49,4.2),(44,8.4))): s.box(x,y,26,9,3.8,8,'acc' if i%2 else 'ram',r=0.6,tx=0.86)
+    s.cyl(6,0,30,4.4,15,'azz',b=1.6); s.cyl(6,15,30,1.4,2.4,'oro'); return s
+def hangar(t,tipo='titano',robot=False):
+    s=St(2,3); W,H=s.W,s.H; a=2*np.pi*t
+    s.box(-4,-3,DEP,W+8,H+20,4,'muro',r=0.1,pat=pannelli(28,26,-0.16)); s.box(-4,-6,-1,W+8,6,DEP+1,'pav',r=0.1,pat=hz(6) and mattonelle(12)); s.box(-4,-6,-2.4,W+8,5.2,1.6,'scu',r=0.3)
+    s.box(30,-0.6,4,56,1.4,34,'scu',r=0.4); s.box(28,-0.4,2.4,60,1.6,3,'oro',r=0.4,pat=hz(3))
+    for x in(-2.4,W-0.6): s.box(x,-4,-3,3.0,H+4,DEP+3,'scu',r=0.4)
+    s.box(-4,(s.top+0.4)/C14,-3,W+8,TRAVE+2,9,'trave',r=0.8); s.box(-4,(s.top+0.4)/C14-0.8,-2.4,W+8,1.3,8,'scu',r=0.3)
+    # montanti e bracci che reggono il Robot
+    for x in(22,90): s.box(x,0,30,5,H-12,6,'acc2',r=0.6,pat=grooves([(1,k*10) for k in range(-8,9)],0.9,-0.4)); [s.box(x+1.4,14+k*24,29.2,2.2,3.4,1,('gR','gO')[(k+int(t*4))%2],r=0.4) for k in range(5)]
+    for y in(46,98): s.box(24,y,28,20,4,5,'oro',r=0.8,pat=hz(3)); s.box(72,y,28,20,4,5,'oro',r=0.8,pat=hz(3))
+    # passerelle a sinistra e a destra, all'altezza dei piani
+    for y in(CH,2*CH):
+        yy=(y-DEP*0.30*S14)/C14-3; s.box(-2,yy,8,27,2.4,14,'acc',r=0.4,pat=grooves([(0,k*5) for k in range(-3,4)],0.5,-0.25)); s.box(-2,yy+0.2,7,27,1.6,1.2,'oro',r=0.3,pat=hz(2.6)); [s.box(x,yy+2,20.6,0.9,8,0.9,'acc') for x in(3,11,19)]; s.box(-2,yy+9,20.6,25,1,1,'acc'); s.box(3,yy-2.0,12,8,1.6,4,'gW',r=0.4); s.luce(7,yy-4,30,'#ffe0a8','')
+        s.box(96,yy,14,20,2.4,14,'acc',r=0.4); s.box(96,yy+0.2,13,20,1.6,1.2,'oro',r=0.3,pat=hz(2.6))
+    [s.box(94,4+k*5.4,20,1.2 if k%1 else 8,1.0,1.2,'acc',r=0.3) for k in range(18)]; s.box(93.4,0,20,1.4,104,1.4,'acc',r=0.3); s.box(102,0,20,1.4,104,1.4,'acc',r=0.3)
+    s.box(98,0,10,14,8,9,'ros',r=1.0); s.box(99,8,11,12,4,7,'ros',r=1.0); s.box(4,0,24,14,10,9,'acc2',r=1.0,pat=pannelli(7,5)); schermo(s,5,11,28,12,8,'gC',onda(t))
+    for x in(38,74): s.box(x-7,(s.top)/C14-3.4,8,14,2.2,8,'gW',r=0.6); s.luce(x,s.top-4,44,'#fff0d0','lampada')
+    return s
+COL=dict(GENERATORE='#8a6a2c',LABORATORIO='#3a6494',HANGAR='#586474',ALLOGGI='#6a527e',OFFICINA='#86583a',BAR='#743a4c',INFERMERIA='#5c9a92',ACCUMULATORE='#7c7230',DEPOSITO_SCORIE='#586c34',SERRA='#4c7044',STABILIZZATORE='#57427c',BIBLIOTECA='#74553a',SALA_GIOCHI='#4c3c78',GIARDINO_ZEN='#8c7a58',RADAR='#2c5a68',FONDERIA='#6e4034')
+TRV=dict(GENERATORE='#c8942a',LABORATORIO='#3a7cc4',HANGAR='#7c8898',ALLOGGI='#8a62b4',OFFICINA='#b86a34',BAR='#c44a70',INFERMERIA='#3ea292',ACCUMULATORE='#c4b434',DEPOSITO_SCORIE='#74a02c',SERRA='#46903e',STABILIZZATORE='#7a4cc8',BIBLIOTECA='#8a6038',SALA_GIOCHI='#d07a34',GIARDINO_ZEN='#5ea268',RADAR='#2e9ab6',FONDERIA='#cc5024')
+PV=dict(ALLOGGI='#5a4a5c',BAR='#6a3440',INFERMERIA='#a8c4c0',LABORATORIO='#8aa2b4',BIBLIOTECA='#7c5232',SALA_GIOCHI='#5a3f7c',GIARDINO_ZEN='#d6c492',SERRA='#64785c')
+def mats(k):
+    M=dict(COM); M['muro']=T(COL[k],0.0,0.85,lo=0.34,hi=1.18); M['pav']=T(PV.get(k,'#5c646c'),0.2,0.8,lo=0.34,hi=1.2); M['trave']=T(TRV[k],0.8); M['na']=T('#245079',1.0); M['mat']=T('#8c4a34',0.3); M['scuV']=Mat(['#06281e','#083226','#0b4030','#0e4a38','#125a44','#186a50'],glow=True); M['carta']=Mat(['#6a5638','#a08a5c','#d8c08a','#f2dfae','#fbeec8','#fff8e0'],glow=False,spec=0); return M
+FUN=dict(GENERATORE=generatore,LABORATORIO=laboratorio,HANGAR=hangar,ALLOGGI=alloggi,OFFICINA=officina,BAR=bar,INFERMERIA=infermeria,ACCUMULATORE=accumulatore,DEPOSITO_SCORIE=deposito,SERRA=serra,STABILIZZATORE=stabilizzatore,BIBLIOTECA=biblioteca,SALA_GIOCHI=giochi,GIARDINO_ZEN=zen,RADAR=radar,FONDERIA=fonderia)
+def disegna(k,t,ss=4,**o):
+    s=FUN[k](t,**o); im=render(s.m,mats(k),s.W,s.H,(0,s.H-FONDO),0,pitch=PIT,ss=ss,rim=0.62,key=KEY,sun=SUN,outline=False); R=mats(k)['trave'].ramp; W=s.W
+    im[:TRAVE,:,:3]=R[2]; im[0,:,:3]=R[4]; im[1,:,:3]=R[3]; im[TRAVE-2,:,:3]=R[1]; im[TRAVE-1,:,:3]=R[0]; im[:TRAVE,0,:3]=R[1]; im[:TRAVE,W-1,:3]=R[1]; im[...,3]=255
+    for x in(3,W-5): im[4:6,x:x+2,:3]=R[4]; im[6,x:x+2,:3]=R[0]
+    return im,s
+if __name__=='__main__':
+    from PIL import Image; import time
+    t0=time.time(); ims=[(k,disegna(k,0.3)[0]) for k in (sys.argv[1:] or FUN)]; print(time.time()-t0); X=Y=0; o=Image.new('RGBA',(460,440 if len(ims)>6 else 230),(20,24,34,255)); rh=0
+    for k,im in ims:
+        h,w=im.shape[:2]
+        if X+w>460: X=0; Y+=rh+4; rh=0
+        o.paste(Image.fromarray(im),(X,Y)); X+=w+4; rh=max(rh,h)
+    o.crop((0,0,460,Y+rh)).resize((1840,(Y+rh)*4),0).save('anteprima_stanze.png')

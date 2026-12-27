@@ -13,6 +13,9 @@ signal unassign_requested(staff: StaffData)
 @onready var recruit_button := $VBox/RecruitBox/RecruitButton
 @onready var forced_shifts_check := $VBox/ForcedShiftsCheck
 
+## Grandezza dei ritratti (80 pixel d'arte)
+const PORTRAIT_SIZE := Vector2(80, 80)
+
 ## Stanza selezionata sulla mappa ("" se nessuna): «→ stanza» manda lì
 var target_room := ""
 ## Persona di cui si sta scegliendo la stanza sulla mappa (null se nessuna)
@@ -47,15 +50,24 @@ func _refresh() -> void:
 func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 	var container := VBoxContainer.new()
 
+	# Il ritratto, con accanto nome, statistiche e condizioni
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	container.add_child(top)
+	top.add_child(_portrait(staff))
+	var facts := VBoxContainer.new()
+	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(facts)
+
 	# Nome e ruolo
 	var role_name: String = StaffData.Role.keys()[staff.role].capitalize()
 	var header := Label.new()
 	header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.text = "%s — %s" % [staff.name, role_name]
-	container.add_child(header)
+	facts.add_child(header)
 
 	# Statistiche
-	var stats_text := "  Stats: "
+	var stats_text := "Stats: "
 	for key in staff.stats:
 		stats_text += "%s=%d " % [key, staff.stats[key]]
 	if staff.role == StaffData.Role.PILOTA:
@@ -63,12 +75,12 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 	var stats_label := Label.new()
 	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stats_label.text = stats_text
-	container.add_child(stats_label)
+	facts.add_child(stats_label)
 
 	# Stati della persona (GDD §4.1): Salute, Stanchezza, Stress
 	var condition_label := Label.new()
 	condition_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	condition_label.text = "  ❤ Salute %d · 💤 Stanchezza %d · 😣 Stress %d · 🎖 Lealtà %d" % [
+	condition_label.text = "❤ Salute %d · 💤 Stanchezza %d · 😣 Stress %d · 🎖 Lealtà %d" % [
 		staff.salute, staff.stanchezza, staff.stress, staff.lealta]
 	# Trauma: visibile solo come stato (GDD §4.3)
 	if staff.trauma_state() != "sereno":
@@ -92,7 +104,7 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 	condition_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	condition_label.tooltip_text = "Lavoratori e Piloti vanno in pausa da soli e poi tornano al loro posto.\nAlloggi: −Stanchezza (e guarigione lenta) · Bar: −Stress · Infermeria: +Salute rapida (stanze alimentate).\nStanchezza e Stress riducono il rendimento; con Salute sotto %d un Pilota non può pilotare.\nLealtà: da %d +10%% di rendimento; sotto %d −20%% e i Piloti possono rifiutare gli ordini offensivi.\nTrauma (sereno, scosso, traumatizzato): i traumatizzati hanno incubi e in combattimento possono andare in Berserk o in Catatonia. Si cura in Infermeria, nel Giardino Zen o con un lungo riposo negli Alloggi." % [
 		StaffData.INJURED_HEALTH, StaffData.LOYAL, StaffData.DISLOYAL]
-	container.add_child(condition_label)
+	facts.add_child(condition_label)
 
 	# Relazioni (GDD §4.2): miglior amico e peggior rivale
 	var bonds := RelationsManager.best_and_worst(staff)
@@ -174,6 +186,28 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 	container.add_child(sep)
 
 	return container
+
+
+## Il volto della persona con la divisa del suo ruolo; grigio se è sotto shock o ferita.
+func _portrait(staff: StaffData) -> PanelContainer:
+	var frame := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = UiPalette.INK
+	style.set_content_margin_all(3)
+	style.set_corner_radius_all(4)
+	frame.add_theme_stylebox_override("panel", style)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var face := TextureRect.new()
+	face.texture = StaffVisuals.portrait(staff)
+	face.custom_minimum_size = PORTRAIT_SIZE
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	face.material = PixelArt.sharp_material()
+	if staff.catatonic_cycles > 0 or staff.is_injured():
+		face.modulate = Color(0.55, 0.6, 0.75)
+	frame.add_child(face)
+	frame.tooltip_text = "%s — %s" % [staff.name, StaffRules.ROLE_NAMES[staff.role]]
+	return frame
 
 
 ## La stanza selezionata sulla mappa ("" se nessuna) cambia il pulsante «→ stanza».

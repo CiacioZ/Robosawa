@@ -1,0 +1,5 @@
+# Rifatti dagli script: non servono nel repository
+out/
+anteprima_*.png
+__pycache__/
+*.so

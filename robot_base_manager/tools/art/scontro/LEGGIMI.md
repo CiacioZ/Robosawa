@@ -1,8 +1,8 @@
-# Disegni dei combattimenti: Sortita, Aggancio, scontro col Boss
+# Disegni del gioco: la base, la Sortita, l'Aggancio, lo scontro col Boss
 
-I lottatori sono modelli 3D (solidi semplici) illuminati col sole della scena e ridotti a pixel
+Stanze, persone, Robot e mostri sono modelli 3D (solidi semplici) illuminati col sole della scena e ridotti a pixel
 art con una tavolozza per materiale: si cambia una forma, una posa o un colore e si rigenera
-tutto, animazioni comprese. Servono Python 3 con `numpy` e `Pillow`, e un compilatore C (`cc`).
+tutto, animazioni comprese. Servono Python 3 con `numpy` e `Pillow` (e `pycairo` per il personale), e un compilatore C (`cc`).
 
     cd tools/art/scontro
     python3 backdrop.py     # sfondo a piani
@@ -25,6 +25,26 @@ Per l'Aggancio (un minuto in tutto):
     python3 luoghi.py             # vasca di lancio, mare di nuvole, base di notte
     python3 installa_aggancio.py  # copia in assets/art/combat/aggancio e aggiorna art.json
 
+Per la base (tre minuti in tutto):
+
+    python3 terreno.py        # sottosuolo e paesaggio dei cinque Biomi, scavi, porte, scale, ascensori
+    python3 export_base.py    # stanze, personale, ritratti e segnali; oppure solo alcune cose:
+                              # export_base.py BAR SERRA, export_base.py personale
+    python3 installa_base.py  # copia in assets/art/base e aggiorna art.json
+
+* `stanze.py` — le 16 stanze: una funzione per stanza, che disegna i mobili nel tempo `t` (da 0 a 1,
+  un giro dell'animazione) e dice dove sono le luci (`s.luce`). Il colore di pareti e trave è in
+  `COL` e `TRV`. `python3 stanze.py BAR` fa solo un'anteprima.
+* `posti.py` — dove stanno le persone in ogni stanza, i letti e dove passeggia chi aspetta.
+* `volti.py`, `rodovetro.py` — i 24 volti, uno per ogni nome di `StaffManager.STAFF_NAMES`, disegnati in 2D
+  come nei cartoni di robot degli anni '70 e '80 (serve anche `pycairo`). `A` sono le acconciature (ciocche:
+  una lista di punti, `!` = punta), `VOLTI` dice per ogni nome acconciatura, colori, forma del viso, occhi e
+  tratti; `busto` e `cappello` sono le divise. Gli stessi disegni fanno i ritratti (80 × 80) e le teste sulla
+  mappa. Un nome nuovo: una riga in `VOLTI`, poi `export_base.py personale` e `installa_base.py`.
+* `persone.py` — i corpi sulla mappa: `VEST` le divise, tre corporature (slanciato, donna, massiccio), `posa`
+  le 16 pose. `rtesta` rimpicciolisce il volto e rifà a mano occhi e bocca.
+* `segni.py` — fumetti e segnali appesi nelle stanze (disegnati a quadretti).
+* `terreno.py` — tutto quello che sta attorno alle stanze.
 * `robot.py` — il Robot (forme, colori `MATS`, colori del Black Robot `BLACK`) e le sue varianti
   `TIPI`: Titano (quello del logo), Squadra, Modulare. Cambiano colori, corna, ali e giunti; pose e
   animazioni sono le stesse. `parts` disegna un pezzo solo, per l'Aggancio.

@@ -1,15 +1,16 @@
 class_name PixelArt
 extends RefCounted
-## I disegni in pixel art di stanze e personale (assets/art/). Le immagini e art.json si
-## possono sostituire senza toccare il codice: il formato è descritto in assets/art/README.md.
+## I disegni in pixel art (assets/art/). Le immagini e art.json si possono sostituire senza
+## toccare il codice: il formato è descritto in assets/art/README.md.
 
 const DIR := "res://assets/art/"
 const SPEC_PATH := DIR + "art.json"
-## Pixel d'arte per punto allo zoom 100% (una casella di 56×52 punti = 28×26 pixel d'arte)
-const POINTS_PER_PIXEL := 2.0
+## Lo shader che tiene netti i pixel a qualsiasi zoom (vedi sharp_material)
+const SHARP_SHADER := "res://assets/art/pixel_netti.gdshader"
 
 static var _spec := {}
 static var _textures := {}
+static var _sharp: ShaderMaterial = null
 
 
 static func spec() -> Dictionary:
@@ -39,6 +40,17 @@ static func sprite() -> Dictionary:
 	return spec().get("sprite", {})
 
 
+## Un pezzo del terreno e dei passaggi: porte, scale, crepe…
+static func terrain(key: String) -> Dictionary:
+	return spec().get("terrain", {}).get(key, {})
+
+
+## Un pezzo del terreno del Bioma: "ground" (sottosuolo), "surface" (cosa c'è sopra), "dug" (casella scavata).
+static func biome(base_type: int, key: String) -> Dictionary:
+	var all: Dictionary = spec().get("terrain", {}).get("biomes", {})
+	return all.get(GameData.BaseType.keys()[base_type], {}).get(key, {})
+
+
 static func vec(value: Variant, fallback := Vector2.ZERO) -> Vector2:
 	if value is Array and value.size() >= 2:
 		return Vector2(float(value[0]), float(value[1]))
@@ -59,26 +71,27 @@ static func icon_index(icon_name: String) -> int:
 	return (spec().get("icons", {}).get("names", []) as Array).find(icon_name)
 
 
-## Una persona del personale (strati pelle, divisa del ruolo, capelli) con i piedi in pos.
-## Usata fuori dalla mappa (per esempio nella Sincronia dell'Aggancio).
-static func draw_person(ci: CanvasItem, s: StaffData, pose: String, frame: int, pos: Vector2, face: int, px: float) -> void:
-	var sp := sprite()
-	var body := texture(sp.get("body", ""))
-	var skin := texture(sp.get("skin", ""))
-	var hair := texture(sp.get("hair", ""))
-	var col := pose_column(pose, frame)
-	if body == null or skin == null or hair == null or col < 0:
+static func sign_index(sign_name: String) -> int:
+	return (spec().get("signs", {}).get("names", []) as Array).find(sign_name)
+
+
+## Il fotogramma di un pezzo ({image, size, frames, anchor}) con l'ancora in pos.
+static func draw_piece(ci: CanvasItem, info: Dictionary, pos: Vector2, frame := 0, tint := Color.WHITE) -> void:
+	var tex := texture(info.get("image", "")) if not info.is_empty() else null
+	if tex == null:
 		return
-	var size := vec(sp.get("size"), Vector2(24, 24))
-	var anchor := vec(sp.get("anchor"), Vector2(12, 22))
-	var role_row := maxi((sp.get("roles", []) as Array).find(StaffData.Role.keys()[s.role]), 0)
-	var dst := Rect2(-anchor, size)
-	var x := col * size.x
-	ci.draw_set_transform(pos + Vector2(px if face < 0 else 0.0, 0), 0.0, Vector2(px * face, px))
-	ci.draw_texture_rect_region(skin, dst, Rect2(Vector2(x, 0), size), StaffVisuals.skin_color(s))
-	ci.draw_texture_rect_region(body, dst, Rect2(Vector2(x, role_row * size.y), size))
-	ci.draw_texture_rect_region(hair, dst, Rect2(Vector2(x, StaffVisuals.hair_style(s) * size.y), size), StaffVisuals.hair_color(s))
-	ci.draw_set_transform(Vector2.ZERO)
+	var size := vec(info["size"])
+	ci.draw_texture_rect_region(tex, Rect2(pos - vec(info.get("anchor")), size),
+		Rect2(Vector2(size.x * posmod(frame, int(info.get("frames", 1))), 0), size), tint)
+
+
+## Il materiale dei disegni ingranditi: pixel netti e tutti uguali anche a zoom non interi.
+## Chi lo usa deve avere texture_filter = LINEAR.
+static func sharp_material() -> ShaderMaterial:
+	if _sharp == null:
+		_sharp = ShaderMaterial.new()
+		_sharp.shader = load(SHARP_SHADER)
+	return _sharp
 
 
 ## Dimenticata la cache (dopo aver sostituito le immagini mentre il gioco gira, o nei test).

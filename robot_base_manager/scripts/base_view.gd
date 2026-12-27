@@ -1495,6 +1495,10 @@ func _on_ups() -> void:
 		base_manager.install_ups(_selected_room_id)
 
 
+## Il segnale appeso nella stanza per ogni stato della corrente che non sia quello normale
+const _POWER_SIGNS := {"⏻": "spento", "⛔": "fusibile", "❌": "senza_cavo", "⚫": "buio", "🔋": "batteria"}
+
+
 ## Stato elettrico di una stanza per la griglia e il pannello informazioni.
 func _power_status(id: int) -> String:
 	var graph: BaseGraph = GameState.base_graph
@@ -1685,36 +1689,38 @@ func _refresh_ui(update_grid: bool = true) -> void:
 	_update_grid_label()
 	_update_waste_label()
 
-	var labels := {}
+	var signs := {}
 	for id in graph.nodes:
-		labels[id] = _room_label(id)
-	section_view.refresh(labels, _selected_room_id)
+		signs[id] = _room_signs(id)
+	section_view.refresh(signs, _selected_room_id)
 
 	_update_info_panel()
 
 
-## Testo nella stanza della sezione: nome e livello, poi stato e HP.
-func _room_label(id: int) -> String:
+## I segnali da appendere nella stanza (SectionView.SIGN_NAMES), dal più importante; nessuno
+## se è tutto in ordine.
+func _room_signs(id: int) -> Array[String]:
 	var room: RoomData = GameState.base_graph.nodes[id]
-	var pole: String = " " + MagneticManager.POLE_NAMES[room.polarity] \
-		if MagneticManager.is_active() and room.type == RoomData.RoomType.GENERATORE else ""
-	var field := " 〰" if MagneticManager.is_interfered(id) else ""
-	if room.infested:
-		field += " 🐛"
-	if room.flooded:
-		field += " 🌊"
+	var found: Array[String] = []
 	if room.breached:
-		field += " 💨"
+		found.append("aria")
+	if room.flooded:
+		found.append("acqua")
+	if room.infested:
+		found.append("parassiti")
+	if room.hp < room.max_hp * 0.33:
+		found.append("danno")
 	if XenoManager.is_active() and room.type == RoomData.RoomType.GENERATORE and not room.fed:
-		field += " 🍽"
+		found.append("fame")
+	if _POWER_SIGNS.has(_power_status(id)):
+		found.append(_POWER_SIGNS[_power_status(id)])
 	if not StaffRules.is_staffed(room):
-		field += " 🚷"
-	var title := "%s Lv%d" % [SectionView._room_name(room.type), room.level]
-	var status := "%s%s%s" % [_power_status(id), pole, field]
-	# Tutto in ordine: solo nome e livello, così la scritta non copre chi è nella stanza
-	if status == "⚡" and room.hp >= room.max_hp:
-		return title
-	return "%s\n%s HP %d" % [title, status, room.hp]
+		found.append("senza_personale")
+	if MagneticManager.is_interfered(id):
+		found.append("interferenza")
+	if MagneticManager.is_active() and room.type == RoomData.RoomType.GENERATORE:
+		found.append("polo_n" if room.polarity == MagneticManager.Pole.NORD else "polo_s")
+	return found
 
 
 func _update_info_panel() -> void:

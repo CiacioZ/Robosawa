@@ -301,18 +301,18 @@ func test_view_marks_rooms_without_staff():
 	view._on_room_selected(_gen)
 	assert_string_contains(view.info_label.text, "SENZA PERSONALE")
 	assert_string_contains(view.info_label.text, "Addetti: 0/3 Manutentore (minimo 1)")
-	assert_string_contains(view._room_label(_gen), "🚷")
+	assert_has(view._room_signs(_gen), "senza_personale")
 	var maint := _sm.recruit("MANUTENTORE_BASE")
 	view._on_assign_room(maint)
 	assert_eq(maint.assigned_room_id, _gen)
 	assert_eq(view.info_label.text.find("SENZA PERSONALE"), -1)
 	assert_string_contains(view.info_label.text, "Addetti: 1/3")
-	assert_eq(view._room_label(_gen).find("🚷"), -1)
-	# Tutto in ordine: la scritta è solo nome e livello (non copre chi lavora nella stanza)
-	assert_eq(view._room_label(_gen), "Generatore Lv1", "Only the name when nothing to report")
-	_room(_gen).hp -= 10
-	assert_string_contains(view._room_label(_gen), "\n⚡ HP 90", "Damage brings back the status line")
-	_room(_gen).hp += 10
+	# Tutto in ordine: nessun segnale copre chi lavora nella stanza
+	assert_eq(view._room_signs(_gen), [] as Array[String], "No signs when nothing to report")
+	_room(_gen).hp -= 90
+	assert_has(view._room_signs(_gen), "danno", "About to collapse")
+	assert_string_contains(view.section_view._room_tooltip(_room(_gen)), "HP 10/100")
+	_room(_gen).hp += 90
 	# Al completo: il motivo arriva al giocatore
 	for i in 2:
 		view._on_assign_room(_sm.recruit("MANUTENTORE_BASE"))

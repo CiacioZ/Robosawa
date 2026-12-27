@@ -1,7 +1,7 @@
 class_name StaffVisuals
 extends RefCounted
-## Cosa sta facendo una persona nella stanza in cui si trova, per disegnarla nella mappa:
-## la posa (vedi PixelArt / assets/art/README.md), il fumetto e la frase del suggerimento.
+## L'aspetto e le azioni di una persona: quale volto ha (dal nome), come si disegna, cosa sta
+## facendo nella stanza in cui si trova, il fumetto e la frase del suggerimento.
 
 ## Posa di chi usa una stanza di cura senza lavorarci
 const CARE_POSES := {
@@ -13,12 +13,12 @@ const CARE_POSES := {
 	RoomData.RoomType.GIARDINO_ZEN: "medita",
 }
 ## Fumetto per posa
-const ICONS := {"dorme": "z", "a_letto": "cuore", "rilassa": "nota", "seduto": "puntini", "folle": "spirale"}
+const ICONS := {"dorme": "z", "a_letto": "cuore", "rilassa": "nota", "brinda": "nota",
+	"seduto": "puntini", "folle": "spirale", "sciopero": "attenzione"}
 const LYING := ["dorme", "a_letto"]
-## Colori di capelli e pelle, scelti in base all'id della persona
-const HAIR_COLORS := [Color("#1d1d26"), Color("#6b3e26"), Color("#e3b448"), Color("#2c4a7a"),
-	Color("#a33a2a"), Color("#9aa0a6")]
-const SKIN_COLORS := [Color("#f1c9a5"), Color("#e0ac7e"), Color("#c68a5e"), Color("#8d5a3b")]
+## Corporature disegnate per ogni ruolo
+const BUILDS := 3
+
 
 ## Posa forzata dallo stato della persona; "" = la posa del posto che occupa (il suo lavoro).
 static func activity(s: StaffData, room: RoomData) -> String:
@@ -78,14 +78,72 @@ static func sort_for_room(people: Array, room: RoomData) -> Array:
 	return sorted
 
 
-static func hair_color(s: StaffData) -> Color:
-	return HAIR_COLORS[posmod(s.id * 7 + 3, HAIR_COLORS.size())]
+## Quale volto ha una persona: ognuno dei nomi del gioco ha il suo ("Koji II" somiglia a
+## "Koji"); chi ha un altro nome ne riceve uno, sempre lo stesso.
+static func face_index(s: StaffData) -> int:
+	var names: Array = PixelArt.sprite().get("names", [])
+	var i := names.find(s.name.get_slice(" ", 0))
+	return i if i >= 0 else posmod(s.id * 7 + 3, maxi(names.size(), 1))
 
 
-static func skin_color(s: StaffData) -> Color:
-	return SKIN_COLORS[posmod(s.id * 5 + 1, SKIN_COLORS.size())]
+## Riga del ruolo nei fogli del personale.
+static func role_row(s: StaffData) -> int:
+	return maxi((PixelArt.sprite().get("roles", []) as Array).find(StaffData.Role.keys()[s.role]), 0)
 
 
-static func hair_style(s: StaffData) -> int:
-	var styles: Array = PixelArt.sprite().get("hair_styles", ["corti"])
-	return posmod(s.id * 3 + (s.id >> 2), maxi(styles.size(), 1))
+## Riga del corpo: per ogni ruolo tre corporature (slanciato, donna, massiccio), secondo il volto.
+static func body_row(s: StaffData) -> int:
+	var builds: Array = PixelArt.sprite().get("builds", [])
+	var build := int(builds[face_index(s)]) if not builds.is_empty() else 0
+	return role_row(s) * BUILDS + build
+
+
+## Una persona intera (divisa, volto, cappello) con i piedi in pos; face −1 = guarda a sinistra.
+## Un pixel d'arte = un'unità del disegno.
+static func draw_person(ci: CanvasItem, s: StaffData, pose: String, frame: int, pos: Vector2, face := 1,
+		tint := Color.WHITE) -> void:
+	var sp := PixelArt.sprite()
+	var body := PixelArt.texture(sp.get("body", ""))
+	var heads := PixelArt.texture(sp.get("heads", ""))
+	if body == null or heads == null:
+		return
+	var col := PixelArt.pose_column(pose, frame)
+	if col < 0:
+		col = maxi(PixelArt.pose_column("attesa", frame), 0)
+	var row := body_row(s)
+	var size := PixelArt.vec(sp["size"])
+	var head := PixelArt.vec(sp["head_size"])
+	var at := PixelArt.vec(sp["head_at"][row][col]) - PixelArt.vec(sp["head_anchor"])
+	var look := int(sp["head_of"][col])
+	# Ogni tanto si chiudono gli occhi
+	if look == 0 and posmod(frame + s.id * 5, 19) == 0:
+		look = 1
+	# Specchiata, la colonna dei piedi resta sotto la stessa casella di pixel
+	ci.draw_set_transform(pos + Vector2(1.0 if face < 0 else 0.0, 0), 0.0, Vector2(face, 1))
+	ci.draw_texture_rect_region(body, Rect2(-PixelArt.vec(sp["anchor"]), size),
+		Rect2(Vector2(col, row) * size, size), tint)
+	# Nel foglio dei volti le prime righe sono a testa nuda, poi col cappello di ogni ruolo
+	var hat := 0 if pose in (sp.get("bare", []) as Array) else role_row(s)
+	ci.draw_texture_rect_region(heads, Rect2(at, head),
+		Rect2(Vector2(face_index(s), hat * int(sp["head_variants"]) + look) * head, head), tint)
+	ci.draw_set_transform(Vector2.ZERO)
+
+
+## Dov'è il collo di una persona rispetto ai piedi, in questa posa (per il fumetto).
+static func neck(s: StaffData, pose: String, frame: int, face := 1) -> Vector2:
+	var col := maxi(PixelArt.pose_column(pose, frame), 0)
+	var at := PixelArt.vec(PixelArt.sprite().get("head_at", [])[body_row(s)][col])
+	return Vector2(at.x * face, at.y)
+
+
+## Il ritratto di una persona, con la divisa del suo ruolo.
+static func portrait(s: StaffData) -> Texture2D:
+	var sp := PixelArt.sprite()
+	var sheet := PixelArt.texture(sp.get("portraits", ""))
+	if sheet == null:
+		return null
+	var size := PixelArt.vec(sp["portrait_size"])
+	var atlas := AtlasTexture.new()
+	atlas.atlas = sheet
+	atlas.region = Rect2(Vector2(face_index(s), role_row(s)) * size, size)
+	return atlas

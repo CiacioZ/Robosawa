@@ -27,4 +27,4 @@ Godot --headless --path robot_base_manager -s addons/gut/gut_cmdln.gd
 Godot --headless --path robot_base_manager -s tools/balance_sim.gd -- energy=NUCLEARE runs=1
 ```
 
-La grafica in `robot_base_manager/assets/art/` è una bozza: il formato è descritto nel README della cartella.
+La grafica è in `robot_base_manager/assets/art/` (formato nel README della cartella) e si rigenera con gli script di `robot_base_manager/tools/art/scontro/`.

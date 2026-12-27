@@ -1,48 +1,58 @@
-# Disegni di Robosawa (bozza in pixel art)
+# Disegni di Robosawa
 
-Queste immagini sono una **bozza**: il gioco le legge da qui seguendo `art.json`, quindi
-si possono ridisegnare (a mano, con Aseprite, con un generatore…) **senza toccare il codice**,
-rispettando misure e ordine descritti sotto. La bozza si rigenera con
-`python3 tools/art/pixel_draft.py` (serve Pillow).
+Il gioco legge queste immagini seguendo `art.json`: si possono ridisegnare (a mano, con Aseprite,
+con un generatore…) **senza toccare il codice**, rispettando misure e ordine descritti sotto.
+Quasi tutte escono dai modelli in `tools/art/scontro/` (vedi il suo `LEGGIMI.md`).
 
-Unità: **pixel d'arte**. Allo zoom 100% un pixel d'arte è grande 2 punti (4 pixel su Retina);
-lo zoom della mappa va a scatti (50–150%) perché i pixel restino netti.
+Unità: **pixel d'arte**. Nella base, allo zoom 100%, un pixel d'arte è grande un punto (2 pixel su
+Retina); lo shader `pixel_netti.gdshader` li tiene netti e tutti uguali a ogni zoom.
 
-## Stanze — `rooms/<tipo>.png`
-* Una casella della mappa = `cell` = **28 × 26** pixel. Una stanza larga 2 caselle e alta 1
-  è 56 × 26; l'Hangar (2 × 3) è 56 × 78.
-* L'immagine è una **striscia di fotogrammi** affiancati (`frames`), riprodotti a `fps`
-  quando la stanza è accesa e alimentata; spenta mostra solo il primo, scurito.
-* Il disegno occupa tutta la stanza: parete, arredi e pavimento (le ultime 3 righe).
-  Il gioco ci aggiunge sopra bordo, scritte, barra degli HP, porte e persone.
-* `overlay` (facoltativo): immagine disegnata sopra la stanza (il Robot nell'Hangar).
-* `floor`: riga su cui poggiano i piedi di chi sta in piedi.
-* `spots`: posti per le persone, nell'ordine in cui si riempiono (prima gli addetti).
-  `x` = colonna dei piedi, `face` = 1 guarda a destra / −1 a sinistra, `pose` = cosa fa chi
-  usa quel posto (per esempio `chiave` nel Generatore, `rilassa` al Bar), `y` = riga dei piedi
-  se diversa da `floor` (passerelle dell'Hangar; con `seat` vale solo per la posa del posto,
-  come gli sgabelli del Bar). Chi non trova posto è contato in un «+N».
-* `beds` (Alloggi, Infermeria): dove si sdraia chi dorme o si cura.
+## Base: stanze — `base/stanze/<tipo>.png` (sezione `rooms` di `art.json`)
+* Una casella della mappa = `cell` = **56 × 52** pixel. Una stanza larga 2 caselle e alta 1 è
+  112 × 52; l'Hangar (2 × 3) è 112 × 156.
+* Le prime **10 righe sono la trave**, senza disegni: il gioco ci scrive nome e livello. Le ultime 3
+  sono il bordo del pavimento, dove compare la barra degli HP se la stanza è danneggiata.
+* Ogni riga dell'immagine è una **striscia di fotogrammi** (`frames`, riprodotti a `fps`) quando la
+  stanza lavora; spenta, al buio o inagibile mostra solo il primo, scurito. Con più `varianti` c'è
+  una riga per ognuna: il nucleo del Generatore per ogni Tesi, la carica dell'Accumulatore.
+* `lights`: le luci di ogni variante, che il gioco somma al disegno solo quando la stanza lavora:
+  `[x, y, raggio, colore, tipo]`; il colore può essere un elenco (uno per fotogramma), il tipo dice
+  come brilla (`lampada`, `pulsa`, `fiamma`, `schermo`, `scintille` o niente).
+* `spots`: i posti di lavoro, nell'ordine in cui si riempiono (prima gli addetti): colonna `x` e riga
+  `y` dei piedi, `face` (1 guarda a destra, −1 a sinistra) e `pose`. Chi ha più posti a disposizione
+  gira tra le macchine. `walk`: da dove a dove e su quale riga passeggia chi aspetta (`[x, x, y]`).
+* `beds` (Alloggi, Infermeria): dove si sdraia chi dorme o si cura (il punto è la spalla).
+* `robot` (Hangar): i tre tipi di Robot affiancati, disegnati sopra la stanza.
 
-## Personale — `staff/`
-Ogni figura è fatta di **tre strati** con gli stessi fotogrammi, sovrapposti in quest'ordine:
-1. `skin.png` — la pelle, in bianco e grigio: il gioco la **colora** col tono di pelle della persona;
-2. `body.png` — divisa, pantaloni, scarpe, occhi e attrezzi, già colorati: **una riga per ruolo**
-   (ordine in `roles`);
-3. `hair.png` — i capelli in bianco e grigio (colorati col colore dei capelli) **più il contorno
-   scuro di tutta la figura**: una riga per pettinatura (`hair_styles`).
+## Base: personale — `base/personale/` (sezione `sprite`)
+* Lo stile è quello dei cartoni di robot degli anni '70 e '80, con personaggi originali.
+* `corpi.png`: le divise, **tre righe per ruolo** (`roles`), una per corporatura (slanciato, donna,
+  massiccio: `builds` dice quale ha ogni volto) e `frames` colonne per ogni posa di `poses`.
+  Fotogrammi di `size`; `anchor` è il punto dei piedi. Le figure guardano a destra.
+* `volti.png`: **una colonna per volto** (`names`: ogni nome del gioco ha il suo) e, per ogni ruolo,
+  `head_variants` righe: normale, occhi chiusi, guarda in basso, beve, dorme, grida, sdraiato
+  sveglio. Le righe dei Piloti sono a testa nuda, le altre col cappello del ruolo; le pose in `bare`
+  si fanno sempre a testa nuda. `head_at` dice dov'è il collo (riga di `corpi.png` × fotogramma, rispetto ai
+  piedi), `head_of` quale volto usa ogni fotogramma, `head_anchor` dov'è il collo nel volto.
+* `ritratti.png`: i ritratti (80 × 80) del pannello Personale, una colonna per volto e una riga per ruolo.
+* `fumetti.png` (sezione `icons`): z = dorme, cuore = si cura, nota = si rilassa, puntini = sotto
+  shock, spirale = follia, attenzione = sciopera.
 
-* Ogni fotogramma è un riquadro **24 × 24**; `anchor` (12, 22) è il punto che va sulla posizione
-  della persona (i piedi; per chi è sdraiato, il centro del letto).
-* Colonne: per ogni posa in `poses`, `frames` fotogrammi di fila (2 = 26 colonne).
-  Le figure guardano a destra; il gioco le specchia.
-* `icon_offset`: dove va il fumetto rispetto all'`anchor`, per posa.
-* `icons.png`: fumetti 9 × 9 nell'ordine di `icons.names`
-  (z = dorme, cuore = si cura, nota = si rilassa, puntini = sotto shock, spirale = follia).
+Pose: `attesa`, `cammina`, `guardia` (Addetti Sicurezza), `chiave`, `pc`, `martello`, `ampolla`,
+`cartella` (lavori, letture, giochi), `rilassa` (seduto che beve), `brinda` (beve in piedi),
+`sciopero`, `dorme` e `a_letto` (sdraiati), `seduto` (crollo, catatonia), `folle`, `medita`.
 
-Pose: `attesa` (aspetta o fa la guardia), `chiave`, `pc`, `martello`, `ampolla`, `cartella`
-(lavori, letture, giochi), `rilassa` (seduto che beve), `sciopero`, `dorme` e `a_letto`
-(sdraiati), `seduto` (crollo, catatonia), `folle`, `medita`.
+## Base: segnali e terreno — `base/segnali.png` (`signs`) e `base/terreno/` (`terrain`)
+* I segnali 15 × 15 si appendono sotto la trave quando qualcosa non va; cosa vogliono dire è in
+  `SectionView.SIGN_NAMES`.
+* Per ogni Bioma (`biomes`): `ground` il sottosuolo di tutta la griglia, `surface` il paesaggio
+  sopra la base (`surface_height` righe), `dug` quattro versioni di una casella scavata e vuota. Ai
+  lati e sotto il gioco continua il disegno specchiato (`deep`: quante righe usare, dal fondo).
+* `door` (integra, danneggiata, distrutta), `corridor`, `ladder`, `hatch`, `lift_door`,
+  `lift_shaft`, `lift_cabin`, `cracks` (lievi, gravi), `flood`, `pests`, `breach`.
+
+Il codice: `scripts/ui/section_art.gd` (cosa si disegna), `scripts/ui/section_people.gd` (dove sta
+ognuno), `scripts/ui/staff_visuals.gd` (volti, pose, fumetti), `scenes/ui/section_view.gd` (la mappa).
 
 ## Combattimenti — `combat/` (sezione `combat` di `art.json`)
 Ogni voce ha `image`, `size` (un

@@ -165,7 +165,7 @@ Mappa del Mondo divisa in nazioni con barra **Panico**.
 
 ## 7. VISUAL & AUDIO
 
-*   **Grafica:** Pixel Art Hi-Bit. Contrasto tra i toni freddi/blu della base (tecnologia) e i colori accesi/neon delle energie e delle esplosioni.
+*   **Grafica:** Pixel Art Hi-Bit. Contrasto tra i toni freddi/blu della base (tecnologia) e i colori accesi/neon delle energie e delle esplosioni. Nella base ogni stanza è illuminata dalle sue macchine e si spegne con la corrente; il personale si riconosce dalla divisa e ogni persona ha il suo volto.
 *   **Feedback Visivo:** Cavi che pulsano, personaggi con nuvolette di umore, robot che cambia aspetto man mano che viene danneggiato/riparato.
 *   **Audio:** Doppiaggio "Simlish/Gibberish" militare. Colonna sonora dinamica (Calma nella base -> Epica orchestrale/Rock in battaglia).
 
