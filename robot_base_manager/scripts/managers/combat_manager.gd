@@ -273,6 +273,13 @@ func _generate_enemies() -> void:
 			boss_hp_mult = StoryData.FINAL_BOSS_HP * final
 			boss_attack_mult = final
 	encounter["level"] = level
+	# Aspetto del Boss: specie e livrea restano le stesse per tutto lo scontro
+	encounter["species"] = EnemyManager.species(encounter)
+	if StoryManager.fight() == StoryManager.Fight.DUEL:
+		encounter["species"] = ["robot_nero", StoryData.BLACK_ROBOT]
+	elif StoryManager.fight() == StoryManager.Fight.FINAL:
+		encounter["species"] = EnemyData.FINAL_SPECIES
+	encounter["coat"] = FightPlan.fights_fought() % EnemyData.COATS
 
 	# Crescita lenta per livello: il Robot migliora di ~+1 stat ogni uno-due scontri,
 	# quindi i nemici devono crescere in proporzione (~8% per livello)
@@ -864,7 +871,7 @@ func forecast_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) 
 ## Energia, comandi speciali già usati o non disponibili.
 func command_unavailable(command: String) -> String:
 	if command == "colpo_finale" and float(boss.get("hp", 0)) / maxf(boss.get("max_hp", 1), 1.0) > FINISHER_THRESHOLD:
-		return "Serve il Boss sotto il %d%%: il Colpo Finale è bloccato" % int(FINISHER_THRESHOLD * 100)
+		return "Boss sotto il %d%%: solo allora il Colpo Finale si sblocca" % int(FINISHER_THRESHOLD * 100)
 	if not can_afford_command(command):
 		return "Energia insufficiente"
 	if command == "aggancio_magnetico" and (grapple_used or not MagneticManager.is_active()):
@@ -1053,6 +1060,14 @@ func sortie_step(delta: float) -> Dictionary:
 		return {}
 	_volley_timer += VOLLEY_SECONDS
 	return _volley()
+
+
+## Fra quanto i nemici della prima fila sparano (la risposta parte delay secondi dopo la
+## raffica), -1 se al prossimo giro non rispondono.
+func reply_in(delay: float) -> float:
+	if current_phase != CombatPhase.SHOOTER or _initiative_turns > 0:
+		return -1.0
+	return fposmod(_volley_timer + delay, VOLLEY_SECONDS)
 
 
 ## Posizione di un nemico nel campo (0-1): la formazione oscilla e scende piano.

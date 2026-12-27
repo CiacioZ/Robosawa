@@ -42,6 +42,29 @@ const NEMESES := {
 }
 const NEMESIS_CHANCE := 1.0 / 3.0
 
+## Che mostro è il Boss (solo aspetto e nome). Le famiglie comuni si adattano al posto in cui
+## sorge la base: tre specie per ogni Bioma. Le nemesi dipendono dalla Tesi.
+const SPECIES := {
+	GameData.BaseType.MONTAGNA: { "corazzati": ["rocciodonte", "Rocciodonte"], "veloci": ["gelartiglio", "Gelartiglio"],
+		"rigeneranti": ["muskorr", "Muskorr"] },
+	GameData.BaseType.SOTTOMARINO: { "corazzati": ["karapax", "Karapax"], "veloci": ["squalarion", "Squalarion"],
+		"rigeneranti": ["idrakon", "Idrakon"] },
+	GameData.BaseType.GEOFRONT: { "corazzati": ["talpadon", "Talpadon"], "veloci": ["centurix", "Centurix"],
+		"rigeneranti": ["micelion", "Micelion"] },
+	GameData.BaseType.STAZIONE_SPAZIALE: { "corazzati": ["cristallon", "Cristallon"], "veloci": ["cometar", "Cometar"],
+		"rigeneranti": ["nebulon", "Nebulon"] },
+	GameData.BaseType.FORTEZZA_ITINERANTE: { "corazzati": ["scorpiakon", "Scorpiakon"], "veloci": ["dunaraptor", "Dunaraptor"],
+		"rigeneranti": ["kaktoro", "Kaktoro"] },
+}
+const NEMESIS_SPECIES := {
+	"divoratori": ["divoratori", "Nukleofago"], "spettri": ["spettri", "Psikomante"], "sciame": ["sciame", "Vesparegina"],
+	"vampiri": ["vampiri", "Noxferax"], "viaggiatori": ["viaggiatori", "Kronokulus"], "ferrofagi": ["ferrofagi", "Ferrovorax"],
+}
+const FINAL_SPECIES := ["imperatore", "Imperatore"]
+const UNKNOWN_SPECIES := ["invasori", ""]
+## Livree di ogni specie: i colori cambiano da un incontro all'altro
+const COATS := 3
+
 ## Contromisure che il nemico sviluppa contro le tattiche più usate (GDD §6.1)
 const ADAPTATIONS := {
 	"corazza_ablativa": { "name": "Corazza ablativa", "desc": "−40% danni dal Maglio Perforante" },

@@ -198,3 +198,58 @@ func test_console_drives_the_sortie():
 	view._process(CombatManager.VOLLEY_SECONDS)
 	assert_gt(_cm.sortie_time, t)
 	assert_string_contains(view.log_label.text, "Raffica")
+
+
+## La scena non anticipa i conti: chi è colpito cala quando il colpo arriva.
+func test_scene_shows_hits_when_they_land():
+	var view: Control = load("res://scenes/combat/combat_phase_shooter.tscn").instantiate()
+	add_child_autofree(view)
+	view.set_process(false)
+	view.set_combat_manager(_cm)
+	var stage: SortieStage = view.arena.stage
+	stage.set_process(false)
+	for n in _cm.navicelle:
+		n["hp"] = 1000
+		n["max_hp"] = 1000
+	for e in _cm.enemies:
+		e["attack"] = 100
+	stage._reset()
+	_cm.enemies[0]["hp"] = 1
+	_cm._initiative_turns = 0
+	_cm.sortie_step(CombatManager.VOLLEY_SECONDS)
+	assert_eq(_cm.enemies[0]["hp"], 0)
+	stage._follow(0.0)
+	assert_true(stage.alien_alive(0), "The laser is still flying")
+	var hurt := -1
+	for i in _cm.navicelle.size():
+		if _cm.navicelle[i]["hp"] < 1000:
+			hurt = i
+	assert_eq(stage.shown_hp(hurt), 1000, "And so is the reply")
+	_cm.sortie_time += 1.2
+	stage._follow(0.0)
+	assert_false(stage.alien_alive(0), "Now it explodes")
+	assert_eq(stage.shown_hp(hurt), _cm.navicelle[hurt]["hp"])
+	assert_gt(stage.texts.size(), 0, "Damage in numbers")
+
+
+func test_farewell_ends_on_its_own_or_with_space():
+	var view: Control = load("res://scenes/combat/combat_phase_shooter.tscn").instantiate()
+	add_child_autofree(view)
+	view.set_process(false)
+	view.set_combat_manager(_cm)
+	view.arena.stage.set_process(false)
+	watch_signals(view)
+	for e in _cm.enemies:
+		e["hp"] = 0
+	_cm.enemies[0]["hp"] = 1
+	_cm.fire_barrage(_cm.enemy_pos(_cm.enemies[0]))
+	view.play_farewell()
+	view.arena.stage._follow(0.1)
+	view._process(0.1)
+	assert_signal_not_emitted(view, "farewell_done")
+	assert_true(view.arena.stage.won())
+	view.arena.stage._follow(SortieStage.ENDING_SECONDS + 0.1)
+	view._process(0.1)
+	assert_signal_emit_count(view, "farewell_done", 1)
+	view._process(0.1)
+	assert_signal_emit_count(view, "farewell_done", 1, "Only once")

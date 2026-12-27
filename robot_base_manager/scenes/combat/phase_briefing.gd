@@ -38,7 +38,7 @@ static func create(parent: Control) -> PhaseBriefing:
 static func make_help_button(action: Callable) -> Button:
 	var btn := Button.new()
 	btn.name = "HelpButton"
-	btn.text = "❔ Istruzioni"
+	btn.text = "Istruzioni"
 	btn.tooltip_text = "Rileggi cosa fare in questa fase e quali tasti usare (il gioco si ferma)"
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.pressed.connect(action)

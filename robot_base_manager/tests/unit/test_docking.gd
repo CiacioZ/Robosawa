@@ -278,7 +278,8 @@ func test_titan_docks_and_goes_to_the_boss():
 	view._on_arena_clicked(Vector2(0.5, 0.5))
 	assert_true(g.finished)
 	assert_true(view.continue_button.visible, "Shows the result and waits")
-	assert_string_contains(view.status_label.text, "ATK ×1.15")
+	assert_eq(view.gauges["attacco"].text(), "+15%")
+	assert_eq(view.gauges["velocita"].text(), "±0%")
 	view._finish()
 	assert_eq(_cm.current_phase, CombatManager.CombatPhase.ROBOT)
 	assert_almost_eq(_cm.docking["attacco"], 1.15, 0.001)
@@ -300,3 +301,64 @@ func test_modular_launch_from_the_scene():
 	var g: BuildUpGame = view.game
 	view._on_arena_clicked(Vector2(0.5, 0.3))
 	assert_false(g.projectile.is_empty(), "The click launches the current piece")
+
+
+## Ogni tipo di Robot ha la sua scena, che segue il minigioco fino a completare il Robot.
+func test_every_robot_has_its_own_scene():
+	var seen := {}
+	for archetype in GameData.RobotArchetype.values():
+		_start(archetype)
+		var view := _docking_view()
+		var stage: DockingStage = view.arena.stage
+		stage.set_process(false)
+		view.arena.set_process(false)
+		seen[stage.get_script()] = true
+		stage._fit(215.0, DockingStage.BACK_WIDTH)
+		var guard := 0
+		while not view.game.finished and guard < 2000:
+			if view.game is BuildUpGame and view.game.projectile.is_empty():
+				view.game.launch(0.9, 0.8)
+			view._process(0.05)
+			stage._clock += 0.05
+			stage._direct(0.05)
+			guard += 1
+		assert_true(view.game.finished)
+		stage._done = stage._clock
+		assert_true(stage.is_over())
+		for i in 60:
+			stage._clock += 0.05
+			stage._direct(0.05)
+		assert_gt(stage.texts.size(), 0, "It says how it went")
+		assert_eq(view.prompt.key(), "SPAZIO")
+		assert_true(view.gauges["attacco"].sure)
+	assert_eq(seen.size(), 3, "Three different scenes")
+
+
+func test_modular_pieces_find_their_place():
+	_start(GameData.RobotArchetype.MODULARE_MAGNETICO)
+	var view := _docking_view()
+	var stage: ModularDockStage = view.arena.stage
+	stage.set_process(false)
+	var g: BuildUpGame = view.game
+	assert_false(stage.attached(0), "Only the torso at first")
+	g.projectile = { "pos": g.robot_pos(), "vel": Vector2.ZERO }
+	g.step(0.01)
+	assert_eq(g.message, "Braccio agganciato!")
+	stage._direct(0.01)
+	assert_false(stage.attached(0), "Still snapping into place")
+	stage._clock += ModularDockStage.SNAP_SECONDS + 0.01
+	assert_true(stage.attached(0))
+	g.piece = 2
+	g.projectile = { "pos": Vector2(0.5, 2.0), "vel": Vector2.ZERO }
+	g.step(0.01)
+	assert_eq(g.message, "Gamba mancata: andrà ricostruita")
+
+
+func test_gauges_show_the_result_so_far():
+	_start(GameData.RobotArchetype.MODULARE_MAGNETICO)
+	var view := _docking_view()
+	assert_eq(view.gauges["attacco"].text(), "−15%", "No arms yet")
+	view.game.hits["braccio"] = 2
+	view._refresh()
+	assert_eq(view.gauges["attacco"].text(), "+15%")
+	assert_false(view.gauges["attacco"].sure, "Not over yet")

@@ -56,15 +56,15 @@ func step(delta: float) -> void:
 	if projectile.is_empty():
 		_wait += delta
 		if _wait >= LAUNCH_SECONDS:
-			_resolve(false, "Tempo scaduto: %s perso" % current_piece())
+			_resolve(false, "Tempo scaduto: %s" % _with_gender("%s pers", current_piece()).to_lower())
 		return
 	projectile["vel"] += Vector2(0, GRAVITY) * delta
 	projectile["pos"] += projectile["vel"] * delta
 	var pos: Vector2 = projectile["pos"]
 	if pos.distance_to(robot_pos()) <= HIT_RADIUS:
-		_resolve(true, "%s agganciato!" % current_piece().capitalize())
+		_resolve(true, "%s!" % _with_gender("%s agganciat", current_piece()))
 	elif pos.y > 1.05 or pos.x > 1.05 or pos.x < -0.05:
-		_resolve(false, "%s mancato: andrà ricostruito" % current_piece().capitalize())
+		_resolve(false, "%s: andrà ricostruit%s" % [_with_gender("%s mancat", current_piece()), "a" if current_piece() == "gamba" else "o"])
 
 
 ## Velocità iniziale per un angolo (radianti, 0 = destra, positivo = verso l'alto) e una forza 0-1.
@@ -94,6 +94,11 @@ func preview(angle: float, power: float) -> PackedVector2Array:
 		pos += vel * dt
 		t += dt
 	return points
+
+
+## «Braccio agganciato», «Gamba agganciata».
+static func _with_gender(text: String, kind: String) -> String:
+	return (text % kind.capitalize()) + ("a" if kind == "gamba" else "o")
 
 
 func _resolve(hit: bool, text: String) -> void:

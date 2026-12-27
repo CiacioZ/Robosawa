@@ -65,6 +65,22 @@ static func plan_next(rolls: Array = []) -> Dictionary:
 	return encounter
 
 
+## Che mostro è il Boss di uno scontro: [disegno, nome]. Le famiglie dipendono dal Bioma
+## della base, le nemesi dalla Tesi.
+static func species(encounter: Dictionary) -> Array:
+	var ability: String = encounter.get("ability", "")
+	if EnemyData.NEMESIS_SPECIES.has(ability):
+		return EnemyData.NEMESIS_SPECIES[ability]
+	return EnemyData.SPECIES.get(GameState.base_type, {}).get(encounter.get("family", ""), EnemyData.UNKNOWN_SPECIES)
+
+
+## Il nome da mostrare: «Karapax (Corazzati)», o solo la famiglia se la specie non c'è.
+static func title(encounter: Dictionary) -> String:
+	var family: String = encounter.get("name", "Nemici")
+	var beast: String = encounter["species"][1] if encounter.has("species") else species(encounter)[1]
+	return family if beast == "" or beast == family else "%s (%s)" % [beast, family]
+
+
 ## Modificatori della famiglia (le nemesi hanno statistiche normali, conta l'abilità).
 static func family_mods(encounter: Dictionary) -> Dictionary:
 	return EnemyData.FAMILIES.get(encounter.get("family", ""),
@@ -149,7 +165,7 @@ static func intelligence_report() -> String:
 	var radar := radar_level()
 	if radar < RADAR_FAMILY:
 		return "Prossimo nemico: sconosciuto (%s)" % ("Radar fuori uso" if has_radar() else "serve un Radar")
-	var text := "Prossimo nemico: %s Lv%d%s" % [e["name"], e["level"], " (NEMESI)" if e["nemesis"] else ""]
+	var text := "Prossimo nemico: %s Lv%d%s" % [title(e), e["level"], " (NEMESI)" if e["nemesis"] else ""]
 	if radar >= RADAR_DETAILS and not GameState.adaptations.is_empty():
 		var names: Array = GameState.adaptations.map(func(id): return EnemyData.ADAPTATIONS[id]["name"])
 		text += " — adattati: " + ", ".join(names)

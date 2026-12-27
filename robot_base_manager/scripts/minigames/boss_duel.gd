@@ -12,7 +12,7 @@ extends RefCounted
 enum Stage { DECIDE, CALIBRATE, FINISHER, AFTER, OVER }
 
 const CALIBRATE_SECONDS := 6.0 # poi il colpo parte senza calibrazione
-const AFTER_SECONDS := 2.0     # si guarda l'esito dello scambio
+const AFTER_SECONDS := 2.8     # si guarda l'esito dello scambio
 const AUTO_SECONDS := 0.4      # Pilota automatico: attesa prima di ogni scambio
 const NEEDLE_SPEED := 0.45     # frazioni della barra al secondo (lo Stress lo accelera)
 const ZONE_BASE := 0.10        # metà della zona verde, più ZONE_PER_SKILL × Tecnica
@@ -60,13 +60,13 @@ const NAMES := {
 }
 const DESCRIPTIONS := {
 	"maglio_perforante": "Colpo base, gratis",
-	"scudo_energetico": "Non attacca, para quasi tutto",
-	"manovra_evasiva": "Non attacca, schiva quasi tutto",
-	"attacco_combinato": "Rende di più con Piloti affiatati",
-	"colpo_finale": "Il più forte: Boss sotto il 30%",
-	"aggancio_magnetico": "Blocca il Boss: non colpisce",
-	"salto_temporale": "Annulla l'ultimo colpo subito",
-	"arma_a_chiamata": "Potentissima, una volta sola",
+	"scudo_energetico": "Para quasi tutto",
+	"manovra_evasiva": "Schiva quasi tutto",
+	"attacco_combinato": "Meglio con Piloti affiatati",
+	"colpo_finale": "Il colpo più forte",
+	"aggancio_magnetico": "Il Boss non colpisce",
+	"salto_temporale": "Annulla l'ultimo colpo",
+	"arma_a_chiamata": "Una volta sola",
 }
 
 var cm: CombatManager

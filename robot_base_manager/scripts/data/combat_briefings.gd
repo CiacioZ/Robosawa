@@ -40,6 +40,7 @@ static func _sortita(cm: CombatManager) -> Dictionary:
 	var no_boss: bool = cm != null and cm.plan != null and not cm.plan.boss
 	var tips: Array[String] = [
 		"La scritta grande sotto il campo ti dice sempre che cosa puoi fare in quel momento.",
+		"Sparano solo le navi nemiche con la freccia sotto: quando si illuminano, il colpo sta per partire.",
 		"Alza lo scudo solo sulle navicelle che stanno per cadere: la riserva finisce in fretta e cala finché lo scudo resta alzato.",
 		"«Concentra fuoco» fa più danni ma ne fa subire di più; «Difendi» e «Copri» proteggono ma rallentano la Sortita.",
 	]
@@ -68,26 +69,26 @@ static func _aggancio(cm: CombatManager) -> Dictionary:
 	match GameState.robot_archetype:
 		GameData.RobotArchetype.SQUADRA_COMBINATA:
 			return {
-				"title": "FASE 2 — AGGANCIO: SINCRONIA DEI PILOTI",
-				"goal": "Ogni Pilota ha una corsia con un cerchio che scivola via dal centro. Per 10 secondi tieni tutti i cerchi nella fascia verde: più tempo restano in sintonia, più Attacco, Difesa e Velocità avrà il Robot contro il Boss (fino a +15%, o −15% se va male).",
+				"title": "FASE 2 — AGGANCIO: LA SQUADRA IN SINTONIA",
+				"goal": "Le navicelle volano in formazione, ognuna nel suo anello, ma tendono a scivolare fuori. Per 10 secondi tienile tutte dentro: più restano in sintonia, più Attacco, Difesa e Velocità avrà il Robot contro il Boss (fino a +15%, o −15% se va male). Poi si uniscono.",
 				"keys": [
-					["Clic su una corsia", "Spinge quel cerchio verso il centro."],
-					["Spazio", "Spinge il cerchio più lontano dal centro."],
-					["1 – 5", "Spinge il cerchio di quel Pilota (il numero è scritto sotto la corsia)."],
+					["Clic su una navicella", "La spinge verso il centro del suo anello."],
+					["Spazio", "Spinge la navicella più lontana dal suo anello."],
+					["1 – 5", "Spinge la navicella di quel Pilota (il numero è scritto accanto al nome)."],
 				],
 				"tips": [
-					"Intervieni prima che un cerchio esca dalla fascia, non dopo.",
+					"Intervieni prima che una navicella esca dall'anello, non dopo. Se due vicine sono in sintonia, una scarica le unisce.",
 					"Gli amici si muovono insieme, i rivali si respingono: le coppie in rivalità scappano in direzioni opposte.",
-					"Lo Stress fa scivolare i cerchi più in fretta.",
+					"Lo Stress fa scivolare le navicelle più in fretta.",
 					"«Automatico» chiude subito con il risultato medio (statistiche invariate).",
 				],
 			}
 		GameData.RobotArchetype.MODULARE_MAGNETICO:
 			return {
-				"title": "FASE 2 — AGGANCIO: BUILD-UP DEI COMPONENTI",
-				"goal": "Il nucleo del Robot si muove in alto. Dal lanciatore in basso a sinistra lancia i 4 componenti, uno alla volta: ogni pezzo che colpisce il Robot si aggancia. Braccia = Attacco, gambe = Difesa e Velocità contro il Boss.",
+				"title": "FASE 2 — AGGANCIO: BRACCIA E GAMBE DALLA CATAPULTA",
+				"goal": "Il torso del Robot è sospeso in aria sul suo campo magnetico. Dalla catapulta dell'Hangar lancia braccia e gambe, una alla volta: chi entra nel campo, l'anello tratteggiato, scatta al suo posto. Le braccia danno Attacco, le gambe Difesa e Velocità contro il Boss.",
 				"keys": [
-					["Mouse", "Mira: la direzione dal lanciatore al puntatore è l'angolo, la distanza è la forza. I puntini mostrano l'inizio della traiettoria."],
+					["Mouse", "Mira: la direzione dalla catapulta al puntatore è l'angolo, la distanza è la forza. I puntini mostrano l'inizio della traiettoria."],
 					["Clic o Spazio", "Lancia il pezzo."],
 				],
 				"tips": [
@@ -99,14 +100,14 @@ static func _aggancio(cm: CombatManager) -> Dictionary:
 				],
 			}
 	return {
-		"title": "FASE 2 — AGGANCIO: DOCKING DEL PILDER",
-		"goal": "Il Pilder scende da solo verso l'aggancio sulla testa del Robot, che ondeggia in battaglia. Allinealo e aggancia quando è nella zona in basso: più sei centrato, più Attacco e Difesa avrà il Robot contro il Boss (fino a +15%, o −15% se va male).",
+		"title": "FASE 2 — AGGANCIO: IL PILDER NELLA TESTA DEL TITANO",
+		"goal": "Il Titano emerge spento dalla vasca di lancio e ondeggia sull'acqua. Il Pilder, la navicella del Pilota, scende da solo verso la sua testa: tienilo in asse e aggancia sotto la linea gialla. Più sei centrato, più Attacco e Difesa avrà il Robot contro il Boss (fino a +15%, o −15% se va male).",
 		"keys": [
 			["← / →", "Sposta il Pilder a sinistra e a destra."],
 			["Spazio o clic", "Aggancia, quando il Pilder è sotto la linea gialla."],
 		],
 		"tips": [
-			"Segui l'ondeggiamento dell'aggancio e premi quando il Pilder è proprio sopra il centro.",
+			"Segui il fascio di luce: è verde quando il Pilder è abbastanza in asse.",
 			"Se arrivi in fondo senza agganciare, l'aggancio d'emergenza vale la metà.",
 			"La Tecnica del Pilota allarga la tolleranza; Stress e lancio in ritardo fanno ondeggiare di più.",
 			"«Automatico» chiude subito con il risultato medio (statistiche invariate).",

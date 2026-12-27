@@ -1386,7 +1386,7 @@ func test_intelligence_report_and_nemesis_aftermath():
 	_build("generator")
 	_build("radar")
 	assert_eq(EnemyManager.radar_level(), 1, "Radar powered by the Generator next to it")
-	assert_string_contains(_view.robot_panel.pilots_label.text, "Sciame Lv1 (NEMESI)")
+	assert_string_contains(_view.robot_panel.pilots_label.text, "(Sciame) Lv1 (NEMESI)")
 	assert_string_contains(_view.info_label.text, "Radar")
 	_view.combat_manager.encounter = GameState.next_enemy.duplicate()
 	_view.combat_manager.boss = { "level": 1 }
@@ -1521,6 +1521,34 @@ func test_first_fight_is_only_the_sortie_and_common_ones_are_quick():
 	_launch()
 	assert_true(cm.plan.quick, "A common enemy after the first fights")
 	assert_true(_view._combat_view.order_card.is_open(), "One order")
+
+
+## La Sortita chiude la sua scena sopra la fase dopo, che intanto aspetta.
+func test_next_phase_waits_for_the_end_of_the_sortie():
+	UiSettings.farewells_in_headless = true
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	_setup_base_and_robot()
+	_skip_intro_fights()
+	_launch()
+	var cm: CombatManager = _view.combat_manager
+	var sortie = _view._combat_view
+	var guard := 0
+	while cm.current_phase == CombatManager.CombatPhase.SHOOTER and guard < 300:
+		cm.resolve_shooter_turn("attacca")
+		guard += 1
+	assert_ne(cm.current_phase, CombatManager.CombatPhase.SHOOTER)
+	var next = _view._combat_view
+	assert_ne(next, sortie)
+	assert_gt(sortie.get_index(), next.get_index(), "The last explosions stay on top")
+	assert_false(next.can_process(), "The next phase waits")
+	var e := InputEventKey.new()
+	e.keycode = KEY_SPACE
+	e.pressed = true
+	sortie._unhandled_key_input(e)
+	assert_true(next.can_process(), "Space goes on")
+	await wait_process_frames(2)
+	assert_false(is_instance_valid(sortie))
+	UiSettings.farewells_in_headless = false
 
 
 func test_fight_report_pauses_then_the_game_goes_on():

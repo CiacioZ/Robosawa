@@ -907,11 +907,14 @@ func _launch_with_scramble() -> void:
 
 
 func _on_combat_phase_changed(phase: CombatManager.CombatPhase) -> void:
+	var leaving: Control = null      # la Sortita appena finita, che chiude la sua scena
 	if _combat_view != null:
 		if phase == CombatManager.CombatPhase.NONE and fight_report.is_open():
 			# Fine dello scontro: l'ultima scena resta sotto il resoconto
 			_closing_view = _combat_view
 			_closing_view.process_mode = Node.PROCESS_MODE_ALWAYS
+		elif _combat_view.has_method("play_farewell") and UiSettings.farewells_enabled():
+			leaving = _combat_view
 		else:
 			_combat_view.queue_free()
 		_combat_view = null
@@ -924,9 +927,13 @@ func _on_combat_phase_changed(phase: CombatManager.CombatPhase) -> void:
 		CombatManager.CombatPhase.ROBOT:
 			_combat_view = RobotScene.instantiate()
 		_:
+			if leaving != null:
+				leaving.queue_free()
 			return
 
 	add_child(_combat_view)
+	if leaving != null:
+		_play_farewell(leaving, _combat_view)
 	resource_manager.robot_away = true
 	# Lo scontro è in tempo reale: la base riparte
 	if time_paused:
@@ -934,14 +941,35 @@ func _on_combat_phase_changed(phase: CombatManager.CombatPhase) -> void:
 	_combat_view.set_combat_manager(combat_manager)
 
 
+## La chiusura della Sortita resta sopra la fase dopo, che comincia quando è finita.
+func _play_farewell(leaving: Control, next: Control) -> void:
+	move_child(leaving, next.get_index())
+	next.process_mode = Node.PROCESS_MODE_DISABLED
+	leaving.farewell_done.connect(func():
+		leaving.queue_free()
+		if _combat_view != null:
+			_combat_view.process_mode = Node.PROCESS_MODE_INHERIT)
+	leaving.play_farewell()
+
+
 ## Il resoconto mette in pausa finché non lo si chiude; poi viene la trama, se c'è.
 func _show_fight_report(victory: bool, lines: Array) -> void:
 	if not UiSettings.fight_reports_enabled() or game_over_dialog.visible:
 		return
 	var region := WorldManager.region_name(_fought_in) if _fought_in != "" else ""
-	fight_report.show_report(victory, "%s Lv%d%s" % [combat_manager.encounter.get("name", "Nemici"),
-		combat_manager.encounter.get("level", 1), " — " + region if region != "" else ""], lines)
+	fight_report.show_report(victory, "%s Lv%d%s" % [EnemyManager.title(combat_manager.encounter),
+		combat_manager.encounter.get("level", 1), " — " + region if region != "" else ""], lines,
+		_ending_seconds())
 	get_tree().paused = true
+
+
+## Quanto dura l'ultima scena prima della scheda del resoconto.
+func _ending_seconds() -> float:
+	if _combat_view != null and _combat_view.get("duel_panel") != null:
+		return BossStage.ENDING_SECONDS
+	if _combat_view != null and _combat_view.has_method("play_farewell"):
+		return SortieStage.ENDING_SECONDS
+	return FightReport.DELAY
 
 
 func _on_fight_report_closed() -> void:

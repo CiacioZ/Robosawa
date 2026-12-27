@@ -6,11 +6,15 @@
 # solo un ordine e la Sortita va da sola, veloce.
 extends Control
 
+## La chiusura della Sortita è finita: si può passare alla fase dopo
+signal farewell_done
+
 const TACTICAL_COMMANDS := ["attacca", "concentra_fuoco", "difendi", "copri", "ritirata"]
 const STANCE_NAMES := {
 	"attacca": "Attacca", "concentra_fuoco": "Concentra fuoco", "difendi": "Difendi",
 	"copri": "Copri", "ritirata": "Ritirata",
 }
+const STANCE_SHORT := { "concentra_fuoco": "Concentra" }
 
 const QUICK_SPEED := 5.0
 
@@ -21,21 +25,31 @@ var order_card: OrderCard
 var order_id := "metodo"       # ordine dello scontro rapido
 var _volleys := 0
 var _stance_buttons := {}
-var _shield_buttons: Array[Button] = []
+var _shield_full := 0.1        # la riserva degli scudi all'inizio
+var _cards: Array[ShipCard] = []
 ## Istruzioni prima della fase: finché sono aperte la Sortita è ferma
 var briefing: PhaseBriefing
+var _farewell := false         # si guarda la chiusura mentre la fase dopo aspetta
 
 @onready var arena: SortieArena = %Arena
 @onready var enemy_label: Label = %EnemyLabel
 @onready var barrage_label: Label = %BarrageLabel
 @onready var shields_box: HBoxContainer = %ShieldsBox
 @onready var shield_label: Label = %ShieldLabel
+@onready var shield_bar: ProgressBar = %ShieldBar
+@onready var barrage_button: Button = %BarrageButton
+@onready var barrage_bar: ProgressBar = %BarrageBar
+@onready var stance_label: Label = %StanceLabel
 @onready var commands_container: HBoxContainer = %CommandsContainer
 @onready var log_label: Label = %LogLabel
 @onready var pause_button: Button = %PauseButton
 @onready var auto_check: CheckButton = %AutoCheck
 @onready var console: PanelContainer = %Console
 @onready var title_label: Label = %Title
+
+
+func _enter_tree() -> void:
+	theme = CombatLook.theme()
 
 
 func _ready() -> void:
@@ -50,12 +64,26 @@ func _ready() -> void:
 		var cmd: String = TACTICAL_COMMANDS[i]
 		var btn := Button.new()
 		btn.toggle_mode = true
-		btn.text = "%d %s" % [i + 1, STANCE_NAMES[cmd]]
+		btn.text = "%d %s" % [i + 1, STANCE_SHORT.get(cmd, STANCE_NAMES[cmd])]
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.tooltip_text = "Fuoco ×%.1f, danni subiti ×%.1f" % CombatManager.SHOOTER_COMMANDS[cmd]
+		btn.tooltip_text = "%s: fuoco ×%.1f, danni subiti ×%.1f" % ([STANCE_NAMES[cmd]] + CombatManager.SHOOTER_COMMANDS[cmd])
+		btn.custom_minimum_size = Vector2(80, 84)
+		btn.icon = CombatLook.icon(cmd)
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		btn.add_theme_constant_override("icon_max_width", 36)
+		btn.add_theme_font_size_override("font_size", 14)
 		btn.pressed.connect(_set_stance.bind(cmd))
 		commands_container.add_child(btn)
 		_stance_buttons[cmd] = btn
+	barrage_button.icon = CombatLook.icon("sbarramento")
+	barrage_button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	barrage_button.add_theme_constant_override("icon_max_width", 48)
+	barrage_button.pressed.connect(_fire_best)
+	barrage_label.add_theme_font_override("font", CombatLook.DISPLAY)
+	barrage_label.add_theme_font_size_override("font_size", 18)
+	CombatLook.thin_bar(barrage_bar, UiPalette.YELLOW)
+	CombatLook.thin_bar(shield_bar, Color("#46b8e8"))
 
 
 func set_combat_manager(cm: CombatManager) -> void:
@@ -64,15 +92,12 @@ func set_combat_manager(cm: CombatManager) -> void:
 	auto_check.button_pressed = cm.sortie_auto
 	log_label.text = cm.scramble_message
 	if cm.plan != null and not cm.plan.boss:
-		title_label.text = "SORTITA — Solo un'avanguardia, senza Boss"
-	CombatConsole.pad(console)
+		title_label.text = "SORTITA — Solo un'avanguardia"
 	for i in cm.navicelle.size():
-		var btn := Button.new()
-		btn.toggle_mode = true
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.pressed.connect(_on_shield_pressed.bind(i))
-		shields_box.add_child(btn)
-		_shield_buttons.append(btn)
+		var card := ShipCard.create(i, cm.navicelle[i]["pilot"].name)
+		card.pressed.connect(_on_shield_pressed.bind(i))
+		shields_box.add_child(card)
+		_cards.append(card)
 	var bar := pause_button.get_parent()
 	bar.add_child(UiSettings.make_speed_button())
 	bar.add_child(PhaseBriefing.make_help_button(
@@ -113,8 +138,12 @@ func _play_in_full() -> void:
 
 
 func _process(delta: float) -> void:
-	if combat_manager == null or paused or _briefing_open() \
-			or combat_manager.current_phase != CombatManager.CombatPhase.SHOOTER:
+	if combat_manager == null or paused or _briefing_open():
+		return
+	if combat_manager.current_phase != CombatManager.CombatPhase.SHOOTER:
+		_refresh_cards()          # Sortita finita: gli ultimi colpi arrivano
+		if _farewell and (arena.stage == null or arena.stage.ending_time() >= SortieStage.ENDING_SECONDS):
+			_end_farewell()
 		return
 	var result := combat_manager.sortie_step(delta * (QUICK_SPEED if _is_quick() else UiSettings.combat_time_scale()))
 	if result.has("dealt"):
@@ -127,6 +156,19 @@ func _process(delta: float) -> void:
 		_refresh()
 
 
+## La Sortita è finita e la fase dopo aspetta sotto: ultime esplosioni, poi farewell_done.
+func play_farewell() -> void:
+	_farewell = true
+	prompt.show_prompt("SPAZIO", "Avanti")
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func _end_farewell() -> void:
+	if _farewell:
+		_farewell = false
+		farewell_done.emit()
+
+
 func _briefing_open() -> bool:
 	return (briefing != null and briefing.is_open()) or (order_card != null and order_card.is_open())
 
@@ -135,6 +177,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or _briefing_open():
 		return
 	var key: int = event.keycode
+	if _farewell:
+		if key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+			_end_farewell()
+		get_viewport().set_input_as_handled()
+		return
 	if key == KEY_P:
 		_toggle_pause()
 	elif key == KEY_SPACE:
@@ -150,11 +197,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _toggle_pause() -> void:
 	paused = not paused
-	pause_button.text = "▶ Riprendi (P)" if paused else "⏸ Pausa (P)"
+	pause_button.text = "Riprendi (P)" if paused else "Pausa (P)"
+	if arena.stage != null:
+		arena.stage.frozen = paused
 
 
 ## Spazio: lo sbarramento sul gruppo di nemici più fitto.
 func _fire_best() -> void:
+	_end_farewell()
 	if combat_manager == null or paused or _briefing_open() or _is_quick():
 		return
 	var target := combat_manager.best_barrage_target()
@@ -214,13 +264,18 @@ func _on_shield_pressed(index: int) -> void:
 
 
 func _on_barrage_requested(pos: Vector2) -> void:
-	if combat_manager == null or paused or _briefing_open():
+	if _farewell:
+		_end_farewell()
+		return
+	if combat_manager == null or paused or _briefing_open() \
+			or combat_manager.current_phase != CombatManager.CombatPhase.SHOOTER:
 		return
 	var shot := combat_manager.fire_barrage(pos)
 	if shot.is_empty():
 		log_label.text = "Sbarramento in ricarica"
 		return
-	log_label.text = "💥 Sbarramento: %d nemici colpiti, %d danni" % [shot["hits"], shot["dealt"]]
+	log_label.text = "Sbarramento: nessun nemico in quel punto" if shot["hits"] == 0 \
+		else "Sbarramento: %d %s, %d danni" % [shot["hits"], "nemico colpito" if shot["hits"] == 1 else "nemici colpiti", shot["dealt"]]
 	_refresh()
 
 
@@ -234,18 +289,29 @@ func _refresh() -> void:
 		var e: Dictionary = cm.enemies[0]
 		enemy_label.text += " · Lv%d · ATK %d · DEF %d" % [e["level"], e["attack"], e["defense"]]
 	_refresh_prompt()
-	barrage_label.text = "💥 Sbarramento: %s" % ("PRONTO" if cm.barrage_cooldown <= 0.0
-		else "ricarica %.1f s" % cm.barrage_cooldown)
-	shield_label.text = "🛡 Scudi (S): %.1f s" % cm.shield_reserve
-	for i in _shield_buttons.size():
-		var nav: Dictionary = cm.navicelle[i]
-		var btn := _shield_buttons[i]
-		btn.text = "%s %d/%d" % [nav["pilot"].name, nav["hp"], nav["max_hp"]]
-		btn.set_pressed_no_signal(nav.get("shield", false))
-		btn.disabled = nav["hp"] <= 0
+	arena.aiming = not cm.sortie_auto and not _is_quick()
+	var ready := cm.barrage_cooldown <= 0.0
+	barrage_label.text = "PRONTO\nSpazio" if ready else "Ricarica\n%.1f s" % cm.barrage_cooldown
+	barrage_button.disabled = not ready
+	barrage_bar.value = 1.0 - cm.barrage_cooldown / CombatManager.BARRAGE_COOLDOWN
+	_shield_full = maxf(_shield_full, cm.shield_reserve)
+	shield_bar.value = cm.shield_reserve / maxf(_shield_full, 0.1)
+	shield_label.text = "%.1f s" % cm.shield_reserve
+	_refresh_cards()
 	for cmd in _stance_buttons:
 		_stance_buttons[cmd].set_pressed_no_signal(cmd == cm.stance)
-	arena.queue_redraw()
+	var mods: Array = CombatManager.SHOOTER_COMMANDS.get(cm.stance, [1.0, 1.0])
+	stance_label.text = "fuoco ×%s · danni ×%s" % [_times(mods[0]), _times(mods[1])]
+
+
+func _refresh_cards() -> void:
+	for i in _cards.size():
+		var nav: Dictionary = combat_manager.navicelle[i]
+		_cards[i].refresh(nav, arena.stage.shown_hp(i) if arena.stage != null else nav["hp"])
+
+
+func _times(value: float) -> String:
+	return ("%.1f" % value).replace(".", ",").trim_suffix(",0")
 
 
 func _log_volley(result: Dictionary) -> void:
@@ -259,5 +325,5 @@ func _log_volley(result: Dictionary) -> void:
 	elif result["cold"]:
 		text += " — Armi non ancora cariche"
 	if result.get("phased", 0) > 0:
-		text += " — ⚛ Sfasamento: %d colpi nemici attraversano le navicelle" % result["phased"]
+		text += " — Sfasamento: %d colpi nemici attraversano le navicelle" % result["phased"]
 	log_label.text = text

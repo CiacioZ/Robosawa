@@ -19,23 +19,24 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.047, 0.094, 0.141, 0.96)
+color = Color(0.031, 0.059, 0.094, 1)
 
 [node name="VBox" type="VBoxContainer" parent="." unique_id=1411164113]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = 16.0
-offset_right = -24.0
-offset_bottom = -16.0
+offset_left = 20.0
+offset_top = 10.0
+offset_right = -20.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="TopBar" type="HBoxContainer" parent="VBox" unique_id=1333553633]
 layout_mode = 2
+theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="VBox/TopBar" unique_id=1241600940]
 unique_name_in_owner = true
@@ -51,11 +52,6 @@ focus_mode = 0
 tooltip_text = "Il computer di bordo completa l'Aggancio col risultato medio"
 text = "Automatico"
 
-[node name="HelpLabel" type="Label" parent="VBox" unique_id=1073589832]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 3
-
 [node name="Arena" type="Control" parent="VBox" unique_id=479450113]
 unique_name_in_owner = true
 layout_mode = 2
@@ -63,19 +59,43 @@ size_flags_vertical = 3
 script = ExtResource("2")
 
 [node name="Console" type="PanelContainer" parent="VBox" unique_id=437132244]
+custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 
 [node name="HBox" type="HBoxContainer" parent="VBox/Console" unique_id=440034950]
 layout_mode = 2
+theme_override_constants/separation = 28
 
-[node name="StatusLabel" type="Label" parent="VBox/Console/HBox" unique_id=1163636633]
-unique_name_in_owner = true
+[node name="Words" type="VBoxContainer" parent="VBox/Console/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="StatusLabel" type="Label" parent="VBox/Console/HBox/Words" unique_id=1163636633]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
 autowrap_mode = 3
+
+[node name="HelpLabel" type="Label" parent="VBox/Console/HBox/Words" unique_id=1073589832]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.79, 0.85, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="Gauges" type="HBoxContainer" parent="VBox/Console/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 22
 
 [node name="ContinueButton" type="Button" parent="VBox/Console/HBox" unique_id=610084770]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 54)
 layout_mode = 2
+size_flags_vertical = 4
 focus_mode = 0
-text = "Al Boss ▶"
+theme_type_variation = &"PrimaryButton"
+text = "Al Boss"

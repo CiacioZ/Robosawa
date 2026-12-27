@@ -45,23 +45,37 @@ Pose: `attesa` (aspetta o fa la guardia), `chiave`, `pc`, `martello`, `ampolla`,
 (sdraiati), `seduto` (crollo, catatonia), `folle`, `medita`.
 
 ## Combattimenti — `combat/` (sezione `combat` di `art.json`)
-Bozza generata da `python3 tools/art/combat_draft.py`. Ogni voce ha `image`, `size` (un
+Ogni voce ha `image`, `size` (un
 fotogramma) e, se serve, `frames`, `rows` o `names` (l'ordine di righe o colonne).
 Il gioco sceglie da solo la grandezza dei pixel in base allo spazio (sempre un numero intero
 di pixel dello schermo su Retina): `pixel_height` è quanti pixel d'arte devono stare in altezza.
 
-* **Sortita** (`sortie`): `navicelle` (una riga per navicella, colonne: 2 fotogrammi di volo e
-  il relitto), `nemici` (una riga per famiglia o nemesi, come in `rows`; 2 fotogrammi; rivolti
-  verso il basso), `esplosione` e `sbarramento` (6 fotogrammi), `scudo` (2), `colpi`
-  (laser, plasma, missile, colpo sfasato), `mirino` (pronto, in ricarica), `luna`.
-* **Scontro col Boss** (`boss`): `robot` (una colonna per posa in `names`, rivolto a destra,
-  `anchor` = punto dei piedi), `boss` (righe = famiglie, nemesi e `robot_nero` per Kurogane;
-  colonne = pose; rivolto a sinistra), `impatto` (4), `barriera` (2). Sfondo, raggi e
-  scritte dei danni sono disegnati dal gioco.
-* **Aggancio** (`docking`): `pilder` (2), `testa` (la testa del Robot con l'aggancio in cima),
-  `nuvole` (3 varianti), `nucleo` (il Modulare senza braccia e gambe), `pezzi`
-  (righe braccio/gamba, colonne ruotate di 0/90/180/270°), `lanciatore`.
-  Nella Sincronia i piloti sono le figure del personale.
+* **Sortita** (`sortie`), generata da `tools/art/scontro/` (vedi il suo `LEGGIMI.md`): `navicelle`
+  (le terrestri, 64 × 56: una riga per posto; colonne: 8 fotogrammi di volo e il relitto), `aliene`
+  (una riga per famiglia o nemesi, come in `rows`; 8 fotogrammi, rivolte verso il basso), `nemici`
+  (le stesse in piccolo, per la mappa del mondo), `nave_madre` (`image`, `luci` a parte, e dov'è la
+  `capsula` col Boss), `tinte` (per ogni specie di Boss una tavolozza per livrea: colori da
+  sostituire `da` e nuovi `a`, li cambia lo shader), `effetti` (strisce: esplosione, scudo, onda
+  d'urto, missile), `sfondo` (piani larghi 1200). La regia è in `scenes/combat/sortie_stage.gd`.
+* **Scontro col Boss** (`boss`), generato da `tools/art/scontro/` (vedi il suo `LEGGIMI.md`):
+  `lottatori` (il Robot, `robot_nero` per Kurogane, i 22 mostri di `EnemyData.SPECIES`,
+  `NEMESIS_SPECIES` e `FINAL_SPECIES`, `invasori` di riserva), ognuno con `image` (griglia di
+  fotogrammi, `cols` per riga), `size`, `anchor` (i piedi), `anims` (`start`, `count`, `fps`,
+  `loop` e i `punti` da cui partono i colpi), `misure` in pixel dai piedi (`alto`, `centro`,
+  `bersaglio` = dove lo si colpisce, `ombra`, `slancio`) e `tinte`: le livree, con i colori da
+  sostituire (`da`) e quelli nuovi (`a`). Il Robot guarda a destra, i mostri a sinistra.
+  `effetti` (strisce di fotogrammi), `sfondo` (piani 1200 × 330, col terreno alla riga 280),
+  `icone` (48 × 48: 24 pixel d'arte raddoppiati). La regia è in `scenes/combat/boss_stage.gd`.
+* **Aggancio** (`docking`), generato da `tools/art/scontro/`: `pezzi` (griglie di fotogrammi) e
+  `luoghi` (sfondi e strisce; `verticale` se i fotogrammi sono uno sotto l'altro). Titano: `busto`
+  (8 fotogrammi, da spento ad acceso), `pilder` (le ali si ripiegano; l'ultimo coi motori spenti),
+  `vasca`, `cascata`, `acqua`, `schiuma`. Squadra: `squadra` (una riga per navicella, muso da in giù
+  a in su, due fiamme ciascuna), `giorno`, `nuvole`. Modulare: `modulare` (i pezzi montati, nella
+  stessa cella: si sovrappongono nell'ordine di `names`), `pezzi` (in volo, 16 rotazioni),
+  `catapulta` (alzo da 0 a 90 gradi), `notte`, `aurora_a`, `aurora_b`, `base`, `hangar`. La regia è in
+  `scenes/combat/titan_dock_stage.gd`, `squad_dock_stage.gd` e `modular_dock_stage.gd`.
+* Il Robot finito è quello dello scontro col Boss: `robot` (Titano), `robot_squadra`,
+  `robot_modulare` tra i `lottatori`, coi loro pugni `pugno`, `pugno_squadra`, `pugno_modulare`.
 
 ## Mappa del mondo — `world/` (sezione `world` di `art.json`)
 Bozza generata da `python3 tools/art/world_draft.py` (servono Pillow e `global-land-mask`).

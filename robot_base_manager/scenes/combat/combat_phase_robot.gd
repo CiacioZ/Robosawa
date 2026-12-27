@@ -7,12 +7,12 @@
 extends Control
 
 const STANCE_KEYS := { KEY_S: "scudo", KEY_E: "evasione", KEY_A: "affondo", KEY_R: "ripara" }
-const STANCE_ICONS := { "scudo": "🛡", "evasione": "💨", "affondo": "⚔", "ripara": "🔧" }
 const QUICK_SPEED := 3.0       # scontri rapidi: il duello scorre più in fretta
 
 var combat_manager: CombatManager
 var duel: BossDuel
 var paused := false
+var _hp_shown := [0, 0]        # HP mostrati dalle barre: Robot e Boss
 var _rng := RandomNumberGenerator.new()
 
 @onready var robot_stats_label: Label = %RobotStatsLabel
@@ -25,6 +25,7 @@ var _rng := RandomNumberGenerator.new()
 @onready var live_label: Label = %LiveLabel
 @onready var skip_button: Button = %SkipButton
 @onready var intent_name: Label = %IntentName
+@onready var intent_icon: TextureRect = %IntentIcon
 @onready var intent_hint: Label = %IntentHint
 @onready var commands_container: GridContainer = %CommandsContainer
 @onready var stances_container: VBoxContainer = %StancesContainer
@@ -47,6 +48,10 @@ var briefing: PhaseBriefing
 var _finisher_briefed := false
 
 
+func _enter_tree() -> void:
+	theme = CombatLook.theme()
+
+
 func _ready() -> void:
 	_rng.randomize()
 	pause_button.pressed.connect(_toggle_pause)
@@ -58,10 +63,8 @@ func _ready() -> void:
 	prompt.pressed.connect(_main_action)
 	live_box.add_child(prompt)
 	live_box.move_child(prompt, 0)
-	CombatConsole.pad($VBox/Console)
-	CombatConsole.pad(crisis_box)
-	_color_bar(boss_bar, Color(0.9, 0.3, 0.3))
-	_color_bar(robot_bar, Color(0.35, 0.7, 1.0))
+	CombatLook.bar(robot_bar, Color("#3f9be0"), -0.5)
+	CombatLook.bar(boss_bar, Color("#e23a2a"), 0.5)
 
 
 func set_combat_manager(cm: CombatManager) -> void:
@@ -99,7 +102,7 @@ func _ask_order() -> void:
 	var robot: RobotData = GameState.robot
 	var ratio := float(robot.hp) / maxi(robot.max_hp, 1)
 	var boss: Dictionary = combat_manager.boss
-	order_card.ask("IL BOSS — %s Lv%d" % [combat_manager.encounter.get("name", ""), boss.get("level", 1)],
+	order_card.ask("IL BOSS — %s Lv%d" % [EnemyManager.title(combat_manager.encounter), boss.get("level", 1)],
 		"Il Robot arriva con %d HP su %d. Come lo affronta?" % [robot.hp, robot.max_hp],
 		OrderCard.suggestion(ratio), true)
 
@@ -122,7 +125,7 @@ func _process(delta: float) -> void:
 	if duel.stage == BossDuel.Stage.OVER:
 		# Scontro finito, sotto il resoconto: l'ultimo colpo arriva fino in fondo
 		duel.stage_time += delta
-		duel_panel.queue_redraw()
+		_refresh()
 		return
 	var quick := combat_manager.plan != null and combat_manager.plan.quick
 	duel.step(delta * (QUICK_SPEED if quick else UiSettings.combat_time_scale()))
@@ -205,15 +208,9 @@ func _choose_stance(id: String) -> void:
 	_refresh()
 
 
-func _color_bar(bar: ProgressBar, color: Color) -> void:
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = color
-	bar.add_theme_stylebox_override("fill", fill)
-
-
 func _toggle_pause() -> void:
 	paused = not paused
-	pause_button.text = "▶ Riprendi (P)" if paused else "⏸ Pausa (P)"
+	pause_button.text = "Riprendi (P)" if paused else "Pausa (P)"
 
 
 # --- Aggiornamento dello schermo ---
@@ -223,17 +220,26 @@ func _refresh() -> void:
 		return
 	var robot: RobotData = GameState.robot
 	var stats := combat_manager.get_reduced_robot_stats()
-	robot_stats_label.text = "Robot — HP %d/%d · ATK %d · DEF %d · VEL %d" % [robot.hp, robot.max_hp,
+	robot_bar.max_value = maxi(robot.max_hp, 1)
+	# Le barre calano quando il colpo arriva davvero nella scena, non appena si calcola
+	var waiting := duel != null and duel.stage in [BossDuel.Stage.AFTER, BossDuel.Stage.OVER] and not duel.last_result.is_empty()
+	if not waiting:
+		_hp_shown = [robot.hp, combat_manager.boss.get("hp", 0)]
+	else:
+		if duel.stage_time >= BossStage.BOSS_HITS:
+			_hp_shown[0] = robot.hp
+		if duel.stage_time >= BossStage.ROBOT_HITS:
+			_hp_shown[1] = combat_manager.boss.get("hp", 0)
+	robot_bar.value = _hp_shown[0]
+	robot_stats_label.text = "Robot — HP %d/%d · ATK %d · DEF %d · VEL %d" % [_hp_shown[0], robot.max_hp,
 		stats.get("attacco", 0), stats.get("difesa", 0), stats.get("velocita", 0)]
 	robot_stats_label.tooltip_text = combat_manager.docking_text()
-	robot_bar.max_value = maxi(robot.max_hp, 1)
-	robot_bar.value = robot.hp
 	var boss: Dictionary = combat_manager.boss
 	if not boss.is_empty():
-		boss_label.text = "%s Lv%d — HP %d/%d · ATK %d · DEF %d" % [combat_manager.encounter.get("name", ""),
-			boss.get("level", 1), boss.get("hp", 0), boss.get("max_hp", 0), boss.get("attack", 0), boss.get("defense", 0)]
+		boss_label.text = "%s Lv%d — HP %d/%d · ATK %d · DEF %d" % [EnemyManager.title(combat_manager.encounter),
+			boss.get("level", 1), _hp_shown[1], boss.get("max_hp", 0), boss.get("attack", 0), boss.get("defense", 0)]
 		boss_bar.max_value = maxi(boss.get("max_hp", 1), 1)
-		boss_bar.value = boss.get("hp", 0)
+		boss_bar.value = _hp_shown[1]
 	if duel == null:
 		return
 	_refresh_crisis()
@@ -259,6 +265,7 @@ func _refresh_decision() -> void:
 	var hidden := duel.intent_hidden()
 	var data: Dictionary = BossDuel.INTENTS[duel.intent]
 	intent_name.text = "Non si vede nulla!" if hidden else data["name"]
+	intent_icon.texture = CombatLook.icon("ignoto" if hidden else duel.intent)
 	intent_name.add_theme_color_override("font_color", UiPalette.DANGER if hidden or data["power"] >= 1.0 else UiPalette.WARNING)
 	intent_hint.text = "Blackout: il colpo del Boss è nascosto finché non torna la luce." if hidden else data["hint"]
 	if duel.exchange > BossDuel.LONG_FIGHT:
@@ -267,7 +274,7 @@ func _refresh_decision() -> void:
 		intent_hint.text += "\n⚛ Comandi invertiti: Scudo fa Evasione ed Evasione fa Scudo."
 	var moves := duel.moves()
 	if _move_buttons.keys() != moves:
-		_build_buttons(commands_container, _move_buttons, moves, _on_command_pressed, Vector2(0, 50))
+		_build_buttons(commands_container, _move_buttons, moves, _on_command_pressed, Vector2(0, 54))
 	for i in moves.size():
 		var cmd: String = moves[i]
 		var btn: Button = _move_buttons[cmd]
@@ -278,19 +285,22 @@ func _refresh_decision() -> void:
 			effect = why.get_slice(":", 0)
 		elif duel.forecast(cmd)["dealt"] > 0:
 			effect = "Infligge circa %d" % duel.forecast(cmd)["dealt"]
-		btn.text = "%d  %s%s\n%s" % [i + 1, BossDuel.NAMES[cmd], "  %d⚡" % cost if cost > 0 else "", effect]
+		btn.text = "%d  %s\n%s" % [i + 1, BossDuel.NAMES[cmd], effect]
+		_side_note(btn, str(cost) if cost > 0 and why == "" else "", UiPalette.YELLOW, "energia")
 		btn.tooltip_text = BossDuel.DESCRIPTIONS[cmd] if why == "" else why
 		btn.disabled = why != ""
 		btn.set_pressed_no_signal(cmd == duel.command)
 	var stances := duel.stances()
 	if _stance_buttons.keys() != stances:
-		_build_buttons(stances_container, _stance_buttons, stances, _choose_stance, Vector2(0, 38))
+		_build_buttons(stances_container, _stance_buttons, stances, _choose_stance, Vector2(0, 36))
 	for id in stances:
 		var btn: Button = _stance_buttons[id]
 		var why := duel.stance_unavailable(id)
 		var taken: int = duel.forecast(duel.command, id)["taken"]
-		btn.text = "%s  %s %s · %s" % [OS.get_keycode_string(STANCE_KEYS.find_key(id)), STANCE_ICONS[id], BossDuel.STANCES[id]["name"],
-			"offline" if why != "" else ("subisci ?" if taken < 0 else "subisci circa %d" % taken)]
+		btn.text = "%s  %s" % [OS.get_keycode_string(STANCE_KEYS.find_key(id)), BossDuel.STANCES[id]["name"]]
+		var worst: int = duel.forecast(duel.command, "affondo")["taken"]
+		_side_note(btn, "offline" if why != "" else ("subisci ?" if taken < 0 else "−%d HP" % taken),
+			UiPalette.MUTED if why != "" or taken < 0 else (UiPalette.GOOD if taken <= worst * 0.5 else (UiPalette.WARNING if taken < worst else UiPalette.DANGER)))
 		btn.tooltip_text = BossDuel.STANCES[id]["desc"] if why == "" else why
 		btn.disabled = why != ""
 		btn.set_pressed_no_signal(id == duel.stance)
@@ -314,14 +324,55 @@ func _build_buttons(container: Container, map: Dictionary, ids: Array, action: C
 		btn.custom_minimum_size = min_size
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(action.bind(id))
+		btn.icon = CombatLook.icon(id)
+		btn.add_theme_constant_override("icon_max_width", 28 if min_size.y < 50 else 32)
+		btn.add_theme_constant_override("h_separation", 8)
 		container.add_child(btn)
 		map[id] = btn
+
+
+## Nota a destra sul pulsante: il costo in Energia o i danni che si subiscono.
+func _side_note(btn: Button, text: String, color: Color, icon := "") -> void:
+	var row: HBoxContainer = btn.get_node_or_null("Note")
+	if row == null:
+		row = HBoxContainer.new()
+		row.name = "Note"
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation", 1)
+		row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT if icon == "" else Control.PRESET_BOTTOM_RIGHT)
+		row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		row.grow_vertical = Control.GROW_DIRECTION_BOTH if icon == "" else Control.GROW_DIRECTION_BEGIN
+		row.offset_right = -10
+		row.offset_bottom -= 0 if icon == "" else 6
+		var label := Label.new()
+		label.name = "Text"
+		row.add_child(label)
+		if icon != "":
+			var pic := TextureRect.new()
+			pic.name = "Icon"
+			pic.texture = CombatLook.icon(icon)
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.custom_minimum_size = Vector2(18, 18)
+			pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(pic)
+		btn.add_child(row)
+	row.visible = text != ""
+	row.modulate.a = 0.4 if btn.disabled else 1.0
+	var note: Label = row.get_node("Text")
+	note.text = text
+	note.add_theme_color_override("font_color", color)
 
 
 ## Mentre lo scambio è in corso: il tasto da premere, o l'esito.
 func _refresh_live() -> void:
 	skip_button.visible = duel.stage == BossDuel.Stage.CALIBRATE
 	live_label.text = ""
+	# L'esito a parole compare quando la scena l'ha già fatto vedere
+	var won: bool = combat_manager.boss.get("hp", 1) <= 0
+	var told: bool = duel.auto or duel.stage not in [BossDuel.Stage.AFTER, BossDuel.Stage.OVER] \
+		or duel.stage_time >= (BossStage.ROBOT_HITS if won else BossStage.BOSS_HITS)
+	live_label.modulate.a = 1.0 if told else 0.0
 	if duel.auto:
 		prompt.show_prompt("", "%s combatte: %s" % [_pilot_name(), FightPlan.ORDERS[duel.order_id]["name"].to_lower()])
 		live_label.text = _describe(duel.last_result)
@@ -329,7 +380,6 @@ func _refresh_live() -> void:
 	match duel.stage:
 		BossDuel.Stage.CALIBRATE:
 			prompt.show_prompt("SPAZIO", "Ferma l'ago nella zona verde", true)
-			live_label.text = "Al centro +25% di danno, nella zona +10%, fuori −10%."
 		BossDuel.Stage.FINISHER:
 			var f := duel.finisher
 			if f.stage == FinisherGame.Stage.SAFETY:

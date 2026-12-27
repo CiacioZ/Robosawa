@@ -5,14 +5,14 @@
 extends Control
 
 const TITLES := {
-	GameData.RobotArchetype.TITANO_SOLITARIO: "AGGANCIO — Docking del Pilder",
-	GameData.RobotArchetype.SQUADRA_COMBINATA: "AGGANCIO — Sincronia dei Piloti",
-	GameData.RobotArchetype.MODULARE_MAGNETICO: "AGGANCIO — Build-Up dei componenti",
+	GameData.RobotArchetype.TITANO_SOLITARIO: "AGGANCIO — Il Pilder nella testa del Titano",
+	GameData.RobotArchetype.SQUADRA_COMBINATA: "AGGANCIO — La Squadra in sintonia",
+	GameData.RobotArchetype.MODULARE_MAGNETICO: "AGGANCIO — Braccia e gambe dalla catapulta",
 }
 const HELP := {
-	GameData.RobotArchetype.TITANO_SOLITARIO: "←/→ allinea il Pilder all'aggancio che ondeggia; Spazio o clic per agganciare sotto la linea gialla. Precisione = Attacco e Difesa contro il Boss.",
-	GameData.RobotArchetype.SQUADRA_COMBINATA: "Clicca un cerchio (o premi Spazio per il più lontano) per riportarlo nella fascia verde. Tieni la squadra in sintonia per 10 secondi: Attacco, Difesa e Velocità contro il Boss.",
-	GameData.RobotArchetype.MODULARE_MAGNETICO: "Mira col mouse e clicca per lanciare: più lontano punti, più forte lanci. Braccia = Attacco, gambe = Difesa e Velocità; ogni pezzo mancato va ricostruito con le Leghe (%d a questo livello).",
+	GameData.RobotArchetype.TITANO_SOLITARIO: "Frecce sinistra e destra per restare sopra la testa del Robot, poi Spazio o clic sotto la linea gialla. Più sei centrato, più il Robot è forte.",
+	GameData.RobotArchetype.SQUADRA_COMBINATA: "Tieni ogni navicella dentro il suo anello per 10 secondi. Clicca quella che scappa, premi il suo numero, o Spazio per la più lontana.",
+	GameData.RobotArchetype.MODULARE_MAGNETICO: "Mira col mouse: più lontano punti, più forte lanci. Le braccia danno Attacco, le gambe Difesa e Velocità. Ogni pezzo perso costa %d Leghe.",
 }
 
 var combat_manager: CombatManager
@@ -23,6 +23,7 @@ var pause_button: Button
 var _rng := RandomNumberGenerator.new()
 ## Istruzioni prima della fase: finché sono aperte il minigioco è fermo
 var briefing: PhaseBriefing
+var gauges := {}               # statistica → BonusGauge
 
 @onready var arena: DockingArena = %Arena
 @onready var title_label: Label = %Title
@@ -30,6 +31,11 @@ var briefing: PhaseBriefing
 @onready var status_label: Label = %StatusLabel
 @onready var continue_button: Button = %ContinueButton
 @onready var auto_button: Button = %AutoButton
+@onready var gauges_box: HBoxContainer = %Gauges
+
+
+func _enter_tree() -> void:
+	theme = CombatLook.theme()
 
 
 func _ready() -> void:
@@ -38,13 +44,15 @@ func _ready() -> void:
 	continue_button.pressed.connect(_finish)
 	auto_button.pressed.connect(_auto)
 	continue_button.visible = false
-	CombatConsole.pad($VBox/Console)
+	for stat in ["attacco", "difesa", "velocita"]:
+		gauges[stat] = BonusGauge.create({ "velocita": "Velocità" }.get(stat, stat.capitalize()))
+		gauges_box.add_child(gauges[stat])
 	prompt = KeyPrompt.new()
 	prompt.pressed.connect(_main_action)
 	$VBox.add_child(prompt)
 	$VBox.move_child(prompt, arena.get_index() + 1)
 	pause_button = Button.new()
-	pause_button.text = "⏸ Pausa (P)"
+	pause_button.text = "Pausa (P)"
 	pause_button.focus_mode = Control.FOCUS_NONE
 	pause_button.pressed.connect(_toggle_pause)
 	auto_button.get_parent().add_child(pause_button)
@@ -54,8 +62,8 @@ func _ready() -> void:
 func set_combat_manager(cm: CombatManager) -> void:
 	combat_manager = cm
 	game = create_game(cm, _rng)
-	arena.game = game
 	arena.combat_pilots = cm.navicelle.map(func(n): return n["pilot"])
+	arena.game = game
 	title_label.text = TITLES[GameState.robot_archetype]
 	help_label.text = HELP[GameState.robot_archetype]
 	if game is BuildUpGame:
@@ -104,7 +112,9 @@ func _process(delta: float) -> void:
 
 func _toggle_pause() -> void:
 	paused = not paused
-	pause_button.text = "▶ Riprendi (P)" if paused else "⏸ Pausa (P)"
+	pause_button.text = "Riprendi (P)" if paused else "Pausa (P)"
+	if arena.stage != null:
+		arena.stage.frozen = paused
 
 
 ## Spazio: aggancia (Titano), riporta al centro il cerchio più lontano (Squadra), lancia il
@@ -148,9 +158,9 @@ func _refresh_prompt() -> void:
 	elif game is SyncGame:
 		var far := _farthest_ring(game)
 		if game.in_band(far):
-			prompt.show_prompt("", "Squadra in sintonia: tieni d'occhio i cerchi")
+			prompt.show_prompt("", "Squadra in sintonia: tieni d'occhio gli anelli")
 		else:
-			prompt.show_prompt("SPAZIO", "%s è fuori sintonia: riportalo al centro" % game.names[far], true)
+			prompt.show_prompt("SPAZIO", "%s è fuori dal suo anello: riportalo dentro" % game.names[far], true)
 	elif game is BuildUpGame:
 		if game.projectile.is_empty():
 			prompt.show_prompt("CLIC", "Mira col mouse e lancia: %s" % game.current_piece(), false)
@@ -189,14 +199,19 @@ func _on_arena_clicked(pos: Vector2) -> void:
 
 
 func _refresh() -> void:
-	arena.queue_redraw()
 	if game == null:
 		return
 	_refresh_prompt()
 	if game is DockingGame:
-		status_label.text = game.message if game.message != "" else ("In zona: aggancia!" if game.in_zone() else "Discesa in corso…")
+		status_label.text = game.message if game.message != "" else ("In zona: aggancia!" if game.in_zone() else "Il Pilder scende verso la vasca di lancio")
+	elif game is SyncGame and game.finished:
+		status_label.text = "Squadra unita: in sintonia per il %d%% del tempo" % int(round(game.score() * 100))
+	elif game is BuildUpGame and game.finished:
+		var lost: int = game.missed
+		status_label.text = "Tutti i pezzi al loro posto!" if lost == 0 else "%s: %d Leghe per ricostruire" % [
+			"Un pezzo perso" if lost == 1 else "%d pezzi persi" % lost, lost * combat_manager.piece_cost()]
 	elif game is SyncGame:
-		status_label.text = "Sintonia: %d%% · %.1f s" % [int(round(game.score() * 100)), maxf(SyncGame.DURATION - game.time, 0.0)]
+		status_label.text = "Sintonia %d%% · ancora %.1f s" % [int(round(game.score() * 100)), maxf(SyncGame.DURATION - game.time, 0.0)]
 	elif game is BuildUpGame:
 		var next: String = game.current_piece()
 		var parts: Array[String] = []
@@ -205,10 +220,22 @@ func _refresh() -> void:
 		if next != "":
 			parts.append("Prossimo: %s (%.0f s per lanciarlo)" % [next, maxf(BuildUpGame.LAUNCH_SECONDS - game._wait, 0.0)])
 		status_label.text = "  ·  ".join(parts)
-	if game.finished and not continue_button.visible:
-		var effect := CombatManager.docking_multipliers(game.result())
-		status_label.text += "  →  ATK ×%.2f · DEF ×%.2f · VEL ×%.2f" % [effect["attacco"], effect["difesa"], effect["velocita"]]
-		continue_button.visible = true
+	var effect := CombatManager.docking_multipliers(_projected())
+	for stat in gauges:
+		gauges[stat].value = effect[stat] - 1.0
+		gauges[stat].sure = game.finished
+	help_label.visible = not game.finished
+	continue_button.visible = game.finished
+
+
+## Il risultato definitivo, o quello che si otterrebbe adesso.
+func _projected() -> Dictionary:
+	if game is DockingGame and not game.finished:
+		var now: float = clampf(1.0 - absf(game.pilder.x - game.port_x()) / (3.0 * game.tolerance), 0.0, 1.0)
+		return { "attacco": now, "difesa": now, "velocita": 0.5 }
+	if game is SyncGame and game.time <= 0.0:
+		return CombatManager.auto_docking_result()
+	return game.result()
 
 
 func _finish() -> void:

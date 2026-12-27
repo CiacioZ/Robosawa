@@ -73,7 +73,7 @@ func _init() -> void:
 	box.add_child(button)
 
 
-func show_report(victory: bool, subtitle: String, lines: Array) -> void:
+func show_report(victory: bool, subtitle: String, lines: Array, delay := DELAY) -> void:
 	_title.text = "VITTORIA!" if victory else "SCONFITTA"
 	_title.add_theme_color_override("font_color", UiPalette.YELLOW if victory else UiPalette.DANGER)
 	_subtitle.text = subtitle
@@ -87,7 +87,7 @@ func show_report(victory: bool, subtitle: String, lines: Array) -> void:
 		label.custom_minimum_size = Vector2(720, 0)
 		label.add_theme_font_size_override("font_size", 16)
 		_lines.add_child(label)
-	_wait = DELAY
+	_wait = delay
 	_center.visible = false
 	_shade.visible = false
 	visible = true
@@ -115,6 +115,10 @@ func _process(delta: float) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.pressed and not event.echo and _wait <= 0.0 and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
-		close()
+	if event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+		# Chi ha fretta salta il finale della scena, poi chiude
+		if _wait > 0.0:
+			_wait = 0.001
+		else:
+			close()
 	get_viewport().set_input_as_handled()

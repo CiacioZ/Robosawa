@@ -48,7 +48,7 @@ func test_docking_instructions_follow_the_archetype():
 		keys[archetype] = CombatBriefings.get_briefing(CombatBriefings.AGGANCIO, null)["keys"][0][0]
 	assert_eq(keys[GameData.RobotArchetype.TITANO_SOLITARIO], "← / →")
 	assert_eq(keys[GameData.RobotArchetype.MODULARE_MAGNETICO], "Mouse")
-	assert_eq(keys[GameData.RobotArchetype.SQUADRA_COMBINATA], "Clic su una corsia")
+	assert_eq(keys[GameData.RobotArchetype.SQUADRA_COMBINATA], "Clic su una navicella")
 
 
 func test_boss_instructions_explain_the_thesis_incident():

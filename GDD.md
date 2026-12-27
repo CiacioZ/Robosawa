@@ -80,7 +80,7 @@ Il giocatore sceglie un Archetipo. Questo definisce lo stile di gioco e la gesti
 ### 3.1 Archetipo A: "TITANO SOLITARIO" (Mazinga / Daitarn)
 *   **Struttura:** 1 Pilota Asso. Robot pesante e resistente.
 *   **Gestione:** Focalizzata su un singolo "Eroe". Se lui si ammala, sei fermo.
-*   **Meccanica Battaglia (Docking):** Minigioco iniziale di agganciamento (Pilder). Precisione = Bonus Statistiche. *(Implementato il 2026-11-09 come Aggancio tra Sortita e Boss: si allinea il Pilder all'aggancio che ondeggia; ±15% ad Attacco e Difesa.)*
+*   **Meccanica Battaglia (Docking):** Minigioco iniziale di agganciamento (Pilder). Precisione = Bonus Statistiche. *(Implementato il 2026-11-09 come Aggancio tra Sortita e Boss: si allinea il Pilder all'aggancio che ondeggia; ±15% ad Attacco e Difesa. Dal 2026-12-27 ogni tipo di Robot ha la sua scena e il suo aspetto: vasca di lancio per il Titano, formazione sopra le nuvole per la Squadra, catapulta magnetica per il Modulare.)*
 *   **Tech Tree:** Sblocco armi "a chiamata" (dalla base sblocchi la Spada o il Raggio man mano che la battaglia avanza).
 
 ### 3.2 Archetipo B: "SQUADRA COMBINATA" (Voltron / Getter)
@@ -123,7 +123,7 @@ Il giocatore **NON** pilota direttamente. Il giocatore agisce come **Supporto Ta
 Schermo diviso: 70% Azione Cinematografica (AI vs AI) / 30% Console Comandi (Interattiva).
 
 ### 5.2 Loop di Combattimento
-1.  **Fase Sortita (Shoot-em-up):** Gestione scudi e fuoco di sbarramento mentre il robot si avvicina al boss. *(Implementata il 2026-11-09: in tempo reale, le navicelle volano e sparano da sole; dalla console si mira la salva ad area, si alzano gli scudi delle singole navicelle e si cambia l'assetto. Finisce quando cade l'ultimo nemico o l'ultima navicella. Pilota automatico per chi non vuole giocarla.)*
+1.  **Fase Sortita (Shoot-em-up):** Gestione scudi e fuoco di sbarramento mentre il robot si avvicina al boss. *(Implementata il 2026-11-09: in tempo reale, le navicelle volano e sparano da sole; dalla console si mira la salva ad area, si alzano gli scudi delle singole navicelle e si cambia l'assetto. Finisce quando cade l'ultimo nemico o l'ultima navicella. Pilota automatico per chi non vuole giocarla. Dal 2026-12-26 i nemici sono le navicelle aliene di scorta al Boss: ogni famiglia e ogni nemesi ha la sua nave, coi colori del Boss, e la nave madre che lo trasporta incombe sullo sfondo.)*
 2.  **Fase Boss (1vs1):**
     *   **Attacco:** Il pilota chiama la mossa. Il giocatore esegue un minigioco di calibrazione (es. allineare frequenze, mirare reticolo). *Successo = Critico*. *(Implementato il 2026-11-10: il Pilota chiama la mossa secondo il carattere, il giocatore può ordinarne un'altra; calibrazione = ago da fermare nella zona verde. Dal 2026-12-26 lo scontro è a scambi: il tempo si ferma, il giocatore vede che cosa prepara il Boss, sceglie mossa e difesa con la previsione dei danni; la calibrazione è facoltativa.)*
     *   **Difesa:** Allarme Visivo/Sonoro. QTE rapido per attivare Scudi o Evasione. *(Implementato il 2026-11-10: carica pesante → Scudo, raffica rapida → Evasione; per ora solo allarme visivo. Dal 2026-12-26 non è più un QTE: la difesa si sceglie a tempo fermo.)*

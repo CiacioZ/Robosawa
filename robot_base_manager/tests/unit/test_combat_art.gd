@@ -1,6 +1,8 @@
 # test_combat_art.gd - Disegni dei minigiochi di combattimento (CombatArt) e registro della raffica
 extends GutTest
 
+const ROBOTS := ["robot", "robot_squadra", "robot_modulare"]
+
 
 func before_each():
 	PixelArt.reload()
@@ -17,32 +19,137 @@ func _check_sheet(phase: String, key: String, columns: int, rows: int) -> void:
 
 
 func test_sortie_sprites():
-	_check_sheet("sortie", "navicelle", 3, 3)
-	var enemies: Array = CombatArt.info("sortie", "nemici")["rows"]
-	_check_sheet("sortie", "nemici", 2, enemies.size())
+	_check_sheet("sortie", "navicelle", 9, 5)
+	var ships: Array = CombatArt.info("sortie", "aliene")["rows"]
+	_check_sheet("sortie", "aliene", 8, ships.size())
+	_check_sheet("sortie", "nemici", 2, ships.size())
+	assert_eq(CombatArt.info("sortie", "nemici")["rows"], ships, "The world map shows the same ships")
 	for family in EnemyData.FAMILIES:
-		assert_has(enemies, family, "A sprite for the %s" % family)
+		assert_has(ships, family, "A ship for the %s" % family)
 	for thesis in EnemyData.NEMESES:
-		assert_has(enemies, EnemyData.NEMESES[thesis]["id"], "A sprite for every nemesis")
-	_check_sheet("sortie", "esplosione", 6, 1)
-	_check_sheet("sortie", "sbarramento", 6, 1)
-	_check_sheet("sortie", "colpi", 4, 1)
+		assert_has(ships, EnemyData.NEMESES[thesis]["ability"], "A ship for every nemesis")
+	for list in ["effetti", "sfondo"]:
+		assert_gt(CombatArt.info("sortie", list).size(), 3)
+		for key in CombatArt.info("sortie", list):
+			var item: Variant = CombatArt.info("sortie", list)[key]
+			assert_not_null(PixelArt.texture(item["image"] if item is Dictionary else item), "%s loads" % key)
+	for key in ["image", "luci"]:
+		assert_eq(PixelArt.texture(CombatArt.info("sortie", "nave_madre")[key]).get_size(),
+			PixelArt.vec(CombatArt.info("sortie", "nave_madre")["size"]), "Mothership: %s" % key)
 
 
-func test_boss_sprites():
-	var robot: Array = CombatArt.info("boss", "robot")["names"]
-	_check_sheet("boss", "robot", robot.size(), 1)
-	var boss := CombatArt.info("boss", "boss")
-	_check_sheet("boss", "boss", (boss["names"] as Array).size(), (boss["rows"] as Array).size())
-	assert_has(boss["rows"], "robot_nero", "Kurogane has its own look")
-	for pose in BossDuelPanel.CHARGE_POSES.values() + BossDuelPanel.STRIKE_POSES.values():
-		assert_has(robot, pose)
+## La scorta ha i colori del Boss che accompagna, livrea compresa.
+func test_escort_wears_the_colors_of_its_boss():
+	var kinds := {}
+	for biome in GameData.BaseType.values():
+		for family in EnemyData.FAMILIES:
+			kinds[EnemyData.SPECIES[biome][family][0]] = { "family": family }
+	for ability in EnemyData.NEMESIS_SPECIES:
+		kinds[EnemyData.NEMESIS_SPECIES[ability][0]] = { "ability": ability }
+	var rows: Array = CombatArt.info("sortie", "aliene")["rows"]
+	var seen := {}
+	for kind in kinds:
+		var encounter: Dictionary = kinds[kind]
+		encounter["species"] = [kind, kind]
+		assert_eq(rows[SortieStage.alien_row(encounter)], encounter.get("ability", encounter.get("family", "")), "%s: its own ship" % kind)
+		for coat in EnemyData.COATS:
+			encounter["coat"] = coat
+			var colors := SortieStage.coat_of(encounter)
+			assert_eq((colors["da"] as Array).size(), (colors["a"] as Array).size())
+			assert_lte((colors["da"] as Array).size(), PixelStage.COAT_COLORS)
+			assert_false(seen.has(str(colors["a"])), "%s/%d has colors of its own" % [kind, coat])
+			seen[str(colors["a"])] = true
+	assert_eq(rows[SortieStage.alien_row({ "species": ["robot_nero", ""], "family": "" })], "kurogane")
+	var emperor := { "species": EnemyData.FINAL_SPECIES }
+	assert_ne(SortieStage.alien_row(emperor, 0), SortieStage.alien_row(emperor, 1), "The Emperor brings every ship")
 
 
-func test_docking_sprites():
-	_check_sheet("docking", "pilder", 2, 1)
-	_check_sheet("docking", "pezzi", 4, 2)
-	_check_sheet("docking", "nuvole", 3, 1)
+func test_boss_fighters_have_every_animation():
+	var all: Dictionary = CombatArt.phase("boss")["lottatori"]
+	var kinds: Array = ["robot", "robot_squadra", "robot_modulare", "robot_nero", "invasori", EnemyData.FINAL_SPECIES[0]]
+	for biome in GameData.BaseType.values():
+		for family in EnemyData.FAMILIES:
+			kinds.append(EnemyData.SPECIES[biome][family][0])
+	for thesis in EnemyData.NEMESES:
+		kinds.append(EnemyData.NEMESIS_SPECIES[EnemyData.NEMESES[thesis]["ability"]][0])
+	for kind in kinds:
+		assert_true(all.has(kind), "A Boss for %s" % kind)
+	for kind in all:
+		var info: Dictionary = all[kind]
+		var tex := PixelArt.texture(info["image"])
+		assert_not_null(tex, "%s loads" % kind)
+		var cell := PixelArt.vec(info["size"])
+		var frames := int(tex.get_width() / cell.x) * int(tex.get_height() / cell.y)
+		var wanted: Array = ["idle", "maglio_carica", "maglio", "raggio_carica", "raggio", "scudo", "evasione", "colpito", "finale", "vittoria", "ko"] \
+			if kind in ROBOTS else ["idle", "carica_carica", "carica", "raffica_carica", "raffica", "accumulo", "guardia", "colpito", "sconfitto"]
+		for anim in wanted:
+			assert_true(info["anims"].has(anim), "%s: %s" % [kind, anim])
+			var a: Dictionary = info["anims"][anim]
+			assert_true(int(a["start"]) + int(a["count"]) <= frames, "%s/%s is inside the sheet" % [kind, anim])
+		if kind not in ROBOTS + ["robot_nero", "invasori"] and not kind == EnemyData.FINAL_SPECIES[0]:
+			assert_eq((info["tinte"] as Array).size(), EnemyData.COATS - 1, "%s has its coats" % kind)
+			for coat in info["tinte"]:
+				assert_eq((coat["da"] as Array).size(), (coat["a"] as Array).size())
+				assert_lte((coat["da"] as Array).size(), PixelStage.COAT_COLORS)
+	for pose in BossStage.CHARGES.values():
+		for robot in ROBOTS:
+			assert_true(all[robot]["anims"].has(pose), "%s: %s" % [robot, pose])
+
+
+## Ogni tipo di Robot è lo stesso nell'Aggancio e contro il Boss, col suo pugno razzo.
+func test_every_archetype_has_its_robot():
+	var seen := {}
+	for archetype in GameData.RobotArchetype.values():
+		GameState.start_new_game("Test", GameData.EnergyType.NUCLEARE, GameData.BaseType.GEOFRONT, archetype, false)
+		var kind := BossStage.robot_kind()
+		assert_false(seen.has(kind), "%s only once" % kind)
+		seen[kind] = true
+		assert_true(CombatArt.info("boss", "effetti").has(kind.replace("robot", "pugno")), "Rocket fist of %s" % kind)
+	assert_eq(seen.keys(), ROBOTS)
+
+
+func test_docking_art():
+	for list in ["pezzi", "luoghi"]:
+		var all: Dictionary = CombatArt.info("docking", list)
+		assert_gt(all.size(), 5)
+		for key in all:
+			var tex := PixelArt.texture(all[key]["image"])
+			assert_not_null(tex, "%s loads" % key)
+			var cell := PixelArt.vec(all[key]["size"])
+			var across := int(all[key]["frames"]) if not all[key].get("verticale", false) else 1
+			assert_eq(tex.get_width(), int(cell.x) * across, "%s width" % key)
+	assert_eq(PixelArt.texture(DockingStage.part("squadra")["image"]).get_height(), int(DockingStage.part("squadra")["size"][1]) * 5, "A ship for each of the five Pilots")
+	for slot in ModularDockStage.SLOTS + ["busto"]:
+		assert_has(DockingStage.part("modulare")["names"], slot)
+
+
+func test_boss_scene_effects_background_and_icons():
+	var boss := CombatArt.phase("boss")
+	for key in boss["effetti"]:
+		var e: Dictionary = boss["effetti"][key]
+		assert_eq(PixelArt.texture(e["image"]).get_size(), PixelArt.vec(e["size"]) * Vector2(float(e["frames"]), 1), key)
+	for key in boss["sfondo"]:
+		assert_eq(PixelArt.texture(boss["sfondo"][key]).get_size(), BossStage.BACK_SIZE, key)
+	for id in BossDuel.STANCES.keys() + BossDuel.INTENTS.keys() + ["energia", "ignoto", "maglio_perforante", "attacco_combinato",
+			"scudo_energetico", "manovra_evasiva", "colpo_finale", "aggancio_magnetico", "salto_temporale", "arma_a_chiamata"]:
+		assert_not_null(CombatLook.icon(id), "Icon for %s" % id)
+
+
+func test_species_follow_the_biome_and_the_thesis():
+	GameState.start_new_game("Test", GameData.EnergyType.FOTONICA, GameData.BaseType.SOTTOMARINO,
+		GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	var crab := { "family": "corazzati", "name": "Corazzati", "ability": "" }
+	assert_eq(EnemyManager.species(crab)[0], "karapax")
+	assert_eq(EnemyManager.title(crab), "Karapax (Corazzati)")
+	GameState.base_type = GameData.BaseType.FORTEZZA_ITINERANTE
+	assert_eq(EnemyManager.species(crab)[0], "scorpiakon", "Another base, another monster")
+	assert_eq(EnemyManager.species({ "family": "vampiri", "name": "Vampiri d'Ombra", "ability": "vampiri" })[0], "vampiri")
+	assert_eq(EnemyManager.title({ "family": "", "name": "Nemici", "ability": "" }), "Nemici")
+	var seen := {}
+	for biome in EnemyData.SPECIES:
+		for family in EnemyData.SPECIES[biome]:
+			seen[EnemyData.SPECIES[biome][family][0]] = true
+	assert_eq(seen.size(), 15, "Fifteen different monsters")
 
 
 func test_pixel_size_keeps_whole_pixels_on_retina():

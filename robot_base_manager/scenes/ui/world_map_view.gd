@@ -271,10 +271,10 @@ func _draw_markers(o: Vector2, px: float, t: float) -> void:
 			var pulse := 0.5 + 0.5 * sin(t * 8.0)
 			draw_arc(p, (7.0 + 2.0 * pulse) * px, 0, TAU, 32, Color(UiPalette.DANGER, 0.5 + 0.5 * pulse), px)
 			var bob := roundf(sin(t * 3.0)) * px
-			if not CombatArt.draw(self, "sortie", "nemici", int(t * 3.0) % 2, _enemy_row(), p + Vector2(0, -2 * px + bob), px * 0.75):
+			if not CombatArt.draw(self, "sortie", "nemici", int(t * 3.0) % 2, _enemy_row(), p + Vector2(0, -2 * px + bob), px * 0.7):
 				_icon("allarme", p + Vector2(0, -2 * px), px)
 		if id == GameState.home_region:
-			_icon("base", p + Vector2(0, -7 * px), px)
+			_icon("base", p + Vector2(0, (-13 if id in targets else -7) * px), px)      # sotto attacco lascia posto alla nave aliena
 		if not GameState.mission.is_empty() and GameState.mission.get("region", GameState.home_region) == id:
 			_icon("onu", p + Vector2(8 * px, -7 * px), px)
 

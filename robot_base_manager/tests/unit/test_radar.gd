@@ -48,7 +48,7 @@ func test_without_radar_the_enemy_is_unknown():
 func test_level_one_shows_family_and_level_only():
 	_radar(1)
 	var report := EnemyManager.intelligence_report()
-	assert_string_contains(report, "Veloci Lv4")
+	assert_string_contains(report, "(Veloci) Lv4")
 	assert_eq(report.find("Corazza ablativa"), -1, "Adaptations need level 2")
 	assert_eq(EnemyManager.intelligence_details().find("schivano"), -1, "Abilities need level 2")
 

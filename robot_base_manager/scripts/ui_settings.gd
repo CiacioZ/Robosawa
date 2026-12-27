@@ -38,6 +38,7 @@ var quick_fights := true
 ## Istruzioni prima delle fasi del combattimento (PhaseBriefing): quelle da non mostrare più.
 ## Senza schermo (test, simulatore) non compaiono, a meno di accenderle per un test.
 var briefings_in_headless := false
+var farewells_in_headless := false
 ## Resoconto di fine scontro (FightReport): come le istruzioni, senza schermo non compare
 var reports_in_headless := false
 ## File delle impostazioni (i test ne usano uno loro, per non toccare quello del giocatore)
@@ -114,13 +115,18 @@ func make_speed_button() -> Button:
 	button.name = "SpeedButton"
 	button.focus_mode = Control.FOCUS_NONE
 	button.tooltip_text = "Velocità dei minigiochi: lenta, normale o veloce"
-	var update := func(): button.text = "⏱ " + COMBAT_SPEED_NAMES[combat_speed]
+	var update := func(): button.text = "Velocità: " + COMBAT_SPEED_NAMES[combat_speed].to_lower()
 	update.call()
 	button.pressed.connect(func():
 		var ids := COMBAT_SPEEDS.keys()
 		set_combat_speed(ids[(ids.find(combat_speed) + 1) % ids.size()])
 		update.call())
 	return button
+
+
+## Vero se la Sortita chiude la sua scena prima della fase dopo (nelle prove senza schermo no).
+func farewells_enabled() -> bool:
+	return DisplayServer.get_name() != "headless" or farewells_in_headless
 
 
 ## Vero se le istruzioni della fase vanno mostrate prima che cominci.

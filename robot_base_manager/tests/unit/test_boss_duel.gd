@@ -86,7 +86,7 @@ func test_pilot_choice_follows_the_character():
 
 
 func test_unavailable_commands_explain_why():
-	assert_string_contains(_cm.command_unavailable("colpo_finale"), "bloccato")
+	assert_string_contains(_cm.command_unavailable("colpo_finale"), "sblocca")
 	GameState.resources["energia"] = 0
 	assert_eq(_cm.command_unavailable("attacco_combinato"), "Energia insufficiente")
 	assert_eq(_cm.command_unavailable("maglio_perforante"), "", "Basic moves are always there")
