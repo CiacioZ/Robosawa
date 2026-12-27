@@ -25,6 +25,8 @@ signal pause_toggled(paused: bool)
 @onready var clock_label := $HBox/ClockLabel
 @onready var scorie_label := $HBox/ScorieLabel
 @onready var biomass_label := $HBox/BiomassLabel
+var settings_button: Button
+var _settings: PopupPanel
 
 
 func _ready() -> void:
@@ -37,12 +39,55 @@ func _ready() -> void:
 	map_button.pressed.connect(func(): map_requested.emit())
 	log_button.pressed.connect(func(): log_requested.emit())
 	pause_button.toggled.connect(func(on): pause_toggled.emit(on))
-	# Dimensione dell'interfaccia (UiSettings), prima dei pulsanti a destra
-	var scale_button := UiSettings.make_menu_button(true)
-	scale_button.name = "ScaleButton"
-	$HBox.add_child(scale_button)
-	$HBox.move_child(scale_button, pause_button.get_index())
+	# Volume e dimensione dell'interfaccia, prima dei pulsanti a destra
+	settings_button = Button.new()
+	settings_button.name = "SettingsButton"
+	settings_button.tooltip_text = "Volume e dimensione dell'interfaccia (M: senza audio)"
+	settings_button.set_meta("suono", "apri")
+	settings_button.pressed.connect(_open_settings)
+	$HBox.add_child(settings_button)
+	$HBox.move_child(settings_button, pause_button.get_index())
+	Audio.volumes_changed.connect(_show_volume)
+	_show_volume()
+	_settings = _build_settings()
+	add_child(_settings)
 	_update_all()
+
+
+func _show_volume() -> void:
+	settings_button.text = "🔇" if Audio.muted else "🔊"
+
+
+## Il riquadro che si apre dal pulsante 🔊: volumi e scala dell'interfaccia.
+func _build_settings() -> PopupPanel:
+	var popup := PopupPanel.new()
+	popup.name = "SettingsPopup"
+	popup.theme = RobosawaTheme.panel_theme()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	popup.add_child(box)
+	var volume_title := Label.new()
+	volume_title.text = "VOLUME"
+	volume_title.theme_type_variation = RobosawaTheme.HEADER_LABEL
+	box.add_child(volume_title)
+	box.add_child(VolumeControls.new())
+	box.add_child(HSeparator.new())
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	var size_label := Label.new()
+	size_label.text = "Dimensione dell'interfaccia"
+	size_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(size_label)
+	row.add_child(UiSettings.make_menu_button())
+	return popup
+
+
+func _open_settings() -> void:
+	_settings.reset_size()
+	var under := settings_button.get_screen_position() + Vector2(0, settings_button.size.y + 6.0) if get_window().gui_embed_subwindows \
+		else settings_button.get_global_rect().position + Vector2(0, settings_button.size.y + 6.0)
+	_settings.popup(Rect2i(Vector2i(under), Vector2i.ZERO))
 
 
 ## Stato della pausa sul pulsante (senza riemettere il segnale).

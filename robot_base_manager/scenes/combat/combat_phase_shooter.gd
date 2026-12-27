@@ -253,6 +253,8 @@ func _refresh_prompt() -> void:
 
 func _set_stance(command: String) -> void:
 	if combat_manager != null:
+		if command != combat_manager.stance:
+			Audio.play("assetto")
 		combat_manager.set_stance(command)
 	_refresh()
 
@@ -260,6 +262,9 @@ func _set_stance(command: String) -> void:
 func _on_shield_pressed(index: int) -> void:
 	if combat_manager != null and not combat_manager.toggle_shield(index):
 		log_label.text = "Scudi esauriti: niente più protezione per questa Sortita"
+		Audio.play("errore")
+	elif combat_manager != null and combat_manager.navicelle[index].get("shield", false):
+		Audio.play("scudo_su")
 	_refresh()
 
 
@@ -273,6 +278,7 @@ func _on_barrage_requested(pos: Vector2) -> void:
 	var shot := combat_manager.fire_barrage(pos)
 	if shot.is_empty():
 		log_label.text = "Sbarramento in ricarica"
+		Audio.play("errore")
 		return
 	log_label.text = "Sbarramento: nessun nemico in quel punto" if shot["hits"] == 0 \
 		else "Sbarramento: %d %s, %d danni" % [shot["hits"], "nemico colpito" if shot["hits"] == 1 else "nemici colpiti", shot["dealt"]]

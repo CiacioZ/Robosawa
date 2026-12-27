@@ -82,6 +82,7 @@ func _direct(delta: float) -> void:
 	else:
 		if _trail.is_empty():
 			_recoil = 9.0
+			Audio.play("pezzo_in_volo")
 			_shake = maxf(_shake, 3.0)
 			_burst(pivot() + Vector2.from_angle(-_angle) * 46.0, 14, Vector2.from_angle(-_angle) * 120.0, Color("#b4f6ff"))
 		_last = _field(g.projectile["pos"])
@@ -93,12 +94,14 @@ func _direct(delta: float) -> void:
 	for i in _snap:
 		if _clock - _snap[i][1] >= SNAP_SECONDS and _once("pezzo%d" % i):
 			var at := torso_at() + SLOT_AT[i]
+			Audio.play("aggancio_ok")
 			_shake = maxf(_shake, 5.0)
 			_flash = maxf(_flash, 0.35)
 			_burst(at, 20, Vector2.ZERO, Color("#d4fcff"))
 			_say("%s AGGANCIAT%s" % [BuildUpGame.PIECES[i].to_upper(), "A" if BuildUpGame.PIECES[i] == "gamba" else "O"], torso_at() + Vector2(0, -62), Color("#8ff5ff"))
 	_booms = _booms.filter(func(b): return _clock - b[1] < 0.6)
 	if complete() and _once("completo"):
+		Audio.play("unione")
 		_flash = 1.0
 		_shake = 8.0
 		_burst(torso_at(), 40, Vector2.ZERO, Color("#8ff5ff"))
@@ -115,6 +118,7 @@ func _resolve(i: int, hit: bool) -> void:
 	if _trail.is_empty():       # mai partito: tempo scaduto
 		at = pivot() + Vector2(20, -20)
 	_booms.append([at, _clock])
+	Audio.play("aggancio_errore")
 	_shake = maxf(_shake, 4.0)
 	_burst(at, 18, Vector2(0, -60), Color("#ffb040"))
 	_say("%s PERS%s" % [BuildUpGame.PIECES[i].to_upper(), "A" if BuildUpGame.PIECES[i] == "gamba" else "O"], at + Vector2(0, -34), Color("#ff8a5a"))

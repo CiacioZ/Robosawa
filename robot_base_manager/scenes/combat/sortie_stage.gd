@@ -146,6 +146,8 @@ func _process(delta: float) -> void:
 		return
 	_fit(float(CombatArt.phase("sortie").get("pixel_height", 270)), BACK_SIZE.x)
 	if not frozen:
+		if _clock <= 0.0:
+			Audio.play("arrivo_alieno", 0.0, 1.0, 0.4)
 		_clock += delta
 		_calm_down(delta, 0.0)
 	_follow(delta)
@@ -252,6 +254,7 @@ func _settle(s: Dictionary, hp: int, at: Vector2, ours: bool) -> void:
 	_booms.append([at, _now, "grande" if ours else "piccola"])
 	_shake = maxf(_shake, 6.0 if ours else 2.0)
 	_burst(at, 18 if ours else 12, Vector2.ZERO, Color("#ffd86a"))
+	Audio.play("abbattuta" if ours else "esplosione")
 	_burst(at, 8, Vector2.ZERO, LASER if ours else plasma)
 
 
@@ -268,6 +271,7 @@ func _stage_volley(v: Dictionary) -> void:
 		_bolts.append({ "kind": "laser", "from": from, "enemy": enemy, "start": start + lag, "end": start + lag + SHOT_SECONDS,
 			"color": Color("#ff5a3c") if _berserk(nav) else LASER })
 		_alien[enemy]["wait"] = maxf(_alien[enemy]["wait"], start + lag + SHOT_SECONDS)
+		_queue.append([start + lag, Audio.play.bind("laser", -3.0, 1.0 + 0.04 * (nav % 5))])
 		dealt[enemy] = dealt.get(enemy, 0) + shot["dmg"]
 	for enemy in dealt:
 		_queue.append([_alien[enemy]["wait"], _hit_alien.bind(enemy, dealt[enemy])])
@@ -292,9 +296,11 @@ func _stage_volley(v: Dictionary) -> void:
 			_ship[h["nav"]]["wait"] = maxf(_ship[h["nav"]]["wait"], t + REPLY_SECONDS)
 			_queue.append([t + REPLY_SECONDS, _hit_ship.bind(h["nav"], h.get("dmg", 0), h.get("shield", false))])
 		_bolts.append(bolt)
+		_queue.append([t, Audio.play.bind("laser_nemico", -4.0)])
 
 
 func _stage_barrage(b: Dictionary) -> void:
+	Audio.play("sbarramento")
 	var target := _field(b["pos"])
 	for i in combat_manager.navicelle.size():
 		if ship_alive(i) and not _catatonic(i):
@@ -313,6 +319,7 @@ func _hit_alien(i: int, dmg: int) -> void:
 
 func _hit_ship(i: int, dmg: int, shield: bool) -> void:
 	_ship[i]["flash"] = _clock
+	Audio.play("scudo_colpo" if shield else "esplosione", 0.0 if shield else -5.0, 1.0 if shield else 1.25)
 	_shake = maxf(_shake, 1.5 if shield else 3.0)
 	_burst(ship_at(i) + Vector2(0, -12), 5 if shield else 9, Vector2(0, 40), LASER if shield else plasma)
 	_say("−%d" % dmg, ship_at(i) + Vector2(0, -26), Color("#8fe3ff") if shield else Color("#ff7a5a"))
@@ -320,6 +327,7 @@ func _hit_ship(i: int, dmg: int, shield: bool) -> void:
 
 ## Il teletrasporto dei Viaggiatori: il colpo arriva sulla Terra.
 func _hit_base(at: Vector2) -> void:
+	Audio.play("danno")
 	_shake = maxf(_shake, 3.0)
 	_booms.append([at, _now, "piccola"])
 	_say("BASE COLPITA", at + Vector2(0, -22), Color("#ff7a5a"))
@@ -327,6 +335,7 @@ func _hit_base(at: Vector2) -> void:
 
 func _blast(at: Vector2, b: Dictionary) -> void:
 	_blasts.append([at, _now])
+	Audio.play("esplosione_grande")
 	_shake = maxf(_shake, 8.0)
 	_flash = 0.55
 	_burst(at, 34, Vector2.ZERO, Color("#ffd86a"))

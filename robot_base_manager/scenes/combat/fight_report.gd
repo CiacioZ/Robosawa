@@ -15,6 +15,7 @@ var _subtitle: Label
 var _lines: VBoxContainer
 var _center: CenterContainer
 var _shade: ColorRect
+var _tune := "vittoria"
 var _wait := 0.0
 
 
@@ -70,6 +71,7 @@ func _init() -> void:
 
 func show_report(victory: bool, subtitle: String, lines: Array, delay := DELAY) -> void:
 	_title.text = "VITTORIA!" if victory else "SCONFITTA"
+	_tune = "vittoria" if victory else "sconfitta"
 	_title.add_theme_color_override("font_color", UiPalette.YELLOW if victory else UiPalette.DANGER)
 	_subtitle.text = subtitle
 	for child in _lines.get_children():
@@ -105,6 +107,7 @@ func _process(delta: float) -> void:
 		if _wait <= 0.0:
 			_center.visible = true
 			_shade.visible = true
+			Audio.jingle(_tune)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

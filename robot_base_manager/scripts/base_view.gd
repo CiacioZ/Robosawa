@@ -297,7 +297,7 @@ func request_quit() -> void:
 ## Pulsante Menu: salva e torna al menu principale (non durante un combattimento).
 func return_to_menu() -> void:
 	if _combat_view != null and not _game_finished:
-		_show_error("Durante un combattimento non puoi tornare al menu: finisci prima lo scontro")
+		_refuse("Durante un combattimento non puoi tornare al menu: finisci prima lo scontro")
 		return
 	save_game()
 	get_tree().paused = false
@@ -432,7 +432,7 @@ func _connect_signals() -> void:
 	GameState.staff_changed.connect(_refresh_ui)
 	GameState.armonia_changed.connect(func(_v): _refresh_ui())
 
-	error_handler.error_message.connect(_show_error)
+	error_handler.error_message.connect(_refuse)
 
 	# Ciclo di lavoro: scoperta Carattere e risoluzione diverbi (Req 10.4-10.7)
 	resource_manager.cycle_completed.connect(_on_work_cycle)
@@ -443,6 +443,10 @@ func _connect_signals() -> void:
 	# Stipendi e Sanità Mentale: a 0 il personale si ammutina
 	resource_manager.payroll_processed.connect(_on_payroll)
 	sanity_manager.mutiny.connect(_on_mutiny)
+	for toggle: Button in [build_toggle, robot_toggle, power_toggle, staff_toggle]:
+		toggle.set_meta("cassetto", true)
+	for button: Button in [hud.map_button, hud.research_button, hud.log_button]:
+		button.set_meta("suono", "apri")
 	game_over_dialog.confirmed.connect(_on_game_over_confirmed)
 	# Chiudere la finestra con la × non deve lasciare il gioco in pausa senza uscita
 	game_over_dialog.canceled.connect(_on_game_over_confirmed)
@@ -491,6 +495,7 @@ func _connect_signals() -> void:
 	# CombatManager → cambio fase e fine combattimento
 	fight_report = FightReport.create(self)
 	fight_report.closed.connect(_on_fight_report_closed)
+	add_child(SoundDirector.new(self))
 	combat_manager.phase_changed.connect(_on_combat_phase_changed)
 	combat_manager.combat_ended.connect(_on_combat_ended)
 
@@ -540,7 +545,7 @@ func _place_room(room_type: RoomData.RoomType, cell: Vector2i) -> void:
 		return
 	var error := BaseLayout.placement_error(room_type, cell)
 	if error != "":
-		_show_error(error)
+		_refuse(error)
 		return
 	if not error_handler.check_build_resources(BaseLayout.placement_cost(room_type, cell)):
 		return
@@ -548,6 +553,7 @@ func _place_room(room_type: RoomData.RoomType, cell: Vector2i) -> void:
 	if room_id < 0:
 		return
 	section_view.stop_placing()
+	Audio.play("costruisci")
 	_selected_room_id = room_id
 	_refresh_ui()
 	var graph: BaseGraph = GameState.base_graph
@@ -558,22 +564,23 @@ func _place_room(room_type: RoomData.RoomType, cell: Vector2i) -> void:
 func _on_upgrade_room() -> void:
 	var graph: BaseGraph = GameState.base_graph
 	if not graph.nodes.has(_selected_room_id):
-		_show_error("Seleziona una stanza da potenziare")
+		_refuse("Seleziona una stanza da potenziare")
 		return
 	var room: RoomData = graph.nodes[_selected_room_id]
 	if not room.can_upgrade():
-		_show_error("Livello massimo raggiunto")
+		_refuse("Livello massimo raggiunto")
 		return
 	if not error_handler.check_upgrade_resources(room.get_upgrade_metal_cost(), room.get_upgrade_research_cost()):
 		return
 	base_manager.upgrade_room(_selected_room_id)
+	Audio.play("squillo_potenzia")
 
 
 ## Demolire chiede conferma e dice cosa si recupera e cosa si perde.
 func _on_demolish() -> void:
 	var error := base_manager.demolish_error(_selected_room_id)
 	if error != "":
-		_show_error(error)
+		_refuse(error)
 		return
 	var room: RoomData = GameState.base_graph.nodes[_selected_room_id]
 	var lines: Array[String] = ["%s Lv%d: recuperi %d⚙️ e liberi lo spazio." % [
@@ -599,10 +606,11 @@ func _on_demolish_confirmed() -> void:
 	# Nel frattempo la stanza può essere stata distrutta, o può essere suonato l'allarme
 	var error := base_manager.demolish_error(room_id)
 	if error != "":
-		_show_error(error)
+		_refuse(error)
 		return
 	var room_name := SectionView._room_name(GameState.base_graph.nodes[room_id].type)
 	var refund := base_manager.demolish_room(room_id)
+	Audio.play("demolisci")
 	_log_event("🧨 Demolizione: %s, +%d⚙️" % [room_name, refund])
 
 
@@ -615,6 +623,7 @@ func _on_room_selected(room_id: int) -> void:
 		_unpress_passage_buttons()
 		_connect_rooms(_selected_room_id, room_id, kind)
 	_selected_room_id = room_id
+	Audio.play("seleziona")
 	_refresh_ui()
 
 
@@ -634,14 +643,15 @@ func _unpress_passage_buttons() -> void:
 func _connect_rooms(a: int, b: int, kind: String) -> void:
 	var plan := BaseLayout.plan_passage(a, b, kind)
 	if plan["error"] != "":
-		_show_error(plan["error"])
+		_refuse(plan["error"])
 		return
 	if not error_handler.check_build_resources(plan["cost"]):
 		return
 	var error := base_manager.build_passage(a, b, kind)
 	if error != "":
-		_show_error(error)
+		_refuse(error)
 		return
+	Audio.play("scava")
 	_show_error("%s costruito (%d⚙️)" % [BaseLayout.PASSAGE_NAMES[kind], plan["cost"]])
 
 
@@ -651,8 +661,10 @@ func _on_restore_links() -> void:
 		return
 	var missing := base_manager.missing_links(_selected_room_id)
 	var restored := base_manager.restore_links(_selected_room_id)
+	if restored > 0:
+		Audio.play("ripara")
 	if restored < missing["corridors"] + missing["cables"]:
-		_show_error("Risorse insufficienti: ripristinati %d collegamenti su %d" % [restored, missing["corridors"] + missing["cables"]])
+		_refuse("Risorse insufficienti: ripristinati %d collegamenti su %d" % [restored, missing["corridors"] + missing["cables"]])
 
 
 # --- Personale ---
@@ -665,6 +677,8 @@ func _on_recruit(role: String) -> void:
 		return
 	var staff := staff_manager.recruit(role)
 	if staff != null:
+		Audio.play("squillo_recluta")
+		Audio.say(staff, "pronto", 0.9)
 		_show_error("Reclutato: %s" % staff.name)
 
 
@@ -693,8 +707,10 @@ func _on_assign_room(staff: StaffData) -> void:
 func _assign_to(staff: StaffData, room_id: int) -> bool:
 	var error := staff_manager.assign_error(staff, room_id)
 	if error != "" or not staff_manager.assign_to_room(staff, room_id):
-		_show_error(error if error != "" else "Questo ruolo non può lavorare in questa stanza")
+		_refuse(error if error != "" else "Questo ruolo non può lavorare in questa stanza")
 		return false
+	Audio.play("assegna")
+	Audio.say(staff, "pronto", 0.35)
 	return true
 
 
@@ -752,7 +768,10 @@ func _on_assign_robot(staff: StaffData) -> void:
 	if _assigning == staff:
 		_stop_assigning()
 	if not staff_manager.assign_to_robot(staff):
-		_show_error("Il Robot ha già tutti i piloti richiesti")
+		_refuse("Il Robot ha già tutti i piloti richiesti")
+	else:
+		Audio.play("assegna")
+		Audio.say(staff, "pronto", 0.35)
 
 
 ## Ogni ciclo di produzione è un ciclo di lavoro per il personale assegnato.
@@ -782,7 +801,9 @@ func _on_work_cycle() -> void:
 
 func _on_upgrade_robot(stat_name: String) -> void:
 	if not base_manager.upgrade_robot_stat(stat_name):
-		_show_error("Potenziamento non possibile: risorse insufficienti o limite Hangar raggiunto")
+		_refuse("Potenziamento non possibile: risorse insufficienti o limite Hangar raggiunto")
+	else:
+		Audio.play("squillo_potenzia")
 
 
 func _on_launch() -> void:
@@ -791,14 +812,14 @@ func _on_launch() -> void:
 	# Mappa del mondo (GDD §6.3): il Robot parte solo per difendere una città attaccata
 	if WorldManager.is_active():
 		if WorldManager.is_travelling():
-			_show_error("La Fortezza è in viaggio: il Robot non può partire")
+			_refuse("La Fortezza è in viaggio: il Robot non può partire")
 			return
 		if not WorldManager.is_alarm():
 			if StoryManager.can_launch_final():
 				show_story("Assalto finale", "Il %s è pronto. Una volta partiti non si torna indietro: l'esito di questo scontro deciderà il destino della Terra." % StoryManager.project_name(),
 					[{ "label": "Lancia l'assalto", "action": _start_final_assault }, { "label": "Non ancora", "action": func(): pass }])
 				return
-			_show_error("Nessun attacco in corso: il Robot parte quando suona l'allarme")
+			_refuse("Nessun attacco in corso: il Robot parte quando suona l'allarme")
 			return
 	if not error_handler.check_combat_pilots(GameState.robot.assigned_pilots.size(), GameState.robot.get_required_pilots()):
 		return
@@ -882,6 +903,13 @@ const SCRAMBLE_YELLOW_DAMAGE := 10
 const SCRAMBLE_YELLOW_DAMAGE_PER_LEVEL := 2
 
 
+func _lead_pilot() -> StaffData:
+	for s: StaffData in GameState.staff:
+		if s.id in GameState.robot.assigned_pilots:
+			return s
+	return null
+
+
 ## Allarme: calcola lo Scramble Time e lancia il Robot con le sue conseguenze.
 func _launch_with_scramble() -> void:
 	var scramble := ScrambleTime.compute()
@@ -919,6 +947,8 @@ func _launch_with_scramble() -> void:
 	save_game()
 	combat_manager.plan = FightPlan.decide(UiSettings.quick_fights)
 	combat_manager.sortie_auto = false
+	Audio.play("lancio")
+	Audio.say(_lead_pilot(), "urlo", 0.7)
 	combat_manager.start_combat(zone)
 
 
@@ -1146,6 +1176,7 @@ func show_story(title: String, text: String, choices: Array = []) -> void:
 			choice["action"].call())
 		story_choices.add_child(btn)
 	story_overlay.visible = true
+	Audio.play("squillo_dramma")
 	get_tree().paused = true
 
 
@@ -1219,6 +1250,7 @@ func _end_game(text: String, victory: bool) -> void:
 	if save_path != "":
 		SaveManager.delete_save(save_path)
 	game_over_dialog.title = "Vittoria!" if victory else "Game Over"
+	Audio.jingle("finale" if victory else "sconfitta")
 	var stats: Dictionary = GameState.stats
 	game_over_dialog.dialog_text = "%s\n\nTempo di gioco: %d min · Vittorie: %d · Sconfitte: %d\nRegioni salvate: %d · Tecnologie: %d · Personale perduto: %d" % [
 		text, stats.get("cycles", 0) * ResourceManager.BASE_PRODUCTION_INTERVAL / 60,
@@ -1261,6 +1293,10 @@ func _on_world_cycle(report: Dictionary) -> void:
 	for key in ["undefended", "mission"]:
 		if report[key] != "":
 			texts.append(report[key])
+	if report["undefended"] != "":
+		Audio.play("danno")
+	if report["mission"] != "":
+		Audio.play("squillo_missione" if "compiuta" in report["mission"] else "squillo_fallita" if "fallita" in report["mission"] else "telescrivente")
 	if report["arrived"] != "":
 		texts.append("La Fortezza è arrivata in %s." % report["arrived"])
 	if not texts.is_empty():
@@ -1324,6 +1360,9 @@ func show_staff_event(event: Dictionary) -> void:
 		btn.pressed.connect(_on_staff_event_choice.bind(event, choice))
 		event_choices.add_child(btn)
 	event_panel.visible = true
+	Audio.play("squillo_evento")
+	for i in event["staff"].size():
+		Audio.say(event["staff"][i], "allarme", 1.0 + i * 0.8)
 	get_tree().paused = true
 
 
@@ -1471,6 +1510,8 @@ func _report_grid_events(report: Dictionary) -> void:
 		parts.append("%s (fusibile saltato)" % _room_name(id))
 	var advice := "Costruisci Accumulatori per la notte" if GameState.energy_type == GameData.EnergyType.FOTONICA and not GameState.is_daytime() \
 		else "Potenzia o aggiungi Generatori, o spegni qualche stanza"
+	Audio.play("corrente_giu")
+	Audio.play("guasto", 0.0, 1.0, 0.25)
 	_log_event("BLACKOUT! Carico %.0f kW su %.0f: saltano %s. %s." % [
 		report["load"], report["capacity"], ", ".join(parts), advice
 	])
@@ -1492,6 +1533,7 @@ func _on_power_toggle() -> void:
 	if not graph.nodes.has(_selected_room_id):
 		return
 	base_manager.set_room_active(_selected_room_id, not graph.nodes[_selected_room_id].is_active)
+	Audio.play("corrente_su" if graph.nodes[_selected_room_id].is_active else "corrente_giu", -4.0)
 
 
 func _on_fuse() -> void:
@@ -1502,9 +1544,11 @@ func _on_fuse() -> void:
 	if room.fuse_blown:
 		if error_handler.check_build_resources(RoomData.FUSE_RESET_COST):
 			base_manager.reset_fuse(_selected_room_id)
+			Audio.play("corrente_su", -4.0)
 	elif not room.has_fuse:
 		if error_handler.check_build_resources(RoomData.FUSE_COST):
 			base_manager.install_fuse(_selected_room_id)
+			Audio.play("ripara")
 
 
 func _on_ups() -> void:
@@ -1512,6 +1556,7 @@ func _on_ups() -> void:
 		return
 	if error_handler.check_upgrade_resources(RoomData.UPS_METAL_COST, RoomData.UPS_DATA_COST):
 		base_manager.install_ups(_selected_room_id)
+		Audio.play("ripara")
 
 
 ## Il segnale appeso nella stanza per ogni stato della corrente che non sia quello normale
@@ -1592,6 +1637,7 @@ func _on_payroll(paid: bool) -> void:
 	var social := wellbeing_manager.on_cycle(paid)
 	trauma_manager.on_cycle()
 	for tech_id in research_manager.on_cycle():
+		Audio.play("squillo_ricerca")
 		_log_event("🔬 Tecnologia sbloccata: %s — %s" % [TechData.TECHS[tech_id]["name"], TechData.TECHS[tech_id]["effect"]])
 	if research_overlay.visible:
 		research_panel.refresh()
@@ -1932,7 +1978,7 @@ func _update_power_buttons(room: RoomData) -> void:
 func set_time_paused(paused: bool) -> void:
 	if paused and _combat_view != null:
 		paused = false
-		_show_error("Durante un combattimento la base non si mette in pausa")
+		_refuse("Durante un combattimento la base non si mette in pausa")
 	time_paused = paused
 	resource_manager.set_process(not paused)
 	damage_manager.set_process(not paused)
@@ -2128,6 +2174,12 @@ func _log_event(message: String) -> void:
 		_log_unread = mini(_log_unread + 1, GameState.event_log.size())
 		hud.show_unread(_log_unread)
 		_autosave_dirty = true
+	_show_error(message)
+
+
+## Una cosa che non si può fare: il messaggio, col suono dell'errore.
+func _refuse(message: String) -> void:
+	Audio.play("errore")
 	_show_error(message)
 
 

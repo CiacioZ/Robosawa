@@ -1,0 +1,3 @@
+# Rifatti dagli script: non servono nel repository
+out/
+__pycache__/

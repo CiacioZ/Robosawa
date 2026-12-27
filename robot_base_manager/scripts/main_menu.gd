@@ -14,6 +14,8 @@ const LOGO := LOGO_PIXEL
 const LOGO_WIDTH := 600.0
 ## Spazio che serve sotto al logo per i quattro pulsanti
 const BUTTONS_HEIGHT := 300.0
+## Larghezza di ogni colonna delle Opzioni
+const OPTIONS_COLUMN := 440.0
 const GAME_SCENE := "res://scenes/base_view.tscn"
 const ACTS := ["I", "II", "III"]
 const BRIEFING_NAMES := {
@@ -37,6 +39,7 @@ var scene_changer := Callable()
 
 
 func _ready() -> void:
+	Audio.music("titolo")
 	var bg := ColorRect.new()
 	bg.color = UiPalette.BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -309,10 +312,15 @@ static func date_text(unix: int) -> String:
 func _build_options_panel() -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "OptionsPanel"
-	box.custom_minimum_size = Vector2(640, 0)
 	box.add_theme_constant_override("separation", 14)
 	box.add_child(_panel_title("Opzioni"))
-	box.add_child(_section("Dimensione dell'interfaccia"))
+	# Due colonne: a sinistra schermo e volume, a destra i combattimenti
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 40)
+	box.add_child(columns)
+	var left := _options_column(columns)
+	var right := _options_column(columns)
+	left.add_child(_section("Dimensione dell'interfaccia"))
 	var scales := HBoxContainer.new()
 	scales.add_theme_constant_override("separation", 8)
 	var group := ButtonGroup.new()
@@ -325,9 +333,11 @@ func _build_options_panel() -> VBoxContainer:
 		btn.button_pressed = is_equal_approx(value, UiSettings.ui_scale)
 		btn.pressed.connect(func(): UiSettings.set_ui_scale(value))
 		scales.add_child(btn)
-	box.add_child(scales)
-	box.add_child(_note("In partita anche dal pulsante «Aa» nella barra in alto, o con Cmd/Ctrl + e Cmd/Ctrl −."))
-	box.add_child(_section("Combattimenti"))
+	left.add_child(scales)
+	left.add_child(_section("Volume"))
+	left.add_child(VolumeControls.new())
+	left.add_child(_note("In partita volume e dimensione si cambiano dal pulsante 🔊 nella barra in alto (o con M e con Cmd/Ctrl + e −)."))
+	right.add_child(_section("Combattimenti"))
 	var speeds := HBoxContainer.new()
 	speeds.name = "CombatSpeeds"
 	speeds.add_theme_constant_override("separation", 8)
@@ -346,32 +356,40 @@ func _build_options_panel() -> VBoxContainer:
 		btn.tooltip_text = "Velocità dei minigiochi"
 		btn.pressed.connect(func(): UiSettings.set_combat_speed(id))
 		speeds.add_child(btn)
-	box.add_child(speeds)
+	right.add_child(speeds)
 	var quick := CheckBox.new()
 	quick.name = "QuickFights"
-	quick.text = "Scontri comuni rapidi: dai un ordine e il Pilota fa il resto"
-	quick.tooltip_text = "Nemesi, Black Robot, duello e assalto finale si giocano sempre per intero"
+	quick.text = "Scontri comuni rapidi"
+	quick.tooltip_text = "Dai un ordine e il Pilota fa il resto. Nemesi, Black Robot, duello e assalto finale si giocano sempre per intero"
 	quick.button_pressed = UiSettings.quick_fights
 	quick.toggled.connect(func(on): UiSettings.set_quick_fights(on))
-	box.add_child(quick)
+	right.add_child(quick)
 	var calibrate := CheckBox.new()
 	calibrate.name = "Calibration"
-	calibrate.text = "Calibrazione dei colpi contro il Boss (ferma l'ago)"
-	calibrate.tooltip_text = "Senza, i colpi partono sempre con la potenza normale"
+	calibrate.text = "Calibrazione dei colpi contro il Boss"
+	calibrate.tooltip_text = "Ferma l'ago nella zona verde. Senza, i colpi partono sempre con la potenza normale"
 	calibrate.button_pressed = UiSettings.calibration
 	calibrate.toggled.connect(func(on): UiSettings.set_calibration(on))
-	box.add_child(calibrate)
-	box.add_child(_section("Istruzioni prima delle fasi del combattimento"))
+	right.add_child(calibrate)
+	right.add_child(_section("Istruzioni prima delle fasi"))
 	for phase in CombatBriefings.PHASES:
 		var check := CheckBox.new()
 		check.name = "Briefing_" + phase
 		check.text = BRIEFING_NAMES[phase]
 		check.button_pressed = UiSettings.briefing_enabled(phase)
 		check.toggled.connect(func(on): UiSettings.set_briefing_enabled(phase, on))
-		box.add_child(check)
-	box.add_child(_note("In ogni fase puoi comunque riaprirle col pulsante «❔ Istruzioni»."))
+		right.add_child(check)
+	right.add_child(_note("In ogni fase puoi comunque riaprirle col pulsante «❔ Istruzioni»."))
 	box.add_child(_back_button())
 	return box
+
+
+func _options_column(parent: Control) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(OPTIONS_COLUMN, 0)
+	column.add_theme_constant_override("separation", 10)
+	parent.add_child(column)
+	return column
 
 
 func _section(text: String) -> Label:
@@ -386,6 +404,6 @@ func _note(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(600, 0)
+	label.custom_minimum_size = Vector2(OPTIONS_COLUMN, 0)
 	label.theme_type_variation = RobosawaTheme.MUTED_LABEL
 	return label

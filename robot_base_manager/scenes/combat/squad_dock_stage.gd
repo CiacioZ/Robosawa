@@ -89,9 +89,11 @@ func _direct(delta: float) -> void:
 	for i in g.values.size():
 		if absf(g.velocities[i] - _speed[i]) > 0.7 and not is_over():
 			_kick[i] = _clock
+			Audio.play("schivata", 0.0, 1.0 + 0.06 * i)
 			_burst(ship_at(i) + Vector2(0, 10), 7, Vector2(0, 60), Color("#b4f0ff"))
 		_speed[i] = g.velocities[i]
 	if merged() and _once("unione"):
+		Audio.play("unione")
 		_flash = 1.0
 		_shake = 9.0
 		for c: Color in COLORS:

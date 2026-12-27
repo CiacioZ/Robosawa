@@ -36,6 +36,7 @@ var _dark := 0.0
 var _events := {}                  # cose già successe in questo scambio (scossoni, scintille)
 var _last_stage := -1
 var _last_exchange := -1
+var _greeted := false
 var _effects := []
 
 
@@ -64,6 +65,7 @@ func _process(delta: float) -> void:
 		_last_stage = duel.stage
 		_last_exchange = duel.exchange
 		_events.clear()
+		_cue_stage()
 	_calm_down(delta)
 	_direct()
 	var offset := _shake_offset()
@@ -222,6 +224,27 @@ func _direct() -> void:
 	_dark = move_toward(_dark, dark, 0.06)
 
 
+## Il verso del mostro: sempre lo stesso per la sua specie.
+func _roar() -> int:
+	return absi(boss_kind().hash()) % 5 + 1
+
+
+## Suoni dell'inizio di ogni fase dello scambio.
+func _cue_stage() -> void:
+	match duel.stage:
+		BossDuel.Stage.DECIDE:
+			if not _greeted:
+				_greeted = true
+				Audio.play("ruggito_%d" % _roar(), 0.0, 1.0, 0.5)
+			elif duel.intent == "devastante" and not duel.auto and not duel.intent_hidden():
+				Audio.play("ruggito_%d" % _roar(), -2.0, 0.85)
+		BossDuel.Stage.CALIBRATE:
+			Audio.play("carica", -4.0, 1.2)
+		BossDuel.Stage.FINISHER:
+			Audio.play("carica")
+			Audio.play("lama", -3.0, 0.8, 0.3)
+
+
 ## Si decide o si prepara il colpo: il Boss mostra che cosa farà, il Robot si mette in guardia.
 func _direct_waiting() -> void:
 	if not duel.auto and not duel.intent_hidden():
@@ -290,28 +313,38 @@ func _direct_robot_blow(t: float) -> void:
 				_robot["anim"] = "raggio"
 				_robot["t"] = t
 				hit = 0.28
+				if t > 0.16 and _once("suono"):
+					Audio.play("raggio")
 				if t > 0.18 and t < 0.95:
 					_beam("raggio", _robot["at"] + point(robot_kind(), "raggio", "petto", Vector2(20, -84)), chest, t)
 			"arma_a_chiamata":
 				_robot["anim"] = "finale"
 				_robot["t"] = t
 				hit = 0.45
+				if t > 0.2 and _once("suono"):
+					Audio.play("lama")
 				if t > 0.38 and t < 1.05:
 					_effects.append(["raggio_dal_cielo", chest + Vector2(6, 0), t])
 			"colpo_finale":
 				_robot["anim"] = "raggio" if t > 0.32 else "finale"
 				_robot["t"] = t - 0.32 if t > 0.32 else 1.0
 				hit = 0.44
+				if t > 0.05 and _once("suono"):
+					Audio.play("lama", 0.0, 1.15)
 				if t <= 0.36:
 					_charge_glow(2.2 + t * 4.0)
 				if t > 0.38 and t < 1.2:
 					_beam("raggio_finale", _robot["at"] + point(robot_kind(), "raggio", "petto", Vector2(20, -84)), chest, t)
 					_shake = maxf(_shake, 3.0)
 			"scudo_energetico":
+				if _once("suono"):
+					Audio.play("scudo_su")
 				_robot["anim"] = "scudo"
 				_robot["t"] = t
 				_effects.append(["barriera", _robot["at"] + Vector2(46, -62), false, 1.0])
 			"manovra_evasiva", "salto_temporale":
+				if _once("suono"):
+					Audio.play("schivata")
 				_robot["anim"] = "evasione"
 				_robot["t"] = t
 				_robot["ghost"] = true
@@ -343,6 +376,7 @@ func _rocket_punch(t: float, target: Vector2) -> float:
 		if t < HIT:
 			p = from.lerp(target, pow((t - LAUNCH) / (HIT - LAUNCH), 1.5))
 			if _once("razzo"):
+				Audio.play("pugno_razzo")
 				_burst(from, 10, Vector2(-120, -10), Color("#ffd25a"))
 				_shake = maxf(_shake, 2.0)
 		elif t >= BACK:
@@ -361,6 +395,8 @@ func _direct_boss_blow(t: float) -> void:
 	var blow: String = { "carica": "carica", "devastante": "carica", "accumulo": "" }.get(duel.last_intent, "raffica")
 	var chest: Vector2 = robot_spot() + Vector2(12, -76)
 	if duel.last_intent == "accumulo":
+		if _once("ricarica"):
+			Audio.play("carica", 0.0, 0.7)
 		_boss["anim"] = "accumulo"
 		_effects.append(["alone", boss_center(), 90.0 + 60.0 * t, Color(1.0, 0.5, 0.15, 0.5)])
 		_embers(_boss["at"], 0.6)
@@ -368,6 +404,11 @@ func _direct_boss_blow(t: float) -> void:
 	if blow == "" or (taken == 0 and not blocked):
 		return     # fermato prima di colpire
 	var hit := 0.42
+	if _once("boss_parte"):
+		Audio.play("ruggito_%d" % _roar(), -5.0, 1.12)
+		if blow == "carica":
+			for i in 2:
+				Audio.play("passo_gigante", 0.0, 1.0, 0.16 + i * 0.13)
 	if blow == "carica":
 		var reach := maxf(boss_spot().x - robot_spot().x - float(measure(_boss["kind"], "slancio", 60)) - 22.0, 20.0)
 		_boss["anim"] = "carica_carica" if t < 0.16 else "carica"
@@ -387,6 +428,8 @@ func _direct_boss_blow(t: float) -> void:
 			_effects.append(["alone", mouth, 26.0 + 8.0 * sin(_clock * 30.0), Color(1.0, 0.6, 0.2, 0.9)])
 		for i in 4:
 			var f := (t - 0.14 - i * 0.13) / 0.28
+			if f > 0.0 and _once("plasma%d" % i):
+				Audio.play("laser_nemico", 3.0, 0.7)
 			if f > 0.0 and f < 1.0:
 				_effects.append(["plasma", mouth.lerp(chest + Vector2(0, i * 9 - 14), f), int(_clock * 18.0 + i) % 4])
 			elif f >= 1.0 and f < 1.7 and not (blocked and duel.stance == "evasione"):
@@ -403,6 +446,8 @@ func _direct_boss_blow(t: float) -> void:
 			_robot["anim"] = "scudo" if t < 1.1 else "idle"
 			_robot["t"] = t
 			_effects.append(["barriera", _robot["at"] + Vector2(46, -62), false, clampf(1.6 - t, 0.0, 1.0)])
+		if t >= hit - 0.1 and _once("difesa"):
+			Audio.play("schivata" if dodging else "parata")
 		if t >= hit:
 			_label("SCHIVATO" if dodging else "PARATO", robot_spot() + Vector2(0, -156), Color("#8fe3ff"), t - hit)
 	if t >= hit and taken > 0:
@@ -424,6 +469,8 @@ func _direct_ending(t: float) -> void:
 		if t < HALF - 0.13:
 			return
 		var k := t - HALF + 0.13
+		if _once("crollo"):
+			Audio.play("morte_mostro", 0.0, 1.0 if _roar() != 3 else 0.85)
 		_boss["anim"] = "sconfitto"
 		_boss["t"] = k
 		_boss["tint"] = Color.WHITE.lerp(Color(0.32, 0.22, 0.30), clampf(k / 1.2, 0.0, 1.0))
@@ -435,6 +482,7 @@ func _direct_ending(t: float) -> void:
 			var f := (k - i * 0.17) / 0.75
 			if f > 0.0:
 				if _once("botto%d" % i):
+					Audio.play("esplosione", 2.0, 0.85)
 					_shake = maxf(_shake, 5.0)
 					_burst(boss_center(), 8, Vector2(0, -90), Color("#ffb040"))
 				if f < 1.0:
@@ -444,6 +492,8 @@ func _direct_ending(t: float) -> void:
 		if t >= HALF:
 			_direct_boss_blow(t - HALF)
 			if t > HALF + 0.75:
+				if _once("robot_ko"):
+					Audio.play("demolisci")
 				_robot["anim"] = "ko"
 				_robot["t"] = t - HALF - 0.75
 				_robot["tint"] = Color(0.8, 0.72, 0.78)
@@ -464,6 +514,7 @@ func _land_hit(id: String, at: Vector2, age: float, amount: int, on_boss: bool, 
 	if _once(id):
 		_shake = maxf(_shake, 9.0 if big else 5.0)
 		_flash = 0.8 if big else 0.25
+		Audio.play("colpo_finale" if how == "colpo_finale" else "esplosione_grande" if big else "pugno")
 		_burst(at, 26 if big else 14, Vector2(70 if on_boss else -70, -60), Color("#ffd86a"))
 	if age < 0.42:
 		_effects.append(["impatto", at, age / 0.42])

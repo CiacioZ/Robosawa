@@ -21,6 +21,7 @@ var _preview_frame: PanelContainer
 const PREVIEW_MARGINS := 100.0
 
 func _ready() -> void:
+	Audio.music("titolo")
 	$Scroll.theme = RobosawaTheme.on_background()   # il testo sta direttamente sullo sfondo
 	for e in GameData.EnergyType.values():
 		energy_option.add_item(GameData.ENERGY_NAMES[e], e)

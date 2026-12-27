@@ -187,6 +187,7 @@ func make_menu_button(compact: bool = false) -> MenuButton:
 			popup.set_item_checked(i, is_equal_approx(SCALES[i], ui_scale))
 	update.call(ui_scale)
 	scale_changed.connect(update)
+	button.tree_exited.connect(func(): scale_changed.disconnect(update), CONNECT_ONE_SHOT)
 	return button
 
 

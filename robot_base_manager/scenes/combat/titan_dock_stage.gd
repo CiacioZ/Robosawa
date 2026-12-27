@@ -88,6 +88,7 @@ func _direct(delta: float) -> void:
 		return
 	var e := ending()
 	if e >= LOCK and _once("innesto"):
+		Audio.play("aggancio_perfetto" if g.score >= 0.8 else "aggancio_ok" if g.score >= 0.3 else "aggancio_errore")
 		_shake = 5.0
 		_flash = 0.55
 		_burst(port(), 26, Vector2(0, -50), Color("#ffd86a"))
@@ -97,7 +98,10 @@ func _direct(delta: float) -> void:
 		if randf() < delta * 60.0:
 			var x := bust_at().x + 120.0 + randf_range(-70.0, 70.0)
 			_sparks.append([Vector2(x, water_y() + 2.0), Vector2(randf_range(-30, 30), randf_range(-170, -80)), randf_range(0.4, 0.9), Color("#e8fffa")])
+	if e >= 0.95 and _once("acqua"):
+		Audio.play("lancio", -8.0, 0.8)
 	if e >= 1.3 and _once("occhi"):
+		Audio.play("unione")
 		_flash = maxf(_flash, 0.35)
 
 

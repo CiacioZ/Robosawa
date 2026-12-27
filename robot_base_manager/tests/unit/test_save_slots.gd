@@ -196,7 +196,7 @@ func test_menu_options_change_settings():
 	var menu := _menu()
 	menu.show_options()
 	assert_true(menu.options_panel.visible)
-	var check: CheckBox = menu.options_panel.get_node("Briefing_" + CombatBriefings.BOSS)
+	var check: CheckBox = menu.options_panel.find_child("Briefing_" + CombatBriefings.BOSS, true, false)
 	assert_true(check.button_pressed)
 	check.button_pressed = false
 	assert_false(UiSettings.briefing_enabled(CombatBriefings.BOSS), "Unticked: no more Boss instructions")

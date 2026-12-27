@@ -160,7 +160,7 @@ func _number(n: int) -> void:
 	if paused:
 		return
 	if duel.stage == BossDuel.Stage.FINISHER:
-		duel.finisher_key(str(n))
+		_finisher(str(n))
 		_refresh()
 	elif duel.stage == BossDuel.Stage.DECIDE:
 		var moves := duel.moves()
@@ -174,15 +174,21 @@ func _main_action() -> void:
 		return
 	match duel.stage:
 		BossDuel.Stage.DECIDE:
+			var attack: bool = duel.command not in ["scudo_energetico", "manovra_evasiva", "salto_temporale"]
 			duel.confirm()
+			Audio.play("conferma")
+			if duel.command == "colpo_finale" or randf() < 0.6:
+				Audio.say(_speaker(), "urlo" if attack else "pronto", 0.15)
 			# Il primo Colpo Finale dello scontro: prima le istruzioni (sicure e anelli)
 			if duel.stage == BossDuel.Stage.FINISHER and not _finisher_briefed:
 				_finisher_briefed = true
 				briefing.show_phase(CombatBriefings.FINISHER, combat_manager)
 		BossDuel.Stage.CALIBRATE:
-			duel.calibrate()
+			if duel.can_calibrate():
+				duel.calibrate()
+				Audio.play("mira_ok" if duel.aim >= BossDuel.AIM_GOOD else "mira_no")
 		BossDuel.Stage.FINISHER:
-			duel.finisher_key("SPAZIO")
+			_finisher("SPAZIO")
 		BossDuel.Stage.AFTER:
 			# Chi ha già visto l'esito passa subito allo scambio dopo
 			duel.stage_time = maxf(duel.stage_time, BossDuel.AFTER_SECONDS)
@@ -198,15 +204,40 @@ func _skip() -> void:
 func _on_command_pressed(command: String) -> void:
 	if duel == null or paused:
 		return
-	duel.order(command)
+	Audio.play("tocco" if duel.order(command) == "" else "errore")
 	_refresh()
 
 
 func _choose_stance(id: String) -> void:
 	if duel == null or paused:
 		return
-	duel.choose_stance(id)
+	Audio.play("tocco" if duel.choose_stance(id) == "" else "errore")
 	_refresh()
+
+
+## Un tasto del Colpo Finale: sicura giusta o anello preso bene, oppure no.
+func _finisher(key: String) -> void:
+	var game := duel.finisher
+	if game == null:
+		return
+	var unlocked := game.unlocked
+	var before := game.score()
+	duel.finisher_key(key)
+	Audio.play("mira_ok" if game.unlocked > unlocked or game.score() > before else "mira_no")
+
+
+## Chi parla via radio: il pilota che propone la mossa.
+func _speaker() -> StaffData:
+	return combat_manager.lead_pilot()
+
+
+## Boss quasi a terra o Robot allo stremo: la musica cambia passo.
+func _set_mood() -> void:
+	if duel == null:
+		return
+	var boss: Dictionary = combat_manager.boss
+	var robot: RobotData = GameState.robot
+	Audio.set_fury(duel.stage != BossDuel.Stage.OVER and (boss.get("hp", 1) < boss.get("max_hp", 1) * 0.35 or robot.hp < robot.max_hp * 0.25))
 
 
 func _toggle_pause() -> void:
@@ -223,6 +254,7 @@ func _refresh() -> void:
 	var stats := combat_manager.get_reduced_robot_stats()
 	robot_bar.max_value = maxi(robot.max_hp, 1)
 	# Le barre calano quando il colpo arriva davvero nella scena, non appena si calcola
+	_set_mood()
 	var waiting := duel != null and duel.stage in [BossDuel.Stage.AFTER, BossDuel.Stage.OVER] and not duel.last_result.is_empty()
 	if not waiting:
 		_hp_shown = [robot.hp, combat_manager.boss.get("hp", 0)]
@@ -474,6 +506,11 @@ func _refresh_crisis() -> void:
 	var state := "%s|%s|%s|%s" % [crisis.kind, crisis.resolved, crisis.answered, crisis.phrases]
 	if crisis == _crisis_shown and state == _crisis_state:
 		return
+	if crisis != _crisis_shown:
+		Audio.play("guasto")
+		Audio.say(_speaker(), "allarme", 0.4)
+	elif crisis.resolved:
+		Audio.play("ripara")
 	_crisis_shown = crisis
 	_crisis_state = state
 	for child in crisis_controls.get_children():
