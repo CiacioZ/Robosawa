@@ -45,14 +45,6 @@ Per la base (tre minuti in tutto):
   le 16 pose. `rtesta` rimpicciolisce il volto e rifà a mano occhi e bocca.
 * `segni.py` — fumetti e segnali appesi nelle stanze (disegnati a quadretti).
 * `terreno.py` — tutto quello che sta attorno alle stanze.
-
-Per le icone dell'interfaccia (serve `fonttools`):
-
-    python3 icone.py ../../../assets/fonts/robosawa-icone.ttf    # senza argomenti: anteprima_icone.png
-
-* `icone.py` — un carattere a colori con lo stesso codice delle emoji: nei testi del gioco si scrive ⚡ o ⚙️ e
-  compare il disegno. Ogni icona è una funzione con sopra la sua emoji (`@ic('⚡')`) che la disegna su una
-  griglia 16 × 16. Per un'emoji nuova basta aggiungerne una; il test `test_interface.gd` avvisa se ne manca una.
 * `robot.py` — il Robot (forme, colori `MATS`, colori del Black Robot `BLACK`) e le sue varianti
   `TIPI`: Titano (quello del logo), Squadra, Modulare. Cambiano colori, corna, ali e giunti; pose e
   animazioni sono le stesse. `parts` disegna un pezzo solo, per l'Aggancio.
@@ -73,3 +65,29 @@ Per le icone dell'interfaccia (serve `fonttools`):
 
 Un mostro nuovo: una funzione in `bestie.py`, una voce in `MODELS`, `PAL`, `VIEW`, `ZOOM` (e
 `varianti.T`), poi `export.py nome`, `installa.py` e una riga in `EnemyData`.
+
+## Icone dell'interfaccia
+
+Serve `fonttools`.
+
+    python3 icone.py ../../../assets/fonts/robosawa-icone.ttf    # senza argomenti: anteprima_icone.png
+
+* `icone.py` — un carattere a colori con lo stesso codice delle emoji: nei testi del gioco si scrive ⚡ o ⚙️ e
+  compare il disegno. Ogni icona è una funzione con sopra la sua emoji (`@ic('⚡')`) che la disegna su una
+  griglia 16 × 16. Per un'emoji nuova basta aggiungerne una; il test `test_interface.gd` avvisa se ne manca una.
+
+## Mappa del mondo
+
+Serve `pycairo`, più due archivi di dati geografici di pubblico dominio (Natural Earth, NOAA ETOPO1, NASA
+Blue Marble) da scaricare una volta sola in una cartella a parte: i comandi sono in cima a `mondo.py`.
+
+    python3 mondo.py geo out/        # terre, mare, regioni, città
+    python3 segnalini.py out/        # stemma della base, bandiera ONU, città, nuvole
+    python3 vedute.py out/           # le cartoline delle regioni
+    python3 installa_mondo.py out/   # copia in assets/art/world e aggiorna art.json
+
+* `mondo.py` — da quei dati prende coste, confini, altezze e vegetazione, il disegno è rifatto con i nostri
+  toni (`PAL`) e le nostre figurine: monti, conifere, chiome, dune. `A3` dice a quale regione del gioco
+  appartiene ogni nazione, `CITIES` le città, `ANCHORS` dove vanno i nomi. Il Giappone è ingrandito una volta e
+  mezza (`JAPAN`): alla scala vera non si riusciva a cliccarlo.
+* `segnalini.py`, `vedute.py` — figurine e cartoline, disegnate a quadretti.

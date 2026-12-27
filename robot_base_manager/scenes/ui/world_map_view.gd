@@ -1,145 +1,214 @@
 # world_map_view.gd - Planisfero in pixel art della mappa del mondo (GDD §6.3)
-# Disegna mondo.png (assets/art/world/, formato in assets/art/README.md): ogni regione del
-# gioco col colore del suo Panico (dal verde al rosso, grigia se ritirata), coste e confini,
-# il mare con le onde, la base, gli attacchi col nemico che sorvola la regione, la missione
-# ONU e il viaggio della Fortezza. Passando col mouse si vede la regione, cliccando la si sceglie.
+# Tre piani: le terre e il mare (mondo.png con mappa.gdshader: regioni tinte secondo il Panico,
+# onde, notte, nuvole), le figurine (base, navi aliene, città, bandiera ONU) in pixel d'arte,
+# le targhette coi nomi. Passando col mouse si vede la regione, cliccando la si sceglie.
+# I disegni e i loro dati ("world" in art.json) vengono da tools/art/scontro/mondo.py.
 class_name WorldMapView
 extends Control
 
 signal region_selected(id: String)
 
-const SEA := Color("#14365a")
-const SEA_LIGHT := Color("#2a5a8a")
-const GRID_COLOR := Color(1, 1, 1, 0.08)
-const LAND_CALM := Color("#5f9a3a")
-const LAND_WORRIED := Color("#c8952a")
-const LAND_PANIC := Color("#c0392b")
-const LAND_WITHDRAWN := Color("#6f7a84")
+const LAND_CALM := Color("#7ba848")
+const LAND_WORRIED := Color("#f0a52c")
+const LAND_PANIC := Color("#d8341c")
+const LAND_WITHDRAWN := Color("#7b8590")
+## Da questo Panico in su le città cominciano a bruciare
+const FIRES_FROM := 40
+## Il sole fa il giro del mondo in cinque minuti (gradi al secondo)
+const SUN_SPEED := 1.2
+## Fin dove un clic in mare vale per la terra vicina (pixel d'arte)
+const REACH := 4
+## Cornice del monitor, in punti
+const FRAME := 5.0
+const NAME_SIZE := 14
+const SMALL_SIZE := 12
+## Fotogrammi delle città in citta.png
+enum Town { DAY, NIGHT, FIRE, ABANDONED = 6 }
 
 ## Regione scelta (bordo giallo) e sotto il mouse
 var selected := ""
 var _hover := ""
+var _clock := 0.0
+var _noon := 0.0                       # longitudine del mezzogiorno all'apertura
+var _ground: ColorRect
+var _figures: SectionLayer
+var _tags: SectionLayer
+var _material: ShaderMaterial
 
-# Dati ricavati dall'immagine (in comune fra tutte le mappe)
-static var _ready_data := false
-static var _ids: Array[String] = [""]          # 0 = mare
-static var _cells := PackedByteArray()
-static var _size := Vector2i.ZERO
-static var _runs: Array = []                   # [y, x0, lunghezza, indice regione]
-static var _coast := PackedVector2Array()      # mare che tocca la terra
-static var _borders := PackedVector2Array()    # terra che confina con un'altra regione
-static var _light := PackedVector2Array()      # terra col mare sopra
-static var _shade := PackedVector2Array()      # terra col mare sotto
-static var _edges := {}                        # indice → bordo della regione
+static var _cells: Image               # regioni.png: R = numero della regione
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	tooltip_text = " "
 	clip_contents = true
+	if not load_data():
+		return
+	_material = ShaderMaterial.new()
+	_material.shader = load("res://assets/art/world/mappa.gdshader")
+	for key: String in ["ground", "regions", "clouds"]:
+		_material.set_shader_parameter(key, PixelArt.texture(_info()[key]))
+	_material.set_shader_parameter("lon0", _info()["lon0"])
+	_material.set_shader_parameter("top", _info()["top"])
+	_ground = ColorRect.new()
+	_ground.material = _material
+	_ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_ground)
+	_figures = SectionLayer.new(_paint_figures)
+	add_child(_figures)
+	_tags = SectionLayer.new(_paint_tags, false)
+	add_child(_tags)
+	resized.connect(_arrange)
+	visibility_changed.connect(_open)
+	_arrange()
+	_open()
 
 
-func _process(_delta: float) -> void:
-	if is_visible_in_tree():
-		queue_redraw()   # onde e allarmi animati
+## Alla riapertura è giorno dove sta la base.
+func _open() -> void:
+	if is_visible_in_tree() and GameState.regions.has(GameState.home_region):
+		_noon = _longitude(anchor(GameState.home_region).x) + 25.0
 
 
-## Legge mondo.png e i colori chiave delle regioni (una volta sola).
+func _process(delta: float) -> void:
+	if _ground == null or not is_visible_in_tree():
+		return
+	_clock += delta
+	refresh()
+
+
+## Aggiorna colori, figurine e targhette.
+func refresh() -> void:
+	if _ground == null:
+		return
+	var tints := PackedColorArray()
+	tints.resize(16)
+	var gone := 0
+	for id in region_ids():
+		var k := region_number(id)
+		tints[k] = region_tint(id)
+		if _under_attack(id):
+			tints[k] = Color(LAND_PANIC, maxf(tints[k].a, 0.42 + 0.22 * sin(_clock * 6.0)))
+		if GameState.regions.has(id) and GameState.regions[id]["withdrawn"]:
+			gone |= 1 << k
+	_material.set_shader_parameter("tints", tints)
+	_material.set_shader_parameter("withdrawn", gone)
+	_material.set_shader_parameter("hovered", region_number(_hover))
+	_material.set_shader_parameter("selected", region_number(selected))
+	_material.set_shader_parameter("select_color", UiPalette.HIGHLIGHT)
+	_material.set_shader_parameter("clock", _clock)
+	_material.set_shader_parameter("sun", _sun())
+	_figures.queue_redraw()
+	_tags.queue_redraw()
+
+
+# --- Dati ---
+
+static func _info() -> Dictionary:
+	return PixelArt.spec().get("world", {})
+
+
 static func load_data() -> bool:
-	if _ready_data:
+	if _cells != null:
 		return true
-	var info: Dictionary = PixelArt.spec().get("world", {})
-	var tex := PixelArt.texture(info.get("image", "")) if not info.is_empty() else null
+	var tex := PixelArt.texture(_info().get("regions", ""))
 	if tex == null:
 		return false
-	var img := tex.get_image()
-	if img.is_compressed():
-		img.decompress()
-	_size = img.get_size()
-	var keys := {}
-	var regions: Dictionary = info.get("regions", {})
-	for id in regions:
-		_ids.append(id)
-		keys[Color(regions[id]).to_rgba32()] = _ids.size() - 1
-	_cells.resize(_size.x * _size.y)
-	for y in _size.y:
-		for x in _size.x:
-			var c := img.get_pixel(x, y)
-			_cells[y * _size.x + x] = keys.get(Color(c.r, c.g, c.b, 1.0).to_rgba32(), 0) if c.a > 0.5 else 0
-	for y in _size.y:
-		var x := 0
-		while x < _size.x:
-			var idx := _cell(x, y)
-			var start := x
-			while x < _size.x and _cell(x, y) == idx:
-				x += 1
-			if idx > 0:
-				_runs.append([y, start, x - start, idx])
-	for y in _size.y:
-		for x in _size.x:
-			var idx := _cell(x, y)
-			var p := Vector2(x, y)
-			if idx == 0:
-				if _cell(x + 1, y) > 0 or _cell(x - 1, y) > 0 or _cell(x, y + 1) > 0 or _cell(x, y - 1) > 0:
-					_coast.append(p)
-				continue
-			if _cell(x, y - 1) == 0:
-				_light.append(p)
-			if _cell(x, y + 1) == 0:
-				_shade.append(p)
-			var right := _cell(x + 1, y)
-			var down := _cell(x, y + 1)
-			if (right > 0 and right != idx) or (down > 0 and down != idx):
-				_borders.append(p)
-			if _cell(x + 1, y) != idx or _cell(x - 1, y) != idx or _cell(x, y + 1) != idx or _cell(x, y - 1) != idx:
-				if not _edges.has(idx):
-					_edges[idx] = PackedVector2Array()
-				_edges[idx].append(p)
-	_ready_data = true
+	_cells = tex.get_image()
+	if _cells.is_compressed():
+		_cells.decompress()
 	return true
 
 
-static func _cell(x: int, y: int) -> int:
-	if y < 0 or y >= _size.y:
-		return 0
-	return _cells[y * _size.x + posmod(x, _size.x)]
+static func map_size() -> Vector2:
+	return PixelArt.vec(_info().get("size"), Vector2(480, 217))
 
 
-## Regioni presenti nell'immagine.
+## Regioni presenti nel disegno, nell'ordine dei loro numeri.
 static func region_ids() -> Array[String]:
-	load_data()
 	var out: Array[String] = []
-	for id in _ids:
-		if id != "":
-			out.append(id)
+	out.assign(_info().get("names", []))
 	return out
 
 
-## Grandezza di un pixel d'arte (multiplo di mezzo punto) e angolo in alto a sinistra della mappa.
-func _layout() -> Array:
-	var px := maxf(1.0, floorf(minf(size.x / _size.x, size.y / _size.y) * 2.0) / 2.0)
-	var origin := ((size - Vector2(_size) * px) / 2.0).floor()
-	return [px, origin]
+## Numero della regione nel disegno (0 = nessuna).
+static func region_number(id: String) -> int:
+	return (_info().get("names", []) as Array).find(id) + 1
 
 
 ## Punto della mappa (in pixel d'arte) di una regione, dal file delle specifiche.
 static func anchor(id: String) -> Vector2:
-	var a: Variant = PixelArt.spec().get("world", {}).get("anchors", {}).get(id)
-	return PixelArt.vec(a, Vector2(-1, -1))
+	return PixelArt.vec(_info().get("anchors", {}).get(id), Vector2(-1, -1))
 
 
+static func _region_in_cell(x: int, y: int) -> int:
+	if y < 0 or y >= _cells.get_height():
+		return 0
+	return _cells.get_pixel(posmod(x, _cells.get_width()), y).r8
+
+
+static func _longitude(x: float) -> float:
+	return float(_info().get("lon0", -170.0)) + x * 360.0 / map_size().x
+
+
+# --- Posizioni ---
+
+## Grandezza di un pixel d'arte e angolo in alto a sinistra della mappa.
+func _layout() -> Array:
+	var art := map_size()
+	var px := maxf(minf((size.x - FRAME * 2) / art.x, (size.y - FRAME * 2) / art.y), 0.5)
+	return [px, ((size - art * px) / 2.0).floor()]
+
+
+## La cornice del monitor intorno alla mappa.
+func _draw() -> void:
+	if _ground == null:
+		draw_string(get_theme_default_font(), Vector2(10, 24), "Mappa non disponibile", HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
+		return
+	draw_style_box(PixelStyle.plate(UiPalette.INK, UiPalette.BORDER_LIGHT), Rect2(_ground.position, _ground.size).grow(FRAME))
+
+
+## Il rettangolo della mappa dentro il controllo.
+func map_rect() -> Rect2:
+	var l := _layout()
+	return Rect2(l[1], map_size() * l[0])
+
+
+func _arrange() -> void:
+	var l := _layout()
+	_ground.position = l[1]
+	_ground.size = map_size() * l[0]
+	_figures.position = l[1]
+	_figures.scale = Vector2.ONE * l[0]
+	_figures.size = map_size()
+	_tags.size = size
+	queue_redraw()
+
+
+## La regione sotto un punto: la sua targhetta, la terra, o la terra più vicina se si è in mare.
 func region_at(pos: Vector2) -> String:
 	if not load_data():
 		return ""
+	var ids := region_ids()
 	var l := _layout()
-	var px: float = l[0]
-	var origin: Vector2 = l[1]
-	var cell := ((pos - origin) / px).floor()
-	if cell.x < 0 or cell.y < 0 or cell.x >= _size.x or cell.y >= _size.y:
+	var cell := Vector2i(((pos - l[1]) / l[0]).floor())
+	if not Rect2i(Vector2i.ZERO, Vector2i(map_size())).has_point(cell):
 		return ""
-	return _ids[_cell(int(cell.x), int(cell.y))]
+	for id in ids:
+		if GameState.regions.has(id) and _tag_rect(id).has_point(pos):
+			return id
+	var best := _region_in_cell(cell.x, cell.y)
+	var nearest := REACH * REACH + 1
+	if best == 0:
+		for dy in range(-REACH, REACH + 1):
+			for dx in range(-REACH, REACH + 1):
+				var far := dx * dx + dy * dy
+				var id := _region_in_cell(cell.x + dx, cell.y + dy) if far < nearest else 0
+				if id > 0:
+					nearest = far
+					best = id
+	return ids[best - 1] if best > 0 else ""
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -172,6 +241,8 @@ func _get_tooltip(at_position: Vector2) -> String:
 	return text + "\nClic per i dettagli"
 
 
+# --- Stato delle regioni ---
+
 ## Colore della regione: dal verde (calma) al rosso (sull'orlo del ritiro), grigio se ritirata.
 static func region_color(id: String) -> Color:
 	if not GameState.regions.has(id):
@@ -183,132 +254,171 @@ static func region_color(id: String) -> Color:
 	return LAND_CALM.lerp(LAND_WORRIED, panic * 2.0) if panic < 0.5 else LAND_WORRIED.lerp(LAND_PANIC, panic * 2.0 - 1.0)
 
 
-func _draw() -> void:
-	if not load_data():
-		draw_string(get_theme_default_font(), Vector2(10, 24), "Mappa non disponibile", HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
-		return
-	var l := _layout()
-	var px: float = l[0]
-	var o: Vector2 = l[1]
-	var t := Time.get_ticks_msec() / 1000.0
-	var full := Vector2(_size) * px
-	# mare, onde e reticolo di meridiani e paralleli ogni 30°
-	draw_rect(Rect2(o, full), SEA)
-	for k in 140:
-		var x := int(fposmod(k * 37.13 + t * 1.2 * (1 + k % 2), _size.x))
-		var y := int(fposmod(k * 13.71, _size.y))
-		if _cell(x, y) == 0 and _cell(x + 1, y) == 0 and int(t * 1.5 + k) % 3 != 0:
-			draw_rect(Rect2(o + Vector2(x, y) * px, Vector2(2, 1) * px), SEA_LIGHT)
-	var deg: float = PixelArt.spec()["world"].get("deg_per_pixel", 1.875)
-	for i in range(1, 12):
-		var gx := roundf(i * 30.0 / deg)
-		for y in range(0, _size.y, 3):
-			draw_rect(Rect2(o + Vector2(gx, y) * px, Vector2(px, px)), GRID_COLOR)
-	var lat0: float = PixelArt.spec()["world"].get("lat0", 80.0)
-	for lat in [60, 30, 0, -30]:
-		var gy := roundf((lat0 - lat) / deg)
-		for x in range(0, _size.x, 3):
-			draw_rect(Rect2(o + Vector2(x, gy) * px, Vector2(px, px)), GRID_COLOR if lat != 0 else Color(1, 1, 1, 0.16))
-	# terre
-	var colors := {}
-	for i in range(1, _ids.size()):
-		var c := region_color(_ids[i])
-		if _ids[i] == _hover:
-			c = c.lightened(0.18)
-		colors[i] = c
-	for run in _runs:
-		draw_rect(Rect2(o + Vector2(run[1], run[0]) * px, Vector2(run[2], 1) * px), colors[run[3]])
-	for p in _light:
-		draw_rect(Rect2(o + p * px, Vector2(px, px)), Color(1, 1, 1, 0.22))
-	for p in _shade:
-		draw_rect(Rect2(o + p * px, Vector2(px, px)), Color(0, 0, 0, 0.22))
-	# regioni ritirate: righe diagonali
-	for run in _runs:
-		var id: String = _ids[run[3]]
-		if GameState.regions.has(id) and GameState.regions[id]["withdrawn"]:
-			for x in range(run[1], run[1] + run[2]):
-				if (x + run[0]) % 4 == 0:
-					draw_rect(Rect2(o + Vector2(x, run[0]) * px, Vector2(px, px)), Color(0, 0, 0, 0.35))
-	for p in _coast:
-		draw_rect(Rect2(o + p * px, Vector2(px, px)), Color(UiPalette.INK, 0.85))
-	for p in _borders:
-		draw_rect(Rect2(o + p * px, Vector2(px, px)), Color(UiPalette.INK, 0.55))
-	# bordo della regione scelta, che pulsa
-	var sel := _ids.find(selected)
-	if sel > 0 and _edges.has(sel):
-		var glow := Color(UiPalette.YELLOW, 0.65 + 0.35 * sin(t * 5.0))
-		for p in _edges[sel]:
-			draw_rect(Rect2(o + p * px, Vector2(px, px)), glow)
-	_draw_markers(o, px, t)
+## Quanto quel colore copre il disegno (alfa): niente se è calma, quasi tutto se è nel panico.
+static func region_tint(id: String) -> Color:
+	var color := region_color(id)
+	if not GameState.regions.has(id):
+		return Color(color, 0.0)
+	if GameState.regions[id]["withdrawn"]:
+		return Color(color, 0.88)
+	var panic: float = GameState.regions[id]["panic"]
+	return Color(color, clampf((panic - 10.0) / 62.0, 0.0, 1.0) * 0.74)
 
 
-func _draw_markers(o: Vector2, px: float, t: float) -> void:
-	var font := get_theme_default_font()
-	var targets: Array = GameState.attack.get("targets", []) if WorldManager.is_alarm() else []
-	# viaggio della Fortezza: tratteggio dalla regione attuale a quella d'arrivo
+static func _under_attack(id: String) -> bool:
+	return WorldManager.is_alarm() and id in GameState.attack.get("targets", [])
+
+
+func _sun() -> float:
+	return _noon - _clock * SUN_SPEED
+
+
+## È notte in quel punto della mappa? (come nello shader)
+func _is_night(cell: Vector2) -> bool:
+	var row: float = float(_info().get("top", 1.6)) - cell.y * TAU / map_size().x
+	var lat := 1.25 * atan(sinh(0.8 * row))
+	return sin(lat) * 0.16 + cos(lat) * 0.987 * cos(deg_to_rad(_longitude(cell.x) - _sun())) < -0.09
+
+
+# --- Figurine (in pixel d'arte) ---
+
+func _paint_figures(layer: SectionLayer) -> void:
+	_paint_towns(layer)
+	var home := anchor(GameState.home_region)
+	var to := home
 	if WorldManager.is_travelling():
-		var from := o + anchor(GameState.home_region) * px
-		var to := o + anchor(GameState.base_travel["to"]) * px
-		var steps := int(from.distance_to(to) / (3 * px))
-		for i in steps:
-			if (i + int(t * 6.0)) % 2 == 0:
-				draw_rect(Rect2(CombatArt.snap(from.lerp(to, float(i) / maxf(steps, 1)), px), Vector2(px, px)), Color.WHITE)
-	# prima i nomi, poi i segni sopra (così un segno non finisce sotto il nome di un vicino)
+		to = anchor(GameState.base_travel["to"])
+		_route(layer, home, to, UiPalette.CREAM)
+	var pin := home.lerp(to, 1.0 - float(GameState.base_travel.get("cycles_left", 0)) / WorldManager.TRAVEL_CYCLES)
 	for id in region_ids():
-		var a := anchor(id)
-		if not GameState.regions.has(id) or a.x < 0:
-			continue
-		var p := o + (a + Vector2(0.5, 0.5)) * px
-		if id in targets:
-			p.y += 3 * px
-		_draw_label(font, id, p, px, targets)
+		if _under_attack(id):
+			if id != GameState.home_region:
+				_route(layer, home, anchor(id), UiPalette.YELLOW)
+			_target(layer, anchor(id))
+	if GameState.regions.has(GameState.home_region):
+		_figure(layer, "stemma", 0, (pin - Vector2(0, absf(sin(_clock * 2.0)) * 1.5)).round())
 	for id in region_ids():
-		var a := anchor(id)
-		if not GameState.regions.has(id) or a.x < 0:
-			continue
-		var p := o + (a + Vector2(0.5, 0.5)) * px
-		if id in targets:
-			var pulse := 0.5 + 0.5 * sin(t * 8.0)
-			draw_arc(p, (7.0 + 2.0 * pulse) * px, 0, TAU, 32, Color(UiPalette.DANGER, 0.5 + 0.5 * pulse), px)
-			var bob := roundf(sin(t * 3.0)) * px
-			if not CombatArt.draw(self, "sortie", "nemici", int(t * 3.0) % 2, _enemy_row(), p + Vector2(0, -2 * px + bob), px * 0.7):
-				_icon("allarme", p + Vector2(0, -2 * px), px)
-		if id == GameState.home_region:
-			_icon("base", p + Vector2(0, (-13 if id in targets else -7) * px), px)      # sotto attacco lascia posto alla nave aliena
 		if not GameState.mission.is_empty() and GameState.mission.get("region", GameState.home_region) == id:
-			_icon("onu", p + Vector2(8 * px, -7 * px), px)
+			_figure(layer, "bandiera", int(_clock * 7.0), anchor(id) + Vector2(18 if id == GameState.home_region else 6, 0))
+		if _under_attack(id):
+			_alien(layer, anchor(id) + Vector2(-24 if id == GameState.home_region else 0, 0))
 
 
-## Nome della regione e Panico sotto il suo punto.
-func _draw_label(font: Font, id: String, p: Vector2, px: float, targets: Array) -> void:
-	var region: Dictionary = GameState.regions[id]
-	var label := WorldManager.region_name(id)
-	var sub := "ritirata" if region["withdrawn"] else "Panico %d" % region["panic"]
-	var fs := 15
-	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var pos := p + Vector2(-w / 2.0, 4 * px + fs)
-	draw_string_outline(font, pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, UiPalette.INK)
-	draw_string(font, pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiPalette.YELLOW if id == selected else Color.WHITE)
-	var w2 := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-	var pos2 := pos + Vector2((w - w2) / 2.0, 14)
-	draw_string_outline(font, pos2, sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, UiPalette.INK)
-	draw_string(font, pos2, sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiPalette.DANGER if id in targets else Color(1, 1, 1, 0.85))
-
-
-func _icon(icon_name: String, center: Vector2, px: float) -> void:
-	var icons: Dictionary = PixelArt.spec().get("world", {}).get("icons", {})
-	var tex := PixelArt.texture(icons.get("image", ""))
-	var k := (icons.get("names", []) as Array).find(icon_name)
-	if tex == null or k < 0:
+## Una figurina col piede (centro in basso) in un punto.
+func _figure(layer: SectionLayer, key: String, frame: int, foot: Vector2) -> void:
+	var info: Dictionary = _info().get("figures", {}).get(key, {})
+	var tex := PixelArt.texture(info.get("image", ""))
+	if tex == null:
 		return
-	var size := PixelArt.vec(icons.get("size"), Vector2(11, 11))
-	draw_texture_rect_region(tex, Rect2(CombatArt.snap(center - size * px / 2.0, px), size * px), Rect2(Vector2(k * size.x, 0), size))
+	var cell := PixelArt.vec(info["size"])
+	var from := Vector2((frame % int(info["frames"])) * cell.x, 0)
+	layer.draw_texture_rect_region(tex, Rect2((foot - Vector2(cell.x / 2.0, cell.y)).round(), cell), Rect2(from, cell))
 
 
-## Lo sprite del nemico in arrivo (lo stesso della Sortita).
+## Le città: luci di notte, incendi dove il Panico è alto o c'è un attacco, spente se la regione si è ritirata.
+func _paint_towns(layer: SectionLayer) -> void:
+	var count := {}
+	var towns: Array = _info().get("towns", [])
+	for town: Array in towns:
+		count[town[0]] = count.get(town[0], 0) + 1
+	var seen := {}
+	for i in towns.size():
+		var id: String = towns[i][0]
+		var at := Vector2(towns[i][1], towns[i][2])
+		if not GameState.regions.has(id):
+			continue
+		var k: int = seen.get(id, 0)
+		seen[id] = k + 1
+		var region: Dictionary = GameState.regions[id]
+		var burning := ceili(clampf((region["panic"] - FIRES_FROM) / float(WorldManager.WITHDRAW_PANIC - FIRES_FROM), 0.0, 1.0) * count[id])
+		if _under_attack(id):
+			burning = maxi(burning, 2)
+		var frame := Town.NIGHT if _is_night(at) else Town.DAY
+		if region["withdrawn"]:
+			frame = Town.ABANDONED
+		elif k < burning:
+			frame = Town.FIRE + (int(_clock * 7.0) + i) % 4 as Town
+		_figure(layer, "citta", frame, at + Vector2(0, 2))
+
+
+## La rotta fra due punti: trattini che scorrono lungo un arco.
+func _route(layer: SectionLayer, from: Vector2, to: Vector2, color: Color) -> void:
+	var top := (from + to) / 2.0 - Vector2(0, from.distance_to(to) * 0.22)
+	var steps := maxi(int(from.distance_to(to) / 1.6), 2)
+	for i in steps:
+		var t := float(i) / steps
+		if posmod(i - int(_clock * 9.0), 5) < 3:
+			var p := (from.lerp(top, t).lerp(top.lerp(to, t), t)).round()
+			layer.draw_rect(Rect2(p + Vector2(0, 1), Vector2(2, 2)), Color(UiPalette.INK, 0.7))
+			layer.draw_rect(Rect2(p, Vector2(2, 2)), color)
+
+
+## Il mirino rosso che si stringe sulla città attaccata.
+func _target(layer: SectionLayer, at: Vector2) -> void:
+	var r := roundf(15.0 - 4.0 * fposmod(_clock * 1.6, 1.0))
+	var color := UiPalette.DANGER if int(_clock * 6.0) % 2 == 0 else UiPalette.YELLOW
+	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var corner := at + s * Vector2(r, r * 0.7).round()
+		layer.draw_rect(Rect2(corner - Vector2(6 if s.x > 0 else 0, 0), Vector2(7, 1)), color)
+		layer.draw_rect(Rect2(corner - Vector2(0, 4 if s.y > 0 else 0), Vector2(1, 5)), color)
+
+
+## L'astronave del nemico in arrivo, sospesa col raggio puntato a terra.
+func _alien(layer: SectionLayer, at: Vector2) -> void:
+	var info: Dictionary = CombatArt.info("sortie", "nemici")
+	var tex := PixelArt.texture(info.get("image", ""))
+	if tex == null:
+		return
+	var hover := at + Vector2(0, -22 + roundf(sin(_clock * 2.5) * 1.5))
+	for i in 9:
+		var half := 1.0 + i * 0.55
+		var y := hover.y + 7 + i * 1.6
+		if y < at.y:
+			layer.draw_rect(Rect2(roundf(at.x - half), roundf(y), roundf(half * 2.0), 2), Color(1.0, 0.45, 0.3, 0.55 if (i + int(_clock * 10.0)) % 3 else 0.25))
+	var cell := PixelArt.vec(info["size"])
+	layer.draw_texture_rect_region(tex, Rect2((hover - cell / 2.0).round(), cell), Rect2(Vector2(int(_clock * 5.0) % int(info["frames"]), _enemy_row()) * cell, cell))
+
+
+## La figura del nemico in arrivo (la stessa della Sortita).
 func _enemy_row() -> int:
 	var rows: Array = CombatArt.info("sortie", "nemici").get("rows", [])
 	for key in [GameState.next_enemy.get("ability", ""), GameState.next_enemy.get("family", "")]:
 		if key != "" and rows.has(key):
 			return rows.find(key)
 	return maxi(rows.find("invasori"), 0)
+
+
+# --- Targhette ---
+
+func _tag_rect(id: String) -> Rect2:
+	var l := _layout()
+	var at: Vector2 = l[1] + (anchor(id) + Vector2(0.5, 3.0)) * l[0]
+	var wide := RobosawaTheme.font("forte").get_string_size(WorldManager.region_name(id), HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x
+	var box := Vector2(maxf(ceilf(wide), 66.0) + 14.0, 33.0)
+	return Rect2((at - Vector2(box.x / 2.0, 0)).round(), box)
+
+
+## Nome della regione con la barra del Panico, sotto il suo punto.
+func _paint_tags(layer: SectionLayer) -> void:
+	var bold := RobosawaTheme.font("forte")
+	for id in region_ids():
+		if not GameState.regions.has(id):
+			continue
+		var region: Dictionary = GameState.regions[id]
+		var attacked := _under_attack(id)
+		var rect := _tag_rect(id)
+		var border := UiPalette.DANGER if attacked else UiPalette.YELLOW if id == selected else UiPalette.BORDER_LIGHT if id == _hover else UiPalette.BORDER
+		var plate := PixelStyle.plate(Color(UiPalette.INK, 0.86), border)
+		plate.notch = 1
+		layer.draw_style_box(plate, rect)
+		var left := rect.position + Vector2(7, 15)
+		var room := rect.size.x - 14.0
+		layer.draw_string(bold, left, WorldManager.region_name(id), HORIZONTAL_ALIGNMENT_CENTER, room, NAME_SIZE, UiPalette.YELLOW if id == selected else UiPalette.TEXT)
+		if region["withdrawn"] or attacked:
+			var note := "ritirata" if region["withdrawn"] else "attacco %d s" % (GameState.attack["countdown"] * ResourceManager.BASE_PRODUCTION_INTERVAL)
+			layer.draw_string(bold, left + Vector2(0, 13), note, HORIZONTAL_ALIGNMENT_CENTER, room, SMALL_SIZE, UiPalette.DANGER if attacked else UiPalette.MUTED)
+			continue
+		var bar := Rect2(left + Vector2(0, 6), Vector2(room - 20.0, 5))
+		layer.draw_rect(bar, UiPalette.PANEL_DEEP)
+		layer.draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * region["panic"] / 100.0), bar.size.y)), region_color(id))
+		layer.draw_string(bold, left + Vector2(room - 18.0, 13), str(region["panic"]), HORIZONTAL_ALIGNMENT_RIGHT, 18.0, SMALL_SIZE, region_color(id).lightened(0.35))

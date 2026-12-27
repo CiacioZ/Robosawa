@@ -640,10 +640,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 60.0
-offset_top = 50.0
-offset_right = -60.0
-offset_bottom = -40.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"WindowPanel"
@@ -651,7 +651,7 @@ script = ExtResource("6")
 
 [node name="VBox" type="VBoxContainer" parent="MapOverlay/MapPanel" unique_id=1204721833]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 6
 
 [node name="Header" type="HBoxContainer" parent="MapOverlay/MapPanel/VBox" unique_id=1459436532]
 layout_mode = 2
@@ -675,20 +675,15 @@ autowrap_mode = 3
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Body" type="VBoxContainer" parent="MapOverlay/MapPanel/VBox" unique_id=1619916350]
+[node name="Body" type="MarginContainer" parent="MapOverlay/MapPanel/VBox" unique_id=1619916350]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 10
 
 [node name="WorldMap" type="Control" parent="MapOverlay/MapPanel/VBox/Body" unique_id=964625895]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 script = ExtResource("8")
-
-[node name="Details" type="HBoxContainer" parent="MapOverlay/MapPanel/VBox/Body" unique_id=175080289]
-layout_mode = 2
-theme_override_constants/separation = 16
 
 [node name="StoryOverlay" type="ColorRect" parent="." unique_id=859697549]
 unique_name_in_owner = true

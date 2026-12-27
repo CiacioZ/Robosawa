@@ -1423,7 +1423,7 @@ func test_map_panel_and_funding_cut():
 	_view.hud.map_button.pressed.emit()
 	assert_true(_view.map_overlay.visible)
 	assert_eq(WorldMapView.region_ids().size(), WorldData.REGIONS.size(), "Every region is on the world map")
-	assert_string_contains(_view.map_panel.details.get_child(0).get_child(0).get_child(0).text,
+	assert_string_contains(_view.map_panel.card_title.text,
 		WorldManager.region_name(GameState.home_region), "The home region's card by default")
 	for id in GameState.regions:
 		WorldManager.modify_panic(id, 100)

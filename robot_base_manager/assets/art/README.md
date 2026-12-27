@@ -97,10 +97,14 @@ di pixel dello schermo su Retina): `pixel_height` è quanti pixel d'arte devono 
   `robot_modulare` tra i `lottatori`, coi loro pugni `pugno`, `pugno_squadra`, `pugno_modulare`.
 
 ## Mappa del mondo — `world/` (sezione `world` di `art.json`)
-Bozza generata da `python3 tools/art/world_draft.py` (servono Pillow e `global-land-mask`).
-* `mondo.png` (192 × 74, 1,875° per pixel, dal Polo a 80°N fino a 58°S): ogni pixel di terra è
-  dipinto col **colore chiave** della sua regione (elencati in `regions`), il mare è trasparente.
-  Il gioco riconosce i colori chiave e ci mette il colore del Panico, le coste, i confini e il mare
-  con le onde: per ridisegnare la mappa basta ridipingerla usando gli stessi colori chiave.
-* `anchors`: il punto di ogni regione (in pixel) dove vanno nome, base, nemici e bandiera ONU.
-* `icone.png`: icone 11 × 11 nell'ordine di `icons.names` (base, ONU, allarme).
+Si rigenera con `mondo.py`, `segnalini.py` e `vedute.py` (vedi `tools/art/scontro/LEGGIMI.md`).
+* `mondo.png` (480 × 217, 0,75° per pixel, proiezione di Miller, da 170° ovest verso est, dal 77°N al
+  56°S): le terre e il mare così come si vedono di giorno e con tutto calmo.
+* `regioni.png` (stessa misura): non si guarda, la legge il gioco. Rosso = numero della regione nell'ordine
+  di `names` (0 = mare), verde = segni (1 confine, 2 costa, 4 luci di città), blu = distanza dalla costa.
+* `mappa.gdshader`: mette insieme le due e aggiunge il colore del Panico, la regione scelta, le onde, la
+  notte che gira con le città illuminate e le nuvole (`nuvole.png`).
+* `anchors`: il punto di ogni regione dove vanno targhetta, base e nemici. `towns`: le città.
+* `figures`: `stemma` (la base), `bandiera` (missione ONU, 6 fotogrammi), `citta` (giorno, notte, quattro
+  d'incendio, abbandonata). Il nemico in arrivo è quello di `sortie.nemici`.
+* `vedute.png` (`views`): una cartolina 112 × 48 per regione, nell'ordine di `names`.

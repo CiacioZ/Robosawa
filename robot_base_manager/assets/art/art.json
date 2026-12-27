@@ -15917,69 +15917,384 @@
   }
  },
  "world": {
-  "image": "world/mondo.png",
   "size": [
-   192,
-   74
+   480,
+   217
   ],
-  "lon0": -180.0,
-  "lat0": 80.0,
-  "deg_per_pixel": 1.875,
-  "regions": {
-   "nord_america": "#ff0000",
-   "sud_america": "#00ff00",
-   "europa": "#0000ff",
-   "africa": "#ffff00",
-   "medio_oriente": "#ff00ff",
-   "asia": "#00ffff",
-   "giappone": "#ff8000",
-   "oceania": "#8000ff"
-  },
+  "ground": "world/mondo.png",
+  "regions": "world/regioni.png",
+  "clouds": "world/nuvole.png",
+  "lon0": -170.0,
+  "top": 1.73623,
+  "names": [
+   "nord_america",
+   "sud_america",
+   "europa",
+   "africa",
+   "medio_oriente",
+   "asia",
+   "giappone",
+   "oceania"
+  ],
   "anchors": {
    "nord_america": [
-    42,
-    18
+    92,
+    70
    ],
    "sud_america": [
-    63,
-    50
+    152,
+    147
    ],
    "europa": [
-    102,
-    16
+    249,
+    57
    ],
    "africa": [
-    105,
-    39
+    252,
+    121
    ],
    "medio_oriente": [
-    120,
-    28
+    289,
+    96
    ],
    "asia": [
-    146,
-    18
+    360,
+    72
    ],
    "giappone": [
-    169,
-    23
+    417,
+    83
    ],
    "oceania": [
-    167,
-    56
+    405,
+    167
    ]
   },
-  "icons": {
-   "image": "world/icone.png",
-   "size": [
-    11,
-    11
+  "towns": [
+   [
+    "nord_america",
+    128,
+    74
    ],
-   "names": [
-    "base",
-    "onu",
-    "allarme"
+   [
+    "nord_america",
+    69,
+    85
+   ],
+   [
+    "nord_america",
+    109,
+    73
+   ],
+   [
+    "nord_america",
+    64,
+    60
+   ],
+   [
+    "nord_america",
+    94,
+    106
+   ],
+   [
+    "nord_america",
+    98,
+    90
+   ],
+   [
+    "nord_america",
+    120,
+    69
+   ],
+   [
+    "nord_america",
+    26,
+    37
+   ],
+   [
+    "sud_america",
+    168,
+    163
+   ],
+   [
+    "sud_america",
+    147,
+    181
+   ],
+   [
+    "sud_america",
+    124,
+    148
+   ],
+   [
+    "sud_america",
+    128,
+    126
+   ],
+   [
+    "sud_america",
+    132,
+    179
+   ],
+   [
+    "sud_america",
+    146,
+    137
+   ],
+   [
+    "sud_america",
+    137,
+    119
+   ],
+   [
+    "europa",
+    229,
+    61
+   ],
+   [
+    "europa",
+    225,
+    56
+   ],
+   [
+    "europa",
+    243,
+    72
+   ],
+   [
+    "europa",
+    244,
+    55
+   ],
+   [
+    "europa",
+    221,
+    75
+   ],
+   [
+    "europa",
+    276,
+    49
+   ],
+   [
+    "europa",
+    249,
+    42
+   ],
+   [
+    "europa",
+    256,
+    77
+   ],
+   [
+    "africa",
+    268,
+    91
+   ],
+   [
+    "africa",
+    232,
+    122
+   ],
+   [
+    "africa",
+    275,
+    134
+   ],
+   [
+    "africa",
+    252,
+    178
+   ],
+   [
+    "africa",
+    217,
+    86
+   ],
+   [
+    "africa",
+    248,
+    138
+   ],
+   [
+    "africa",
+    205,
+    112
+   ],
+   [
+    "africa",
+    264,
+    168
+   ],
+   [
+    "medio_oriente",
+    266,
+    75
+   ],
+   [
+    "medio_oriente",
+    285,
+    86
+   ],
+   [
+    "medio_oriente",
+    295,
+    82
+   ],
+   [
+    "medio_oriente",
+    288,
+    99
+   ],
+   [
+    "medio_oriente",
+    300,
+    99
+   ],
+   [
+    "medio_oriente",
+    285,
+    111
+   ],
+   [
+    "asia",
+    381,
+    76
+   ],
+   [
+    "asia",
+    386,
+    89
+   ],
+   [
+    "asia",
+    378,
+    100
+   ],
+   [
+    "asia",
+    396,
+    80
+   ],
+   [
+    "asia",
+    329,
+    93
+   ],
+   [
+    "asia",
+    324,
+    107
+   ],
+   [
+    "asia",
+    361,
+    113
+   ],
+   [
+    "asia",
+    369,
+    141
+   ],
+   [
+    "asia",
+    388,
+    112
+   ],
+   [
+    "asia",
+    337,
+    50
+   ],
+   [
+    "asia",
+    403,
+    69
+   ],
+   [
+    "giappone",
+    418,
+    84
+   ],
+   [
+    "giappone",
+    410,
+    88
+   ],
+   [
+    "giappone",
+    423,
+    68
+   ],
+   [
+    "giappone",
+    401,
+    92
+   ],
+   [
+    "oceania",
+    427,
+    179
+   ],
+   [
+    "oceania",
+    381,
+    176
+   ],
+   [
+    "oceania",
+    420,
+    184
+   ],
+   [
+    "oceania",
+    401,
+    150
+   ],
+   [
+    "oceania",
+    460,
+    184
+   ],
+   [
+    "oceania",
+    421,
+    142
    ]
+  ],
+  "figures": {
+   "stemma": {
+    "image": "world/stemma.png",
+    "size": [
+     19,
+     19
+    ],
+    "frames": 1
+   },
+   "bandiera": {
+    "image": "world/bandiera.png",
+    "size": [
+     18,
+     17
+    ],
+    "frames": 6
+   },
+   "citta": {
+    "image": "world/citta.png",
+    "size": [
+     9,
+     12
+    ],
+    "frames": 7
+   }
+  },
+  "views": {
+   "image": "world/vedute.png",
+   "size": [
+    112,
+    48
+   ],
+   "frames": 8
   }
  }
 }

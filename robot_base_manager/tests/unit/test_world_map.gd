@@ -34,6 +34,55 @@ func test_clicking_a_region_selects_it():
 	assert_eq(view.region_at(Vector2(-10, -10)), "", "Outside the map")
 
 
+func test_small_regions_are_easy_to_click():
+	var view := WorldMapView.new()
+	view.size = Vector2(960, 440)
+	add_child_autofree(view)
+	var l := view._layout()
+	for id in WorldData.REGIONS:
+		assert_eq(view.region_at(view._tag_rect(id).get_center()), id, "The name plate of %s counts as the region" % id)
+	# In mare, a un passo da una costa, vale la terra più vicina; in mezzo all'oceano niente
+	var tokyo: Array = PixelArt.spec()["world"]["towns"].filter(func(t): return t[0] == "giappone")[0]
+	var x: int = tokyo[1]
+	while WorldMapView._region_in_cell(x, tokyo[2]) != 0:
+		x += 1
+	assert_eq(view.region_at(l[1] + Vector2(x + 1.5, tokyo[2] + 0.5) * l[0]), "giappone")
+	assert_eq(view.region_at(l[1] + Vector2(30, 120) * l[0]), "", "Open ocean")
+
+
+func test_towns_stand_in_their_region():
+	var ids := WorldMapView.region_ids()
+	var count := {}
+	for town: Array in PixelArt.spec()["world"]["towns"]:
+		assert_eq(ids[WorldMapView._region_in_cell(town[1], town[2]) - 1], town[0])
+		count[town[0]] = count.get(town[0], 0) + 1
+	for id in WorldData.REGIONS:
+		assert_gte(count.get(id, 0), 3, "%s has its towns" % id)
+	for key in ["stemma", "bandiera", "citta"]:
+		assert_not_null(PixelArt.texture(PixelArt.spec()["world"]["figures"][key]["image"]), key)
+
+
+func test_the_card_does_not_cover_the_names():
+	var panel: PanelContainer = load("res://scenes/base_view.tscn").instantiate().get_node("MapOverlay/MapPanel")
+	var view_root := panel.get_parent().get_parent()
+	panel.get_parent().remove_child(panel)
+	view_root.free()
+	add_child_autofree(panel)
+	GameState.base_type = GameData.BaseType.FORTEZZA_ITINERANTE   # la scheda più alta, col pulsante
+	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	for window: Vector2 in [Vector2(1552, 852), Vector2(1232, 672), Vector2(976, 528)]:
+		panel.size = window
+		await wait_process_frames(3)
+		for id in ["africa", "sud_america"]:
+			panel.selected = id
+			panel.refresh()
+			await wait_process_frames(1)
+			assert_string_contains(panel.card_title.text, WorldManager.region_name(id))
+			var card := Rect2(panel.card.position, panel.card.size)
+			for other in WorldData.REGIONS:
+				assert_false(card.intersects(panel.world_map._tag_rect(other)), "%s readable at %s" % [other, window])
+
+
 func test_panic_colors_the_land():
 	var id: String = WorldData.REGIONS.keys()[0]
 	GameState.regions[id]["panic"] = 0
@@ -43,3 +92,13 @@ func test_panic_colors_the_land():
 	assert_gt(panic.r - panic.g, calm.r - calm.g, "More panic, redder land")
 	GameState.regions[id]["withdrawn"] = true
 	assert_eq(WorldMapView.region_color(id), WorldMapView.LAND_WITHDRAWN)
+
+
+func test_calm_land_keeps_its_own_colors():
+	var id: String = WorldData.REGIONS.keys()[0]
+	GameState.regions[id]["panic"] = 10
+	assert_eq(WorldMapView.region_tint(id).a, 0.0, "Calm: forests, deserts and snow as painted")
+	GameState.regions[id]["panic"] = 50
+	var worried := WorldMapView.region_tint(id).a
+	GameState.regions[id]["panic"] = 90
+	assert_gt(WorldMapView.region_tint(id).a, worried, "The more panic, the more red covers them")
