@@ -9,6 +9,12 @@ signal launch_requested
 
 @onready var upgrade_container := $VBox/UpgradeContainer
 @onready var launch_button := $VBox/LaunchButton
+## Il Robot nell'Hangar e i volti dell'equipaggio
+@onready var picture := $VBox/Picture
+@onready var pilot_faces := $VBox/Picture/Pilots
+@onready var hp_bar := $VBox/HpBar
+var _robot_view: Control
+var _shown_archetype := -1
 ## Per mostrare chi ripara il Robot (lo imposta la vista della base)
 var resource_manager: ResourceManager
 
@@ -25,13 +31,16 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	var robot: RobotData = GameState.robot
+	picture.visible = robot != null
+	hp_bar.visible = robot != null
 	if robot == null:
 		stats_label.text = "Nessun Robot assemblato"
 		pilots_label.text = ""
 		return
+	_refresh_picture(robot)
 
 	var arch_name: String = GameData.ARCHETYPE_NAMES.get(robot.archetype, "Sconosciuto")
-	stats_label.text = "Robot: %s\nAttacco: %d | Difesa: %d | Velocità: %d\nHP: %d/%d\nRifornimento al lancio: %d⚡%s" % [
+	stats_label.text = "%s\nAttacco %d · Difesa %d · Velocità %d\n❤ HP %d/%d\nRifornimento al lancio: %d⚡%s" % [
 		arch_name, robot.attacco, robot.difesa, robot.velocita, robot.hp, robot.max_hp,
 		CombatManager.refuel_cost(), "" if GameState.resources["energia"] >= CombatManager.refuel_cost() else " — NON BASTA, partirà a secco"
 	]
@@ -77,6 +86,27 @@ func _refresh() -> void:
 
 	# Aggiorna bottoni potenziamento
 	_refresh_upgrades(robot)
+
+
+## Il Robot (spento se è malridotto), i volti dei Piloti e la barra degli HP.
+func _refresh_picture(robot: RobotData) -> void:
+	if _robot_view == null or _shown_archetype != robot.archetype:
+		if _robot_view != null:
+			_robot_view.get_parent().queue_free()
+		_robot_view = UiBits.robot_view(robot.archetype)
+		_shown_archetype = robot.archetype
+		var frame := UiBits.framed(_robot_view)
+		picture.add_child(frame)
+		picture.move_child(frame, 0)
+	_robot_view.modulate = Color(0.75, 0.65, 0.65) if robot.integrity() < 0.5 else Color.WHITE
+	UiBits.clear(pilot_faces)
+	for s in GameState.staff:
+		if s.id in robot.assigned_pilots:
+			pilot_faces.add_child(UiBits.named_portrait(s))
+	hp_bar.max_value = robot.max_hp
+	hp_bar.value = robot.hp
+	hp_bar.add_theme_stylebox_override("fill", RobosawaTheme.bar_fill(UiPalette.GOOD if robot.integrity() >= 0.66 else \
+		(UiPalette.WARNING if robot.integrity() >= 0.33 else UiPalette.DANGER)))
 
 
 ## Danni del Robot e riparazione in corso (GDD §3.3).
@@ -131,7 +161,7 @@ func _refresh_upgrades(robot: RobotData) -> void:
 		var research_cost := robot.get_upgrade_research_cost(current_val)
 
 		var btn := Button.new()
-		btn.text = "⬆ %s (%d⚙️ + %d💾)" % [stat_name.capitalize(), metal_cost, research_cost]
+		btn.text = "⬆ %s (%d⚙️ + %d💾)" % ["Velocità" if stat_name == "velocita" else stat_name.capitalize(), metal_cost, research_cost]
 		btn.disabled = (
 			GameState.resources.get("leghe", 0) < metal_cost or
 			GameState.resources.get("dati", 0) < research_cost

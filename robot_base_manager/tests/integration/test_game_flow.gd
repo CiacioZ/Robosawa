@@ -1064,7 +1064,7 @@ func test_waste_hidden_for_other_theses():
 	add_child_autofree(_view)
 	assert_false(_view.waste_label.visible)
 	assert_false(_view.hud.scorie_label.visible)
-	assert_false(_view.get_node("%BuildPanel/BuildWaste").visible)
+	assert_false(_view.get_node("%BuildPanel/Grid/BuildWaste").visible)
 
 
 # --- Magnetica nella partita ---
@@ -1113,7 +1113,7 @@ func test_xeno_in_game():
 	add_child_autofree(_view)
 	_use_test_save()
 	assert_true(_view.hud.biomass_label.visible)
-	assert_true(_view.get_node("%BuildPanel/BuildGreenhouse").visible)
+	assert_true(_view.get_node("%BuildPanel/Grid/BuildGreenhouse").visible)
 	_build("generator")
 	_build("greenhouse")
 	var serra: int = _view._selected_room_id
@@ -1212,7 +1212,7 @@ func test_quantum_in_game():
 	_view = BaseViewScene.instantiate()
 	add_child_autofree(_view)
 	_use_test_save()
-	assert_true(_view.get_node("%BuildPanel/BuildStabilizer").visible)
+	assert_true(_view.get_node("%BuildPanel/Grid/BuildStabilizer").visible)
 	_build("generator")
 	_build("stabilizer")
 	assert_string_contains(_view.grid_label.text, "Anomalie: 4%")

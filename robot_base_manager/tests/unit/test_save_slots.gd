@@ -223,8 +223,8 @@ func test_project_theme_is_up_to_date_with_the_palette():
 	var fresh := RobosawaTheme.build()
 	# Se cambia la palette o il tema va rilanciato tools/build_theme.gd
 	assert_eq(saved.get_color("font_color", &"Label"), fresh.get_color("font_color", &"Label"))
-	var saved_bg: StyleBoxFlat = saved.get_stylebox("normal", RobosawaTheme.PRIMARY_BUTTON)
-	assert_eq(saved_bg.bg_color, UiPalette.ACTION, "Primary button is the logo red")
+	var saved_bg: PixelStyle = saved.get_stylebox("normal", RobosawaTheme.PRIMARY_BUTTON)
+	assert_eq(saved_bg.fill, UiPalette.ACTION, "Primary button is the logo red")
 	assert_eq(saved.get_color("font_color", RobosawaTheme.HEADER_LABEL), UiPalette.ACCENT)
 
 

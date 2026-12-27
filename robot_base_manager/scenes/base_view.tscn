@@ -9,49 +9,6 @@
 [ext_resource type="Script" uid="uid://dxgexljbqyb5r" path="res://scenes/ui/section_view.gd" id="7"]
 [ext_resource type="Script" uid="uid://do2g7xgcxwvi2" path="res://scenes/ui/world_map_view.gd" id="8"]
 
-[sub_resource type="StyleBoxFlat" id="BoxStyle"]
-content_margin_left = 12.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
-bg_color = Color(0.075, 0.18, 0.259, 0.97)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.165, 0.341, 0.478, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="StatusStyle"]
-content_margin_left = 14.0
-content_margin_top = 8.0
-content_margin_right = 14.0
-content_margin_bottom = 8.0
-bg_color = Color(0.043, 0.086, 0.125, 0.92)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="EventStyle"]
-content_margin_left = 16.0
-content_margin_top = 12.0
-content_margin_right = 16.0
-content_margin_bottom = 12.0
-bg_color = Color(0.075, 0.18, 0.259, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.925, 0.667, 0.067, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
 [node name="BaseView" type="Control" unique_id=1844468518]
 layout_mode = 3
 anchors_preset = 15
@@ -207,7 +164,7 @@ offset_top = -8.0
 offset_right = 448.0
 offset_bottom = -8.0
 grow_vertical = 0
-theme_override_styles/panel = SubResource("BoxStyle")
+theme_type_variation = &"DrawerPanel"
 
 [node name="RoomVBox" type="VBoxContainer" parent="MapArea/MapStage/RoomBox" unique_id=1442712795]
 layout_mode = 2
@@ -220,6 +177,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"HeaderLabel"
 theme_override_font_sizes/font_size = 18
 
 [node name="AssignStaffButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/RoomHeader" unique_id=415372823]
@@ -249,6 +207,12 @@ custom_minimum_size = Vector2(416, 0)
 layout_mode = 2
 text = "Seleziona una stanza"
 autowrap_mode = 3
+
+[node name="RoomStaff" type="HFlowContainer" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
 
 [node name="Actions" type="HFlowContainer" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox" unique_id=1704820943]
 layout_mode = 2
@@ -335,7 +299,7 @@ anchors_preset = 9
 anchor_bottom = 1.0
 offset_right = 360.0
 grow_vertical = 2
-theme_override_styles/panel = SubResource("BoxStyle")
+theme_type_variation = &"DrawerPanel"
 
 [node name="RightDrawer" type="PanelContainer" parent="MapArea/MapStage" unique_id=1585434654]
 unique_name_in_owner = true
@@ -346,7 +310,7 @@ anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -340.0
 grow_horizontal = 0
-theme_override_styles/panel = SubResource("BoxStyle")
+theme_type_variation = &"DrawerPanel"
 
 [node name="RightScroll" type="ScrollContainer" parent="MapArea/MapStage/RightDrawer" unique_id=1624377888]
 unique_name_in_owner = true
@@ -406,77 +370,85 @@ layout_mode = 2
 [node name="BuildTitle" type="Label" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1128642638]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
-text = "COSTRUISCI (poi scegli il posto nella sezione)"
+tooltip_text = "Scegli una stanza, poi clicca il posto sulla mappa"
+mouse_filter = 0
+text = "COSTRUISCI"
 autowrap_mode = 3
 
-[node name="BuildLab" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=284643120]
+[node name="Grid" type="GridContainer" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="BuildLab" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=284643120]
 layout_mode = 2
 text = "Laboratorio (30⚙️)"
 
-[node name="BuildGenerator" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1708573495]
+[node name="BuildGenerator" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1708573495]
 layout_mode = 2
 text = "Generatore (20⚙️)"
 
-[node name="BuildHangar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1419443404]
+[node name="BuildHangar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1419443404]
 layout_mode = 2
 text = "Hangar (50⚙️)"
 
-[node name="BuildQuarters" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1287375002]
+[node name="BuildQuarters" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1287375002]
 layout_mode = 2
 text = "Alloggi (15⚙️)"
 
-[node name="BuildWorkshop" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=190488123]
+[node name="BuildWorkshop" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=190488123]
 layout_mode = 2
 tooltip_text = "Ripara il Robot danneggiato dopo gli scontri, consumando Leghe. Senza un'Officina accesa e alimentata i danni restano. I Tecnici Hangar assegnati qui riparano più in fretta."
 text = "Officina (25⚙️) — ripara il Robot"
 
-[node name="BuildFoundry" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1354921961]
+[node name="BuildFoundry" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1354921961]
 layout_mode = 2
 tooltip_text = "Trasforma l'Energia in Leghe: 2⚡ per 2,5⚙️ a ciclo, per livello."
 text = "Fonderia (25⚙️) — Energia → Leghe"
 
-[node name="BuildRadar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1398783033]
+[node name="BuildRadar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1398783033]
 layout_mode = 2
 tooltip_text = "Rapporto d'intelligence sul prossimo nemico. Lv1: famiglia e livello. Lv2: abilità e adattamenti. Lv3: 30 s in più per lanciare il Robot. Funziona solo acceso e alimentato."
 text = "Radar (35⚙️) — intelligence"
 
-[node name="BuildBar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=177587595]
+[node name="BuildBar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=177587595]
 layout_mode = 2
 tooltip_text = "−5 Stress a ciclo. Dopo 30 s di fila si comincia a esagerare: −1 Salute a ciclo."
 text = "Bar (25⚙️) — riduce lo Stress"
 
-[node name="BuildInfirmary" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1581853220]
+[node name="BuildInfirmary" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1581853220]
 layout_mode = 2
 text = "Infermeria (35⚙️) — cura la Salute"
 
-[node name="BuildLibrary" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=582042169]
+[node name="BuildLibrary" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=582042169]
 layout_mode = 2
 tooltip_text = "Ogni 30 s di studio +1 alla statistica più bassa. Studiare stanca (+2 Stanchezza a ciclo)."
 text = "Biblioteca (30⚙️) — abilità"
 
-[node name="BuildGameRoom" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=772129904]
+[node name="BuildGameRoom" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=772129904]
 layout_mode = 2
 tooltip_text = "−3 Stress e, con almeno 2 persone, +1 Armonia a ciclo. Si fa tardi (+1 Stanchezza) e chi ha caratteri incompatibili litiga."
 text = "Sala Giochi (30⚙️) — Armonia"
 
-[node name="BuildZenGarden" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1332830733]
+[node name="BuildZenGarden" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1332830733]
 layout_mode = 2
 tooltip_text = "−2 Stress e −2 Stanchezza a ciclo, senza controindicazioni. Silenzio: solo 2 persone per livello ne beneficiano."
 text = "Giardino Zen (40⚙️) — quiete"
 
-[node name="BuildBattery" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=914483597]
+[node name="BuildBattery" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=914483597]
 layout_mode = 2
 text = "Accumulatore (30⚙️) — riserva"
 
-[node name="BuildWaste" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1683165200]
+[node name="BuildWaste" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1683165200]
 layout_mode = 2
 text = "Deposito Scorie (30⚙️)"
 
-[node name="BuildGreenhouse" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=664047560]
+[node name="BuildGreenhouse" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=664047560]
 layout_mode = 2
 text = "Serra (25⚙️) — Biomassa"
 
-[node name="BuildStabilizer" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=99516091]
+[node name="BuildStabilizer" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=99516091]
 layout_mode = 2
 text = "Stabilizzatore (30⚙️)"
 
@@ -496,7 +468,7 @@ offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StatusStyle")
+theme_type_variation = &"StatusPanel"
 
 [node name="ErrorLabel" type="Label" parent="MapArea/MapStage/StatusBox" unique_id=1879469661]
 unique_name_in_owner = true
@@ -548,7 +520,7 @@ offset_right = 300.0
 offset_bottom = 170.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("EventStyle")
+theme_type_variation = &"WindowPanel"
 
 [node name="VBox" type="VBoxContainer" parent="EventOverlay/EventPanel" unique_id=1089386819]
 layout_mode = 2
@@ -557,8 +529,15 @@ theme_override_constants/separation = 10
 [node name="EventTitle" type="Label" parent="EventOverlay/EventPanel/VBox" unique_id=2136537667]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"HeaderLabel"
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
+
+[node name="EventFaces" type="HBoxContainer" parent="EventOverlay/EventPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
 
 [node name="EventText" type="Label" parent="EventOverlay/EventPanel/VBox" unique_id=1201020272]
 unique_name_in_owner = true
@@ -604,7 +583,7 @@ offset_right = -60.0
 offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("EventStyle")
+theme_type_variation = &"WindowPanel"
 script = ExtResource("5")
 
 [node name="VBox" type="VBoxContainer" parent="ResearchOverlay/ResearchPanel" unique_id=809476149]
@@ -617,6 +596,7 @@ layout_mode = 2
 [node name="Title" type="Label" parent="ResearchOverlay/ResearchPanel/VBox/Header" unique_id=215896746]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"HeaderLabel"
 theme_override_font_sizes/font_size = 22
 text = "🔬 Ricerca: reverse engineering dei rottami"
 
@@ -666,7 +646,7 @@ offset_right = -60.0
 offset_bottom = -40.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("EventStyle")
+theme_type_variation = &"WindowPanel"
 script = ExtResource("6")
 
 [node name="VBox" type="VBoxContainer" parent="MapOverlay/MapPanel" unique_id=1204721833]
@@ -679,6 +659,7 @@ layout_mode = 2
 [node name="Title" type="Label" parent="MapOverlay/MapPanel/VBox/Header" unique_id=811285715]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"HeaderLabel"
 theme_override_font_sizes/font_size = 22
 text = "🌍 Mappa del mondo"
 
@@ -734,7 +715,7 @@ offset_right = 380.0
 offset_bottom = 220.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("EventStyle")
+theme_type_variation = &"WindowPanel"
 
 [node name="VBox" type="VBoxContainer" parent="StoryOverlay/StoryPanel" unique_id=614255318]
 layout_mode = 2
@@ -743,6 +724,7 @@ theme_override_constants/separation = 16
 [node name="StoryTitle" type="Label" parent="StoryOverlay/StoryPanel/VBox" unique_id=1646231261]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"HeaderLabel"
 theme_override_font_sizes/font_size = 26
 horizontal_alignment = 1
 

@@ -20,32 +20,14 @@ func _init() -> void:
 	name = "KeyPrompt"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(UiPalette.INK, 0.85)
-	style.border_color = UiPalette.YELLOW
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(RobosawaTheme.RADIUS)
-	style.content_margin_left = 14
-	style.content_margin_right = 18
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
-	add_theme_stylebox_override("panel", style)
+	add_theme_stylebox_override("panel", PixelStyle.plate(Color(UiPalette.INK, 0.88), UiPalette.YELLOW, Vector2(16, 9)))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
 	_cap = PanelContainer.new()
 	_cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cap_style := StyleBoxFlat.new()
-	cap_style.bg_color = UiPalette.CREAM
-	cap_style.border_color = UiPalette.YELLOW
-	cap_style.border_width_bottom = 4
-	cap_style.set_corner_radius_all(5)
-	cap_style.content_margin_left = 14
-	cap_style.content_margin_right = 14
-	cap_style.content_margin_top = 3
-	cap_style.content_margin_bottom = 3
-	_cap.add_theme_stylebox_override("panel", cap_style)
+	_cap.add_theme_stylebox_override("panel", RobosawaTheme.keycap_style(UiPalette.CREAM, UiPalette.YELLOW))
 	row.add_child(_cap)
 	_key = Label.new()
 	_key.add_theme_font_size_override("font_size", TEXT_SIZE)

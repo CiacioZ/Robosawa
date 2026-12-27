@@ -4,9 +4,9 @@
 class_name CombatLook
 extends RefCounted
 
-const DISPLAY := preload("res://assets/fonts/chakra-petch-700.woff2")
-const TEXT := preload("res://assets/fonts/barlow-500.woff2")
-const TEXT_BOLD := preload("res://assets/fonts/barlow-600.woff2")
+const DISPLAY := preload("res://assets/fonts/robosawa_titoli.tres")
+const TEXT := preload("res://assets/fonts/robosawa_testo.tres")
+const TEXT_BOLD := preload("res://assets/fonts/robosawa_forte.tres")
 const PLATE := Color("#0e1826")
 const PLATE_LIGHT := Color("#1b3148")
 const EDGE := Color("#2f5673")

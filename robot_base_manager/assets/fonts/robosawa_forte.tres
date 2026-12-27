@@ -1,0 +1,8 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/barlow-600.woff2" id="1_vp6in"]
+[ext_resource type="FontFile" path="res://assets/fonts/robosawa-icone.ttf" id="2_lp8qc"]
+
+[resource]
+fallbacks = Array[Font]([ExtResource("2_lp8qc")])
+base_font = ExtResource("1_vp6in")

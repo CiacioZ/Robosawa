@@ -62,7 +62,7 @@ func show_unread(count: int) -> void:
 	log_button.text = "📜 Registro (%d)" % count if count > 0 else "📜 Registro"
 
 
-## «💾 Salvato» compare per un attimo dopo ogni salvataggio automatico (resta al suo
+## Il dischetto 💾 compare per un attimo dopo ogni salvataggio automatico (resta al suo
 ## posto, trasparente, così la barra non si sposta).
 func show_saved() -> void:
 	saved_label.modulate.a = 1.0

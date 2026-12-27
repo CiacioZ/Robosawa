@@ -13,26 +13,29 @@ var _shield: TextureRect
 var _fill: StyleBoxFlat
 
 
-static func create(index: int, pilot_name: String) -> ShipCard:
+static func create(index: int, pilot: StaffData) -> ShipCard:
 	var card := ShipCard.new()
-	card._build(index, pilot_name)
+	card._build(index, pilot)
 	return card
 
 
-func _build(index: int, pilot_name: String) -> void:
+func _build(index: int, pilot: StaffData) -> void:
 	toggle_mode = true
 	focus_mode = Control.FOCUS_NONE
 	custom_minimum_size = Vector2(112, 84)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tooltip_text = "%s: premi per alzare o abbassare il suo scudo.\nCon lo scudo subisce molto meno, ma la riserva cala finché resta alzato." % pilot_name
+	tooltip_text = "%s: premi per alzare o abbassare il suo scudo.\nCon lo scudo subisce molto meno, ma la riserva cala finché resta alzato." % pilot.name
 	add_theme_stylebox_override("pressed", CombatLook.plate(Color("#12384e"), SHIELD_EDGE, 8, 2, 8))
 	add_theme_stylebox_override("hover_pressed", CombatLook.plate(Color("#17465f"), SHIELD_EDGE, 8, 2, 8))
-	_ship = _picture(CombatLook.ship(index), Rect2(2, -2, 64, 56))
+	# Il volto del Pilota e la sua navicella
+	var face := _picture(StaffVisuals.portrait(pilot), Rect2(7, 7, 42, 42))
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_ship = _picture(CombatLook.ship(index), Rect2(48, 2, 52, 46))
 	_shield = _picture(CombatLook.icon("scudo"), Rect2(-30, 5, 24, 24))
 	_shield.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_shield.position = Vector2(size.x - 30, 5)
 	_name = _label(15, CombatLook.TEXT_BOLD)
-	_name.text = pilot_name
+	_name.text = pilot.name
 	_name.clip_text = true
 	_name.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_name.offset_left = 8

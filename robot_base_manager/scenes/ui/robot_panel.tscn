@@ -13,6 +13,21 @@ layout_mode = 2
 theme_type_variation = &"HeaderLabel"
 text = "ROBOT"
 
+[node name="Picture" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Pilots" type="HFlowContainer" parent="VBox/Picture"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+
+[node name="HpBar" type="ProgressBar" parent="VBox"]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+show_percentage = false
+
 [node name="StatsLabel" type="Label" parent="VBox" unique_id=1207257750]
 layout_mode = 2
 autowrap_mode = 3

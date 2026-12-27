@@ -161,18 +161,18 @@ func _ready() -> void:
 	hud.resized.connect(_fit_below_hud)
 	_fit_below_hud()
 
-	%BuildPanel/BuildLab.pressed.connect(func(): _build_room("lab"))
-	%BuildPanel/BuildGenerator.pressed.connect(func(): _build_room("generator"))
-	%BuildPanel/BuildHangar.pressed.connect(func(): _build_room("hangar"))
-	%BuildPanel/BuildQuarters.pressed.connect(func(): _build_room("quarters"))
-	%BuildPanel/BuildWorkshop.pressed.connect(func(): _build_room("workshop"))
-	%BuildPanel/BuildFoundry.pressed.connect(func(): _build_room("foundry"))
-	%BuildPanel/BuildRadar.pressed.connect(func(): _build_room("radar"))
-	%BuildPanel/BuildBar.pressed.connect(func(): _build_room("bar"))
-	%BuildPanel/BuildInfirmary.pressed.connect(func(): _build_room("infirmary"))
-	%BuildPanel/BuildBattery.pressed.connect(func(): _build_room("battery"))
-	%BuildPanel/BuildWaste.pressed.connect(func(): _build_room("waste"))
-	%BuildPanel/BuildWaste.visible = GameState.energy_type == GameData.EnergyType.NUCLEARE
+	%BuildPanel/Grid/BuildLab.pressed.connect(func(): _build_room("lab"))
+	%BuildPanel/Grid/BuildGenerator.pressed.connect(func(): _build_room("generator"))
+	%BuildPanel/Grid/BuildHangar.pressed.connect(func(): _build_room("hangar"))
+	%BuildPanel/Grid/BuildQuarters.pressed.connect(func(): _build_room("quarters"))
+	%BuildPanel/Grid/BuildWorkshop.pressed.connect(func(): _build_room("workshop"))
+	%BuildPanel/Grid/BuildFoundry.pressed.connect(func(): _build_room("foundry"))
+	%BuildPanel/Grid/BuildRadar.pressed.connect(func(): _build_room("radar"))
+	%BuildPanel/Grid/BuildBar.pressed.connect(func(): _build_room("bar"))
+	%BuildPanel/Grid/BuildInfirmary.pressed.connect(func(): _build_room("infirmary"))
+	%BuildPanel/Grid/BuildBattery.pressed.connect(func(): _build_room("battery"))
+	%BuildPanel/Grid/BuildWaste.pressed.connect(func(): _build_room("waste"))
+	%BuildPanel/Grid/BuildWaste.visible = GameState.energy_type == GameData.EnergyType.NUCLEARE
 	dispose_button.pressed.connect(_on_emergency_disposal)
 	for amount in [10, 50]:
 		var buy := Button.new()
@@ -195,13 +195,13 @@ func _ready() -> void:
 	pump_button.pressed.connect(_on_pump)
 	demolish_button.pressed.connect(_on_demolish)
 	demolish_confirm.confirmed.connect(_on_demolish_confirmed)
-	%BuildPanel/BuildGreenhouse.pressed.connect(func(): _build_room("greenhouse"))
-	%BuildPanel/BuildGreenhouse.visible = XenoManager.is_active()
-	%BuildPanel/BuildStabilizer.pressed.connect(func(): _build_room("stabilizer"))
-	%BuildPanel/BuildLibrary.pressed.connect(func(): _build_room("library"))
-	%BuildPanel/BuildGameRoom.pressed.connect(func(): _build_room("game_room"))
-	%BuildPanel/BuildZenGarden.pressed.connect(func(): _build_room("zen_garden"))
-	%BuildPanel/BuildStabilizer.visible = QuantumManager.is_active()
+	%BuildPanel/Grid/BuildGreenhouse.pressed.connect(func(): _build_room("greenhouse"))
+	%BuildPanel/Grid/BuildGreenhouse.visible = XenoManager.is_active()
+	%BuildPanel/Grid/BuildStabilizer.pressed.connect(func(): _build_room("stabilizer"))
+	%BuildPanel/Grid/BuildLibrary.pressed.connect(func(): _build_room("library"))
+	%BuildPanel/Grid/BuildGameRoom.pressed.connect(func(): _build_room("game_room"))
+	%BuildPanel/Grid/BuildZenGarden.pressed.connect(func(): _build_room("zen_garden"))
+	%BuildPanel/Grid/BuildStabilizer.visible = QuantumManager.is_active()
 	upgrade_button.pressed.connect(_on_upgrade_room)
 	# Collegamenti a mano: si sceglie il tipo, poi si clicca la stanza da collegare
 	var passage_group := ButtonGroup.new()
@@ -222,11 +222,7 @@ func _ready() -> void:
 	section_view.cell_clicked.connect(func(cell): _place_room(section_view.placing_type, cell))
 	section_view.placing_cancelled.connect(func(): _show_error("Costruzione annullata"))
 	for button_name in _BUILD_BUTTONS:
-		var t: RoomData.RoomType = BUILD_TYPES[_BUILD_BUTTONS[button_name]]
-		var label := "casella" if RoomData.width_of(t) == 1 else "caselle"
-		var height := " × 3 piani" if RoomData.height_of(t) > 1 else ""
-		%BuildPanel.get_node(button_name).text = "%s (%d⚙️, %d %s%s)" % [
-			SectionView._room_name(t), RoomData.BASE_COSTS[t], RoomData.width_of(t), label, height]
+		_dress_build_card(%BuildPanel.get_node("Grid/" + button_name), BUILD_TYPES[_BUILD_BUTTONS[button_name]])
 	power_toggle_button.pressed.connect(_on_power_toggle)
 	fuse_button.pressed.connect(_on_fuse)
 	ups_button.pressed.connect(_on_ups)
@@ -256,6 +252,26 @@ func _ready() -> void:
 	# Prima partita su questo file: si salva subito, così compare tra le partite da caricare
 	if save_path != "" and not FileAccess.file_exists(save_path):
 		save_game()
+
+
+## La scheda di una stanza da costruire: uno sguardo dentro, il nome e il costo; quanto è
+## grande sta nel suggerimento, insieme a quello che fa.
+func _dress_build_card(card: Button, type: RoomData.RoomType) -> void:
+	card.theme_type_variation = RobosawaTheme.CARD_BUTTON
+	card.text = "%s  %d⚙️" % [SectionView._room_name(type), RoomData.BASE_COSTS[type]]
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.clip_text = true
+	var room_size := "%d %s%s" % [RoomData.width_of(type), "casella" if RoomData.width_of(type) == 1 else "caselle",
+		" × 3 piani" if RoomData.height_of(type) > 1 else ""]
+	card.tooltip_text = "%s — %d⚙️, %s%s" % [SectionView._room_name(type), RoomData.BASE_COSTS[type], room_size,
+		"\n" + card.tooltip_text if card.tooltip_text != "" else ""]
+	var picture := UiBits.room_view(type)
+	card.add_child(picture)
+	picture.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	picture.offset_left = -UiBits.ROOM_VIEW.x / 2.0
+	picture.offset_right = UiBits.ROOM_VIEW.x / 2.0
+	picture.offset_top = 7.0
+	picture.offset_bottom = 7.0 + UiBits.ROOM_VIEW.y
 
 
 func _exit_tree() -> void:
@@ -1294,6 +1310,9 @@ func _on_research_started(tech_id: String) -> void:
 func show_staff_event(event: Dictionary) -> void:
 	event_title.text = event["title"]
 	event_text.text = event["text"]
+	UiBits.clear(%EventFaces)
+	for person: StaffData in event["staff"]:
+		%EventFaces.add_child(UiBits.named_portrait(person, 80.0))
 	for child in event_choices.get_children():
 		child.queue_free()
 	for choice in event["options"]:
@@ -1757,11 +1776,10 @@ func _update_info_panel() -> void:
 	var type_name: String = RoomData.RoomType.keys()[room.type].capitalize()
 	staff_panel.set_target_room(SectionView._room_name(room.type))
 
-	var staff_text := ""
-	for s in staff_manager.get_staff_in_room(_selected_room_id):
-		staff_text += "\n  - %s (%s)" % [s.name, StaffData.Role.keys()[s.role].capitalize()]
-	if staff_text == "":
-		staff_text = "\n  Nessuno"
+	var here := staff_manager.get_staff_in_room(_selected_room_id)
+	UiBits.clear(%RoomStaff)
+	for s in here:
+		%RoomStaff.add_child(UiBits.named_portrait(s))
 
 	var passages := {}
 	var cavi := 0
@@ -1842,10 +1860,10 @@ func _update_info_panel() -> void:
 		power_text += "\n🐛 INFESTATA: non lavora e chi c'è dentro si ammala. Assegna un Addetto Sicurezza o disinfesta."
 
 	room_title.text = "%s — Livello %d/%d" % [type_name, room.level, room.max_level]
-	info_label.text = "HP %d/%d — Piano %d — ID %d\nEnergia: %s %s | Passaggi: %s | Cavi: %d\n%s%s\nPersonale:%s" % [
+	info_label.text = "HP %d/%d — Piano %d — ID %d\nEnergia: %s %s | Passaggi: %s | Cavi: %d\n%s%s%s" % [
 		room.hp, room.max_hp, -room.position.y, _selected_room_id,
 		_power_status(_selected_room_id), _POWER_STATUS_NAMES[_power_status(_selected_room_id)],
-		passage_text, cavi, power_text, production_text, staff_text
+		passage_text, cavi, power_text, production_text, "\nNella stanza:" if not here.is_empty() else "\nNella stanza: nessuno"
 	]
 	_update_power_buttons(room)
 	_place_room_box()

@@ -88,9 +88,7 @@ func _region_card(id: String) -> Control:
 	panic.show_percentage = false
 	panic.custom_minimum_size = Vector2(0, 12)
 	# Dal verde (calma) al rosso (sull'orlo del ritiro)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = UiPalette.GOOD.lerp(UiPalette.DANGER, region["panic"] / 100.0)
-	panic.add_theme_stylebox_override("fill", fill)
+	panic.add_theme_stylebox_override("fill", RobosawaTheme.bar_fill(UiPalette.GOOD.lerp(UiPalette.DANGER, region["panic"] / 100.0)))
 	box.add_child(panic)
 
 	var info := Label.new()

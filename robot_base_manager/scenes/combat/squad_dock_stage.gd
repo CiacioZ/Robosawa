@@ -10,6 +10,8 @@ const MERGE := 0.95                # secondi per riunirsi al centro
 const ROBOT := "robot_squadra"
 const COLORS := [Color("#ff6e42"), Color("#6eb0f4"), Color("#ffdc66"), Color("#80e49c"), Color("#c890fa")]
 
+## I volti dei Piloti, accanto ai nomi
+var _faces: Array = []
 var _back: Node2D
 var _clouds: Node2D
 var _glow: Node2D
@@ -224,6 +226,13 @@ func draw_hud(arena: DockingArena) -> void:
 		var good := g.in_band(i)
 		var wide := CombatLook.DISPLAY.get_string_size(g.names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		arena.key_cap(str(i + 1), at + Vector2(-wide / 2.0 - 8.0, -6.0), good)
+		if _faces.size() != g.names.size():
+			_faces = g.names.map(func(n: String) -> Texture2D: return UiBits.face_of(n))
+		if _faces[i] != null:
+			var box := Rect2(at + Vector2(-wide / 2.0 - 68.0, -28.0), Vector2(42, 42))
+			arena.canvas().draw_rect(box.grow(3.0), Color("#0b0916"))
+			arena.canvas().draw_rect(box.grow(2.0), UiPalette.GOOD if good else UiPalette.DANGER)
+			arena.canvas().draw_texture_rect(_faces[i], box, false)
 		arena.write(g.names[i], at + Vector2(16.0, 0.0), 17, Color("#d8ffe8") if good else Color("#ffc0a8"))
 	# tempo rimasto
 	var left := clampf(1.0 - g.time / SyncGame.DURATION, 0.0, 1.0)

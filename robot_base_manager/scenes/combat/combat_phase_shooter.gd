@@ -94,7 +94,7 @@ func set_combat_manager(cm: CombatManager) -> void:
 	if cm.plan != null and not cm.plan.boss:
 		title_label.text = "SORTITA — Solo un'avanguardia"
 	for i in cm.navicelle.size():
-		var card := ShipCard.create(i, cm.navicelle[i]["pilot"].name)
+		var card := ShipCard.create(i, cm.navicelle[i]["pilot"])
 		card.pressed.connect(_on_shield_pressed.bind(i))
 		shields_box.add_child(card)
 		_cards.append(card)

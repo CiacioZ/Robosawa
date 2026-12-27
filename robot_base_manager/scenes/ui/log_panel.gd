@@ -15,6 +15,7 @@ func _init() -> void:
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
+	panel.theme_type_variation = RobosawaTheme.WINDOW_PANEL
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.offset_left = 220
 	panel.offset_top = 60
@@ -29,6 +30,7 @@ func _init() -> void:
 	var title := Label.new()
 	title.text = "📜 Registro degli eventi"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.theme_type_variation = RobosawaTheme.HEADER_LABEL
 	title.add_theme_font_size_override("font_size", 22)
 	header.add_child(title)
 	var close := Button.new()

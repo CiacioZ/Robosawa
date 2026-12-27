@@ -30,6 +30,7 @@ var _rng := RandomNumberGenerator.new()
 @onready var commands_container: GridContainer = %CommandsContainer
 @onready var stances_container: VBoxContainer = %StancesContainer
 @onready var forecast_label: Label = %ForecastLabel
+var _adviser: Control = null
 @onready var confirm_button: Button = %ConfirmButton
 @onready var log_label: Label = %LogLabel
 @onready var pause_button: Button = %PauseButton
@@ -306,8 +307,25 @@ func _refresh_decision() -> void:
 		btn.set_pressed_no_signal(id == duel.stance)
 	var f := duel.forecast()
 	var who := "Il tuo ordine" if duel.ordered else "%s propone" % _pilot_name()
+	_show_adviser(combat_manager.lead_pilot())
 	forecast_label.text = "%s: %s, %s.  Infliggi circa %d, subisci %s." % [who, BossDuel.NAMES.get(duel.command, duel.command),
 		BossDuel.STANCES[duel.stance]["name"], f["dealt"], "?" if f["taken"] < 0 else "circa %d" % f["taken"]]
+
+
+## Il volto del Pilota accanto alla mossa che propone.
+func _show_adviser(pilot: StaffData) -> void:
+	if _adviser != null and is_instance_valid(_adviser) and _adviser.get_meta("staff") == pilot:
+		return
+	if _adviser != null:
+		_adviser.queue_free()
+		_adviser = null
+	if pilot == null:
+		return
+	_adviser = UiBits.portrait(pilot, 44.0)
+	_adviser.set_meta("staff", pilot)
+	var row := forecast_label.get_parent()
+	row.add_child(_adviser)
+	row.move_child(_adviser, forecast_label.get_index())
 
 
 func _build_buttons(container: Container, map: Dictionary, ids: Array, action: Callable, min_size: Vector2) -> void:

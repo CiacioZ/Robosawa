@@ -58,13 +58,7 @@ func _init() -> void:
 	add_child(center)
 	var panel := PanelContainer.new()
 	_panel = panel
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(UiPalette.PANEL, 0.98)
-	style.border_color = UiPalette.YELLOW
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(RobosawaTheme.RADIUS)
-	style.set_content_margin_all(22)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", RobosawaTheme.window_style(Vector2(22, 18)))
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -160,6 +154,7 @@ func _fill(data: Dictionary) -> void:
 	var title := Label.new()
 	title.text = data["title"]
 	title.add_theme_font_size_override("font_size", 26)
+	title.theme_type_variation = RobosawaTheme.HEADER_LABEL
 	title.add_theme_color_override("font_color", accent)
 	_content.add_child(title)
 	_content.add_child(_paragraph(data["goal"], 17, inner))
@@ -207,6 +202,7 @@ func _heading(text: String, color: Color) -> Label:
 	label.text = text
 	label.add_theme_font_size_override("font_size", 15)
 	label.add_theme_color_override("font_color", color.lightened(0.2))
+	label.theme_type_variation = RobosawaTheme.HEADER_LABEL
 	return label
 
 
@@ -223,17 +219,7 @@ func _paragraph(text: String, font_size: int, width: float) -> Label:
 func _keycap(text: String) -> PanelContainer:
 	var cap := PanelContainer.new()
 	cap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var style := StyleBoxFlat.new()
-	style.bg_color = UiPalette.RAISED
-	style.border_color = UiPalette.BORDER_LIGHT
-	style.set_border_width_all(1)
-	style.border_width_bottom = 3
-	style.set_corner_radius_all(5)
-	style.content_margin_left = 10
-	style.content_margin_right = 10
-	style.content_margin_top = 4
-	style.content_margin_bottom = 4
-	cap.add_theme_stylebox_override("panel", style)
+	cap.add_theme_stylebox_override("panel", RobosawaTheme.keycap_style(UiPalette.RAISED, UiPalette.BORDER_LIGHT))
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", 16)

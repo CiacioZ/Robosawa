@@ -1,18 +1,24 @@
 # setup_screen.gd - Schermata creazione partita
 extends Control
 
-@onready var name_input := $Scroll/Center/VBox/NameInput
-@onready var energy_option := $Scroll/Center/VBox/EnergyOption
-@onready var base_option := $Scroll/Center/VBox/BaseOption
-@onready var archetype_option := $Scroll/Center/VBox/ArchetypeOption
-@onready var energy_description := $Scroll/Center/VBox/EnergyDescription
-@onready var base_description := $Scroll/Center/VBox/BaseDescription
-@onready var archetype_description := $Scroll/Center/VBox/ArchetypeDescription
-@onready var pilots_row := $Scroll/Center/VBox/PilotsRow
-@onready var pilots_option := $Scroll/Center/VBox/PilotsRow/PilotsOption
-@onready var tutorial_check := $Scroll/Center/VBox/TutorialCheck
-@onready var start_button := $Scroll/Center/VBox/StartButton
-@onready var message_label := $Scroll/Center/VBox/MessageLabel
+@onready var name_input := $Scroll/Center/Columns/VBox/NameInput
+@onready var energy_option := $Scroll/Center/Columns/VBox/EnergyOption
+@onready var base_option := $Scroll/Center/Columns/VBox/BaseOption
+@onready var archetype_option := $Scroll/Center/Columns/VBox/ArchetypeOption
+@onready var energy_description := $Scroll/Center/Columns/VBox/EnergyDescription
+@onready var base_description := $Scroll/Center/Columns/VBox/BaseDescription
+@onready var archetype_description := $Scroll/Center/Columns/VBox/ArchetypeDescription
+@onready var pilots_row := $Scroll/Center/Columns/VBox/PilotsRow
+@onready var pilots_option := $Scroll/Center/Columns/VBox/PilotsRow/PilotsOption
+@onready var tutorial_check := $Scroll/Center/Columns/VBox/TutorialCheck
+@onready var start_button := $Scroll/Center/Columns/VBox/StartButton
+@onready var message_label := $Scroll/Center/Columns/VBox/MessageLabel
+## Com'è la base con le scelte di adesso
+var preview: BasePreview
+var _preview_frame: PanelContainer
+
+## Spazio che l'anteprima lascia libero: colonna delle scelte, distanza, cornice, bordi e barra
+const PREVIEW_MARGINS := 100.0
 
 func _ready() -> void:
 	$Scroll.theme = RobosawaTheme.on_background()   # il testo sta direttamente sullo sfondo
@@ -27,6 +33,12 @@ func _ready() -> void:
 	energy_option.item_selected.connect(func(_i): _update_descriptions())
 	base_option.item_selected.connect(func(_i): _update_descriptions())
 	archetype_option.item_selected.connect(func(_i): _update_descriptions())
+	preview = BasePreview.new()
+	_preview_frame = UiBits.framed(preview, UiPalette.YELLOW)
+	_preview_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	$Scroll/Center/Columns.add_child(_preview_frame)
+	resized.connect(_fit_preview)
+	_fit_preview()
 	_update_descriptions()
 	start_button.pressed.connect(_on_start)
 	# Ritorno al menu principale, nell'angolo in alto a sinistra
@@ -36,6 +48,12 @@ func _ready() -> void:
 	back.pressed.connect(_back_to_menu)
 	add_child(back)
 	back.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+
+
+## Con l'interfaccia ingrandita o la finestra stretta l'anteprima cede il posto alle scelte.
+func _fit_preview() -> void:
+	var choices: Control = $Scroll/Center/Columns/VBox
+	_preview_frame.visible = preview.fit_width(size.x - choices.get_combined_minimum_size().x - PREVIEW_MARGINS)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -84,3 +102,4 @@ func _update_descriptions() -> void:
 	var archetype := archetype_option.get_selected_id() as GameData.RobotArchetype
 	archetype_description.text = GameData.ARCHETYPE_DESCRIPTIONS[archetype]
 	pilots_row.visible = archetype == GameData.RobotArchetype.SQUADRA_COMBINATA
+	preview.show_choices(energy, base_option.get_selected_id(), archetype)

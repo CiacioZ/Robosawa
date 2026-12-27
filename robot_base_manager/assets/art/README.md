@@ -54,6 +54,15 @@ Pose: `attesa`, `cammina`, `guardia` (Addetti Sicurezza), `chiave`, `pc`, `marte
 Il codice: `scripts/ui/section_art.gd` (cosa si disegna), `scripts/ui/section_people.gd` (dove sta
 ognuno), `scripts/ui/staff_visuals.gd` (volti, pose, fumetti), `scenes/ui/section_view.gd` (la mappa).
 
+## Interfaccia — `assets/fonts/` e `assets/theme/`
+* `robosawa-icone.ttf`: le icone, un carattere a colori che prende il posto delle emoji (vedi
+  `tools/art/scontro/icone.py`). `robosawa_testo/forte/titoli.tres` sono Barlow e Chakra Petch con le
+  icone in coda.
+* Pannelli, pulsanti e barre non sono immagini: li disegna `scripts/ui/pixel_style.gd` a quadretti,
+  netti a ogni scala. Colori e forme in `scripts/ui/robosawa_theme.gd` e `ui_palette.gd`; dopo averli
+  cambiati va rilanciato `tools/build_theme.gd`.
+* `scripts/ui/ui_bits.gd`: ritratti in cornice, sguardi dentro le stanze, indicatori.
+
 ## Combattimenti — `combat/` (sezione `combat` di `art.json`)
 Ogni voce ha `image`, `size` (un
 fotogramma) e, se serve, `frames`, `rows` o `names` (l'ordine di righe o colonne).

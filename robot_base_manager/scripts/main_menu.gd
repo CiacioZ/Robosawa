@@ -209,12 +209,7 @@ func _refresh_saves() -> void:
 func _save_row(summary: Dictionary) -> PanelContainer:
 	var row := PanelContainer.new()
 	row.theme = RobosawaTheme.panel_theme()
-	var style := StyleBoxFlat.new()
-	style.bg_color = UiPalette.PANEL
-	style.set_corner_radius_all(RobosawaTheme.RADIUS)
-	style.set_content_margin_all(12)
-	style.border_color = GameData.ENERGY_COLORS.get(summary["energy"], Color(0.4, 0.4, 0.4))
-	style.border_width_left = 4
+	var style := RobosawaTheme.panel_style(GameData.ENERGY_COLORS.get(summary["energy"], Color(0.4, 0.4, 0.4)))
 	row.add_theme_stylebox_override("panel", style)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 12)
