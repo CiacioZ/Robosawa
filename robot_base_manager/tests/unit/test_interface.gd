@@ -57,6 +57,36 @@ func test_the_game_fonts_carry_the_icons():
 	assert_almost_eq(with_icon.y, plain.y, 1.0)
 
 
+## I suggerimenti si leggono ovunque, anche sui pulsanti che stanno sullo sfondo crema, dove
+## il testo normale è scuro (segnalazione dell'utente del 2026-12-28).
+func test_tooltips_are_readable_on_every_background():
+	for theme in [null, RobosawaTheme.on_background(), RobosawaTheme.panel_theme(), CombatLook.theme()]:
+		var box := Control.new()
+		box.theme = theme
+		add_child_autofree(box)
+		var text := Label.new()
+		text.theme_type_variation = &"TooltipLabel"
+		box.add_child(text)
+		var plate: PixelStyle = box.get_theme_stylebox("panel", &"TooltipPanel")
+		assert_gt(text.get_theme_color("font_color").get_luminance(), 0.6, "Light text")
+		assert_lt(plate.fill.get_luminance(), 0.2, "On a dark plate")
+
+
+func test_long_tooltips_go_on_new_lines():
+	var words := "Ripara il Robot danneggiato dopo gli scontri, consumando Leghe. "
+	var tip := Label.new()
+	tip.theme_type_variation = &"TooltipLabel"
+	tip.text = "Officina\n" + words.repeat(5).strip_edges()
+	add_child_autofree(tip)
+	var lines := tip.text.split("\n")
+	assert_gt(lines.size(), 4)
+	assert_eq(lines[0], "Officina", "The breaks that were there stay")
+	for line in lines:
+		assert_lte(line.length(), 66)
+	assert_eq(" ".join(lines), "Officina " + words.repeat(5).strip_edges(), "Not a word lost")
+	assert_eq(UiBits.wrapped("Breve"), "Breve")
+
+
 func test_pixel_frames_everywhere():
 	var theme: Theme = load(RobosawaTheme.PATH)
 	for type in [RobosawaTheme.WINDOW_PANEL, RobosawaTheme.DRAWER_PANEL, RobosawaTheme.STATUS_PANEL, &"PanelContainer", &"TooltipPanel"]:

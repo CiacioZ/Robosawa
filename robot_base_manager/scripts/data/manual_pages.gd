@@ -231,11 +231,11 @@ static func _fights() -> String:
 		"",
 		"🚀 Sortita. Guidi una navicella: ti muovi con le frecce, spari tenendo premuto Spazio e scatti con Maiusc per passare in mezzo ai colpi. Gli altri Piloti volano con te; con Tab prendi i comandi della loro navicella, e ognuna ha un'arma diversa. I nemici lasciano capsule: raccoglile.",
 		"",
-		"🔗 Aggancio. Le parti si uniscono al Robot: più sei preciso, più bonus ha contro il Boss.",
+		"🔗 Aggancio. Le parti si uniscono e nasce il Robot: più sei preciso, più bonus ha contro il Boss.",
 		"",
 		"👹 Boss. A tempo fermo scegli l'arma e la parte del mostro da colpire. Ogni arma ha la sua prova di abilità, scalda il Robot e poi si ricarica. Quando attacca lui, guarda che colpo prepara: si salta, ci si abbassa, si schiva o si para.",
 		"",
-		"Gli scontri comuni si possono fare in fretta: dai un ordine e i Piloti pensano al resto."])
+		"Gli scontri comuni si possono fare in fretta: un ordine per la Sortita, l'Aggancio come sempre, un ordine per il Boss."])
 
 
 const _THESIS := {

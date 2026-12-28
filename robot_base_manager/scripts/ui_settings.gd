@@ -50,9 +50,17 @@ var _hidden_briefings: Array = []
 var effective_scale := DEFAULT_SCALE
 
 
+## I suggerimenti di Godot stanno su una riga sola, e quelli lunghi uscivano dallo schermo:
+## il testo va a capo quando il riquadro compare, prima che ne venga misurata la larghezza.
+func _wrap_tooltip(node: Node) -> void:
+	if node is Label and node.theme_type_variation == &"TooltipLabel":
+		node.text = UiBits.wrapped(node.text)
+
+
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(UiPalette.BG)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().node_added.connect(_wrap_tooltip)
 	var config := ConfigFile.new()
 	if config.load(settings_path) == OK:
 		ui_scale = _nearest(float(config.get_value("ui", "scale", DEFAULT_SCALE)))

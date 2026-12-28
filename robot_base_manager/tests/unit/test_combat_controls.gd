@@ -87,7 +87,6 @@ func test_sortie_p_pauses_and_keys_reach_the_ship():
 func test_quick_sortie_needs_one_order():
 	_cm.plan = FightPlan.new()
 	_cm.plan.quick = true
-	_cm.plan.docking = false
 	var view := _sortie()
 	assert_true(view.order_card.is_open())
 	var t := _cm.sortie_time
@@ -110,7 +109,7 @@ func test_quick_sortie_can_be_played_in_full():
 	assert_false(_cm.sortie_auto)
 	assert_not_null(view.play, "The player takes the controls")
 	assert_false(view.arena.visible)
-	assert_true(_cm.plan.docking and _cm.plan.finisher, "The whole fight, not only the Sortie")
+	assert_true(_cm.plan.boss and _cm.plan.finisher, "The whole fight, not only the Sortie")
 
 
 # --- Aggancio ---

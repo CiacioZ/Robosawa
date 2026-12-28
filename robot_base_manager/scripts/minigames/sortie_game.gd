@@ -19,6 +19,18 @@ const START_WAIT := 1.6             # prima che arrivi la prima ondata
 const WAVE_GAP := 1.0
 const WAVE_SECONDS := 15.0          # dopo tanto arriva l'ondata dopo, anche se la prima resiste
 const MOTHER_SECONDS := 40.0        # poi la nave madre sgancia il mostro comunque
+## La formazione: i compagni volano a V dietro chi guida, ognuno nella sua corsia
+const SHIP_GAP := 48.0              # da centro a centro: più vicine di così due navicelle si toccherebbero
+const EDGE := 24.0                  # quanto ci si può avvicinare al bordo
+const HEIGHT := 0.76                 # dove vola chi guida: sotto resta il posto per la V
+const LANE_WIDE := 160.0            # corsia di un compagno mandato all'attacco
+const LANE_CLOSE := 50.0            # e quando copre chi guida
+## In formazione si schiva meno liberamente: per non rendere la Sortita più dura di prima un
+## compagno sente i colpi un po' meno
+const WING_GUARD := 0.62
+const DODGE_REACH := 20.0           # di quanto può uscire dalla corsia per scansare un colpo
+const V_STEP := 15.0                # quanto resta indietro ogni posto della V
+const APART_SPEED := 420.0          # a che velocità si scostano se si trovano addosso
 const DASH_TIME := 0.2
 const DASH_SPEED := 3.4
 const DASH_COOLDOWN := 1.2
@@ -113,6 +125,8 @@ var _carry := 0.0
 var _next_id := 1
 var _gifted := 0                    # ultima ondata che ha già lasciato la sua capsula
 var _charging := 0                  # quanti alieni stanno caricando un colpo
+var _slots := {}                    # compagno → [centro della corsia, quanto può spostarsi, posto nella V]
+var _on_left := -1                  # quanti compagni volano a sinistra di chi guida
 
 
 ## forces: vedi CombatManager.sortie_forces().
@@ -133,11 +147,11 @@ static func create(new_forces: Dictionary, field_size := FIELD, game_seed := -1)
 
 func _make_ship(i: int, data: Dictionary) -> Dictionary:
 	var n: int = forces["ships"].size()
-	var home := Vector2((i + 0.5) / n, 0.84)
+	var home := Vector2((i + 0.5) / n, HEIGHT)
 	return { "nav": data["nav"], "power": data["power"], "armor": data["armor"], "skill": data["skill"], "speed": data["speed"],
 		"weapon": i % WEAPONS.size(), "pos": home * field, "vel": Vector2.ZERO, "home": home, "cool": 0.3 + i * 0.1,
 		"dash": 0.0, "dash_cool": 0.0, "dash_dir": Vector2.RIGHT, "grace": 0.0, "bubble": data.get("bubble", 0), "flash": -9.0,
-		"away": 0.0, "think": rng.randf() * 0.3, "goal": home * field, "tilt": 0.0 }
+		"away": 0.0, "think": rng.randf() * 0.3, "goal": home * field, "off": 0.0, "tilt": 0.0 }
 
 
 # --- Il piano delle ondate ---
@@ -199,9 +213,11 @@ func _tick(dt: float) -> void:
 	_move_aliens(dt)
 	if stage == Stage.MOTHER:
 		_run_mother(dt)
+	_form_up()
 	for i in ships.size():
 		if _alive(i):
 			_run_ship(i, dt)
+	_keep_apart(dt)
 	aliens = aliens.filter(func(a): return a["hp"] > 0.0)
 	_check_end()
 
@@ -560,6 +576,8 @@ func _hurt(i: int, what: String) -> bool:
 			return false
 		halved = true
 	var dmg: float = DAMAGE[what] * forces.get("threat", 1.0) / s["armor"] * (0.5 if halved else 1.0)
+	if i != lead:
+		dmg *= WING_GUARD
 	if s["nav"].get("breakdown", 0) == TraumaManager.Breakdown.BERSERK:
 		dmg *= TraumaManager.BERSERK_DAMAGE
 	var lost := maxi(roundi(dmg), 1)
@@ -607,7 +625,7 @@ func _run_ship(i: int, dt: float) -> void:
 		s["vel"] = goal_vel
 	s["vel"] = s["vel"].move_toward(goal_vel, 1500.0 * dt)
 	s["pos"] += s["vel"] * dt
-	s["pos"] = s["pos"].clamp(Vector2(18, field.y * SHIP_HIGH), Vector2(field.x - 18, field.y - SHIP_LOW))
+	s["pos"] = _inside(s["pos"])
 	s["tilt"] = lerpf(s["tilt"], clampf(s["vel"].x / 200.0, -1.0, 1.0), 0.2)
 	if fire and s["cool"] <= 0.0:
 		_fire(i, s, 1.0 if i == lead else forces.get("wing", 0.4))
@@ -622,23 +640,98 @@ func _hand_velocity(s: Dictionary) -> Vector2:
 	return Vector2.ZERO
 
 
-## Il pilota automatico: resta in fila col bersaglio, si scansa dai colpi (tanto meglio
-## quanto è bravo) e, se deve coprire il giocatore, gli vola accanto.
+## I posti della formazione. Ogni compagno ha una corsia tutta sua accanto a chi guida e la
+## segue: ci si muove dentro per mirare e per scansarsi, senza finire addosso agli altri
+## (2026-12-28: prima ognuno inseguiva il suo bersaglio e si sovrapponevano di continuo).
+func _form_up() -> void:
+	_slots.clear()
+	var wings := alive_ships().filter(func(k): return k != lead)
+	if wings.is_empty() or not _alive(lead):
+		return
+	var at := clampf(ships[lead]["pos"].x, EDGE, field.x - EDGE)
+	wings.sort_custom(func(a, b): return ships[a]["pos"].x < ships[b]["pos"].x)
+	# Quanti a sinistra e quanti a destra: metà e metà, finché da una parte c'è posto
+	var many := wings.size()
+	if _on_left > many:
+		_on_left = -1
+	var best := -INF
+	var left := 0
+	for k in many + 1:
+		var worth := minf(_lane_width(at - EDGE, k), _lane_width(field.x - EDGE - at, many - k)) \
+			- 26.0 * absf(2 * k - many) + (14.0 if k == _on_left else 0.0)
+		if worth > best:
+			best = worth
+			left = k
+	_on_left = left
+	for n in many:
+		var to_left := n < left
+		var rank := left - n if to_left else n - left + 1          # 1 = accanto a chi guida
+		var width := _lane_width(at - EDGE, left) if to_left else _lane_width(field.x - EDGE - at, many - left)
+		var off := SHIP_GAP / 2.0 + (rank - 0.5) * width
+		_slots[wings[n]] = [at + (-off if to_left else off), maxf(0.0, (width - SHIP_GAP) / 2.0), rank]
+
+
+func _lane_width(room: float, many: int) -> float:
+	var widest := LANE_CLOSE if cover else LANE_WIDE
+	return widest if many == 0 else minf(widest, room / many)
+
+
+## Nessuna navicella sopra un'altra: chi è troppo vicino si scosta. Chi guida non viene mai
+## spostato: sono i compagni a fargli posto.
+func _keep_apart(dt: float) -> void:
+	var up := alive_ships()
+	for n in up.size():
+		for m in range(n + 1, up.size()):
+			var a: Dictionary = ships[up[n]]
+			var b: Dictionary = ships[up[m]]
+			var to: Vector2 = b["pos"] - a["pos"]
+			var overlap := SHIP_GAP - 2.0 - to.length()
+			if overlap <= 0.0:
+				continue
+			var way := to.normalized() if to.length() > 1.0 else Vector2(1, 0.4).normalized()
+			var shift := minf(overlap, APART_SPEED * dt)
+			if up[n] == lead:
+				b["pos"] += way * shift
+			elif up[m] == lead:
+				a["pos"] -= way * shift
+			else:
+				a["pos"] -= way * shift / 2.0
+				b["pos"] += way * shift / 2.0
+	for i in up:
+		ships[i]["pos"] = _inside(ships[i]["pos"])
+
+
+func _inside(pos: Vector2) -> Vector2:
+	return pos.clamp(Vector2(18, field.y * SHIP_HIGH), Vector2(field.x - 18, field.y - SHIP_LOW))
+
+
+## Dove deve stare adesso un compagno: il suo posto nella V, più lo scarto deciso per mirare.
+## Se il posto è dall'altra parte di chi guida ci passa davanti o dietro, mai attraverso.
+func _in_formation(i: int, s: Dictionary) -> Vector2:
+	var slot: Array = _slots[i]
+	var head: Vector2 = ships[lead]["pos"]
+	var goal := Vector2(slot[0] + s["off"], maxf(head.y, field.y * 0.62) + V_STEP * slot[2])
+	if s["away"] > 0.0:
+		goal.y = field.y - SHIP_LOW
+	var gap: float = s["pos"].x - head.x
+	if signf(slot[0] - head.x) != signf(gap) and absf(s["pos"].y - head.y) < SHIP_GAP + 8.0 or absf(gap) < SHIP_GAP * 0.7:
+		var behind := head.y + SHIP_GAP + 6.0
+		goal.y = behind if behind <= field.y - SHIP_LOW else head.y - SHIP_GAP - 6.0
+	return goal.clamp(Vector2(EDGE, field.y * 0.45), Vector2(field.x - EDGE, field.y - SHIP_LOW))
+
+
+## Il pilota automatico: resta in fila col bersaglio e si scansa dai colpi (tanto meglio
+## quanto è bravo). I compagni lo fanno restando nel loro posto in formazione.
 func _pilot(i: int, s: Dictionary, dt: float) -> Array:
+	var wing := _slots.has(i)
 	s["think"] -= dt
 	if s["think"] <= 0.0:
 		s["think"] = lerpf(0.34, 0.14, s["skill"])
-		var lane: float = s["home"].x * field.x
-		var goal := Vector2(lane, field.y * 0.84)
-		if s["away"] > 0.0:
-			goal.y = field.y - SHIP_LOW
-		elif cover and i != lead and _alive(lead):
-			var side := -1.0 if _wing_rank(i) % 2 == 0 else 1.0
-			goal = ships[lead]["pos"] + Vector2(side * (44.0 + 26.0 * (_wing_rank(i) / 2)), 12.0)
-		else:
-			var prey := _prey(s, lane)
-			if prey.x >= 0.0:
-				goal.x = prey.x
+		var lane: float = _slots[i][0] if wing else field.x / 2.0
+		var goal := Vector2(lane, field.y * HEIGHT)
+		var prey := _prey(s, lane)
+		if prey.x >= 0.0:
+			goal.x = prey.x
 		# i colpi in arrivo spingono via
 		var push := 0.0
 		for b in bullets:
@@ -656,17 +749,21 @@ func _pilot(i: int, s: Dictionary, dt: float) -> Array:
 		for d in drops:
 			if i == lead and absf(push) < 10.0 and d["pos"].distance_to(s["pos"]) < 90.0:
 				goal = d["pos"]
-		s["goal"] = goal.clamp(Vector2(24, field.y * 0.5), Vector2(field.x - 24, field.y - SHIP_LOW))
+		s["goal"] = goal.clamp(Vector2(EDGE, field.y * 0.5), Vector2(field.x - EDGE, field.y - SHIP_LOW))
+		if wing:
+			# per schivare può sconfinare un poco
+			var reach: float = _slots[i][1] + (DODGE_REACH if absf(push) > 20.0 else 0.0)
+			s["off"] = clampf(goal.x - lane, -reach, reach)
+	if wing:
+		s["goal"] = _in_formation(i, s)
 	s["away"] = maxf(s["away"] - dt, 0.0)
 	if i == lead and bombs > 0 and (bullets.size() > 14 or aliens.size() >= 6 and time - wave_started > 4.0):
 		bomb()
 	var to: Vector2 = s["goal"] - s["pos"]
 	var speed: float = s["speed"] * lerpf(0.55, 0.95, s["skill"])
+	if wing:          # chi è rimasto indietro accelera per riprendere il posto
+		speed = lerpf(speed, s["speed"] * 1.2, clampf((to.length() - 20.0) / 60.0, 0.0, 1.0))
 	return [Vector2.ZERO if to.length() < 3.0 else to.limit_length(14.0) / 14.0 * speed, s["away"] <= 0.0 and (not aliens.is_empty() or stage == Stage.MOTHER)]
-
-
-func _wing_rank(i: int) -> int:
-	return alive_ships().filter(func(k): return k != lead).find(i)
 
 
 ## Il bersaglio più comodo da raggiungere restando nella propria corsia.

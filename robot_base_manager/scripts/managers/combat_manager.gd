@@ -399,7 +399,7 @@ func _end_sortie() -> void:
 		_end_combat(true)
 		return
 	current_phase = CombatPhase.DOCKING
-	if docking_enabled and (plan == null or plan.docking):
+	if docking_enabled:
 		phase_changed.emit(CombatPhase.DOCKING)
 	else:
 		finish_docking(auto_docking_result())
@@ -1079,7 +1079,7 @@ func _get_staff_by_id(staff_id: int) -> StaffData:
 # --- Sortita pilotata dal giocatore (SortieGame) ---
 
 const HIT_TARGET := 3.3           # raffiche per abbattere un nemico quando le forze sono pari
-const WING_FIRE := 0.42           # quanto spara un compagno rispetto al giocatore
+const WING_FIRE := 0.55           # quanto spara un compagno rispetto al giocatore
 const SOLO_FIRE := 1.6            # chi vola da solo ha armi più potenti
 const COLD_SECONDS := 9.0         # Zona Rossa: armi a metà potenza per i primi secondi
 const INITIATIVE_SECONDS := 9.0   # Zona Verde: per i primi secondi i nemici non sparano

@@ -72,7 +72,9 @@ func set_combat_manager(cm: CombatManager) -> void:
 	auto_button.get_parent().add_child(PhaseBriefing.make_help_button(
 		func(): briefing.show_phase(CombatBriefings.AGGANCIO, combat_manager, true)))
 	briefing = PhaseBriefing.create(self)
-	briefing.show_phase(CombatBriefings.AGGANCIO, cm)
+	# Negli scontri rapidi si va subito al sodo: le istruzioni restano nel pulsante
+	if cm.plan == null or not cm.plan.quick:
+		briefing.show_phase(CombatBriefings.AGGANCIO, cm)
 
 
 ## Il minigioco dell'archetipo, preparato con chi vi partecipa.

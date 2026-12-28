@@ -18,3 +18,4 @@ HeaderLabel/colors/font_color = Color(0.753, 0.157, 0.078, 1)
 Label/colors/font_color = Color(0.078, 0.165, 0.227, 1)
 MutedLabel/base_type = &"Label"
 MutedLabel/colors/font_color = Color(0.306, 0.369, 0.42, 1)
+TooltipLabel/colors/font_color = Color(0.941, 0.886, 0.784, 1)

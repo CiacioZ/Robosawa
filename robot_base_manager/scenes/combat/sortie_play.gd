@@ -108,7 +108,7 @@ func _build_console() -> void:
 	_bomb = _command("Sbarramento", "E", "Una salva di missili davanti a te: colpisce tutti e cancella i colpi nemici (E)", func(): game.bomb())
 	_swap = _command("Cambia" if game.ships.size() > 1 else "Arma", "Tab", "Prendi i comandi della prossima navicella: ognuna ha un'arma diversa (Tab)" if game.ships.size() > 1
 		else "Cambia arma (Tab)", func(): _switch(-1))
-	_cover = _command("Copritemi", "Q", "Ordine ai compagni: all'attacco, ognuno per sé, oppure tutti attorno a te (Q)", func(): game.toggle_cover())
+	_cover = _command("Copritemi", "Q", "Ordine ai compagni: formazione larga all'attacco, oppure stretti attorno a te (Q)", func(): game.toggle_cover())
 	_cover.toggle_mode = true
 	_cover.visible = game.ships.size() > 1
 	for b in [_dash, _bomb, _swap, _cover]:

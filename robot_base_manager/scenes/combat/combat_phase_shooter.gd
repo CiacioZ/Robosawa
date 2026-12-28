@@ -60,7 +60,7 @@ func set_combat_manager(cm: CombatManager) -> void:
 		order_card.full_requested.connect(_play_in_full)
 		var robot: RobotData = GameState.robot
 		order_card.ask("SCONTRO RAPIDO — %s Lv%d" % [cm.encounter.get("name", "Nemici"), cm.encounter.get("level", 1)],
-			("%s Un nemico comune: dai un ordine per la Sortita e i Piloti fanno il resto.\nRobot: %d HP su %d." % [
+			("%s Un nemico comune: dai un ordine per la Sortita, poi unisci tu il Robot.\nRobot: %d HP su %d." % [
 				cm.scramble_message, robot.hp, robot.max_hp]).strip_edges(),
 			OrderCard.suggestion(float(robot.hp) / maxi(robot.max_hp, 1)), true)
 	elif not cm.navicelle.is_empty() and not cm.enemies.is_empty():

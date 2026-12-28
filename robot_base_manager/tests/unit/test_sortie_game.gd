@@ -302,6 +302,43 @@ func test_a_lone_pilot_changes_weapon_instead_of_ship():
 	assert_ne(g.ships[0]["weapon"], first)
 
 
+## In formazione: mai una navicella sopra un'altra, neanche quando il giocatore gira per il
+## campo, sta in un angolo o cambia navicella.
+func test_wingmen_keep_formation():
+	for pilots in [3, 5]:
+		var g := SortieGame.new()
+		g.rng.seed = 7
+		g.forces = { "ships": [] }
+		for i in pilots:
+			g.forces["ships"].append({ "nav": { "hp": 5000, "max_hp": 5000 }, "power": 1.0, "armor": 1.0, "skill": 0.6, "speed": 170.0 })
+		for i in pilots:
+			g.ships.append(g._make_ship(i, g.forces["ships"][i]))
+		g.waves = [[["invasori", 5]]]
+		var touching := 0
+		var ticks := 0
+		for target in [Vector2(310, 200), Vector2(30, 215), Vector2(590, 160), Vector2(310, 215), Vector2(20, 120), Vector2(600, 224)]:
+			for n in 150:
+				if n == 75:
+					g.toggle_cover()
+				g.move = (target - g.ships[g.lead]["pos"]).limit_length(10.0) / 10.0
+				g._tick(SortieGame.STEP)
+				ticks += 1
+				for i in pilots:
+					for k in range(i + 1, pilots):
+						if g.ships[i]["pos"].distance_to(g.ships[k]["pos"]) < 36.0:
+							touching += 1
+			g.switch_ship()
+		assert_lt(touching / float(ticks), 0.03, "%d ships: they almost never touch" % pilots)
+		g.cover = false
+		g.move = Vector2.ZERO
+		for n in 240:
+			g._tick(SortieGame.STEP)
+		var head: Vector2 = g.ships[g.lead]["pos"]
+		for i in g._slots:
+			assert_lt(absf(g.ships[i]["pos"].x - g._slots[i][0]), g._slots[i][1] + SortieGame.DODGE_REACH + 8.0, "In its own lane")
+			assert_gte(g.ships[i]["pos"].y, minf(head.y, g.field.y * 0.62) - 8.0, "Behind the leader")
+
+
 func test_wingmen_fight_and_cover():
 	var g := _duel("invasori", { "toughness": 50.0 })
 	g.ships[1]["cool"] = 0.0

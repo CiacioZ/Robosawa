@@ -46,6 +46,9 @@ static func build_on_background() -> Theme:
 		for c in ["font_hover_color", "font_hover_pressed_color"]:
 			t.set_color(c, type, P.on_bg_accent())
 		t.set_color("font_disabled_color", type, P.on_bg_muted())
+	# Il riquadro dei suggerimenti è sempre scuro: il suo testo resta crema anche qui
+	# (senza, prendeva il colore di Label qui sopra e non si leggeva)
+	t.set_color("font_color", &"TooltipLabel", P.TEXT)
 	return t
 
 

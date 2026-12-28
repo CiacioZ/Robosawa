@@ -113,7 +113,7 @@ func show_phase(phase_id: String, cm: CombatManager, force: bool = false) -> boo
 	if data.is_empty():
 		return false
 	phase = phase_id
-	if cm != null and cm.plan != null and cm.plan.introduces == phase_id and not force:
+	if cm != null and cm.plan != null and phase_id in cm.plan.introduces and not force:
 		data["title"] = "NOVITÀ · " + data["title"]
 	_data = data
 	_fill(data)

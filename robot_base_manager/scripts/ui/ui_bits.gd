@@ -148,3 +148,18 @@ static func gauge(text: String, value: float, maximum: float, good := true) -> V
 		UiPalette.GOOD if well >= 0.6 else (UiPalette.WARNING if well >= 0.3 else UiPalette.DANGER)))
 	box.add_child(bar)
 	return box
+
+
+## Il testo con le righe lunghe spezzate tra una parola e l'altra; gli a capo che c'erano restano.
+static func wrapped(text: String, width := 66) -> String:
+	var lines := PackedStringArray()
+	for row in text.split("\n"):
+		var line := ""
+		for word in row.split(" "):
+			if line != "" and line.length() + 1 + word.length() > width:
+				lines.append(line)
+				line = word
+			else:
+				line = word if line == "" else line + " " + word
+		lines.append(line)
+	return "\n".join(lines)

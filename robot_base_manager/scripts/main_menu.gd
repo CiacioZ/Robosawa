@@ -360,7 +360,7 @@ func _build_options_panel() -> VBoxContainer:
 	var quick := CheckBox.new()
 	quick.name = "QuickFights"
 	quick.text = "Scontri comuni rapidi"
-	quick.tooltip_text = "Dai un ordine e il Pilota fa il resto. Nemesi, Black Robot, duello e assalto finale si giocano sempre per intero"
+	quick.tooltip_text = "Un ordine per la Sortita e uno per il Boss; l'Aggancio si gioca sempre. Nemesi, Black Robot, duello e assalto finale si giocano sempre per intero"
 	quick.button_pressed = UiSettings.quick_fights
 	quick.toggled.connect(func(on): UiSettings.set_quick_fights(on))
 	right.add_child(quick)

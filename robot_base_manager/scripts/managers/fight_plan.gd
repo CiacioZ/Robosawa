@@ -1,13 +1,16 @@
 # fight_plan.gd - Quanto si gioca di uno scontro (2026-12-26)
-# I primi scontri aggiungono una fase alla volta: prima solo la Sortita, poi il Boss,
-# l'Aggancio e il Colpo Finale. Da lì in poi si giocano per intero gli scontri che contano
-# (nemesi, Black Robot, duello, assalto finale); quelli comuni sono rapidi: uno o due
-# ordini e il Pilota fa il resto. Dalle Opzioni si possono giocare tutti per intero.
+# I primi scontri aggiungono le fasi un po' alla volta: prima solo la Sortita, poi Aggancio e
+# Boss, poi il Colpo Finale. Da lì in poi si giocano per intero gli scontri che contano
+# (nemesi, Black Robot, duello, assalto finale); quelli comuni sono rapidi: un ordine per la
+# Sortita e uno per il Boss. Dalle Opzioni si possono giocare tutti per intero.
+# L'Aggancio si gioca sempre, anche negli scontri rapidi: contro un Boss serve il Robot, e il
+# Robot nasce lì (richiesta dell'utente del 2026-12-28).
 class_name FightPlan
 extends RefCounted
 
-## Scontri della partita che introducono una fase
+## I primi scontri della partita, sempre per intero, e le fasi nuove di ognuno
 const INTRO_FIGHTS := 4
+const NEW_PHASES := [[CombatBriefings.SORTITA], [CombatBriefings.AGGANCIO, CombatBriefings.BOSS], [CombatBriefings.FINISHER], []]
 ## Ordini di uno scontro rapido: assetto della Sortita a rotazione, danni inflitti e subiti
 const ORDERS := {
 	"assalto": { "name": "All'assalto", "stances": ["concentra_fuoco"], "attack": 1.15, "defense": 1.15,
@@ -20,10 +23,9 @@ const ORDERS := {
 
 var quick := false
 var boss := true
-var docking := true
 var finisher := true
-## Fase che si gioca per la prima volta in questo scontro ("" se nessuna)
-var introduces := ""
+## Fasi che si giocano per la prima volta in questo scontro
+var introduces := []
 
 
 ## Il piano dello scontro che sta per cominciare.
@@ -31,18 +33,15 @@ static func decide(quick_allowed: bool = true) -> FightPlan:
 	var plan := FightPlan.new()
 	var fought := fights_fought()
 	plan.boss = fought >= 1
-	plan.docking = fought >= 2
-	plan.finisher = fought >= 3
+	plan.finisher = fought >= 2
 	if fought < INTRO_FIGHTS:
-		plan.introduces = CombatBriefings.PHASES[[0, 2, 1, 3][fought]]
+		plan.introduces = NEW_PHASES[fought]
 	# Un duello o l'assalto finale hanno sempre tutto
 	if StoryManager.fight() in [StoryManager.Fight.DUEL, StoryManager.Fight.FINAL]:
 		plan.boss = true
-		plan.docking = true
 		plan.finisher = true
 	plan.quick = quick_allowed and fought >= INTRO_FIGHTS and not is_important()
 	if plan.quick:
-		plan.docking = false
 		plan.finisher = false
 	return plan
 
@@ -59,5 +58,4 @@ static func is_important() -> bool:
 ## Il giocatore vuole giocare per intero uno scontro rapido.
 func play_in_full() -> void:
 	quick = false
-	docking = true
 	finisher = true

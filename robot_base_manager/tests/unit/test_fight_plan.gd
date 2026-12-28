@@ -18,17 +18,42 @@ func _after(fights: int) -> FightPlan:
 	return FightPlan.decide()
 
 
-func test_first_fights_add_one_phase_at_a_time():
+func test_first_fights_add_phases_little_by_little():
 	var plan := _after(0)
-	assert_eq([plan.boss, plan.docking, plan.finisher, plan.quick], [false, false, false, false], "Only the sortie")
-	assert_eq(plan.introduces, CombatBriefings.SORTITA)
+	assert_eq([plan.boss, plan.finisher, plan.quick], [false, false, false], "Only the sortie")
+	assert_eq(plan.introduces, [CombatBriefings.SORTITA])
 	plan = _after(1)
-	assert_eq([plan.boss, plan.docking, plan.finisher], [true, false, false])
-	assert_eq(plan.introduces, CombatBriefings.BOSS)
+	assert_eq([plan.boss, plan.finisher], [true, false])
+	assert_eq(plan.introduces, [CombatBriefings.AGGANCIO, CombatBriefings.BOSS], "No Boss without a Robot")
 	plan = _after(2)
-	assert_eq([plan.boss, plan.docking, plan.finisher], [true, true, false])
+	assert_eq([plan.boss, plan.finisher], [true, true])
+	assert_eq(plan.introduces, [CombatBriefings.FINISHER])
 	plan = _after(3)
-	assert_eq([plan.boss, plan.docking, plan.finisher, plan.quick], [true, true, true, false])
+	assert_eq([plan.boss, plan.finisher, plan.quick], [true, true, false])
+
+
+## Il Robot si forma nell'Aggancio: non c'è Boss senza passarci, neanche negli scontri rapidi.
+func test_the_docking_always_comes_before_the_boss():
+	var bm := BaseManager.new()
+	add_child_autofree(bm)
+	GameState.resources["leghe"] = 1000
+	GameState.resources["fondi"] = 1000
+	bm.build_room(RoomData.RoomType.HANGAR, Vector2i.ZERO)
+	bm.build_room(RoomData.RoomType.ALLOGGI, Vector2i.ZERO)
+	var sm := StaffManager.new()
+	add_child_autofree(sm)
+	sm.assign_to_robot(sm.recruit("PILOTA"))
+	for fought in [1, 2, 3, 4, 9]:
+		var cm := CombatManager.new()
+		add_child_autofree(cm)
+		cm.docking_enabled = true
+		cm.plan = _after(fought)
+		assert_true(cm.start_combat())
+		cm._end_sortie()
+		assert_eq(cm.current_phase, CombatManager.CombatPhase.DOCKING, "Fight %d%s" % [fought + 1, ", quick" if cm.plan.quick else ""])
+		cm.finish_docking(CombatManager.auto_docking_result())
+		assert_eq(cm.current_phase, CombatManager.CombatPhase.ROBOT)
+		cm._end_combat(true)
 
 
 func test_common_fights_are_quick_the_important_ones_are_not():
