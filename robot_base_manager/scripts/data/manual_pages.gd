@@ -16,7 +16,8 @@ static func all() -> Array:
 		{ "id": "leghe", "title": "⚙️ Leghe", "text": _alloys() },
 		{ "id": "fondi", "title": "💰 Fondi", "text": _funds() },
 		{ "id": "dati", "title": "💾 Dati", "text": _data() },
-		{ "id": "rete", "title": "🔌 Rete e guasti", "text": _grid() },
+		{ "id": "rete", "title": "⚡ Rete e guasti", "text": _grid() },
+		{ "id": "impianto", "title": "🔌 L'impianto elettrico", "text": _plant() },
 		{ "id": "corridoi", "title": "🪜 Corridoi e scale", "text": _links() },
 		{ "id": "personale", "title": "👥 Personale", "text": _staff() },
 		{ "id": "morale", "title": "🙂 Morale", "text": _morale() },
@@ -154,18 +155,45 @@ static func _data() -> String:
 
 static func _grid() -> String:
 	return "\n".join([
-		"La corrente passa da una stanza all'altra attraverso porte, corridoi e scale: una stanza lavora solo se è collegata a un Generatore.",
+		"Una stanza lavora solo se riceve corrente da un Generatore: se gli è affiancata si attacca da sola, altrimenti le serve una canalina (vedi «🔌 L'impianto elettrico»).",
 		"",
-		"• Le stanze affiancate si collegano da sole. L'Hangar, alto tre piani, collega quelle che tocca. Per le altre disegna corridoi e scale da «🏗 Costruisci».",
 		"• Ogni Generatore porta %d kW per livello. Ogni stanza ne occupa qualcuno: Alloggi %d, Laboratorio %d, Fonderia %d, Hangar %d." % [
 			PowerManager.GENERATOR_KW_PER_LEVEL, RoomData.LOAD_KW[RoomData.RoomType.ALLOGGI], RoomData.LOAD_KW[RoomData.RoomType.LABORATORIO],
 			RoomData.LOAD_KW[RoomData.RoomType.FONDERIA], RoomData.LOAD_KW[RoomData.RoomType.HANGAR]],
-		"• Se le stanze chiedono più kW di quanti ce ne sono, qualcuna va in blackout e può danneggiarsi.",
+		"• Se le stanze chiedono più kW di quanti ce ne sono, o di quanti ne porta la linea, qualcuna va in blackout e può danneggiarsi. Si spengono per prime le più lontane dai Generatori, a meno che tu dia delle priorità.",
 		"",
 		"I kW e l'Energia ⚡ sono due cose diverse: i kW dicono quante stanze puoi tenere accese insieme, l'Energia è la scorta che si consuma.",
 		"",
-		"Per proteggere una stanza: 🧯 Fusibile (salta lui, non la stanza) e 🔋 UPS (la tiene accesa per un po'). «Priorità all'Hangar» gli dà la corrente per primo.",
-		"Le stanze danneggiate le ripara un Manutentore assegnato lì."])
+		"«Priorità all'Hangar» gli dà la corrente per primo. Il fusibile si monta sulle scatole dell'impianto, e protegge un ramo intero. Un Accumulatore copre i momenti in cui i kW non bastano.",
+		"",
+		"Perché una stanza si rovina:",
+		"• va in blackout: la sovratensione le toglie %d HP;" % PowerManager.SURGE_DAMAGE,
+		"• nel Geofront c'è un terremoto: %d HP a una stanza a caso;" % BiomeManager.EARTHQUAKE_DAMAGE,
+		"• la base è sotto attacco e il Robot parte tardi, o viene sconfitto;",
+		"• qualcuno perde la testa e la sabota, o esplode un Generatore pieno di Scorie.",
+		"A parte la sovratensione, un colpo arriva anche alle stanze vicine: metà a quelle attaccate, sempre meno lungo un corridoio.",
+		"",
+		"Sulla mappa la stanza rovinata ha una barra sotto e un segnale: passaci sopra per sapere che cosa è successo. La sistema piano un Manutentore che non ha altro da riparare; uno assegnato lì è sei volte più veloce. Se gli HP arrivano a zero la stanza va distrutta."])
+
+
+static func _plant() -> String:
+	return "\n".join([
+		"Le canaline portano la corrente dai Generatori alle stanze. Sono un livello a parte: passano dove vuoi, dentro le stanze, nei corridoi e anche nella roccia. Le vedi e le disegni nella vista dell'impianto: tasto E, o il pulsante 🔌.",
+		"",
+		"• Canalina, %d ⚙️ a tratto: regge %d kW. Alimenta tutte le stanze che attraversa. Nella roccia costa %d ⚙️ in più." % [
+			Wiring.COST[Wiring.CANALINA], Wiring.KW[Wiring.CANALINA], Wiring.ROCK_COST],
+		"• Dorsale, %d ⚙️ a tratto: regge %d kW. È la linea principale, da cui partono i rami. Tirata sopra una canalina la rinforza." % [
+			Wiring.COST[Wiring.DORSALE], Wiring.KW[Wiring.DORSALE]],
+		"• Scatola di derivazione, %d ⚙️: serve dove una linea si divide, e si aggiunge da sola quando ti attacchi in mezzo. Due linee che si incrociano dritte non si toccano." % Wiring.BOX_COST,
+		"",
+		"Clicca una scatola per spegnere tutto quello che ha oltre, o per darle una priorità: chi resta acceso quando i kW non bastano. Ci puoi montare anche una protezione per tutto il ramo:",
+		"• 🧯 Fusibile, %d ⚙️: nei blackout salta lui. Il ramo si spegne finché non lo ripristini, ma nessuna stanza si danneggia." % Wiring.BOX_FUSE_COST,
+		"",
+		"I colori: verde passa bene, giallo è quasi piena, rosso non basta e qualcuno resta al buio, grigio non arriva a nessun Generatore. I numeri sono i kW che passano e quelli che la linea regge.",
+		"",
+		"Hai fretta? Nel riquadro della stanza c'è «🔌 Collega»: tira la linea più corta fino a dove ci sono kW liberi. Ma con due strade per la stessa ala, se una si rompe l'altra la tiene accesa. Lo stesso fa un Accumulatore messo in quell'ala, finché è carico.",
+		"",
+		"Un colpo a una stanza può bruciare le canaline che ci passano dentro. Le ripara un Manutentore, o le ritiri tu."])
 
 
 static func _links() -> String:
@@ -181,7 +209,7 @@ static func _links() -> String:
 		"",
 		"Perché non attaccare tutte le stanze? La porta tra due stanze lascia passare metà di un danno. Un corridoio lo dimezza ancora a ogni casella, e rallenta acqua, vapori e parassiti.",
 		"",
-		"Una casella può crollare: chi sta oltre resta al buio, a meno che ci sia un altro percorso. La riapre un Manutentore, quando nella sua stanza non c'è niente da riparare.",
+		"Una casella può crollare: non ci si passa più, e le canaline che ci correvano si rompono. La riapre un Manutentore, quando nella sua stanza non c'è niente da riparare.",
 		"",
 		"Togliere un tratto è immediato e rende il %d%% delle Leghe; ci puoi costruire sopra una stanza senza toglierlo prima. Demolire una stanza costa Fondi, rende il %d%% e lascia macerie per %d minuti." % [
 			roundi(BaseLayout.PASSAGE_REFUND * 100), roundi(RoomData.DEMOLITION_REFUND * 100),
@@ -265,7 +293,7 @@ const _THESIS := {
 	GameData.EnergyType.XENOBIOLOGIA: "I Generatori sono vivi e mangiano Biomassa 🧬.\n\n• La Serra la coltiva: senza, i Generatori smettono di produrre. Al buio cresce piano, un terzo del normale, ma basta a ripartire.\n• Non accumularne troppa: sopra 50 attira i parassiti, che bloccano le stanze e si allargano.\n• Il Robot è organico e guarisce un poco da solo.",
 	GameData.EnergyType.FOTONICA: "Vai a luce solare: di giorno tanta Energia, di notte niente.\n\n• L'Accumulatore si carica di giorno e tiene accesa la base di notte: averne due è prudente.\n• In alto vedi quanto manca al tramonto.\n• In combattimento gli scudi della tua flotta durano di più.",
 	GameData.EnergyType.QUANTISTICA: "L'Energia cambia a caso a ogni ciclo, dalla metà a una volta e mezza.\n\n• La base subisce anomalie: stanze che si scambiano di posto, gravità invertita.\n• Lo Stabilizzatore le riduce e rende l'Energia più regolare.\n• In combattimento certi colpi nemici ti attraversano senza farti niente.",
-	GameData.EnergyType.MAGNETICA: "I Generatori hanno un polo, Nord o Sud.\n\n• Due Generatori vicini di polo opposto si aiutano, dello stesso polo si disturbano. Il polo si inverte con pochi ⚙️.\n• I Laboratori accanto a un Generatore ricevono interferenze: tienili lontani.\n• Ogni tanto arriva una tempesta magnetica, con un po' di preavviso.",
+	GameData.EnergyType.MAGNETICA: "I Generatori hanno un polo, Nord o Sud.\n\n• Due Generatori affiancati, o uniti da una linea senza scatole in mezzo, si aiutano se hanno polo opposto e si disturbano se ce l'hanno uguale. Una scatola sulla linea li scherma. Il polo si inverte con pochi ⚙️.\n• I Laboratori accanto a un Generatore ricevono interferenze: tienili lontani.\n• Ogni tanto arriva una tempesta magnetica, con un po' di preavviso.",
 }
 
 const _BIOMES := {

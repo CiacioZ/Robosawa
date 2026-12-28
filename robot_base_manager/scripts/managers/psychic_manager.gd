@@ -97,7 +97,7 @@ func _outburst(s: StaffData, roll: float) -> String:
 			if graph.nodes.has(s.assigned_room_id):
 				var room_name: String = RoomData.RoomType.keys()[graph.nodes[s.assigned_room_id].type].capitalize()
 				if _damage_manager != null:
-					_damage_manager.apply_damage_to_room(s.assigned_room_id, SABOTAGE_DAMAGE)
+					_damage_manager.apply_damage_to_room(s.assigned_room_id, SABOTAGE_DAMAGE, "sabotaggio di %s" % s.name)
 				GameState.room_changed.emit()
 				return "%s impazzisce e sabota %s (%d danni)" % [s.name, room_name, SABOTAGE_DAMAGE]
 			return "%s impazzisce e si chiude in se stesso" % s.name

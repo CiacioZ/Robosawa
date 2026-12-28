@@ -52,7 +52,7 @@ func on_cycle(rolls: Array = []) -> Dictionary:
 		if _wellbeing_manager != null:
 			_wellbeing_manager.on_room_hit(hit.id)
 		if _damage_manager != null:
-			_damage_manager.apply_damage_to_room(hit.id, EARTHQUAKE_DAMAGE)
+			_damage_manager.apply_damage_to_room(hit.id, EARTHQUAKE_DAMAGE, "terremoto")
 		GameState.room_changed.emit()
 
 	if is_biome(GameData.BaseType.SOTTOMARINO):

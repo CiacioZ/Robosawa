@@ -1,6 +1,6 @@
 # test_power_grid.gd - Unit test della rete energetica in kW (GDD §2.2)
 # Capacità dei Generatori, carico delle stanze, blackout delle stanze periferiche,
-# priorità all'Hangar, sovratensioni, fusibili, batterie UPS e Pannello di controllo.
+# priorità all'Hangar, sovratensioni, fusibili, Accumulatori e Pannello di controllo.
 extends GutTest
 
 var _pm: PowerManager
@@ -91,48 +91,6 @@ func test_new_room_is_not_damaged_by_overload():
 	assert_eq(_room(extra).hp, 100, "But it never had power, so no surge")
 
 
-func test_fuse_blows_instead_of_damage_and_needs_reset():
-	var ids := _chain([RoomData.RoomType.LABORATORIO, RoomData.RoomType.HANGAR, RoomData.RoomType.OFFICINA])
-	var leghe: int = GameState.resources["leghe"]
-	assert_true(_bm.install_fuse(ids[3]))
-	assert_eq(GameState.resources["leghe"], leghe - RoomData.FUSE_COST)
-	_pm.update_grid()
-	_room(ids[3]).level = 2
-	var report := _pm.update_grid()
-	assert_eq(report["fuses_blown"], [ids[3]])
-	assert_eq(_room(ids[3]).hp, 100, "Fuse protects the room")
-	assert_true(_room(ids[3]).fuse_blown)
-
-	# Anche con capacità sufficiente resta spenta finché il fusibile non è ripristinato
-	_room(ids[0]).level = 2
-	_pm.update_grid()
-	assert_false(_room(ids[3]).powered, "Blown fuse keeps the room off")
-	assert_true(_bm.reset_fuse(ids[3]))
-	_pm.update_grid()
-	assert_true(_room(ids[3]).powered, "Power back after reset")
-	assert_true(_room(ids[3]).has_fuse and not _room(ids[3]).fuse_blown, "Fuse stays installed")
-
-
-func test_ups_keeps_room_on_and_recharges():
-	var ids := _chain([RoomData.RoomType.LABORATORIO, RoomData.RoomType.HANGAR, RoomData.RoomType.OFFICINA])
-	assert_true(_bm.install_ups(ids[3]))
-	assert_eq(_room(ids[3]).ups_charge, PowerManager.UPS_MAX_CHARGE, "UPS starts charged")
-	_room(ids[3]).level = 2
-	var report := _pm.update_grid(true)
-	assert_eq(report["on_ups"], [ids[3]])
-	assert_true(_room(ids[3]).powered, "Room on battery")
-	assert_eq(_room(ids[3]).ups_charge, PowerManager.UPS_MAX_CHARGE - 1, "Battery drains each cycle")
-
-	_room(ids[3]).ups_charge = 1
-	_pm.update_grid(true)
-	report = _pm.update_grid(true)
-	assert_eq(report["blackout"], [ids[3]], "Empty battery: blackout")
-
-	_room(ids[0]).level = 2
-	_pm.update_grid(true)
-	assert_eq(_room(ids[3]).ups_charge, 1, "Recharges when the grid is back")
-
-
 func test_switched_off_rooms_and_generators():
 	var ids := _chain([RoomData.RoomType.LABORATORIO, RoomData.RoomType.HANGAR, RoomData.RoomType.OFFICINA])
 	_room(ids[3]).level = 2
@@ -164,8 +122,8 @@ func test_dark_rooms_do_not_produce():
 
 
 func test_dark_quarters_reported():
-	var ids := _chain([RoomData.RoomType.HANGAR, RoomData.RoomType.OFFICINA, RoomData.RoomType.ALLOGGI])
-	_room(ids[2]).level = 2   # 5 + 8 + 1 = 14 kW su 12: saltano gli Alloggi
+	var ids := _chain([RoomData.RoomType.HANGAR, RoomData.RoomType.BAR, RoomData.RoomType.ALLOGGI])
+	_room(ids[1]).level = 2   # 10 + 2 + 1 = 13 kW su 12: saltano gli Alloggi
 	assert_eq(_pm.update_grid()["dark_quarters"], 1)
 
 

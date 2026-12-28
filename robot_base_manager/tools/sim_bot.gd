@@ -28,6 +28,7 @@ var trace_fights := false       # stampa turno per turno gli scontri dell'Atto I
 # (BossDuel), con la difesa giusta o a caso; quelli rapidi col Pilota automatico
 var boss_moves := "ordini"
 var sala_giochi := false        # usa la Sala Giochi per l'Armonia
+var wires_laid := 0              # quante volte ha premuto «Collega»
 var network := false            # la base si apre su una scala centrale invece che tutta a stanze attaccate
 
 var view: Control
@@ -87,6 +88,7 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 				"ships": cm.navicelle.map(func(n): return "%s atk%d tec%d hp%d eff%.2f leal%d str%d tr%d sal%d" % [
 					StaffData.Role.keys()[n["pilot"].role].substr(0, 4), n["pilot"].stats.get("attacco", 0), n["pilot"].stats.get("tecnica", 0), n["hp"], n["pilot"].get_efficiency(), n["pilot"].lealta,
 					n["pilot"].stress, n["pilot"].trauma, n["pilot"].salute]) })
+	view.damage_manager.wire_burned.connect(func(_w): plant["bruciate"] += 1)
 	_build_starting_base()
 
 	var outcome := "timeout"
@@ -127,6 +129,7 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 		_flow(act, "spese", snap)
 		_count_new_quarrels(before)
 		_track_harmony()
+		_track_plant()
 		# Lascia passare un frame: liberazioni e chiamate differite della scena
 		await tree.process_frame
 		if trace > 0 and cycle % trace == 0:
@@ -143,6 +146,16 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 	await tree.process_frame
 	tree.paused = false
 	return result
+
+
+## Impianto elettrico: cicli-stanza al buio per motivo, canaline bruciate, tratti e scatole a fine partita
+var plant := { "stanze": 0, "staccata": 0, "linea": 0, "kw": 0, "bruciate": 0 }
+
+
+func _track_plant() -> void:
+	plant["stanze"] += GameState.base_graph.nodes.size()
+	for why: String in view._last_grid_report.get("why", {}).values():
+		plant[why] += 1
 
 
 func _track_harmony() -> void:
@@ -263,7 +276,26 @@ func _place(type: int, cell: Vector2i = BaseLayout.NO_CELL) -> int:
 		if network and GameState.base_graph.get_neighbors(id, "corridoio").is_empty():
 			_link(id)
 		view._refresh_ui()
+		_wire(id)
 	return id
+
+
+## Il pulsante «Collega» del riquadro della stanza. Ritorna true se ha posato una linea.
+func _wire(id: int) -> bool:
+	if not Wiring.required or not GameState.base_graph.nodes.has(id):
+		return false
+	var room: RoomData = GameState.base_graph.nodes[id]
+	var why: String = view._last_grid_report.get("why", {}).get(id, "")
+	if why not in ["staccata", "linea"] and not (Wiring.is_source(room.type) and view._is_alone(id)):
+		return false
+	var plan: Dictionary = view.power_manager.plan_connection(id)
+	if plan["error"] != "" or plan["cost"] > _metal() or view.base_manager.build_wire(plan["kind"], plan["path"]) != "":
+		return false
+	wires_laid += 1
+	if trace > 0:
+		print("  [%4d] collega %s (%d) %s: %s ×%d, %d⚙️ %s" % [cycle, StaffRules.room_name(room.type), id, why, plan["kind"], plan["path"].size() - 1, plan["cost"], "debole" if plan["weak"] else ""])
+	view._refresh_ui()
+	return true
 
 
 ## Collega una stanza rimasta isolata alla rete o alla stanza più vicina: cerca la strada più
@@ -660,14 +692,19 @@ func _emergencies() -> bool:
 			return _place(RoomData.RoomType.ALLOGGI) != -1
 		if GameState.resources["fondi"] >= StaffData.RECRUIT_COSTS[StaffData.Role.PILOTA]:
 			return _recruit_pilot()
+	# Stanze senza corrente perché staccate, o perché la linea è piena; Generatori da unire agli altri
+	for id: int in graph.nodes:
+		if _wire(id):
+			return true
 	# Una stanza tagliata fuori da un crollo: si apre un'altra strada
 	if network and _metal() >= METAL_RESERVE:
 		for id: int in graph.nodes:
-			if graph.nodes[id].is_active and not graph.is_connected_to_energy(id) and graph.get_neighbors(id, "corridoio").is_empty() and _link(id):
+			if graph.nodes[id].is_active and graph.nodes.size() > 1 and graph.get_neighbors(id, "corridoio").is_empty() and _link(id):
 				return true
-	for room in graph.nodes.values():
-		if room.fuse_blown and view.base_manager.reset_fuse(room.id):
+	for cell: Vector2i in graph.boxes:
+		if graph.boxes[cell]["blown"] and view.base_manager.fix_box_fuse(cell):
 			return true
+	for room in graph.nodes.values():
 		if room.flooded and GameState.resources["fondi"] >= BiomeManager.PUMP_COST + FUNDS_RESERVE:
 			view._selected_room_id = room.id
 			view._on_pump()
@@ -871,7 +908,8 @@ func _can_hire(role: int) -> bool:
 ## non producono: lì servono Accumulatori, e si misura la rete solo di giorno.
 func _power() -> bool:
 	var grid: Dictionary = view._last_grid_report
-	var dark: bool = not grid.get("blackout", []).is_empty()
+	# Se è la linea a non reggere non servono altri kW: ci pensa _wire
+	var dark: bool = "kw" in grid.get("why", {}).values()
 	if GameState.energy_type == GameData.EnergyType.FOTONICA:
 		if _rooms(RoomData.RoomType.ACCUMULATORE).size() < 2:
 			return _build_or_upgrade(RoomData.RoomType.ACCUMULATORE, true)
@@ -1104,6 +1142,9 @@ func _report(outcome: String) -> Dictionary:
 		"panic_flow": panic_flow,
 		"missions": _mission_stats(),
 		"launch_refusals": launch_refusals,
+		"plant": plant.merged({ "linee": wires_laid, "tratti": GameState.base_graph.wires.size(),
+			"dorsali": GameState.base_graph.wires.values().filter(func(w): return w["kind"] == Wiring.DORSALE).size(),
+			"scatole": GameState.base_graph.boxes.size() }),
 		"panic_log": GameState.panic_log.duplicate(),
 		"sanity_flow": view.sanity_manager.flow.duplicate(),
 		"crash_flow": _crash_flow(),

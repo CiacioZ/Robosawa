@@ -37,6 +37,13 @@ const PASSAGE_NAMES := {
 	BaseGraph.ASCENSORE: "Ascensore",
 	BaseGraph.TUBO: "Tubo pneumatico"
 }
+const PASSAGE_PLURALS := {
+	BaseGraph.PORTA: "Porte",
+	BaseGraph.CORRIDOIO: "Corridoi",
+	BaseGraph.SCALA: "Scale",
+	BaseGraph.ASCENSORE: "Ascensori",
+	BaseGraph.TUBO: "Tubi pneumatici"
+}
 
 
 static func grid_size(base: int = GameState.base_type) -> Vector2i:
@@ -61,9 +68,13 @@ static func in_grid(cell: Vector2i) -> bool:
 
 ## Mappa casella → id della stanza che la occupa.
 static func room_cells() -> Dictionary:
+	return cells_of(GameState.base_graph)
+
+
+static func cells_of(graph: BaseGraph) -> Dictionary:
 	var result := {}
-	for id in GameState.base_graph.nodes:
-		for c in GameState.base_graph.nodes[id].cells():
+	for id in graph.nodes:
+		for c in graph.nodes[id].cells():
 			result[c] = id
 	return result
 

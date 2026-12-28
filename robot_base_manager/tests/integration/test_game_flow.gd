@@ -8,6 +8,15 @@ const BaseViewScene := preload("res://scenes/base_view.tscn")
 var _view: Control
 
 
+## Qui si gioca con l'impianto elettrico vero: ogni stanza va collegata.
+func before_all():
+	Wiring.required = true
+
+
+func after_all():
+	Wiring.required = false
+
+
 func _new_game(archetype: GameData.RobotArchetype, with_tutorial: bool = true, pilots: int = 0) -> void:
 	GameState.start_new_game("Test", GameData.EnergyType.NUCLEARE, GameData.BaseType.MONTAGNA,
 		archetype, with_tutorial, pilots)
@@ -22,13 +31,27 @@ func _build(type: String) -> void:
 	var room_type: RoomData.RoomType = _view.BUILD_TYPES[type]
 	if _view.section_view.placing_type == room_type:
 		_view._place_room(room_type, BaseLayout.suggest_cell(room_type, _view._selected_room_id))
+		_connect_rooms()
 
 
 ## Costruisce dal pulsante una stanza con l'angolo in alto a sinistra in cell.
 func _place(type: String, cell: Vector2i) -> int:
 	_view._build_room(type)
 	_view._place_room(_view.BUILD_TYPES[type], cell)
+	_connect_rooms()
 	return _view._selected_room_id
+
+
+## Il pulsante «Collega» del riquadro, per ogni stanza rimasta senza corrente.
+func _connect_rooms() -> void:
+	var selected: int = _view._selected_room_id
+	for id in GameState.base_graph.nodes.keys() + [selected]:
+		_view._selected_room_id = id
+		_view._update_info_panel()
+		if _view.connect_button.visible and not _view.connect_button.disabled:
+			_view.connect_button.pressed.emit()
+	_view._selected_room_id = selected
+	_view._update_info_panel()
 
 
 ## Come se i primi scontri, che introducono una fase alla volta, fossero già passati:
@@ -38,8 +61,13 @@ func _skip_intro_fights() -> void:
 
 
 ## Trascina sulla mappa da una casella all'altra, con il mouse.
-func _drag(map: SectionView, from: Vector2i, to: Vector2i) -> void:
-	for step in [[from, true], [to, false]]:
+func _drag(map: SectionView, from: Vector2i, to: Vector2i, through: Array = []) -> void:
+	for step in [[from, true]] + through + [[through[-1] if not through.is_empty() else to, false]]:
+		if step is Vector2i:
+			var move := InputEventMouseMotion.new()
+			move.position = map.cell_rect(step).get_center()
+			map._gui_input(move)
+			continue
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
 		e.pressed = step[1]
@@ -506,7 +534,7 @@ func test_build_in_the_section_and_connect_floors():
 	var map: SectionView = _view.section_view
 	_drag(map, Vector2i(2, 0), Vector2i(2, 1))
 	assert_true(gen in GameState.base_graph.get_neighbors(quarters, "corridoio"))
-	assert_true(GameState.base_graph.is_connected_to_energy(quarters), "The power runs along the stairs")
+	assert_false(GameState.base_graph.is_connected_to_energy(quarters), "The stairs carry people, not power")
 	assert_eq(map.drawing, BaseGraph.SCALA, "You can go on drawing")
 	_view._link_tools[SectionView.REMOVE].pressed.emit()
 	_drag(map, Vector2i(2, 0), Vector2i(2, 1))
@@ -516,6 +544,68 @@ func test_build_in_the_section_and_connect_floors():
 	assert_false(map.is_building() or _view.link_bar.visible)
 	assert_true(_view.build_toggle.visible)
 	assert_true(_view.elevator_button.disabled, "Elevators need the tech")
+
+
+func test_power_view_draw_connect_and_switch():
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources["leghe"] = 500
+	_view._place_room(RoomData.RoomType.GENERATORE, Vector2i(0, 0))
+	_view._place_room(RoomData.RoomType.ALLOGGI, Vector2i(3, 0))
+	var quarters: RoomData = GameState.base_graph.nodes[_view._selected_room_id]
+	assert_false(quarters.powered)
+	assert_true(_view.connect_button.visible, "The way out is in the room box")
+	assert_string_contains(_view.error_label.text, "Collega")
+	_view.connect_button.pressed.emit()
+	assert_true(quarters.powered)
+	assert_false(_view.connect_button.visible, "Nothing left to connect")
+	# La vista dell'impianto, col tasto E
+	var key := InputEventKey.new()
+	key.keycode = KEY_E
+	key.pressed = true
+	_view._unhandled_key_input(key)
+	var map: SectionView = _view.section_view
+	assert_true(map.electric and _view.power_board.bar.visible)
+	assert_false(_view.build_toggle.visible)
+	# Una linea a gomito dal Generatore al piano sotto, seguendo il puntatore
+	_view._place_room(RoomData.RoomType.BAR, Vector2i(5, 1))
+	var bar: RoomData = GameState.base_graph.nodes[_view._selected_room_id]
+	_view.show_power_view(true)
+	_view.power_board.tools[Wiring.CANALINA].pressed.emit()
+	assert_eq(map.drawing, Wiring.CANALINA)
+	_drag(map, Vector2i(1, 0), Vector2i(1, 1), [Vector2i(1, 1), Vector2i(7, 1), Vector2i(5, 1)])
+	assert_eq(GameState.base_graph.wires.size(), 2 + 5, "Going back shortens the line")
+	assert_true(bar.powered)
+	# Una scatola in mezzo, e si spegne il ramo dal suo riquadro
+	_view.power_board.tools[SectionView.BOX].pressed.emit()
+	_drag(map, Vector2i(3, 1), Vector2i(3, 1))
+	assert_true(GameState.base_graph.boxes.has(Vector2i(3, 1)))
+	_view.power_board.tools[SectionView.BOX].pressed.emit()
+	assert_eq(map.drawing, "", "Pressed again, the tool goes back")
+	_drag(map, Vector2i(3, 1), Vector2i(3, 1))
+	assert_true(_view.power_board.box_panel.visible)
+	assert_string_contains(_view.power_board._text.text, "Bar")
+	_view.power_board._switch.pressed.emit()
+	assert_false(bar.powered)
+	assert_true(quarters.powered)
+	assert_string_contains(_view.power_board._text.text, "Bar", "It still says what would come back on")
+	_view.power_board._switch.pressed.emit()
+	assert_true(bar.powered)
+	# I suggerimenti dicono quanti kW passano e chi li chiede
+	map.power_report = _view._last_grid_report
+	map.refresh()
+	assert_string_contains(map._electric_tooltip(Vector2i(3, 1)), "accesa")
+	assert_string_contains(map._electric_tooltip(Vector2i(2, 1)), "2 kW su 15")
+	assert_string_contains(map._electric_tooltip(Vector2i(5, 1)), "chiede 2 kW · accesa")
+	assert_string_contains(map._electric_tooltip(Vector2i(0, 0)), "dà 3 kW su")
+	assert_string_contains(map._electric_tooltip(Vector2i(9, 5)), "Roccia")
+	# Togliere, e un allarme riporta alla vista normale
+	_view.power_board.use(SectionView.REMOVE_WIRE)
+	_drag(map, Vector2i(3, 1), Vector2i(3, 1))
+	assert_false(GameState.base_graph.boxes.has(Vector2i(3, 1)))
+	WorldManager.start_attack([GameState.home_region])
+	_view._update_alarm()
+	assert_false(map.electric or _view.power_board.bar.visible)
+	assert_true(_view.build_toggle.visible)
 
 
 func test_defeat_damages_base_and_gives_salvage():
@@ -829,14 +919,13 @@ func test_grid_settings_survive_save():
 	_build("generator")
 	_build("lab")
 	var lab_id: int = _view._selected_room_id
-	assert_true(_view.base_manager.install_fuse(lab_id))
-	GameState.base_graph.nodes[lab_id].fuse_blown = true
+	_view.damage_manager.apply_damage_to_room(lab_id, 30, "terremoto")
 	GameState.hangar_priority = true
 	assert_true(_view.save_game())
 	GameState.hangar_priority = false
 	assert_true(_view.load_saved_game())
 	var lab: RoomData = GameState.base_graph.nodes[lab_id]
-	assert_true(lab.has_fuse and lab.fuse_blown, "Fuse state restored")
+	assert_eq(lab.damage_by.get("terremoto"), 30, "It still knows what hit it")
 	assert_true(GameState.hangar_priority, "Hangar priority restored")
 
 

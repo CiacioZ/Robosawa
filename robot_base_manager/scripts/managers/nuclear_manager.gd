@@ -105,7 +105,7 @@ func _meltdown() -> String:
 		var room: RoomData = generators[randi() % generators.size()]
 		room_name = "Generatore (ID %d)" % room.id
 		if _damage_manager != null:
-			_damage_manager.apply_damage_to_room(room.id, MELTDOWN_DAMAGE)
+			_damage_manager.apply_damage_to_room(room.id, MELTDOWN_DAMAGE, "meltdown")
 	for s in GameState.staff:
 		s.salute = clampi(s.salute - MELTDOWN_INJURY, 0, 100)
 	if _sanity_manager != null:

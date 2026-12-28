@@ -21,6 +21,18 @@ notch = 0
 [sub_resource type="StyleBox" id="StyleBox_hhscg"]
 resource_local_to_scene = false
 resource_name = ""
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+script = ExtResource("1_851rb")
+fill = Color(0.22745098, 0.07058824, 0.09411765, 0.97)
+border = Color(0.847, 0.18, 0.094, 1)
+accent = Color(0.847, 0.18, 0.094, 1)
+
+[sub_resource type="StyleBox" id="StyleBox_6o5el"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 10.0
 content_margin_top = 5.0
 content_margin_right = 10.0
@@ -30,7 +42,7 @@ fill = Color(0.13968, 0.23962, 0.31686002, 1)
 border = Color(0.18671998, 0.28298, 0.35894, 1)
 outline = Color(0.12449999, 0.17725, 0.22425, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6o5el"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qiv4g"]
 draw_center = false
 border_width_left = 2
 border_width_top = 2
@@ -42,7 +54,7 @@ expand_margin_top = 1.0
 expand_margin_right = 1.0
 expand_margin_bottom = 1.0
 
-[sub_resource type="StyleBox" id="StyleBox_qiv4g"]
+[sub_resource type="StyleBox" id="StyleBox_ywmno"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -55,7 +67,7 @@ border = Color(0.231, 0.431, 0.588, 1)
 light = Color(0.32998002, 0.46492, 0.5593, 1)
 shade = Color(0.08742, 0.19468, 0.2697, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_ywmno"]
+[sub_resource type="StyleBox" id="StyleBox_26y4v"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -67,7 +79,7 @@ fill = Color(0.2289, 0.34506, 0.43548, 1)
 border = Color(0.925, 0.667, 0.067, 1)
 light = Color(0.13734001, 0.207036, 0.26128802, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_26y4v"]
+[sub_resource type="StyleBox" id="StyleBox_xcas4"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -80,7 +92,7 @@ border = Color(0.165, 0.341, 0.478, 1)
 light = Color(0.30268, 0.40642, 0.48909998, 1)
 shade = Color(0.06572, 0.14818, 0.2139, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_xcas4"]
+[sub_resource type="StyleBox" id="StyleBox_0syhq"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -91,18 +103,6 @@ script = ExtResource("1_851rb")
 fill = Color(0.12375, 0.25575, 0.3585, 1)
 border = Color(0.925, 0.667, 0.067, 1)
 light = Color(0.074250005, 0.15345001, 0.2151, 1)
-
-[sub_resource type="StyleBox" id="StyleBox_0syhq"]
-resource_local_to_scene = false
-resource_name = ""
-content_margin_left = 6.0
-content_margin_top = 53.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-script = ExtResource("1_851rb")
-fill = Color(0.13968, 0.23962, 0.31686002, 1)
-border = Color(0.18671998, 0.28298, 0.35894, 1)
-outline = Color(0.12449999, 0.17725, 0.22425, 1)
 
 [sub_resource type="StyleBox" id="StyleBox_rmwv3"]
 resource_local_to_scene = false
@@ -112,12 +112,24 @@ content_margin_top = 53.0
 content_margin_right = 6.0
 content_margin_bottom = 6.0
 script = ExtResource("1_851rb")
+fill = Color(0.13968, 0.23962, 0.31686002, 1)
+border = Color(0.18671998, 0.28298, 0.35894, 1)
+outline = Color(0.12449999, 0.17725, 0.22425, 1)
+
+[sub_resource type="StyleBox" id="StyleBox_5rdyy"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = 6.0
+content_margin_top = 53.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+script = ExtResource("1_851rb")
 fill = Color(0.141, 0.314, 0.435, 1)
 border = Color(0.231, 0.431, 0.588, 1)
 light = Color(0.32998002, 0.46492, 0.5593, 1)
 shade = Color(0.08742, 0.19468, 0.2697, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_5rdyy"]
+[sub_resource type="StyleBox" id="StyleBox_g1f3s"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 6.0
@@ -129,7 +141,7 @@ fill = Color(0.2289, 0.34506, 0.43548, 1)
 border = Color(0.925, 0.667, 0.067, 1)
 light = Color(0.13734001, 0.207036, 0.26128802, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_g1f3s"]
+[sub_resource type="StyleBox" id="StyleBox_blfl0"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 6.0
@@ -142,7 +154,7 @@ border = Color(0.165, 0.341, 0.478, 1)
 light = Color(0.30268, 0.40642, 0.48909998, 1)
 shade = Color(0.06572, 0.14818, 0.2139, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_blfl0"]
+[sub_resource type="StyleBox" id="StyleBox_cr71h"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 6.0
@@ -154,19 +166,19 @@ fill = Color(0.12375, 0.25575, 0.3585, 1)
 border = Color(0.925, 0.667, 0.067, 1)
 light = Color(0.074250005, 0.15345001, 0.2151, 1)
 
-[sub_resource type="DPITexture" id="DPITexture_cr71h"]
+[sub_resource type="DPITexture" id="DPITexture_ekkr0"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20.0\" height=\"20.0\" shape-rendering=\"crispEdges\"><rect x=\"2.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"12.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"14.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"16.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"6.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"8.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"10.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"6.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"8.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"10.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"16.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"6.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"8.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"10.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"14.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"16.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"6.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"8.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"10.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"12.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"14.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"6.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"8.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"10.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"12.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"6.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"8.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"10.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"12.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"14.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"16.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/></svg>"
 
-[sub_resource type="DPITexture" id="DPITexture_ekkr0"]
+[sub_resource type="DPITexture" id="DPITexture_fcxsm"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20.0\" height=\"20.0\" shape-rendering=\"crispEdges\"><rect x=\"2.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"6.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"8.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"10.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"12.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"14.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"16.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"6.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"8.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"10.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"6.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"8.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"10.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"6.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"8.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"10.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"6.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"8.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"10.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"6.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"8.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"10.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"6.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"8.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"10.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"6.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"8.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"10.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"12.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"14.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"16.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"16.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"18.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/></svg>"
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_fcxsm"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qrxpv"]
 content_margin_left = 4.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qrxpv"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xe51x"]
 draw_center = false
 border_width_left = 2
 border_width_top = 2
@@ -177,12 +189,6 @@ expand_margin_left = 1.0
 expand_margin_top = 1.0
 expand_margin_right = 1.0
 expand_margin_bottom = 1.0
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xe51x"]
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_504a5"]
 content_margin_left = 4.0
@@ -202,19 +208,25 @@ content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
 
-[sub_resource type="DPITexture" id="DPITexture_uebf1"]
-_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"26.0\" height=\"14.0\" shape-rendering=\"crispEdges\"><rect x=\"2.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"18.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"20.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"22.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"12.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"14.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"16.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"20.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"22.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"24.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"4.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"6.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"8.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"10.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"12.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"14.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"16.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"18.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"20.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"22.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"24.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"4.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"6.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"8.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"10.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"12.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"14.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"16.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"18.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"20.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"22.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"24.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"4.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"6.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"8.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"10.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"12.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"14.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"16.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"18.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"20.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"22.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"24.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"12.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"14.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"16.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"20.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"22.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"24.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"18.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"20.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"22.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/></svg>"
-
-[sub_resource type="DPITexture" id="DPITexture_dxkhq"]
-_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"26.0\" height=\"14.0\" shape-rendering=\"crispEdges\"><rect x=\"2.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"18.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"20.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"22.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"6.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"8.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"10.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"12.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"14.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"16.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"20.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"22.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"24.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"6.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"8.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"10.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"18.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"20.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"22.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"24.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"6.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"8.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"10.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"18.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"20.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"22.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"24.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"6.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"8.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"10.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"18.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"20.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"22.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"24.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"6.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"8.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"10.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"12.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"14.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"16.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"20.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"22.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"24.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"18.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"20.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"22.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/></svg>"
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_p3nrg"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_uebf1"]
 content_margin_left = 4.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_g3mb5"]
+[sub_resource type="DPITexture" id="DPITexture_dxkhq"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"26.0\" height=\"14.0\" shape-rendering=\"crispEdges\"><rect x=\"2.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"18.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"20.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"22.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"12.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"14.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"16.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"20.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"22.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"24.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"4.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"6.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"8.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"10.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"12.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"14.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"16.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"18.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"20.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"22.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"24.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"4.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"6.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"8.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"10.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"12.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"14.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"16.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"18.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"20.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"22.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"24.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"4.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"6.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"8.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"10.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"12.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"14.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"16.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"18.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"20.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"22.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"24.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"12.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"14.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"16.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"18.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"20.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"22.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"24.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"18.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"20.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"22.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/></svg>"
+
+[sub_resource type="DPITexture" id="DPITexture_p3nrg"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"26.0\" height=\"14.0\" shape-rendering=\"crispEdges\"><rect x=\"2.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"18.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"20.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"22.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"6.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"8.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"10.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"12.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"14.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"16.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"20.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"22.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"24.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"6.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"8.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"10.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"18.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"20.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"22.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"24.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"6.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"8.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"10.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"18.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"20.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"22.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"24.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"6.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"8.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#5e7385\"/><rect x=\"10.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"12.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"14.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"16.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"18.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"20.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"22.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0e2131\"/><rect x=\"24.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"4.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"6.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"8.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"10.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"12.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"14.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"16.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"18.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"20.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"22.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#2a577a\"/><rect x=\"24.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"10.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"12.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"14.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"16.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"18.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"20.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"22.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/></svg>"
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_g3mb5"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rm2gt"]
 draw_center = false
 border_width_left = 2
 border_width_top = 2
@@ -225,12 +237,6 @@ expand_margin_left = 1.0
 expand_margin_top = 1.0
 expand_margin_right = 1.0
 expand_margin_bottom = 1.0
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_rm2gt"]
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_t8w4x"]
 content_margin_left = 4.0
@@ -250,7 +256,13 @@ content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
 
-[sub_resource type="StyleBox" id="StyleBox_0be8k"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_0be8k"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBox" id="StyleBox_apiex"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 12.0
@@ -265,7 +277,7 @@ shade = Color(0.056250002, 0.135, 0.19425, 1)
 notch = 3
 rivets = true
 
-[sub_resource type="StyleBox" id="StyleBox_apiex"]
+[sub_resource type="StyleBox" id="StyleBox_jewlt"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 5.0
@@ -278,7 +290,7 @@ border = Color(0.12375, 0.25575, 0.3585, 1)
 light = Color(0.043, 0.086, 0.125, 1)
 notch = 1
 
-[sub_resource type="StyleBox" id="StyleBox_jewlt"]
+[sub_resource type="StyleBox" id="StyleBox_u56dt"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 5.0
@@ -292,7 +304,7 @@ outline = Color(0, 0, 0, 0)
 light = Color(0.4155, 0.5387, 0.6346, 1)
 notch = 1
 
-[sub_resource type="StyleBox" id="StyleBox_u56dt"]
+[sub_resource type="StyleBox" id="StyleBox_rnmc8"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 5.0
@@ -306,7 +318,7 @@ outline = Color(0, 0, 0, 0)
 light = Color(0.46170002, 0.6017, 0.7116, 1)
 notch = 1
 
-[sub_resource type="StyleBox" id="StyleBox_rnmc8"]
+[sub_resource type="StyleBox" id="StyleBox_a3gin"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 5.0
@@ -320,7 +332,7 @@ outline = Color(0, 0, 0, 0)
 light = Color(0.9475, 0.7669, 0.34690002, 1)
 notch = 1
 
-[sub_resource type="StyleBox" id="StyleBox_a3gin"]
+[sub_resource type="StyleBox" id="StyleBox_ceu27"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 5.0
@@ -332,14 +344,14 @@ fill = Color(0.0385, 0.090299994, 0.1344, 1)
 border = Color(0, 0, 0, 0)
 notch = 1
 
-[sub_resource type="StyleBoxLine" id="StyleBoxLine_ceu27"]
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_nvygu"]
 color = Color(0.165, 0.341, 0.478, 1)
 thickness = 2
 
-[sub_resource type="DPITexture" id="DPITexture_nvygu"]
+[sub_resource type="DPITexture" id="DPITexture_ranki"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12.0\" height=\"16.0\" shape-rendering=\"crispEdges\"><rect x=\"2.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"6.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"8.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"6.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#efdbbd\"/><rect x=\"8.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"0.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"2.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"4.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"6.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/><rect x=\"8.0\" y=\"14.0\" width=\"2.0\" height=\"2.0\" fill=\"#0b1620\"/></svg>"
 
-[sub_resource type="StyleBox" id="StyleBox_ranki"]
+[sub_resource type="StyleBox" id="StyleBox_tgdem"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 4.0
@@ -352,7 +364,7 @@ border = Color(0.12375, 0.25575, 0.3585, 1)
 light = Color(0.043, 0.086, 0.125, 1)
 notch = 1
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tgdem"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8xotl"]
 draw_center = false
 border_width_left = 2
 border_width_top = 2
@@ -364,7 +376,7 @@ expand_margin_top = 1.0
 expand_margin_right = 1.0
 expand_margin_bottom = 1.0
 
-[sub_resource type="StyleBox" id="StyleBox_8xotl"]
+[sub_resource type="StyleBox" id="StyleBox_yb04m"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -377,7 +389,7 @@ border = Color(0.12375, 0.25575, 0.3585, 1)
 light = Color(0.043, 0.086, 0.125, 1)
 notch = 1
 
-[sub_resource type="StyleBox" id="StyleBox_yb04m"]
+[sub_resource type="StyleBox" id="StyleBox_l0a7w"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -390,10 +402,10 @@ border = Color(0.12375, 0.25575, 0.3585, 0.35)
 light = Color(0.043, 0.086, 0.125, 1)
 notch = 1
 
-[sub_resource type="DPITexture" id="DPITexture_l0a7w"]
+[sub_resource type="DPITexture" id="DPITexture_hni68"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14.0\" height=\"12.0\" shape-rendering=\"crispEdges\"><rect x=\"0.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"2.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"12.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"2.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"10.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"4.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"8.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/><rect x=\"6.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#ecaa11\"/></svg>"
 
-[sub_resource type="StyleBox" id="StyleBox_hni68"]
+[sub_resource type="StyleBox" id="StyleBox_3t4lu"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -405,7 +417,7 @@ fill = Color(0.13968, 0.23962, 0.31686002, 1)
 border = Color(0.18671998, 0.28298, 0.35894, 1)
 outline = Color(0.12449999, 0.17725, 0.22425, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3t4lu"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_duaak"]
 draw_center = false
 border_width_left = 2
 border_width_top = 2
@@ -417,7 +429,7 @@ expand_margin_top = 1.0
 expand_margin_right = 1.0
 expand_margin_bottom = 1.0
 
-[sub_resource type="StyleBox" id="StyleBox_duaak"]
+[sub_resource type="StyleBox" id="StyleBox_f0wa4"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -430,7 +442,7 @@ border = Color(0.231, 0.431, 0.588, 1)
 light = Color(0.32998002, 0.46492, 0.5593, 1)
 shade = Color(0.08742, 0.19468, 0.2697, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_f0wa4"]
+[sub_resource type="StyleBox" id="StyleBox_gwwmp"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -442,7 +454,7 @@ fill = Color(0.2289, 0.34506, 0.43548, 1)
 border = Color(0.925, 0.667, 0.067, 1)
 light = Color(0.13734001, 0.207036, 0.26128802, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_gwwmp"]
+[sub_resource type="StyleBox" id="StyleBox_06ec7"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -455,7 +467,7 @@ border = Color(0.165, 0.341, 0.478, 1)
 light = Color(0.30268, 0.40642, 0.48909998, 1)
 shade = Color(0.06572, 0.14818, 0.2139, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_06ec7"]
+[sub_resource type="StyleBox" id="StyleBox_2tdtf"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -467,7 +479,7 @@ fill = Color(0.12375, 0.25575, 0.3585, 1)
 border = Color(0.925, 0.667, 0.067, 1)
 light = Color(0.074250005, 0.15345001, 0.2151, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_2tdtf"]
+[sub_resource type="StyleBox" id="StyleBox_6tgcd"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 8.0
@@ -479,10 +491,10 @@ fill = Color(0.066, 0.1584, 0.22792, 1)
 border = Color(0.13200001, 0.2728, 0.3824, 1)
 notch = 1
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6tgcd"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hkgq7"]
 bg_color = Color(0.847, 0.18, 0.094, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_hkgq7"]
+[sub_resource type="StyleBox" id="StyleBox_fcjnu"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 8.0
@@ -493,11 +505,11 @@ script = ExtResource("1_851rb")
 fill = Color(0.055, 0.129, 0.192, 1)
 border = Color(0.231, 0.431, 0.588, 1)
 
-[sub_resource type="StyleBoxLine" id="StyleBoxLine_fcjnu"]
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_kvmgx"]
 color = Color(0.165, 0.341, 0.478, 1)
 thickness = 2
 
-[sub_resource type="StyleBox" id="StyleBox_kvmgx"]
+[sub_resource type="StyleBox" id="StyleBox_nowuo"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 12.0
@@ -512,7 +524,7 @@ shade = Color(0.056250002, 0.135, 0.19425, 1)
 notch = 3
 rivets = true
 
-[sub_resource type="StyleBox" id="StyleBox_nowuo"]
+[sub_resource type="StyleBox" id="StyleBox_i30k0"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -524,7 +536,7 @@ fill = Color(0.13968, 0.23962, 0.31686002, 1)
 border = Color(0.18671998, 0.28298, 0.35894, 1)
 outline = Color(0.12449999, 0.17725, 0.22425, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_i30k0"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vlfdy"]
 draw_center = false
 border_width_left = 2
 border_width_top = 2
@@ -536,7 +548,7 @@ expand_margin_top = 1.0
 expand_margin_right = 1.0
 expand_margin_bottom = 1.0
 
-[sub_resource type="StyleBox" id="StyleBox_vlfdy"]
+[sub_resource type="StyleBox" id="StyleBox_8ylj5"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -549,7 +561,7 @@ border = Color(0.925, 0.667, 0.067, 1)
 light = Color(0.8949808, 0.437152, 0.37812158, 1)
 shade = Color(0.5365232, 0.172608, 0.12568639, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_8ylj5"]
+[sub_resource type="StyleBox" id="StyleBox_260ee"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -561,7 +573,7 @@ fill = Color(0.69992, 0.24056, 0.17192, 1)
 border = Color(0.925, 0.667, 0.067, 1)
 light = Color(0.419952, 0.144336, 0.10315201, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_260ee"]
+[sub_resource type="StyleBox" id="StyleBox_hel5h"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -574,7 +586,7 @@ border = Color(1, 0.47843137, 0.2901961, 1)
 light = Color(0.88066, 0.36040002, 0.29332, 1)
 shade = Color(0.52514, 0.111600004, 0.05828, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_hel5h"]
+[sub_resource type="StyleBox" id="StyleBox_7iwaj"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -586,7 +598,7 @@ fill = Color(0.659, 0.137, 0.059, 1)
 border = Color(0.925, 0.667, 0.067, 1)
 light = Color(0.39540002, 0.0822, 0.035400003, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_7iwaj"]
+[sub_resource type="StyleBox" id="StyleBox_hb703"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 4.0
@@ -599,7 +611,7 @@ border = Color(0.12375, 0.25575, 0.3585, 1)
 light = Color(0.043, 0.086, 0.125, 1)
 notch = 1
 
-[sub_resource type="StyleBox" id="StyleBox_hb703"]
+[sub_resource type="StyleBox" id="StyleBox_s6ib6"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 0.0
@@ -616,7 +628,7 @@ notch = 0
 ticks = 10.0
 expand = Vector4(-4, -4, -4, -4)
 
-[sub_resource type="StyleBox" id="StyleBox_s6ib6"]
+[sub_resource type="StyleBox" id="StyleBox_psf4e"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -631,7 +643,7 @@ outline = Color(0.12449999, 0.17725, 0.22425, 1)
 notch = 0
 slant = 0.36
 
-[sub_resource type="StyleBox" id="StyleBox_psf4e"]
+[sub_resource type="StyleBox" id="StyleBox_8hpw2"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 8.0
@@ -643,7 +655,7 @@ fill = Color(0, 0, 0, 0)
 border = Color(0, 0, 0, 0)
 outline = Color(0, 0, 0, 0)
 
-[sub_resource type="StyleBox" id="StyleBox_8hpw2"]
+[sub_resource type="StyleBox" id="StyleBox_klswj"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -659,7 +671,7 @@ shade = Color(0.08742, 0.19468, 0.2697, 1)
 notch = 0
 slant = 0.36
 
-[sub_resource type="StyleBox" id="StyleBox_klswj"]
+[sub_resource type="StyleBox" id="StyleBox_erlpd"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -674,7 +686,7 @@ light = Color(0.13734001, 0.207036, 0.26128802, 1)
 notch = 0
 slant = 0.36
 
-[sub_resource type="StyleBox" id="StyleBox_erlpd"]
+[sub_resource type="StyleBox" id="StyleBox_an4b7"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -690,7 +702,7 @@ shade = Color(0.06572, 0.14818, 0.2139, 1)
 notch = 0
 slant = 0.36
 
-[sub_resource type="StyleBox" id="StyleBox_an4b7"]
+[sub_resource type="StyleBox" id="StyleBox_to2p3"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -705,7 +717,7 @@ light = Color(0.074250005, 0.15345001, 0.2151, 1)
 notch = 0
 slant = 0.36
 
-[sub_resource type="StyleBox" id="StyleBox_to2p3"]
+[sub_resource type="StyleBox" id="StyleBox_xjmw7"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -720,7 +732,7 @@ outline = Color(0.12449999, 0.17725, 0.22425, 1)
 notch = 0
 slant = 0.36
 
-[sub_resource type="StyleBox" id="StyleBox_xjmw7"]
+[sub_resource type="StyleBox" id="StyleBox_4vc66"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 8.0
@@ -732,7 +744,7 @@ fill = Color(0, 0, 0, 0)
 border = Color(0, 0, 0, 0)
 outline = Color(0, 0, 0, 0)
 
-[sub_resource type="StyleBox" id="StyleBox_4vc66"]
+[sub_resource type="StyleBox" id="StyleBox_5qpkr"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -748,7 +760,7 @@ shade = Color(0.5365232, 0.172608, 0.12568639, 1)
 notch = 0
 slant = 0.36
 
-[sub_resource type="StyleBox" id="StyleBox_5qpkr"]
+[sub_resource type="StyleBox" id="StyleBox_kpa2o"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -763,7 +775,7 @@ light = Color(0.419952, 0.144336, 0.10315201, 1)
 notch = 0
 slant = 0.36
 
-[sub_resource type="StyleBox" id="StyleBox_kpa2o"]
+[sub_resource type="StyleBox" id="StyleBox_yukvl"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -779,7 +791,7 @@ shade = Color(0.52514, 0.111600004, 0.05828, 1)
 notch = 0
 slant = 0.36
 
-[sub_resource type="StyleBox" id="StyleBox_yukvl"]
+[sub_resource type="StyleBox" id="StyleBox_14cik"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -794,7 +806,7 @@ light = Color(0.39540002, 0.0822, 0.035400003, 1)
 notch = 0
 slant = 0.36
 
-[sub_resource type="StyleBox" id="StyleBox_14cik"]
+[sub_resource type="StyleBox" id="StyleBox_a4yao"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 16.0
@@ -806,7 +818,7 @@ fill = Color(0.043, 0.086, 0.125, 0.94)
 border = Color(0.165, 0.341, 0.478, 1)
 accent = Color(0.925, 0.667, 0.067, 1)
 
-[sub_resource type="StyleBox" id="StyleBox_a4yao"]
+[sub_resource type="StyleBox" id="StyleBox_8h12g"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 10.0
@@ -818,7 +830,7 @@ fill = Color(0.043, 0.086, 0.125, 0.97)
 border = Color(0.925, 0.667, 0.067, 1)
 notch = 1
 
-[sub_resource type="StyleBox" id="StyleBox_8h12g"]
+[sub_resource type="StyleBox" id="StyleBox_j0nn4"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 5.0
@@ -832,7 +844,7 @@ outline = Color(0, 0, 0, 0)
 light = Color(0.4155, 0.5387, 0.6346, 1)
 notch = 1
 
-[sub_resource type="StyleBox" id="StyleBox_j0nn4"]
+[sub_resource type="StyleBox" id="StyleBox_rkt08"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 5.0
@@ -846,7 +858,7 @@ outline = Color(0, 0, 0, 0)
 light = Color(0.46170002, 0.6017, 0.7116, 1)
 notch = 1
 
-[sub_resource type="StyleBox" id="StyleBox_rkt08"]
+[sub_resource type="StyleBox" id="StyleBox_7q1qu"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 5.0
@@ -860,7 +872,7 @@ outline = Color(0, 0, 0, 0)
 light = Color(0.9475, 0.7669, 0.34690002, 1)
 notch = 1
 
-[sub_resource type="StyleBox" id="StyleBox_7q1qu"]
+[sub_resource type="StyleBox" id="StyleBox_x2spk"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 5.0
@@ -872,12 +884,12 @@ fill = Color(0.0385, 0.090299994, 0.1344, 1)
 border = Color(0, 0, 0, 0)
 notch = 1
 
-[sub_resource type="StyleBoxLine" id="StyleBoxLine_x2spk"]
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_wg1ab"]
 color = Color(0.165, 0.341, 0.478, 1)
 thickness = 2
 vertical = true
 
-[sub_resource type="StyleBox" id="StyleBox_wg1ab"]
+[sub_resource type="StyleBox" id="StyleBox_p8smx"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 4.0
@@ -890,10 +902,10 @@ border = Color(0.12375, 0.25575, 0.3585, 1)
 light = Color(0.043, 0.086, 0.125, 1)
 notch = 1
 
-[sub_resource type="DPITexture" id="DPITexture_p8smx"]
+[sub_resource type="DPITexture" id="DPITexture_5pixn"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14.0\" height=\"14.0\" shape-rendering=\"crispEdges\"><rect x=\"0.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"12.0\" y=\"0.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"0.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"2.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"10.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"12.0\" y=\"2.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"2.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"4.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"8.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"10.0\" y=\"4.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"4.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"6.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"8.0\" y=\"6.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"2.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"4.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"8.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"10.0\" y=\"8.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"0.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"2.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"10.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"12.0\" y=\"10.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"0.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/><rect x=\"12.0\" y=\"12.0\" width=\"2.0\" height=\"2.0\" fill=\"#d82e18\"/></svg>"
 
-[sub_resource type="StyleBox" id="StyleBox_5pixn"]
+[sub_resource type="StyleBox" id="StyleBox_ax7bn"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 6.0
@@ -909,7 +921,7 @@ notch = 3
 accent = Color(0.847, 0.18, 0.094, 1)
 expand = Vector4(8, 38, 8, 8)
 
-[sub_resource type="StyleBox" id="StyleBox_ax7bn"]
+[sub_resource type="StyleBox" id="StyleBox_q5nbe"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 6.0
@@ -925,7 +937,7 @@ notch = 3
 accent = Color(0.847, 0.18, 0.094, 1)
 expand = Vector4(8, 38, 8, 8)
 
-[sub_resource type="StyleBox" id="StyleBox_q5nbe"]
+[sub_resource type="StyleBox" id="StyleBox_acpbb"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 18.0
@@ -945,6 +957,8 @@ accent = Color(0.847, 0.18, 0.094, 1)
 default_font = ExtResource("3_6o5el")
 default_font_size = 16
 AcceptDialog/styles/panel = SubResource("StyleBox_851rb")
+AlertPanel/base_type = &"PanelContainer"
+AlertPanel/styles/panel = SubResource("StyleBox_hhscg")
 Button/colors/font_color = Color(0.941, 0.886, 0.784, 1)
 Button/colors/font_disabled_color = Color(0.46365, 0.53335, 0.5937, 1)
 Button/colors/font_focus_color = Color(0.941, 0.886, 0.784, 1)
@@ -952,19 +966,19 @@ Button/colors/font_hover_color = Color(1, 0.957, 0.886, 1)
 Button/colors/font_hover_pressed_color = Color(0.965, 0.824, 0.478, 1)
 Button/colors/font_pressed_color = Color(0.965, 0.824, 0.478, 1)
 Button/fonts/font = ExtResource("2_hhscg")
-Button/styles/disabled = SubResource("StyleBox_hhscg")
-Button/styles/focus = SubResource("StyleBoxFlat_6o5el")
-Button/styles/hover = SubResource("StyleBox_qiv4g")
-Button/styles/hover_pressed = SubResource("StyleBox_ywmno")
-Button/styles/normal = SubResource("StyleBox_26y4v")
-Button/styles/pressed = SubResource("StyleBox_xcas4")
+Button/styles/disabled = SubResource("StyleBox_6o5el")
+Button/styles/focus = SubResource("StyleBoxFlat_qiv4g")
+Button/styles/hover = SubResource("StyleBox_ywmno")
+Button/styles/hover_pressed = SubResource("StyleBox_26y4v")
+Button/styles/normal = SubResource("StyleBox_xcas4")
+Button/styles/pressed = SubResource("StyleBox_0syhq")
 CardButton/base_type = &"Button"
 CardButton/font_sizes/font_size = 14
-CardButton/styles/disabled = SubResource("StyleBox_0syhq")
-CardButton/styles/hover = SubResource("StyleBox_rmwv3")
-CardButton/styles/hover_pressed = SubResource("StyleBox_5rdyy")
-CardButton/styles/normal = SubResource("StyleBox_g1f3s")
-CardButton/styles/pressed = SubResource("StyleBox_blfl0")
+CardButton/styles/disabled = SubResource("StyleBox_rmwv3")
+CardButton/styles/hover = SubResource("StyleBox_5rdyy")
+CardButton/styles/hover_pressed = SubResource("StyleBox_g1f3s")
+CardButton/styles/normal = SubResource("StyleBox_blfl0")
+CardButton/styles/pressed = SubResource("StyleBox_cr71h")
 CheckBox/colors/checkbox_checked_color = Color(1, 1, 1, 1)
 CheckBox/colors/checkbox_unchecked_color = Color(1, 1, 1, 1)
 CheckBox/colors/font_color = Color(0.941, 0.886, 0.784, 1)
@@ -975,20 +989,20 @@ CheckBox/colors/font_hover_pressed_color = Color(1, 0.957, 0.886, 1)
 CheckBox/colors/font_pressed_color = Color(0.941, 0.886, 0.784, 1)
 CheckBox/constants/h_separation = 8
 CheckBox/fonts/font = ExtResource("3_6o5el")
-CheckBox/icons/checked = SubResource("DPITexture_cr71h")
-CheckBox/icons/checked_disabled = SubResource("DPITexture_cr71h")
-CheckBox/icons/radio_checked = SubResource("DPITexture_cr71h")
-CheckBox/icons/radio_checked_disabled = SubResource("DPITexture_cr71h")
-CheckBox/icons/radio_unchecked = SubResource("DPITexture_ekkr0")
-CheckBox/icons/radio_unchecked_disabled = SubResource("DPITexture_ekkr0")
-CheckBox/icons/unchecked = SubResource("DPITexture_ekkr0")
-CheckBox/icons/unchecked_disabled = SubResource("DPITexture_ekkr0")
-CheckBox/styles/disabled = SubResource("StyleBoxEmpty_fcxsm")
-CheckBox/styles/focus = SubResource("StyleBoxFlat_qrxpv")
-CheckBox/styles/hover = SubResource("StyleBoxEmpty_xe51x")
-CheckBox/styles/hover_pressed = SubResource("StyleBoxEmpty_504a5")
-CheckBox/styles/normal = SubResource("StyleBoxEmpty_bu07u")
-CheckBox/styles/pressed = SubResource("StyleBoxEmpty_th2rh")
+CheckBox/icons/checked = SubResource("DPITexture_ekkr0")
+CheckBox/icons/checked_disabled = SubResource("DPITexture_ekkr0")
+CheckBox/icons/radio_checked = SubResource("DPITexture_ekkr0")
+CheckBox/icons/radio_checked_disabled = SubResource("DPITexture_ekkr0")
+CheckBox/icons/radio_unchecked = SubResource("DPITexture_fcxsm")
+CheckBox/icons/radio_unchecked_disabled = SubResource("DPITexture_fcxsm")
+CheckBox/icons/unchecked = SubResource("DPITexture_fcxsm")
+CheckBox/icons/unchecked_disabled = SubResource("DPITexture_fcxsm")
+CheckBox/styles/disabled = SubResource("StyleBoxEmpty_qrxpv")
+CheckBox/styles/focus = SubResource("StyleBoxFlat_xe51x")
+CheckBox/styles/hover = SubResource("StyleBoxEmpty_504a5")
+CheckBox/styles/hover_pressed = SubResource("StyleBoxEmpty_bu07u")
+CheckBox/styles/normal = SubResource("StyleBoxEmpty_th2rh")
+CheckBox/styles/pressed = SubResource("StyleBoxEmpty_uebf1")
 CheckButton/colors/button_checked_color = Color(1, 1, 1, 1)
 CheckButton/colors/button_unchecked_color = Color(1, 1, 1, 1)
 CheckButton/colors/font_color = Color(0.941, 0.886, 0.784, 1)
@@ -999,31 +1013,31 @@ CheckButton/colors/font_hover_pressed_color = Color(1, 0.957, 0.886, 1)
 CheckButton/colors/font_pressed_color = Color(0.941, 0.886, 0.784, 1)
 CheckButton/constants/h_separation = 8
 CheckButton/fonts/font = ExtResource("3_6o5el")
-CheckButton/icons/checked = SubResource("DPITexture_uebf1")
-CheckButton/icons/checked_disabled = SubResource("DPITexture_uebf1")
-CheckButton/icons/unchecked = SubResource("DPITexture_dxkhq")
-CheckButton/icons/unchecked_disabled = SubResource("DPITexture_dxkhq")
-CheckButton/styles/disabled = SubResource("StyleBoxEmpty_p3nrg")
-CheckButton/styles/focus = SubResource("StyleBoxFlat_g3mb5")
-CheckButton/styles/hover = SubResource("StyleBoxEmpty_rm2gt")
-CheckButton/styles/hover_pressed = SubResource("StyleBoxEmpty_t8w4x")
-CheckButton/styles/normal = SubResource("StyleBoxEmpty_8w1vk")
-CheckButton/styles/pressed = SubResource("StyleBoxEmpty_8jxb6")
+CheckButton/icons/checked = SubResource("DPITexture_dxkhq")
+CheckButton/icons/checked_disabled = SubResource("DPITexture_dxkhq")
+CheckButton/icons/unchecked = SubResource("DPITexture_p3nrg")
+CheckButton/icons/unchecked_disabled = SubResource("DPITexture_p3nrg")
+CheckButton/styles/disabled = SubResource("StyleBoxEmpty_g3mb5")
+CheckButton/styles/focus = SubResource("StyleBoxFlat_rm2gt")
+CheckButton/styles/hover = SubResource("StyleBoxEmpty_t8w4x")
+CheckButton/styles/hover_pressed = SubResource("StyleBoxEmpty_8w1vk")
+CheckButton/styles/normal = SubResource("StyleBoxEmpty_8jxb6")
+CheckButton/styles/pressed = SubResource("StyleBoxEmpty_0be8k")
 DrawerPanel/base_type = &"PanelContainer"
-DrawerPanel/styles/panel = SubResource("StyleBox_0be8k")
+DrawerPanel/styles/panel = SubResource("StyleBox_apiex")
 GaugeLabel/base_type = &"Label"
 GaugeLabel/fonts/font = ExtResource("2_hhscg")
-GaugeLabel/styles/normal = SubResource("StyleBox_apiex")
-HScrollBar/styles/grabber = SubResource("StyleBox_jewlt")
-HScrollBar/styles/grabber_highlight = SubResource("StyleBox_u56dt")
-HScrollBar/styles/grabber_pressed = SubResource("StyleBox_rnmc8")
-HScrollBar/styles/scroll = SubResource("StyleBox_a3gin")
-HScrollBar/styles/scroll_focus = SubResource("StyleBox_a3gin")
-HSeparator/styles/separator = SubResource("StyleBoxLine_ceu27")
-HSlider/icons/grabber = SubResource("DPITexture_nvygu")
-HSlider/icons/grabber_disabled = SubResource("DPITexture_nvygu")
-HSlider/icons/grabber_highlight = SubResource("DPITexture_nvygu")
-HSlider/styles/slider = SubResource("StyleBox_ranki")
+GaugeLabel/styles/normal = SubResource("StyleBox_jewlt")
+HScrollBar/styles/grabber = SubResource("StyleBox_u56dt")
+HScrollBar/styles/grabber_highlight = SubResource("StyleBox_rnmc8")
+HScrollBar/styles/grabber_pressed = SubResource("StyleBox_a3gin")
+HScrollBar/styles/scroll = SubResource("StyleBox_ceu27")
+HScrollBar/styles/scroll_focus = SubResource("StyleBox_ceu27")
+HSeparator/styles/separator = SubResource("StyleBoxLine_nvygu")
+HSlider/icons/grabber = SubResource("DPITexture_ranki")
+HSlider/icons/grabber_disabled = SubResource("DPITexture_ranki")
+HSlider/icons/grabber_highlight = SubResource("DPITexture_ranki")
+HSlider/styles/slider = SubResource("StyleBox_tgdem")
 HeaderLabel/base_type = &"Label"
 HeaderLabel/colors/font_color = Color(0.925, 0.667, 0.067, 1)
 HeaderLabel/font_sizes/font_size = 16
@@ -1035,9 +1049,9 @@ LineEdit/colors/font_placeholder_color = Color(0.576, 0.651, 0.714, 0.75)
 LineEdit/colors/font_selected_color = Color(1, 0.957, 0.886, 1)
 LineEdit/colors/font_uneditable_color = Color(0.576, 0.651, 0.714, 1)
 LineEdit/colors/selection_color = Color(0.847, 0.18, 0.094, 0.55)
-LineEdit/styles/focus = SubResource("StyleBoxFlat_tgdem")
-LineEdit/styles/normal = SubResource("StyleBox_8xotl")
-LineEdit/styles/read_only = SubResource("StyleBox_yb04m")
+LineEdit/styles/focus = SubResource("StyleBoxFlat_8xotl")
+LineEdit/styles/normal = SubResource("StyleBox_yb04m")
+LineEdit/styles/read_only = SubResource("StyleBox_l0a7w")
 MutedLabel/base_type = &"Label"
 MutedLabel/colors/font_color = Color(0.576, 0.651, 0.714, 1)
 OptionButton/colors/font_color = Color(0.941, 0.886, 0.784, 1)
@@ -1048,29 +1062,29 @@ OptionButton/colors/font_hover_pressed_color = Color(0.965, 0.824, 0.478, 1)
 OptionButton/colors/font_pressed_color = Color(0.965, 0.824, 0.478, 1)
 OptionButton/constants/arrow_margin = 8
 OptionButton/fonts/font = ExtResource("2_hhscg")
-OptionButton/icons/arrow = SubResource("DPITexture_l0a7w")
-OptionButton/styles/disabled = SubResource("StyleBox_hni68")
-OptionButton/styles/focus = SubResource("StyleBoxFlat_3t4lu")
-OptionButton/styles/hover = SubResource("StyleBox_duaak")
-OptionButton/styles/hover_pressed = SubResource("StyleBox_f0wa4")
-OptionButton/styles/normal = SubResource("StyleBox_gwwmp")
-OptionButton/styles/pressed = SubResource("StyleBox_06ec7")
-Panel/styles/panel = SubResource("StyleBox_2tdtf")
-PanelContainer/styles/panel = SubResource("StyleBox_2tdtf")
+OptionButton/icons/arrow = SubResource("DPITexture_hni68")
+OptionButton/styles/disabled = SubResource("StyleBox_3t4lu")
+OptionButton/styles/focus = SubResource("StyleBoxFlat_duaak")
+OptionButton/styles/hover = SubResource("StyleBox_f0wa4")
+OptionButton/styles/hover_pressed = SubResource("StyleBox_gwwmp")
+OptionButton/styles/normal = SubResource("StyleBox_06ec7")
+OptionButton/styles/pressed = SubResource("StyleBox_2tdtf")
+Panel/styles/panel = SubResource("StyleBox_6tgcd")
+PanelContainer/styles/panel = SubResource("StyleBox_6tgcd")
 PopupMenu/colors/font_accelerator_color = Color(0.576, 0.651, 0.714, 1)
 PopupMenu/colors/font_color = Color(0.941, 0.886, 0.784, 1)
 PopupMenu/colors/font_disabled_color = Color(0.369, 0.451, 0.522, 1)
 PopupMenu/colors/font_hover_color = Color(1, 0.957, 0.886, 1)
 PopupMenu/colors/font_separator_color = Color(0.576, 0.651, 0.714, 1)
 PopupMenu/constants/v_separation = 6
-PopupMenu/icons/checked = SubResource("DPITexture_cr71h")
-PopupMenu/icons/radio_checked = SubResource("DPITexture_cr71h")
-PopupMenu/icons/radio_unchecked = SubResource("DPITexture_ekkr0")
-PopupMenu/icons/unchecked = SubResource("DPITexture_ekkr0")
-PopupMenu/styles/hover = SubResource("StyleBoxFlat_6tgcd")
-PopupMenu/styles/panel = SubResource("StyleBox_hkgq7")
-PopupMenu/styles/separator = SubResource("StyleBoxLine_fcjnu")
-PopupPanel/styles/panel = SubResource("StyleBox_kvmgx")
+PopupMenu/icons/checked = SubResource("DPITexture_ekkr0")
+PopupMenu/icons/radio_checked = SubResource("DPITexture_ekkr0")
+PopupMenu/icons/radio_unchecked = SubResource("DPITexture_fcxsm")
+PopupMenu/icons/unchecked = SubResource("DPITexture_fcxsm")
+PopupMenu/styles/hover = SubResource("StyleBoxFlat_hkgq7")
+PopupMenu/styles/panel = SubResource("StyleBox_fcjnu")
+PopupMenu/styles/separator = SubResource("StyleBoxLine_kvmgx")
+PopupPanel/styles/panel = SubResource("StyleBox_nowuo")
 PrimaryButton/base_type = &"Button"
 PrimaryButton/colors/font_color = Color(1, 0.957, 0.886, 1)
 PrimaryButton/colors/font_disabled_color = Color(0.46365, 0.53335, 0.5937, 1)
@@ -1078,55 +1092,55 @@ PrimaryButton/colors/font_focus_color = Color(1, 0.957, 0.886, 1)
 PrimaryButton/colors/font_hover_color = Color(1, 0.957, 0.886, 1)
 PrimaryButton/colors/font_hover_pressed_color = Color(1, 0.957, 0.886, 1)
 PrimaryButton/colors/font_pressed_color = Color(1, 0.957, 0.886, 1)
-PrimaryButton/styles/disabled = SubResource("StyleBox_nowuo")
-PrimaryButton/styles/focus = SubResource("StyleBoxFlat_i30k0")
-PrimaryButton/styles/hover = SubResource("StyleBox_vlfdy")
-PrimaryButton/styles/hover_pressed = SubResource("StyleBox_8ylj5")
-PrimaryButton/styles/normal = SubResource("StyleBox_260ee")
-PrimaryButton/styles/pressed = SubResource("StyleBox_hel5h")
+PrimaryButton/styles/disabled = SubResource("StyleBox_i30k0")
+PrimaryButton/styles/focus = SubResource("StyleBoxFlat_vlfdy")
+PrimaryButton/styles/hover = SubResource("StyleBox_8ylj5")
+PrimaryButton/styles/hover_pressed = SubResource("StyleBox_260ee")
+PrimaryButton/styles/normal = SubResource("StyleBox_hel5h")
+PrimaryButton/styles/pressed = SubResource("StyleBox_7iwaj")
 ProgressBar/colors/font_color = Color(0.941, 0.886, 0.784, 1)
 ProgressBar/colors/font_outline_color = Color(0.043, 0.086, 0.125, 1)
 ProgressBar/constants/outline_size = 4
 ProgressBar/fonts/font = ExtResource("2_hhscg")
-ProgressBar/styles/background = SubResource("StyleBox_7iwaj")
-ProgressBar/styles/fill = SubResource("StyleBox_hb703")
+ProgressBar/styles/background = SubResource("StyleBox_hb703")
+ProgressBar/styles/fill = SubResource("StyleBox_s6ib6")
 SlantedButton/base_type = &"Button"
 SlantedButton/fonts/font = ExtResource("4_qiv4g")
-SlantedButton/styles/disabled = SubResource("StyleBox_s6ib6")
-SlantedButton/styles/focus = SubResource("StyleBox_psf4e")
-SlantedButton/styles/hover = SubResource("StyleBox_8hpw2")
-SlantedButton/styles/hover_pressed = SubResource("StyleBox_klswj")
-SlantedButton/styles/normal = SubResource("StyleBox_erlpd")
-SlantedButton/styles/pressed = SubResource("StyleBox_an4b7")
+SlantedButton/styles/disabled = SubResource("StyleBox_psf4e")
+SlantedButton/styles/focus = SubResource("StyleBox_8hpw2")
+SlantedButton/styles/hover = SubResource("StyleBox_klswj")
+SlantedButton/styles/hover_pressed = SubResource("StyleBox_erlpd")
+SlantedButton/styles/normal = SubResource("StyleBox_an4b7")
+SlantedButton/styles/pressed = SubResource("StyleBox_to2p3")
 SlantedPrimaryButton/base_type = &"PrimaryButton"
 SlantedPrimaryButton/fonts/font = ExtResource("4_qiv4g")
-SlantedPrimaryButton/styles/disabled = SubResource("StyleBox_to2p3")
-SlantedPrimaryButton/styles/focus = SubResource("StyleBox_xjmw7")
-SlantedPrimaryButton/styles/hover = SubResource("StyleBox_4vc66")
-SlantedPrimaryButton/styles/hover_pressed = SubResource("StyleBox_5qpkr")
-SlantedPrimaryButton/styles/normal = SubResource("StyleBox_kpa2o")
-SlantedPrimaryButton/styles/pressed = SubResource("StyleBox_yukvl")
+SlantedPrimaryButton/styles/disabled = SubResource("StyleBox_xjmw7")
+SlantedPrimaryButton/styles/focus = SubResource("StyleBox_4vc66")
+SlantedPrimaryButton/styles/hover = SubResource("StyleBox_5qpkr")
+SlantedPrimaryButton/styles/hover_pressed = SubResource("StyleBox_kpa2o")
+SlantedPrimaryButton/styles/normal = SubResource("StyleBox_yukvl")
+SlantedPrimaryButton/styles/pressed = SubResource("StyleBox_14cik")
 StatusPanel/base_type = &"PanelContainer"
-StatusPanel/styles/panel = SubResource("StyleBox_14cik")
+StatusPanel/styles/panel = SubResource("StyleBox_a4yao")
 TooltipLabel/colors/font_color = Color(0.941, 0.886, 0.784, 1)
-TooltipPanel/styles/panel = SubResource("StyleBox_a4yao")
-VScrollBar/styles/grabber = SubResource("StyleBox_8h12g")
-VScrollBar/styles/grabber_highlight = SubResource("StyleBox_j0nn4")
-VScrollBar/styles/grabber_pressed = SubResource("StyleBox_rkt08")
-VScrollBar/styles/scroll = SubResource("StyleBox_7q1qu")
-VScrollBar/styles/scroll_focus = SubResource("StyleBox_7q1qu")
-VSeparator/styles/separator = SubResource("StyleBoxLine_x2spk")
-VSlider/icons/grabber = SubResource("DPITexture_nvygu")
-VSlider/icons/grabber_disabled = SubResource("DPITexture_nvygu")
-VSlider/icons/grabber_highlight = SubResource("DPITexture_nvygu")
-VSlider/styles/slider = SubResource("StyleBox_wg1ab")
+TooltipPanel/styles/panel = SubResource("StyleBox_8h12g")
+VScrollBar/styles/grabber = SubResource("StyleBox_j0nn4")
+VScrollBar/styles/grabber_highlight = SubResource("StyleBox_rkt08")
+VScrollBar/styles/grabber_pressed = SubResource("StyleBox_7q1qu")
+VScrollBar/styles/scroll = SubResource("StyleBox_x2spk")
+VScrollBar/styles/scroll_focus = SubResource("StyleBox_x2spk")
+VSeparator/styles/separator = SubResource("StyleBoxLine_wg1ab")
+VSlider/icons/grabber = SubResource("DPITexture_ranki")
+VSlider/icons/grabber_disabled = SubResource("DPITexture_ranki")
+VSlider/icons/grabber_highlight = SubResource("DPITexture_ranki")
+VSlider/styles/slider = SubResource("StyleBox_p8smx")
 Window/colors/title_color = Color(0.925, 0.667, 0.067, 1)
 Window/constants/title_height = 34
 Window/font_sizes/title_font_size = 17
 Window/fonts/title_font = ExtResource("4_qiv4g")
-Window/icons/close = SubResource("DPITexture_p8smx")
-Window/icons/close_pressed = SubResource("DPITexture_p8smx")
-Window/styles/embedded_border = SubResource("StyleBox_5pixn")
-Window/styles/embedded_unfocused_border = SubResource("StyleBox_ax7bn")
+Window/icons/close = SubResource("DPITexture_5pixn")
+Window/icons/close_pressed = SubResource("DPITexture_5pixn")
+Window/styles/embedded_border = SubResource("StyleBox_ax7bn")
+Window/styles/embedded_unfocused_border = SubResource("StyleBox_q5nbe")
 WindowPanel/base_type = &"PanelContainer"
-WindowPanel/styles/panel = SubResource("StyleBox_q5nbe")
+WindowPanel/styles/panel = SubResource("StyleBox_acpbb")

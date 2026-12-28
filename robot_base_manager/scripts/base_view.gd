@@ -100,11 +100,10 @@ var _log_unread := 0
 @onready var stairs_button := %StairsButton
 @onready var elevator_button := %ElevatorButton
 @onready var remove_link_button := %RemoveLinkButton
+@onready var connect_button := %ConnectButton
 @onready var tube_button := %TubeButton
 @onready var restore_button := %RestoreButton
 @onready var power_toggle_button := %PowerToggleButton
-@onready var fuse_button := %FuseButton
-@onready var ups_button := %UpsButton
 @onready var polarity_button := %PolarityButton
 @onready var pest_control_button := %PestControlButton
 @onready var pump_button := %PumpButton
@@ -218,6 +217,7 @@ func _ready() -> void:
 		else:
 			button.text += "\nrende il %d%%" % roundi(BaseLayout.PASSAGE_REFUND * 100)
 	_make_link_bar()
+	_make_power_board()
 	# Il tubo pneumatico invece unisce due stanze: si preme e si clicca l'altra
 	tube_button.toggled.connect(func(on):
 		if on:
@@ -231,15 +231,19 @@ func _ready() -> void:
 	section_view.room_clicked.connect(_on_room_selected)
 	section_view.cell_clicked.connect(func(cell): _place_room(section_view.placing_type, cell))
 	section_view.placing_cancelled.connect(func():
+		if section_view.electric:
+			power_board.use("")
+			return
 		var had_bar := link_bar.visible
 		_stop_building()
 		_show_error("" if had_bar else "Costruzione annullata"))
 	section_view.line_drawn.connect(_on_line_drawn)
+	section_view.is_covered = func() -> bool:
+		return _combat_view != null or _closing_view != null or map_overlay.visible or research_overlay.visible \
+			or story_overlay.visible or manual.visible
 	for button_name in _BUILD_BUTTONS:
 		_dress_build_card(%BuildPanel.get_node("Grid/" + button_name), BUILD_TYPES[_BUILD_BUTTONS[button_name]])
 	power_toggle_button.pressed.connect(_on_power_toggle)
-	fuse_button.pressed.connect(_on_fuse)
-	ups_button.pressed.connect(_on_ups)
 	hangar_priority_check.button_pressed = GameState.hangar_priority
 	hangar_priority_check.toggled.connect(func(on):
 		GameState.hangar_priority = on
@@ -428,6 +432,13 @@ func _init_managers() -> void:
 		_log_event("💥 Crollato un tratto di rete al piano %d: non ci si passa finché un Manutentore non lo riapre" % -cell.y))
 	damage_manager.passage_reopened.connect(func(cell):
 		_log_event("🔧 Riaperto il tratto di rete al piano %d" % -cell.y))
+	damage_manager.room_destroyed.connect(func(room: RoomData):
+		_log_alert("💥 DISTRUTTA: %s Lv%d (%s)" % [SectionView._room_name(room.type), room.level, room.last_cause]))
+	damage_manager.wire_burned.connect(func(_wire):
+		# Un colpo solo può bruciarne diverse: un messaggio per tutte
+		_burned_wires += 1
+		if _burned_wires == 1:
+			_report_burned_wires.call_deferred())
 
 	save_manager = SaveManager.new()
 	save_manager.name = "SaveManager"
@@ -468,7 +479,7 @@ func _connect_signals() -> void:
 	# Ciclo di lavoro: scoperta Carattere e risoluzione diverbi (Req 10.4-10.7)
 	resource_manager.cycle_completed.connect(_on_work_cycle)
 
-	# Rete energetica: a ogni ciclo, prima della produzione (UPS, Quantistica)
+	# Rete energetica: a ogni ciclo, prima della produzione (Accumulatori, Quantistica)
 	resource_manager.cycle_started.connect(_on_power_cycle)
 
 	# Stipendi e Sanità Mentale: a 0 il personale si ammutina
@@ -600,8 +611,90 @@ func _make_link_bar() -> void:
 
 func _show_link_bar(on: bool) -> void:
 	link_bar.visible = on
-	for toggle: Button in [build_toggle, robot_toggle, power_toggle, staff_toggle]:
-		toggle.visible = not on
+	_update_toolbar()
+
+
+## Gli attrezzi della rete o dell'impianto prendono il posto dei pulsanti dei pannelli.
+func _update_toolbar() -> void:
+	for toggle: Button in [build_toggle, robot_toggle, power_toggle, staff_toggle, %PlantButton]:
+		toggle.visible = not (link_bar.visible or power_board.bar.visible)
+
+
+# --- Impianto elettrico ---
+
+var power_board := PowerBoard.new()
+
+
+func _make_power_board() -> void:
+	add_child(power_board)
+	power_board.setup(self, section_view)
+	power_board.bar.add_theme_constant_override("separation", %Toolbar.get_theme_constant("separation"))
+	%Toolbar.add_child(power_board.bar)
+	%Toolbar.move_child(power_board.bar, 0)
+	%MapStage.add_child(power_board.box_panel)
+	for button: Button in [%PlantButton, %OpenPlantButton, %ShowPlantButton]:
+		button.pressed.connect(show_power_view.bind(true))
+	connect_button.pressed.connect(_on_connect_room)
+
+
+## Passa alla vista dell'impianto elettrico, o torna a quella normale.
+func show_power_view(on: bool) -> void:
+	_stop_assigning()
+	_stop_building()
+	show_right_panel("")
+	section_view.power_report = _last_grid_report
+	section_view.show_electric(on)
+	power_board.bar.visible = on
+	_update_toolbar()
+	if on:
+		power_board.use("")
+	else:
+		power_board.close_box()
+		_show_error("")
+
+
+## «Collega»: la linea più economica dalla stanza a un Generatore che abbia ancora kW.
+func _on_connect_room() -> void:
+	var open_box: Vector2i = _last_grid_report.get("open_box", {}).get(_selected_room_id, BaseLayout.NO_CELL)
+	if open_box != BaseLayout.NO_CELL:
+		show_power_view(true)
+		power_board.show_box(open_box)
+		return
+	var plan := power_manager.plan_connection(_selected_room_id)
+	if plan["error"] != "":
+		_refuse(plan["error"])
+	elif power_board.lay(plan["kind"], plan["path"]) and plan["weak"]:
+		_show_error("Collegata, ma i Generatori non hanno abbastanza kW per tutti: ne serve un altro" if _last_grid_report["capacity"] > 0.0 \
+			else "Collegata. Si accenderà quando un Manutentore farà partire il Generatore")
+
+
+## Il pulsante «Collega» c'è solo quando serve: stanza staccata, o al buio perché la linea è piena.
+func _update_connect_button(room: RoomData) -> void:
+	var why: String = _last_grid_report.get("why", {}).get(room.id, "")
+	var alone := room.type in [RoomData.RoomType.GENERATORE, RoomData.RoomType.ACCUMULATORE] and _is_alone(room.id)
+	connect_button.visible = Wiring.required and room.is_active and (why in ["staccata", "linea", "fusibile", "interruttore"] or alone or room.on_battery)
+	if not connect_button.visible:
+		return
+	if why in ["fusibile", "interruttore"]:
+		connect_button.disabled = false
+		connect_button.text = "🔌 Apri la scatola"
+		connect_button.tooltip_text = "Il suo ramo è staccato: %s dalla scatola di derivazione" % (
+			"ripristina il fusibile" if why == "fusibile" else "riaccendilo")
+		return
+	var plan := power_manager.plan_connection(room.id)
+	connect_button.disabled = plan["error"] != ""
+	connect_button.text = "🔌 Collega" if plan["error"] != "" else "🔌 %s (%d⚙️)" % [
+		"Seconda linea" if why == "linea" else "Collega", plan["cost"]]
+	connect_button.tooltip_text = plan["error"] if plan["error"] != "" else "Tira la %s più corta fino a %s. Per scegliere tu dove passa apri l'impianto (E)" % [
+		String(Wiring.NAMES[plan["kind"]]).to_lower(), "una linea o un Generatore che abbia kW liberi" if not plan["weak"] else "un Generatore"]
+
+
+## Un Generatore (o un Accumulatore) che non è unito a nessun altro Generatore.
+func _is_alone(id: int) -> bool:
+	var net: PowerNet = GameState.base_graph.power_net()
+	var others := net.generators()
+	others.erase(net.room_node[id])
+	return not others.is_empty() and not net.reach(others).has(net.room_node[id])
 
 
 ## Da adesso trascinare sulla mappa disegna: si va avanti finché non si preme «Fatto».
@@ -617,8 +710,11 @@ func _start_drawing(kind: String) -> void:
 	_show_error(_LINK_HINTS[kind])
 
 
-## Smette di costruire (stanze o rete).
+## Smette di costruire (stanze, rete o canaline).
 func _stop_building() -> void:
+	if section_view.electric:
+		for tool: String in power_board.tools:
+			power_board.tools[tool].set_pressed_no_signal(false)
 	section_view.stop_placing()
 	_show_link_bar(false)
 
@@ -676,8 +772,12 @@ func _place_room(room_type: RoomData.RoomType, cell: Vector2i) -> void:
 	_selected_room_id = room_id
 	_refresh_ui()
 	var graph: BaseGraph = GameState.base_graph
-	if graph.nodes.size() > 1 and graph.get_neighbors(room_id, "corridoio").is_empty():
+	var isolated := graph.nodes.size() > 1 and graph.get_neighbors(room_id, "corridoio").is_empty()
+	if isolated:
 		_show_error("Stanza isolata: portale accanto un corridoio o una scala, da «🏗 Costruisci»")
+	if connect_button.visible and not connect_button.disabled:
+		_show_error("%s la corrente: premi «🔌 Collega» nel riquadro, oppure tira tu una canalina dall'impianto (E)" % (
+			"Stanza isolata: le serve un corridoio o una scala. E manca" if isolated else "Manca"))
 
 
 func _on_upgrade_room() -> void:
@@ -744,6 +844,7 @@ func _on_room_selected(room_id: int) -> void:
 		tube_button.set_pressed_no_signal(false)
 		_connect_tube(_selected_room_id, room_id)
 	_selected_room_id = room_id
+	power_board.close_box()
 	Audio.play("seleziona")
 	_refresh_ui()
 
@@ -1045,7 +1146,7 @@ func _launch_with_scramble() -> void:
 			var room_name := _room_name(hit_id)
 			# Feriti prima del danno: se la stanza crolla, il personale viene liberato
 			var hurt := wellbeing_manager.on_room_hit(hit_id)
-			damage_manager.apply_damage_to_room(hit_id, damage)
+			damage_manager.apply_damage_to_room(hit_id, damage, "attacco nemico")
 			message += "il Robot parte, ma il nemico colpisce %s (%d danni%s)." % [
 				room_name, damage, _injury_text(hurt)]
 		ScrambleTime.Zone.ROSSA:
@@ -1205,8 +1306,8 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	var hit_id: int = room_ids[randi() % room_ids.size()]
 	var room_name: String = RoomData.RoomType.keys()[GameState.base_graph.nodes[hit_id].type].capitalize()
 	var hurt := wellbeing_manager.on_room_hit(hit_id)
-	damage_manager.apply_damage_to_room(hit_id, damage)
-	_log_event("Sconfitta! Recuperate %d Leghe dai rottami. Il nemico colpisce %s (%d danni%s): ripara con un Manutentore e usa 🔧 Ripristina collegamenti.%s" % [
+	damage_manager.apply_damage_to_room(hit_id, damage, "attacco nemico")
+	_log_alert("Sconfitta! Recuperate %d Leghe dai rottami. Il nemico colpisce %s (%d danni%s): ripara con un Manutentore e usa 🔧 Ripristina collegamenti.%s" % [
 		rewards.get("leghe", 0), room_name, damage, _injury_text(hurt), injured_text])
 	_show_fight_report(false, ["Recuperate %d⚙️ Leghe dai rottami." % rewards.get("leghe", 0),
 		"Il nemico arriva alla base e colpisce %s (%d danni%s): ripara con un Manutentore e usa 🔧 Ripristina collegamenti." % [
@@ -1423,7 +1524,7 @@ func _nemesis_aftermath() -> String:
 	if combat_manager.base_hits > 0 and not room_ids.is_empty():
 		var hit_id: int = room_ids[randi() % room_ids.size()]
 		var room_name := _room_name(hit_id)
-		damage_manager.apply_damage_to_room(hit_id, combat_manager.base_hits)
+		damage_manager.apply_damage_to_room(hit_id, combat_manager.base_hits, "teletrasporto nemico")
 		texts.append("I Viaggiatori si sono teletrasportati nella base: %s colpita (%d danni)." % [room_name, combat_manager.base_hits])
 		combat_manager.base_hits = 0
 	if combat_manager.encounter.get("ability", "") == "sciame" and not room_ids.is_empty():
@@ -1485,13 +1586,14 @@ func _on_staff_event_choice(event: Dictionary, choice: StaffEventsManager.Choice
 
 func _on_biome_report(report: Dictionary) -> void:
 	if not report["dead"].is_empty():
-		_log_event("💨 DECOMPRESSIONE in %s! Morti: %s." % [", ".join(report["breached"]), ", ".join(report["dead"])])
+		_log_alert("💨 DECOMPRESSIONE in %s! Morti: %s." % [", ".join(report["breached"]), ", ".join(report["dead"])])
 	elif not report["breached"].is_empty():
-		_log_event("💨 DECOMPRESSIONE in %s: stanza inagibile, ripara con un Manutentore." % ", ".join(report["breached"]))
+		_log_alert("💨 DECOMPRESSIONE in %s: stanza inagibile, ripara con un Manutentore." % ", ".join(report["breached"]))
 	elif report["earthquake"] != "":
-		_log_event("🌍 TERREMOTO! Colpita %s: controlla danni, corridoi e cavi." % report["earthquake"])
+		_log_alert("🌍 TERREMOTO! Colpita %s (−%d HP, e meno alle stanze vicine): per ripararla in fretta assegnale un Manutentore." % [
+			report["earthquake"], BiomeManager.EARTHQUAKE_DAMAGE])
 	elif not report["flooded"].is_empty():
-		_log_event("🌊 ALLAGAMENTO in %s! Manda un Manutentore o usa le pompe (%d💰)." % [
+		_log_alert("🌊 ALLAGAMENTO in %s! Manda un Manutentore o usa le pompe (%d💰)." % [
 			", ".join(report["flooded"]), BiomeManager.PUMP_COST])
 	elif not report["drained"].is_empty():
 		_log_event("🌊 Svuotata: %s" % ", ".join(report["drained"]))
@@ -1519,7 +1621,7 @@ func _on_quantum_cycle(report: Dictionary) -> void:
 
 func _on_psychic_cycle(report: Dictionary) -> void:
 	if not report["outbursts"].is_empty():
-		_log_event("🌀 FOLLIA! %s. Mandalo al Bar finché lo Stress non scende a %d." % [
+		_log_alert("🌀 FOLLIA! %s. Mandalo al Bar finché lo Stress non scende a %d." % [
 			"; ".join(report["outbursts"]), PsychicManager.RECOVERY_STRESS])
 	elif not report["recovered"].is_empty():
 		_log_event("🌀 Torna lucido: %s" % ", ".join(report["recovered"]))
@@ -1570,7 +1672,7 @@ func _on_flip_polarity() -> void:
 
 func _on_nuclear_cycle(report: Dictionary) -> void:
 	if report["meltdown"]:
-		_log_event("☢ MELTDOWN! Esplode %s: tutto il personale è ferito e la Sanità crolla. Smaltisci le Scorie!" % (
+		_log_alert("☢ MELTDOWN! Esplode %s: tutto il personale è ferito e la Sanità crolla. Smaltisci le Scorie!" % (
 			report["meltdown_room"] if report["meltdown_room"] != "" else "il reattore"))
 	elif report["radiation"] and not error_label.text.begins_with("BLACKOUT"):
 		_show_error("☢ Radiazioni: %d Scorie nella base. Il personale perde Salute: costruisci Depositi o smaltiscile." % GameState.scorie)
@@ -1607,21 +1709,32 @@ func _update_waste_label() -> void:
 	dispose_button.disabled = GameState.scorie <= 0
 
 
+var _burned_wires := 0
+
+
+func _report_burned_wires() -> void:
+	_log_event("🔌 %s: la ripara un Manutentore, o rifalla dall'impianto (E)" % (
+		"Bruciata una canalina" if _burned_wires == 1 else "Bruciate %d canaline" % _burned_wires))
+	_burned_wires = 0
+
+
 ## Avvisa delle stanze appena saltate nel blackout.
 func _report_grid_events(report: Dictionary) -> void:
-	if report["surged"].is_empty() and report["fuses_blown"].is_empty():
+	if report["surged"].is_empty() and report["boxes_blown"].is_empty():
 		return
 	var parts: Array[String] = []
+	for cell: Vector2i in report["boxes_blown"]:
+		parts.append("il ramo oltre la scatola al piano %d (fusibile saltato)" % -cell.y)
 	for id in report["surged"]:
 		parts.append("%s (sovratensione, -%d HP%s)" % [_room_name(id), PowerManager.SURGE_DAMAGE,
 			_injury_text(wellbeing_manager.on_room_hit(id, WellbeingManager.SURGE_INJURY))])
-	for id in report["fuses_blown"]:
-		parts.append("%s (fusibile saltato)" % _room_name(id))
 	var advice := "Costruisci Accumulatori per la notte" if GameState.energy_type == GameData.EnergyType.FOTONICA and not GameState.is_daytime() \
 		else "Potenzia o aggiungi Generatori, o spegni qualche stanza"
+	if report["load"] <= report["capacity"] and "linea" in report["why"].values():
+		advice = "I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)"
 	Audio.play("corrente_giu")
 	Audio.play("guasto", 0.0, 1.0, 0.25)
-	_log_event("BLACKOUT! Carico %.0f kW su %.0f: saltano %s. %s." % [
+	_log_alert("BLACKOUT! Carico %.0f kW su %.0f: saltano %s. %s." % [
 		report["load"], report["capacity"], ", ".join(parts), advice
 	])
 
@@ -1645,29 +1758,6 @@ func _on_power_toggle() -> void:
 	Audio.play("corrente_su" if graph.nodes[_selected_room_id].is_active else "corrente_giu", -4.0)
 
 
-func _on_fuse() -> void:
-	var graph: BaseGraph = GameState.base_graph
-	if not graph.nodes.has(_selected_room_id):
-		return
-	var room: RoomData = graph.nodes[_selected_room_id]
-	if room.fuse_blown:
-		if error_handler.check_build_resources(RoomData.FUSE_RESET_COST):
-			base_manager.reset_fuse(_selected_room_id)
-			Audio.play("corrente_su", -4.0)
-	elif not room.has_fuse:
-		if error_handler.check_build_resources(RoomData.FUSE_COST):
-			base_manager.install_fuse(_selected_room_id)
-			Audio.play("ripara")
-
-
-func _on_ups() -> void:
-	if not GameState.base_graph.nodes.has(_selected_room_id):
-		return
-	if error_handler.check_upgrade_resources(RoomData.UPS_METAL_COST, RoomData.UPS_DATA_COST):
-		base_manager.install_ups(_selected_room_id)
-		Audio.play("ripara")
-
-
 ## Il segnale appeso nella stanza per ogni stato della corrente che non sia quello normale
 const _POWER_SIGNS := {"⏻": "spento", "⛔": "fusibile", "❌": "senza_cavo", "⚫": "buio", "🔋": "batteria"}
 
@@ -1678,14 +1768,17 @@ func _power_status(id: int) -> String:
 	var room: RoomData = graph.nodes[id]
 	if not room.is_active:
 		return "⏻"   # spenta dal pannello
-	if room.fuse_blown:
-		return "⛔"   # fusibile saltato
-	if not graph.is_connected_to_energy(id):
-		return "❌"   # nessun cavo verso un Generatore
+	if room.on_battery:
+		return "🔋"   # staccata dai Generatori, la tiene accesa un Accumulatore
+	match _last_grid_report.get("why", {}).get(id, ""):
+		"fusibile":
+			return "⛔"   # il fusibile del suo ramo è saltato
+		"interruttore":
+			return "⏻"   # il suo ramo è spento dalla scatola
+	if not _last_grid_report.get("connected", {}).has(id):
+		return "❌"   # nessuna canalina verso un Generatore
 	if not room.powered:
 		return "⚫"   # blackout
-	if id in _last_grid_report.get("on_ups", []):
-		return "🔋"   # a batteria
 	return "⚡"
 
 
@@ -1699,6 +1792,16 @@ func _update_grid_label() -> void:
 	if not report.get("blackout", []).is_empty():
 		var dark: int = report["blackout"].size()
 		grid_label.text += "\nBlackout: %s al buio" % ("1 stanza" if dark == 1 else "%d stanze" % dark)
+	var why: Array = report.get("why", {}).values()
+	var backed: int = GameState.base_graph.nodes.values().filter(func(r): return r.on_battery).size()
+	if backed > 0:
+		grid_label.text += "\n🔋 Staccate dai Generatori, vanno ad Accumulatori: %d" % backed
+	if why.has("fusibile"):
+		grid_label.text += "\n🧯 Fusibile saltato: %d stanze al buio" % why.count("fusibile")
+	if why.has("staccata"):
+		grid_label.text += "\n🔌 Stanze non collegate: %d" % why.count("staccata")
+	if why.has("linea"):
+		grid_label.text += "\n🔌 Linee che non reggono: %s al buio" % ("1 stanza" if why.count("linea") == 1 else "%d stanze" % why.count("linea"))
 	for lab_id in GameState.research:
 		grid_label.text += "\n🔬 %s: %d%%" % [TechData.TECHS[GameState.research[lab_id]["tech"]]["name"],
 			int(ResearchManager.progress_ratio(lab_id) * 100)]
@@ -1721,14 +1824,16 @@ func _update_grid_label() -> void:
 		var flow: float = report["battery_flow"]
 		grid_label.text += "\n🔋 Accumulatori: %.0f / %.0f (%s)" % [report["battery_charge"], report["battery_max"],
 			"in carica +%.0f kW" % flow if flow > 0.0 else ("eroga %.0f kW" % -flow if flow < 0.0 else "fermi")]
-	if overload:
-		grid_label.add_theme_color_override("font_color", UiPalette.DANGER)
+	if overload or not why.is_empty():
 		power_toggle.text = "⚡ Rete e mercato ⚠"
 		power_toggle.add_theme_color_override("font_color", UiPalette.WARNING)
 	else:
-		grid_label.remove_theme_color_override("font_color")
 		power_toggle.text = "⚡ Rete e mercato"
 		power_toggle.remove_theme_color_override("font_color")
+	if overload:
+		grid_label.add_theme_color_override("font_color", UiPalette.DANGER)
+	else:
+		grid_label.remove_theme_color_override("font_color")
 
 
 # --- Stipendi, Sanità Mentale e Game Over ---
@@ -1831,7 +1936,7 @@ func _open_manual(page: String = "") -> void:
 
 ## Che cosa indicare sullo schermo per il passo del tutorial (null se niente).
 func _guide_target() -> Control:
-	if tutorial_manager.is_complete() or not tutorial_panel.visible or section_view.is_building() or _assigning != null \
+	if tutorial_manager.is_complete() or not tutorial_panel.visible or section_view.is_building() or section_view.electric or _assigning != null \
 			or manual.visible or _combat_view != null or story_overlay.visible:
 		return null
 	var step := tutorial_manager.current_step
@@ -1840,7 +1945,11 @@ func _guide_target() -> Control:
 	match step:
 		TutorialManager.TutorialStep.WELCOME, TutorialManager.TutorialStep.ECONOMY:
 			return hud.leghe_label
+		TutorialManager.TutorialStep.WIRING:
+			return connect_button if room_box.visible and connect_button.visible else null
 		TutorialManager.TutorialStep.BUILD_POWER, TutorialManager.TutorialStep.GRID:
+			if room_box.visible and connect_button.visible:
+				return connect_button
 			return build.call("BuildGenerator")
 		TutorialManager.TutorialStep.BUILD_ROOMS:
 			var missing := tutorial_manager.get_missing_rooms()
@@ -1941,7 +2050,9 @@ func _refresh_ui(update_grid: bool = true) -> void:
 	var signs := {}
 	for id in graph.nodes:
 		signs[id] = _room_signs(id)
+	section_view.power_report = _last_grid_report
 	section_view.refresh(signs, _selected_room_id)
+	power_board.refresh()
 	elevator_button.disabled = not ResearchManager.has(BaseLayout.ELEVATOR_TECH)
 
 	_update_info_panel()
@@ -1958,7 +2069,7 @@ func _room_signs(id: int) -> Array[String]:
 		found.append("acqua")
 	if room.infested:
 		found.append("parassiti")
-	if room.hp < room.max_hp * 0.33:
+	if room.hp < room.max_hp:
 		found.append("danno")
 	if XenoManager.is_active() and room.type == RoomData.RoomType.GENERATORE and not room.fed:
 		found.append("fame")
@@ -1984,8 +2095,6 @@ func _update_info_panel() -> void:
 		tube_button.disabled = true
 		restore_button.disabled = true
 		power_toggle_button.disabled = true
-		fuse_button.disabled = true
-		ups_button.disabled = true
 		polarity_button.visible = false
 		pest_control_button.visible = false
 		pump_button.visible = false
@@ -1996,7 +2105,7 @@ func _update_info_panel() -> void:
 	var missing := base_manager.missing_links(_selected_room_id)
 	restore_button.disabled = missing["corridors"] + missing["cables"] == 0
 	restore_button.text = "🔧 Ripristina collegamenti" if restore_button.disabled else \
-		"🔧 Ripristina %d porte e %d cavi (%d⚙️ + %d⚡)" % [missing["corridors"], missing["cables"],
+		"🔧 Ripristina %d porte e %d attacchi (%d⚙️ + %d⚡)" % [missing["corridors"], missing["cables"],
 		5 * missing["corridors"] + 3 * missing["cables"], 2 * missing["cables"]]
 
 	var room: RoomData = graph.nodes[_selected_room_id]
@@ -2009,17 +2118,14 @@ func _update_info_panel() -> void:
 		%RoomStaff.add_child(UiBits.named_portrait(s))
 
 	var passages := {}
-	var cavi := 0
 	for edge in graph.get_edges_for_node(_selected_room_id):
 		if edge["type"] == "corridoio":
 			var kind: String = edge.get("kind", BaseGraph.PORTA)
 			passages[kind] = passages.get(kind, 0) + 1
-		elif edge["type"] == "cavo_energia":
-			cavi += 1
 	var passage_parts := []
 	for kind in BaseLayout.PASSAGE_NAMES:
 		if passages.has(kind):
-			passage_parts.append("%d %s" % [passages[kind], BaseLayout.PASSAGE_NAMES[kind].to_lower()])
+			passage_parts.append("%d %s" % [passages[kind], (BaseLayout.PASSAGE_NAMES if passages[kind] == 1 else BaseLayout.PASSAGE_PLURALS)[kind].to_lower()])
 	var doors := graph.doors_of(_selected_room_id).size()
 	if doors > 0:
 		var reached := graph.network_links(_selected_room_id).size()
@@ -2065,11 +2171,12 @@ func _update_info_panel() -> void:
 	elif room.type == RoomData.RoomType.ACCUMULATORE:
 		power_text = "Carica %.0f / %.0f kW·ciclo | Eroga fino a %.0f kW" % [
 			room.battery_charge, power_manager.get_battery_storage(room), power_manager.get_battery_rate(room)]
+		var given: float = _last_grid_report.get("given", {}).get(room.id, 0.0)
+		if given > 0.0:
+			var left := int(room.battery_charge / given * ResourceManager.BASE_PRODUCTION_INTERVAL)
+			power_text += "\n🔋 Sta dando %s kW: ancora %d min e %02d s" % [PowerArt.kw(given), left / 60, left % 60]
 	else:
 		power_text = "Carico %.0f kW" % room.get_load_kw()
-		power_text += " | Fusibile: %s" % ("SALTATO" if room.fuse_blown else ("sì" if room.has_fuse else "no"))
-		if room.has_ups:
-			power_text += " | UPS %d/%d" % [room.ups_charge, PowerManager.UPS_MAX_CHARGE]
 		if MagneticManager.is_interfered(room.id):
 			power_text += "\n〰 Interferenza magnetica (Generatore collegato): Laboratorio −30%, Infermeria cura meno"
 
@@ -2092,18 +2199,28 @@ func _update_info_panel() -> void:
 		power_text += "\n🐛 INFESTATA: non lavora e chi c'è dentro si ammala. Assegna un Addetto Sicurezza o disinfesta."
 
 	room_title.text = "%s — Livello %d/%d" % [type_name, room.level, room.max_level]
-	info_label.text = "HP %d/%d — Piano %d — ID %d\nEnergia: %s %s | Passaggi: %s | Cavi: %d\n%s%s%s" % [
-		room.hp, room.max_hp, -room.position.y, _selected_room_id,
-		_power_status(_selected_room_id), _POWER_STATUS_NAMES[_power_status(_selected_room_id)],
-		passage_text, cavi, power_text, production_text, "\nNella stanza:" if not here.is_empty() else "\nNella stanza: nessuno"
+	var damage := ""
+	if room.hp < room.max_hp:
+		damage = "\n💥 ROVINATA%s. La ripara un Manutentore libero, piano; uno assegnato qui fa prima." % (
+			" da: " + room.damage_text() if not room.damage_by.is_empty() else "")
+	info_label.text = "HP %d/%d — Piano %d — ID %d%s\nEnergia: %s %s | Passaggi: %s\n%s%s%s" % [
+		room.hp, room.max_hp, -room.position.y, _selected_room_id, damage,
+		_power_status(_selected_room_id), _power_status_name(_selected_room_id),
+		passage_text, power_text, production_text, "\nNella stanza:" if not here.is_empty() else "\nNella stanza: nessuno"
 	]
 	_update_power_buttons(room)
+	_update_connect_button(room)
 	_place_room_box()
 	_fit_room_box.call_deferred()
 
 	upgrade_button.disabled = not room.can_upgrade()
 	upgrade_button.text = "⬆ Potenzia (%d⚙️ %d💰 %d💾)" % [room.get_upgrade_metal_cost(), room.get_upgrade_funds_cost(), room.get_upgrade_research_cost()] \
 		if room.can_upgrade() else "Livello massimo"
+	# Un livello in più chiede altri kW: meglio saperlo prima
+	var more: float = RoomData.LOAD_KW[room.type]
+	var short := room.can_upgrade() and room.powered and more > 0.0 and power_manager.spare_for(room.id, more) < more - PowerNet.EPS
+	upgrade_button.tooltip_text = "⚠ Chiederà %.0f kW in più, e qui non ne arrivano altri: servono una linea più grossa o più Generatori" % more if short \
+		else "Un livello in più: +%.0f kW di carico" % more if more > 0.0 else ""
 
 
 ## Effetto delle stanze di cura e sociali sul personale, mostrato nella scheda
@@ -2121,9 +2238,18 @@ const _ROOM_EFFECTS := {
 }
 
 const _POWER_STATUS_NAMES := {
-	"⚡": "alimentata", "🔋": "a batteria (UPS)", "⚫": "BLACKOUT",
-	"⛔": "fusibile saltato", "⏻": "spenta", "❌": "non collegata"
+	"⚡": "alimentata", "🔋": "solo dagli Accumulatori: la linea verso i Generatori è interrotta", "⚫": "BLACKOUT",
+	"⛔": "fusibile del ramo saltato", "⏻": "spenta", "❌": "non collegata"
 }
+
+
+func _power_status_name(id: int) -> String:
+	var why: String = _last_grid_report.get("why", {}).get(id, "")
+	if why == "interruttore":
+		return "ramo spento dalla scatola"
+	if _power_status(id) == "⚫" and why != "":
+		return "BLACKOUT: la linea non regge" if why == "linea" else "BLACKOUT: mancano kW"
+	return _POWER_STATUS_NAMES[_power_status(id)]
 
 
 ## Pulsanti del Pannello di controllo per la stanza selezionata.
@@ -2131,16 +2257,6 @@ func _update_power_buttons(room: RoomData) -> void:
 	power_toggle_button.disabled = false
 	power_toggle_button.text = "⏻ Spegni" if room.is_active else "⏻ Accendi"
 
-	# Fusibili e UPS proteggono chi assorbe energia, non i Generatori
-	var is_generator := room.type in [RoomData.RoomType.GENERATORE, RoomData.RoomType.ACCUMULATORE]
-	fuse_button.disabled = is_generator or (room.has_fuse and not room.fuse_blown)
-	if room.fuse_blown:
-		fuse_button.text = "🔁 Ripristina fusibile (%d⚙️)" % RoomData.FUSE_RESET_COST
-	elif room.has_fuse:
-		fuse_button.text = "Fusibile installato"
-	else:
-		fuse_button.text = "🧯 Fusibile (%d⚙️)" % RoomData.FUSE_COST
-	ups_button.disabled = is_generator or room.has_ups
 	polarity_button.visible = MagneticManager.is_active() and room.type == RoomData.RoomType.GENERATORE
 	polarity_button.text = "🧲 Inverti polo (%d⚙️)" % MagneticManager.FLIP_COST
 	pest_control_button.visible = room.infested
@@ -2148,12 +2264,10 @@ func _update_power_buttons(room: RoomData) -> void:
 	demolish_button.disabled = no_demolition != ""
 	demolish_button.text = "🧨 Demolisci (−%d💰 +%d⚙️)" % [room.demolition_cost(), room.demolition_refund()]
 	demolish_button.tooltip_text = no_demolition if no_demolition != "" else \
-		"Toglie la stanza e libera lo spazio: rende metà delle Leghe spese, meno se è danneggiata"
+		"Toglie la stanza e libera lo spazio: rende il 30% delle Leghe spese, meno se è danneggiata. Le canaline restano"
 	pump_button.visible = room.flooded
 	pump_button.text = "🌊 Pompe (%d💰)" % BiomeManager.PUMP_COST
 	pest_control_button.text = "🐛 Disinfesta (%d💰)" % XenoManager.PEST_CONTROL_COST
-	ups_button.text = "UPS installato" if room.has_ups \
-		else "🔋 UPS (%d⚙️ + %d💾)" % [RoomData.UPS_METAL_COST, RoomData.UPS_DATA_COST]
 
 
 # --- Pausa tattica e registro degli eventi ---
@@ -2273,6 +2387,7 @@ func _on_empty_clicked() -> void:
 	if _assigning != null:
 		_cancel_assigning()
 	else:
+		power_board.close_box()
 		close_room_box()
 
 
@@ -2288,6 +2403,15 @@ func _place_room_box() -> void:
 	var left: float = 8.0 + (staff_panel.size.x + 8.0 if staff_panel.visible else 0.0)
 	room_box.offset_left = left
 	room_box.offset_right = left + 440.0
+	_place_status_box()
+
+
+## Il messaggio sta in mezzo, in basso; se c'è il riquadro della stanza si sposta per non coprirlo.
+func _place_status_box() -> void:
+	var middle: float = %MapStage.size.x / 2.0
+	var free: float = room_box.offset_right + 8.0 if room_box.visible else 8.0
+	status_box.offset_left = maxf(-320.0, free - middle)
+	status_box.offset_right = minf(status_box.offset_left + 640.0, middle - 8.0)
 
 
 ## Altezza della parte che scorre del riquadro: tutto il testo, ma senza coprire la mappa
@@ -2316,6 +2440,8 @@ func _update_alarm() -> void:
 		_alarm_opened = true
 		if link_bar.visible:
 			_stop_building()
+		elif section_view.electric:
+			show_power_view(false)
 		show_right_panel("robot")
 	elif not alarm and _alarm_opened:
 		_alarm_opened = false
@@ -2329,10 +2455,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.keycode == KEY_P:
 		set_time_paused(not time_paused)
 		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_E and not manual.visible:
+		show_power_view(not section_view.electric)
+		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_ESCAPE:
 		# Un passo alla volta: manuale, costruzione, riquadro della stanza, cassetti
 		if manual.visible:
 			_close_manual()
+		elif section_view.electric and section_view.drawing == "" and power_board.box_panel.visible:
+			power_board.close_box()
+		elif section_view.electric and section_view.drawing == "" and not room_box.visible:
+			show_power_view(false)
+		elif section_view.electric and section_view.is_building():
+			power_board.use("")
 		elif section_view.is_building():
 			var had_bar := link_bar.visible
 			_stop_building()
@@ -2368,6 +2503,13 @@ func _log_event(message: String) -> void:
 	_show_error(message)
 
 
+## Un evento che danneggia la base: resta nel registro come gli altri, ma il messaggio è rosso e
+## si ferma più a lungo.
+func _log_alert(message: String) -> void:
+	_log_event(message)
+	status_box.theme_type_variation = RobosawaTheme.ALERT_PANEL
+
+
 ## Una cosa che non si può fare: il messaggio, col suono dell'errore.
 func _refuse(message: String) -> void:
 	Audio.play("errore")
@@ -2377,9 +2519,11 @@ func _refuse(message: String) -> void:
 func _show_error(message: String) -> void:
 	# Riquadro in basso sopra la mappa, visibile solo mentre c'è un messaggio
 	error_label.text = message
+	status_box.theme_type_variation = RobosawaTheme.STATUS_PANEL
+	_place_status_box()
 	status_box.visible = message != ""
-	# Svuota dopo 3 secondi, solo se nel frattempo non è arrivato un altro messaggio
-	get_tree().create_timer(3.0).timeout.connect(func():
+	# Resta il tempo di leggerlo, a meno che nel frattempo ne arrivi un altro
+	get_tree().create_timer(maxf(3.0, message.length() / 15.0)).timeout.connect(func():
 		if error_label.text == message:
 			error_label.text = ""
 			status_box.visible = false

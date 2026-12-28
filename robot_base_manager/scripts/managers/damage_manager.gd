@@ -4,12 +4,20 @@ extends Node
 
 const MAX_PROPAGATION_DEPTH := 2
 const REPAIR_INTERVAL := 5.0
+## Aggiunto alla causa per le stanze che il colpo raggiunge passando da un'altra
+const ECHO := " (di riflesso)"
 
 ## Una casella della rete è crollata: non ci si passa finché non è riparata del tutto
 signal passage_collapsed(cell: Vector2i)
 signal passage_reopened(cell: Vector2i)
+## Una canalina è bruciata: non passa più corrente finché non è riparata o rifatta
+signal wire_burned(wire: Vector3i)
+## Una stanza è andata distrutta
+signal room_destroyed(room: RoomData)
 
 var repair_timer: float = 0.0
+var _echo := ""
+var _origin := -1       # la stanza colpita: il suo stesso colpo non le torna indietro
 
 
 func _process(delta: float) -> void:
@@ -20,8 +28,8 @@ func _process(delta: float) -> void:
 
 
 ## Applica danno a una stanza con riduzione da Addetti_Sicurezza (-20% per addetto).
-## Poi propaga il danno nel grafo.
-func apply_damage_to_room(room_id: int, damage: float) -> void:
+## Poi propaga il danno nel grafo. La causa resta scritta sulla stanza finché non è riparata.
+func apply_damage_to_room(room_id: int, damage: float, cause := "colpo") -> void:
 	var graph: BaseGraph = GameState.base_graph
 	if graph == null or not graph.nodes.has(room_id):
 		return
@@ -31,7 +39,10 @@ func apply_damage_to_room(room_id: int, damage: float) -> void:
 
 	# Applica danno alla stanza
 	var room: RoomData = graph.nodes[room_id]
-	room.hp -= int(reduced_damage)
+	room.take_damage(int(reduced_damage), cause)
+	_echo = cause if cause.ends_with(ECHO) else cause + ECHO
+	_origin = room_id
+	_damage_wires(room.cells(), reduced_damage)
 	if room.hp <= 0:
 		_destroy_room(room_id)
 		return
@@ -68,10 +79,10 @@ func _propagate_damage(room_id: int, damage: float, depth: int) -> void:
 				_destroy_edge(edge)
 				continue
 			# 50% danno alla stanza vicina (Req 9.4)
-			if graph.nodes.has(neighbor_id):
+			if graph.nodes.has(neighbor_id) and neighbor_id != _origin:
 				var room_damage: float = damage * 0.50 * propagation_reduction
 				var neighbor: RoomData = graph.nodes[neighbor_id]
-				neighbor.hp -= int(room_damage)
+				neighbor.take_damage(int(room_damage), _echo)
 				if neighbor.hp <= 0:
 					_destroy_room(neighbor_id)
 				else:
@@ -84,10 +95,10 @@ func _propagate_damage(room_id: int, damage: float, depth: int) -> void:
 				_destroy_edge(edge)
 				continue
 			# 25% danno alla stanza vicina (Req 9.5)
-			if graph.nodes.has(neighbor_id):
+			if graph.nodes.has(neighbor_id) and neighbor_id != _origin:
 				var room_damage: float = damage * 0.25 * propagation_reduction
 				var neighbor: RoomData = graph.nodes[neighbor_id]
-				neighbor.hp -= int(room_damage)
+				neighbor.take_damage(int(room_damage), _echo)
 				if neighbor.hp <= 0:
 					_destroy_room(neighbor_id)
 				else:
@@ -108,7 +119,7 @@ func _spread_in_network(room_id: int, damage: float, reduction: float, depth: in
 		steps[cell] = 1
 	var at_door := {}
 	for id: int in graph.nodes:
-		if id != room_id:
+		if id != room_id and id != _origin:
 			for cell in graph.doors_of(id):
 				at_door.get_or_add(cell, []).append(id)
 	var reached := {}
@@ -131,7 +142,7 @@ func _spread_in_network(room_id: int, damage: float, reduction: float, depth: in
 		if not graph.nodes.has(id):
 			continue
 		var neighbor: RoomData = graph.nodes[id]
-		neighbor.hp -= int(reached[id])
+		neighbor.take_damage(int(reached[id]), _echo)
 		if neighbor.hp <= 0:
 			_destroy_room(id)
 		else:
@@ -146,10 +157,27 @@ func damage_passage(cell: Vector2i, amount: int) -> bool:
 	var p: Dictionary = graph.passages[cell]
 	p["hp"] = maxi(p["hp"] - amount, 0)
 	if p["hp"] > 0:
+		_damage_wires([cell], amount)
 		return false
+	_damage_wires([cell], 1000)     # il crollo trancia anche le canaline
 	passage_collapsed.emit(cell)
 	GameState.room_changed.emit()
 	return true
+
+
+## Le canaline che passano da quelle caselle prendono una parte del colpo.
+func _damage_wires(cells: Array, damage: float) -> void:
+	var graph: BaseGraph = GameState.base_graph
+	var hit := {}
+	for cell: Vector2i in cells:
+		for wire in Wiring.arms(graph, cell):
+			hit[wire] = true
+	for wire: Vector3i in hit:
+		var w: Dictionary = graph.wires[wire]
+		if w["hp"] > 0:
+			w["hp"] = maxi(w["hp"] - int(damage * Wiring.DAMAGE_SHARE), 0)
+			if w["hp"] <= 0:
+				wire_burned.emit(wire)
 
 
 ## Riduzione danno da Addetti_Sicurezza: -20% per addetto (Req 9.12).
@@ -184,8 +212,11 @@ func _destroy_room(room_id: int) -> void:
 	if graph == null:
 		return
 
+	var room: RoomData = graph.nodes.get(room_id)
 	StaffManager.release_room(room_id)
 	graph.remove_room(room_id)
+	if room != null:
+		room_destroyed.emit(room)
 	GameState.room_changed.emit()
 
 
@@ -222,7 +253,7 @@ func _tick_repairs() -> void:
 			var room: RoomData = graph.nodes[staff.assigned_room_id]
 			if room.hp < room.max_hp:
 				# Stanza: (riparazione × 1.5) HP (Req 9.17)
-				room.hp = mini(room.hp + int(repair_stat * 1.5), room.max_hp)
+				room.repair(int(repair_stat * 1.5))
 				if room.hp >= room.max_hp and not StaffRules.is_worker(staff, room):
 					# Liberazione al completamento (Req 9.18); chi ci lavora resta al suo posto
 					room.assigned_staff.erase(staff.id)
@@ -230,28 +261,49 @@ func _tick_repairs() -> void:
 					staff.post_room_id = -1
 					GameState.staff_changed.emit()
 			else:
-				_repair_network(int(repair_stat * 2.0))
+				_repair_elsewhere(repair_stat)
 
 
-## Un Manutentore che non ha da fare nella sua stanza rimette a posto la rete: (riparazione × 2) HP
-## alla casella messa peggio (Req 9.16). Una casella crollata va prima sgomberata (metà velocità)
-## e si riapre tutta insieme.
+## Un Manutentore che non ha da fare nella sua stanza guarda in giro: prima corridoi crollati e
+## canaline bruciate, poi la stanza messa peggio (a un sesto della velocità di chi ci è assegnato),
+## poi il resto della rete. Le stanze allagate o squarciate vogliono qualcuno sul posto.
+func _repair_elsewhere(repair_stat: float) -> void:
+	var graph: BaseGraph = GameState.base_graph
+	var broken: bool = graph.passages.values().any(func(p): return p["hp"] <= 0) or graph.wires.values().any(func(w): return w["hp"] <= 0)
+	var worst: RoomData = null
+	for room: RoomData in graph.nodes.values():
+		if room.hp < room.max_hp and not room.flooded and not room.breached and (worst == null or room.hp < worst.hp):
+			worst = room
+	if broken or worst == null:
+		_repair_network(int(repair_stat * 2.0))
+	else:
+		worst.repair(maxi(int(repair_stat * 0.25), 1))
+
+
+## Un Manutentore che non ha da fare nella sua stanza rimette a posto corridoi e canaline:
+## (riparazione × 2) HP al pezzo messo peggio (Req 9.16). Una casella crollata va prima sgomberata
+## (metà velocità) e si riapre tutta insieme; una canalina bruciata torna a funzionare subito.
 func _repair_network(points: int) -> void:
 	var graph: BaseGraph = GameState.base_graph
-	var worst := BaseLayout.NO_CELL
-	for cell: Vector2i in graph.passages:
-		var p: Dictionary = graph.passages[cell]
-		if p["hp"] < p["max_hp"] and (worst == BaseLayout.NO_CELL or p["hp"] < graph.passages[worst]["hp"]):
-			worst = cell
-	if worst == BaseLayout.NO_CELL or points <= 0:
+	var worst: Dictionary = {}
+	var where: Variant = null
+	for group: Dictionary in [graph.passages, graph.wires]:
+		for spot: Variant in group:
+			var piece: Dictionary = group[spot]
+			if piece["hp"] < piece["max_hp"] and (worst.is_empty() or piece["hp"] < worst["hp"]):
+				worst = piece
+				where = spot
+	if worst.is_empty() or points <= 0:
 		return
-	var p: Dictionary = graph.passages[worst]
-	if p["hp"] > 0:
-		p["hp"] = mini(p["hp"] + points, p["max_hp"])
+	if worst["hp"] > 0 or where is Vector3i:
+		var burned: bool = worst["hp"] <= 0
+		worst["hp"] = mini(worst["hp"] + points, worst["max_hp"])
+		if burned:
+			GameState.room_changed.emit()
 		return
-	p["mend"] = p.get("mend", 0) + ceili(points / 2.0)
-	if p["mend"] >= p["max_hp"]:
-		p.erase("mend")
-		p["hp"] = p["max_hp"]
-		passage_reopened.emit(worst)
+	worst["mend"] = worst.get("mend", 0) + ceili(points / 2.0)
+	if worst["mend"] >= worst["max_hp"]:
+		worst.erase("mend")
+		worst["hp"] = worst["max_hp"]
+		passage_reopened.emit(where)
 		GameState.room_changed.emit()

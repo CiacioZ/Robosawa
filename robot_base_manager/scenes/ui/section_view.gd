@@ -7,6 +7,8 @@
 # rossa se no) con il costo, e un clic sulla casella la costruisce.
 # Corridoi, scale e ascensori si disegnano: si preme su una casella e si trascina fino a un'altra
 # (un clic solo fa una casella); mentre si trascina si vedono le caselle e il costo.
+# La seconda vista (electric) scurisce la base e mostra l'impianto elettrico (PowerArt): canaline e
+# scatole si posano seguendo il puntatore, casella per casella; tornando indietro si accorcia.
 # Quando si sceglie la stanza per una persona, quelle dove può andare hanno il bordo
 # verde e le altre sono scurite.
 # La rotella del mouse ingrandisce e rimpicciolisce attorno al puntatore
@@ -21,6 +23,10 @@ signal empty_clicked
 signal placing_cancelled
 ## Un tratto di rete disegnato da una casella all'altra (kind: BaseGraph.CORRIDOIO… oppure REMOVE)
 signal line_drawn(kind: String, from: Vector2i, to: Vector2i)
+## Una linea elettrica disegnata (kind: Wiring.CANALINA, DORSALE, BOX o REMOVE_WIRE)
+signal wire_drawn(kind: String, path: Array[Vector2i])
+## Clic su una scatola di derivazione, nella vista dell'impianto
+signal box_clicked(cell: Vector2i)
 ## Clic destro mentre si sceglie la stanza per una persona
 signal assign_cancelled
 
@@ -66,8 +72,8 @@ const SIGN_NAMES := {
 	"acqua": "allagata",
 	"parassiti": "infestata dai parassiti",
 	"spento": "spenta dal pannello",
-	"fusibile": "fusibile saltato",
-	"senza_cavo": "senza cavo verso un Generatore",
+	"fusibile": "fusibile del ramo saltato",
+	"senza_cavo": "non collegata a un Generatore",
 	"buio": "al buio",
 	"batteria": "va a batteria",
 	"fame": "il nucleo ha fame",
@@ -75,9 +81,14 @@ const SIGN_NAMES := {
 	"interferenza": "interferenza magnetica",
 	"polo_n": "polo Nord",
 	"polo_s": "polo Sud",
-	"danno": "sta per cedere",
+	"danno": "rovinata",
 }
 ## Segnali che lampeggiano: chiedono di fare qualcosa subito
+## Quanto resta sulla stanza colpita la scritta con gli HP persi e la causa
+const HIT_SECONDS := 6.0
+const HIT_FLASH := 0.45
+const HIT_FONT_SIZE := 17
+const HIT_COLOR := Color(1.0, 0.36, 0.28)
 const URGENT_SIGNS := ["aria", "acqua", "parassiti", "fusibile", "fame", "danno"]
 
 ## Stanza selezionata (bordo giallo)
@@ -87,6 +98,18 @@ var placing_type := -1
 ## Che cosa si sta disegnando: BaseGraph.CORRIDOIO, SCALA, ASCENSORE, REMOVE per togliere, "" se niente
 var drawing := ""
 const REMOVE := "togli"
+const BOX := "scatola"
+const REMOVE_WIRE := "togli_canalina"
+const WIRE_TOOLS := [Wiring.CANALINA, Wiring.DORSALE, BOX, REMOVE_WIRE]
+## La vista dell'impianto elettrico
+var electric := false
+## Il riepilogo della rete (PowerManager.update_grid) e quello che ne serve al disegno
+var power_report := {}
+var _power := { "live": {}, "labels": [] }
+var selected_box := BaseLayout.NO_CELL
+var box_rooms := {}              # le stanze oltre la scatola scelta
+## Le caselle della linea che si sta disegnando
+var _path: Array[Vector2i] = []
 ## Casella da cui si trascina (NO_CELL se non si sta trascinando)
 var _from := BaseLayout.NO_CELL
 ## Caselle della rete con la corrente
@@ -106,6 +129,12 @@ var _font_size := FONT_SIZE
 ## Angolo in alto a sinistra della griglia, in punti
 var _origin := MARGIN
 var _anim_time := 0.0
+## Colpi da mostrare: { room, amount, cause, start }
+var _hits: Array[Dictionary] = []
+var _seen := {}                  # stanza → { hp }: com'era l'ultima volta
+var _seen_graph: BaseGraph
+## Dice se qualcosa copre la mappa (scontro, planisfero): finché è così i colpi aspettano
+var is_covered := Callable()
 var _anim_tick := -1
 ## Persone disegnate: [riquadro in punti, frase del suggerimento], per _get_tooltip
 var _people_hits: Array = []
@@ -118,6 +147,7 @@ var _rooms: SectionLayer
 var _people: SectionLayer
 var _front: SectionLayer
 var _lights: SectionLayer
+var _wires: SectionLayer
 var _notes: SectionLayer
 
 
@@ -134,6 +164,7 @@ func _ready() -> void:
 	_people = _layer(_paint_people)
 	_front = _layer(_paint_front)
 	_lights = _layer(_paint_lights, true, true)
+	_wires = _layer(_paint_wires)
 	_notes = _layer(_paint_notes, false)
 	resized.connect(_arrange)
 	var scroll := get_parent() as ScrollContainer
@@ -155,14 +186,43 @@ func _process(delta: float) -> void:
 	var tick := int(_anim_time * ANIM_RATE)
 	if tick != _anim_tick:
 		_anim_tick = tick
+		if not is_covered.is_valid() or not is_covered.call():
+			_watch_damage()
 		_redraw_moving()
+
+
+## Confronta gli HP con quelli di prima: ogni stanza che ne ha persi mostra quanti e perché.
+func _watch_damage() -> void:
+	var graph: BaseGraph = GameState.base_graph
+	for hit in _hits.duplicate():
+		if _anim_time - hit["start"] > HIT_SECONDS:
+			_hits.erase(hit)
+	if _seen_graph != graph:
+		_seen_graph = graph      # un'altra partita: niente da confrontare
+		_seen = {}
+		_hits = []
+	for id: int in graph.nodes:
+		var room: RoomData = graph.nodes[id]
+		var before: Dictionary = _seen.get(id, {})
+		if not before.is_empty() and room.hp < before["hp"]:
+			_hits.append({ "room": id, "amount": before["hp"] - room.hp, "cause": room.last_cause, "start": _anim_time })
+		_seen[id] = { "hp": room.hp }
+
+
+## Quanti secondi fa la stanza è stata colpita (INF se da troppo tempo).
+func seconds_since_hit(id: int) -> float:
+	var result := INF
+	for hit in _hits:
+		if hit["room"] == id:
+			result = minf(result, _anim_time - hit["start"])
+	return result
 
 
 ## Ridisegna quello che si muove (tutto tranne il terreno).
 func _redraw_moving() -> void:
 	if _rooms == null:
 		return
-	for layer: SectionLayer in [_rooms, _people, _front, _lights, _notes]:
+	for layer: SectionLayer in [_rooms, _people, _front, _lights, _wires, _notes]:
 		layer.queue_redraw()
 
 
@@ -172,6 +232,8 @@ func refresh(room_signs: Dictionary = signs, selected: int = selected_id) -> voi
 	selected_id = selected
 	if GameState.base_graph != null:
 		_lit = SectionArt.lit_cells(GameState.base_graph)
+		if electric:
+			_power = PowerArt.prepare(GameState.base_graph, power_report)
 	_arrange()
 
 
@@ -181,11 +243,11 @@ func _arrange() -> void:
 		return
 	_origin = _origin_for(zoom)
 	custom_minimum_size = grid_pixels()
-	for layer: SectionLayer in [_ground, _rooms, _people, _front, _lights]:
+	for layer: SectionLayer in [_ground, _rooms, _people, _front, _lights, _wires]:
 		layer.position = _origin
 		layer.scale = Vector2(zoom, zoom)
 	# Un piano senza dimensioni non si disegnerebbe più appena la mappa scorre
-	for layer: SectionLayer in [_ground, _rooms, _people, _front, _lights, _notes]:
+	for layer: SectionLayer in [_ground, _rooms, _people, _front, _lights, _wires, _notes]:
 		layer.size = size.max(custom_minimum_size)
 	_ground.queue_redraw()
 	_redraw_moving()
@@ -299,6 +361,14 @@ func start_drawing(kind: String) -> void:
 	_redraw_all()
 
 
+## Passa alla vista dell'impianto elettrico, o torna a quella normale.
+func show_electric(on: bool) -> void:
+	electric = on
+	selected_box = BaseLayout.NO_CELL
+	refresh()
+	_redraw_all()
+
+
 func is_building() -> bool:
 	return placing_type != -1 or drawing != ""
 
@@ -344,6 +414,8 @@ func _gui_input(event: InputEvent) -> void:
 		var cell := cell_at(event.position)
 		if cell != _hover:
 			_hover = cell
+			if _from != BaseLayout.NO_CELL and drawing in WIRE_TOOLS:
+				_follow(_clamped(cell))
 			if is_building():
 				_redraw_moving()
 			if assigning != null:
@@ -362,9 +434,17 @@ func _gui_input(event: InputEvent) -> void:
 		# Lasciato il tasto, il tratto è finito
 		if event.button_index == MOUSE_BUTTON_LEFT and _from != BaseLayout.NO_CELL:
 			var from := _from
+			var last := _clamped(cell_at(event.position))
+			if drawing in WIRE_TOOLS:
+				_follow(last)
 			_from = BaseLayout.NO_CELL
 			_redraw_moving()
-			line_drawn.emit(drawing, from, _clamped(cell_at(event.position)))
+			if drawing in WIRE_TOOLS:
+				var path := _path
+				_path = []
+				wire_drawn.emit(drawing, path)
+			else:
+				line_drawn.emit(drawing, from, last)
 			accept_event()
 	elif event is InputEventMouseButton and event.pressed:
 		var cell := cell_at(event.position)
@@ -380,6 +460,7 @@ func _gui_input(event: InputEvent) -> void:
 			if BaseLayout.in_grid(cell):
 				_from = cell
 				_hover = cell
+				_path = [cell]
 				_redraw_moving()
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_RIGHT and assigning != null:
@@ -388,6 +469,8 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_LEFT and BaseLayout.in_grid(cell):
 			if placing_type != -1:
 				cell_clicked.emit(cell)
+			elif electric and GameState.base_graph.boxes.has(cell):
+				box_clicked.emit(cell)
 			else:
 				var id: int = BaseLayout.room_cells().get(cell, -1)
 				if id != -1:
@@ -397,6 +480,19 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_LEFT and placing_type == -1:
 			empty_clicked.emit()
+
+
+## La linea segue il puntatore: arriva fino alla casella, e se ci era già passata si accorcia.
+func _follow(cell: Vector2i) -> void:
+	if drawing == BOX:
+		_path = [cell]
+		return
+	for step in Wiring.steps(_path.back(), cell):
+		var again := _path.find(step)
+		if again != -1:
+			_path.resize(again + 1)
+		else:
+			_path.append(step)
 
 
 static func _clamped(cell: Vector2i) -> Vector2i:
@@ -422,6 +518,8 @@ func _get_tooltip(at_position: Vector2) -> String:
 			var error: String = assign_errors.get(target, "")
 			return "%s — %s" % [_room_name(GameState.base_graph.nodes[target].type),
 				error if error != "" else "clic per mandare qui %s" % assigning.name]
+	if electric:
+		return _electric_tooltip(cell)
 	for i in range(_people_hits.size() - 1, -1, -1):
 		if _people_hits[i][0].has_point(at_position):
 			return _people_hits[i][1]
@@ -453,12 +551,73 @@ func _passage_tooltip(p: Dictionary, cell: Vector2i) -> String:
 	return text
 
 
+## Cosa c'è nella casella, dal punto di vista della corrente.
+func _electric_tooltip(cell: Vector2i) -> String:
+	var graph: BaseGraph = GameState.base_graph
+	if graph.boxes.has(cell):
+		var box: Dictionary = graph.boxes[cell]
+		var parts: Array[String] = ["Scatola di derivazione",
+			"fusibile saltato" if box["blown"] else "accesa" if box["on"] else "spenta"]
+		if box["fuse"] and not box["blown"]:
+			parts.append("col fusibile")
+		if box["priority"] != Wiring.Priority.NORMALE:
+			parts.append("priorità %s" % Wiring.PRIORITY_NAMES[box["priority"]])
+		return " · ".join(parts) + "\nClicca per aprirla"
+	var lines: Array[String] = []
+	var id: int = BaseLayout.room_cells().get(cell, -1)
+	if id != -1:
+		lines.append(_electric_room(graph.nodes[id]))
+	for wire in Wiring.arms(graph, cell):
+		var w: Dictionary = graph.wires[wire]
+		var text := "%s %s: " % [Wiring.NAMES[w["kind"]], "orizzontale" if wire.z == 0 else "verticale"]
+		if w["hp"] <= 0:
+			text += "bruciata, la ripara un Manutentore"
+		elif not _power["live"].has(wire):
+			text += "non arriva a nessun Generatore"
+		else:
+			text += "%s kW su %d%s" % [PowerArt.kw(absf(power_report.get("flows", {}).get(wire, 0.0))), Wiring.KW[w["kind"]],
+				" — non basta per tutti" if power_report.get("tight", {}).has(wire) else ""]
+			if w["hp"] < w["max_hp"]:
+				text += " · danneggiata"
+		if text not in lines:
+			lines.append(text)
+	if lines.is_empty():
+		return "Roccia: una canalina qui costa %d⚙️ in più a tratto" % Wiring.ROCK_COST if not BaseLayout.is_excavated(cell) else "Spazio libero"
+	return "\n".join(lines)
+
+
+func _electric_room(room: RoomData) -> String:
+	var title := "%s Lv%d" % [_room_name(room.type), room.level]
+	if room.type == RoomData.RoomType.GENERATORE:
+		var source: Array = power_report.get("sources", {}).get(room.id, [0.0, 0.0])
+		if source[1] <= 0.0:
+			return "%s: fermo%s" % [title, "" if StaffRules.is_staffed(room) else ", gli serve un Manutentore"]
+		return "%s: dà %s kW su %s" % [title, PowerArt.kw(source[0]), PowerArt.kw(source[1])]
+	if room.get_load_kw() <= 0.0:
+		return title
+	var why := ""
+	if not room.is_active:
+		why = "spenta"
+	elif room.on_battery:
+		why = "staccata dai Generatori, la tiene accesa un Accumulatore"
+	elif room.powered:
+		why = "accesa"
+	else:
+		why = { "staccata": "non è collegata", "linea": "la linea non regge", "kw": "mancano kW",
+			"fusibile": "fusibile del ramo saltato", "interruttore": "ramo spento dalla scatola" }.get(power_report.get("why", {}).get(room.id, ""), "al buio")
+	return "%s: chiede %s kW · %s" % [title, PowerArt.kw(room.get_load_kw()), why]
+
+
 func _room_tooltip(room: RoomData) -> String:
 	var parts: Array[String] = ["%s Lv%d" % [_room_name(room.type), room.level]]
 	for key: String in signs.get(room.id, []):
 		parts.append(SIGN_NAMES.get(key, key))
 	parts.append("HP %d/%d" % [room.hp, room.max_hp])
-	return " · ".join(parts)
+	var text := " · ".join(parts)
+	if room.hp < room.max_hp:
+		text += "\nRovinata%s.\nLa ripara un Manutentore libero, piano; uno assegnato qui fa prima" % (
+			" da: %s" % room.damage_text() if not room.damage_by.is_empty() else "")
+	return text
 
 
 # --- Piani del disegno (in pixel d'arte, dall'angolo della griglia) ---
@@ -563,6 +722,68 @@ func _paint_lights(layer: SectionLayer) -> void:
 		SectionArt.draw_lights(layer, graph.nodes[id], _anim_time)
 
 
+func _paint_wires(layer: SectionLayer) -> void:
+	var graph: BaseGraph = GameState.base_graph
+	if graph == null or not electric:
+		return
+	PowerArt.draw_rooms(layer, graph, Rect2(-_origin / zoom, size.max(custom_minimum_size) / zoom), box_rooms)
+	PowerArt.draw_wires(layer, graph, power_report, _power["live"], _anim_time)
+	PowerArt.draw_boxes(layer, graph, selected_box, _anim_time)
+	_paint_wire_ghost(layer, graph)
+
+
+## La linea che si sta disegnando: verde quella nuova, gialla dove c'è già, con le scatole che
+## servono. Togliendo, in arancione quello che se ne va.
+func _paint_wire_ghost(layer: SectionLayer, graph: BaseGraph) -> void:
+	if drawing not in WIRE_TOOLS or not (BaseLayout.in_grid(_hover) or _from != BaseLayout.NO_CELL):
+		return
+	var path := _shown_path()
+	var color := Color(0.3, 0.95, 0.45)
+	if drawing == BOX:
+		var ok := Wiring.box_error(path[0]) == ""
+		_ghost_box(layer, path[0], color if ok else Color(0.95, 0.25, 0.25))
+		return
+	if drawing == REMOVE_WIRE:
+		var gone := Wiring.plan_removal(path)
+		for wire: Vector3i in gone["wires"]:
+			_ghost_wire(layer, wire, 4.0, Color(1.0, 0.55, 0.2))
+		for cell: Vector2i in gone["boxes"]:
+			_ghost_box(layer, cell, Color(1.0, 0.55, 0.2))
+		if gone["wires"].is_empty() and gone["boxes"].is_empty():
+			layer.draw_rect(Rect2(PowerArt.center(path[-1]) - Vector2(5, 5), Vector2(10, 10)), Color(0.95, 0.25, 0.25), false, 2.0)
+		return
+	var plan := Wiring.plan_wire(drawing, path)
+	for i in range(1, path.size()):
+		var wire := Wiring.between(path[i - 1], path[i])
+		_ghost_wire(layer, wire, 4.0 if drawing == Wiring.DORSALE else 2.0, color if wire in plan["wires"] else UiPalette.YELLOW)
+	for cell: Vector2i in plan["boxes"]:
+		_ghost_box(layer, cell, color)
+	if path.size() == 1:
+		layer.draw_rect(Rect2(PowerArt.center(path[0]) - Vector2(5, 5), Vector2(10, 10)), color, false, 2.0)
+	if not graph.wires.is_empty() and path.size() == 1 and graph.boxes.has(path[0]):
+		_ghost_box(layer, path[0], UiPalette.YELLOW)
+
+
+## Le caselle della linea, o solo quella sotto il puntatore prima di premere.
+func _shown_path() -> Array[Vector2i]:
+	return _path if _from != BaseLayout.NO_CELL and not _path.is_empty() else ([_clamped(_hover)] as Array[Vector2i])
+
+
+func _ghost_wire(layer: SectionLayer, wire: Vector3i, half: float, color: Color) -> void:
+	var ends := Wiring.ends(wire)
+	var box := Rect2(PowerArt.center(ends[0]), Vector2.ZERO).expand(PowerArt.center(ends[1]))
+	layer.draw_rect(box.grow(half + 1.0), SectionArt.EDGE)
+	layer.draw_rect(box.grow(half), color)
+
+
+func _ghost_box(layer: SectionLayer, cell: Vector2i, color: Color) -> void:
+	var box := Rect2(PowerArt.center(cell) - Vector2(11, 12), Vector2(22, 24))
+	layer.draw_rect(box, Color(SectionArt.EDGE, 0.8))
+	layer.draw_rect(box.grow(-1.0), color, false, 2.0)
+	layer.draw_rect(Rect2(PowerArt.center(cell) - Vector2(1, 5), Vector2(2, 10)), color)
+	layer.draw_rect(Rect2(PowerArt.center(cell) - Vector2(5, 1), Vector2(10, 2)), color)
+
+
 # --- Nomi, segnali e selezione (in punti, sopra a tutto) ---
 
 func _paint_notes(layer: SectionLayer) -> void:
@@ -576,6 +797,9 @@ func _paint_notes(layer: SectionLayer) -> void:
 		_text(layer, font, Vector2(_origin.x - width - 7, _origin.y + (y + 0.5) * _cell.y + 5), text, Color(1, 1, 1, 0.85), NOTE_FONT_SIZE)
 	for id in graph.nodes:
 		_note_room(layer, font, graph.nodes[id])
+	if electric:
+		_note_power(layer, font, graph)
+	_draw_hits(layer, graph)
 	_draw_assign_targets(layer, graph)
 	_draw_ghost(layer, font)
 	_draw_line_ghost(layer, font)
@@ -595,6 +819,107 @@ func _note_room(layer: SectionLayer, font: Font, room: RoomData) -> void:
 	if room.id == selected_id:
 		layer.draw_rect(rect.grow(-0.5), UiPalette.INK, false, 5.0)
 		layer.draw_rect(rect.grow(-0.5), UiPalette.YELLOW, false, 2.5)
+
+
+## Vista dell'impianto: i kW di ogni stanza in basso, quelli di ogni linea accanto alla linea, e
+## il cartellino di quello che si sta disegnando.
+func _note_power(layer: SectionLayer, font: Font, graph: BaseGraph) -> void:
+	for id: int in graph.nodes:
+		var room: RoomData = graph.nodes[id]
+		var text := ""
+		var color := PowerArt.FLOWING if room.powered else PowerArt.FULL
+		if room.type == RoomData.RoomType.GENERATORE:
+			var source: Array = power_report.get("sources", {}).get(id, [0.0, 0.0])
+			text = "%s/%s kW" % [PowerArt.kw(source[0]), PowerArt.kw(source[1])]
+			color = PowerArt.NEARLY
+		elif room.get_load_kw() > 0.0:
+			text = "%s kW" % PowerArt.kw(room.get_load_kw())
+			if not room.is_active:
+				color = PowerArt.DEAD
+		if text != "":
+			var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FONT_SIZE).x
+			var rect := room_rect(room)
+			_text(layer, font, Vector2(rect.get_center().x - width / 2.0, rect.end.y - 5.0 * zoom), text, color, NOTE_FONT_SIZE)
+	for label: Dictionary in _power["labels"]:
+		var at: Vector2 = _origin + label["at"] * zoom
+		var width := font.get_string_size(label["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FONT_SIZE).x
+		at += Vector2(8 * zoom, 4) if label["vertical"] else Vector2(-width / 2.0, -7 * zoom)
+		_text(layer, font, at, label["text"], label["color"], NOTE_FONT_SIZE)
+	if drawing not in WIRE_TOOLS or not (BaseLayout.in_grid(_hover) or _from != BaseLayout.NO_CELL):
+		return
+	var path := _shown_path()
+	var good := Color(0.3, 0.9, 0.4)
+	var text := ""
+	if drawing == BOX:
+		var error := Wiring.box_error(path[0])
+		text = error if error != "" else "Scatola: %d⚙️" % Wiring.BOX_COST
+		good = good if error == "" else Color(0.95, 0.25, 0.25)
+	elif drawing == REMOVE_WIRE:
+		var gone := Wiring.plan_removal(path)
+		good = Color(1.0, 0.55, 0.2)
+		text = "Togli: +%d⚙️" % gone["refund"] if not (gone["wires"].is_empty() and gone["boxes"].is_empty()) else ""
+	elif path.size() > 1:
+		var plan := Wiring.plan_wire(drawing, path)
+		text = plan["error"] if plan["error"] != "" else "%s: %d⚙️" % [Wiring.NAMES[drawing], plan["cost"]]
+		if plan["error"] != "":
+			good = Color(0.95, 0.25, 0.25)
+		elif not plan["boxes"].is_empty():
+			text += " (con %s)" % ("la scatola" if plan["boxes"].size() == 1 else "%d scatole" % plan["boxes"].size())
+	if text != "":
+		var rect := cell_rect(path[-1])
+		rect.position.y -= _cell.y * 0.55
+		_tag(layer, font, rect, text, good)
+
+
+## I colpi appena presi: un lampo e le schegge, poi gli HP persi e la causa, col bordo che pulsa.
+func _draw_hits(layer: SectionLayer, graph: BaseGraph) -> void:
+	var font := get_theme_default_font()
+	var row := {}
+	for hit in _hits:
+		if not graph.nodes.has(hit["room"]):
+			continue
+		var age: float = _anim_time - hit["start"]
+		var rect := room_rect(graph.nodes[hit["room"]])
+		if String(hit["cause"]).ends_with(DamageManager.ECHO):
+			_draw_echo(layer, font, rect, hit["amount"], age)
+			continue
+		var fade := clampf((HIT_SECONDS - age) / 0.8, 0.0, 1.0)
+		if age < HIT_FLASH:
+			layer.draw_rect(rect, Color(1.0, 0.92, 0.75, 0.75 * (1.0 - age / HIT_FLASH)))
+		layer.draw_rect(rect.grow(-1), Color(HIT_COLOR, fade * (0.55 + 0.45 * sin(age * 9.0))), false, 3.0)
+		if age < 1.1:
+			# Schegge che saltano dal pavimento e ricadono, sempre le stesse per lo stesso colpo
+			for i in 14:
+				var speed := Vector2(-70.0 + (i * 53) % 140, -95.0 - (i * 37) % 70)
+				var at := rect.get_center() + Vector2(0, rect.size.y * 0.2) + speed * age * zoom + Vector2(0, 170.0 * age * age * zoom)
+				var side := (2.0 + i % 3) * zoom
+				layer.draw_rect(Rect2(at.round(), Vector2(side, side)), [Color("#ffe08a"), Color("#ff8a2e"), Color("#8a8f9c")][i % 3])
+		# Due colpi insieme sulla stessa stanza vanno uno sopra l'altro
+		var line: int = row.get(hit["room"], 0)
+		row[hit["room"]] = line + 1
+		var amount := "−%d HP" % hit["amount"]
+		var cause: String = hit["cause"]
+		var width := maxf(font.get_string_size(amount, HORIZONTAL_ALIGNMENT_LEFT, -1, HIT_FONT_SIZE).x,
+			font.get_string_size(cause, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FONT_SIZE).x) + 14.0
+		var height := HIT_FONT_SIZE + NOTE_FONT_SIZE + 12.0
+		var box := Rect2(rect.get_center() - Vector2(width / 2.0, height / 2.0) - Vector2(0, line * (height + 2.0) + minf(age, 0.4) * 20.0), Vector2(width, height))
+		box.position.x = clampf(box.position.x, 2.0, maxf(size.x - width - 2.0, 2.0))
+		layer.draw_rect(box, Color(UiPalette.INK, 0.88 * fade))
+		layer.draw_rect(box, Color(HIT_COLOR, fade), false, 2.0)
+		var top := box.position.y + 4.0
+		layer.draw_string(font, Vector2(box.position.x, top + font.get_ascent(HIT_FONT_SIZE)), amount, HORIZONTAL_ALIGNMENT_CENTER, width, HIT_FONT_SIZE, Color(HIT_COLOR, fade))
+		layer.draw_string(font, Vector2(box.position.x, box.end.y - 5.0), cause, HORIZONTAL_ALIGNMENT_CENTER, width, NOTE_FONT_SIZE, Color(1, 1, 1, fade))
+
+
+## Il colpo arrivato di riflesso: solo quanti HP, in piccolo, perché si noti quello vero.
+func _draw_echo(layer: SectionLayer, font: Font, rect: Rect2, amount: int, age: float) -> void:
+	var fade := clampf((HIT_SECONDS * 0.6 - age) / 0.8, 0.0, 1.0)
+	var text := "−%d" % amount
+	var box := Vector2(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FONT_SIZE).x + 10.0, NOTE_FONT_SIZE + 6.0)
+	var back := Rect2(rect.get_center() - box / 2.0 - Vector2(0, minf(age, 0.4) * 20.0), box)
+	layer.draw_rect(back, Color(UiPalette.INK, 0.8 * fade))
+	layer.draw_string(font, back.position + Vector2(5.0, 2.0 + font.get_ascent(NOTE_FONT_SIZE)), text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FONT_SIZE, Color(HIT_COLOR, fade))
 
 
 ## Il nome sulla trave col livello a destra: se lo spazio non basta il livello diventa un
@@ -638,8 +963,13 @@ func _draw_signs(layer: SectionLayer, id: int, rect: Rect2) -> void:
 		pos.x -= shown.x + 1
 		if k < 0 or pos.x < rect.position.x:
 			continue
-		var glow := 1.0 + (0.45 * maxf(0.0, sin(_anim_time * 6.0)) if key in URGENT_SIGNS else 0.0)
+		var glow := 1.0 + (0.45 * maxf(0.0, sin(_anim_time * 6.0)) if key in URGENT_SIGNS and (key != "danno" or _is_failing(id)) else 0.0)
 		layer.draw_texture_rect_region(tex, Rect2(pos, shown), Rect2(Vector2(k * sign_size.x, 0), sign_size), Color(glow, glow, glow))
+
+
+func _is_failing(id: int) -> bool:
+	var room: RoomData = GameState.base_graph.nodes.get(id)
+	return room != null and room.hp < room.max_hp * 0.33
 
 
 ## Scelta della stanza per una persona: bordo verde pulsante dove può andare (riempito
@@ -682,7 +1012,7 @@ func _draw_ghost(layer: SectionLayer, font: Font) -> void:
 ## Il tratto che si sta disegnando: verdi le caselle da costruire, gialle quelle che ci sono già,
 ## rosse se non si può. Prima di premere, solo la casella sotto il puntatore.
 func _draw_line_ghost(layer: SectionLayer, font: Font) -> void:
-	if drawing == "" or not (BaseLayout.in_grid(_hover) or _from != BaseLayout.NO_CELL):
+	if drawing == "" or drawing in WIRE_TOOLS or not (BaseLayout.in_grid(_hover) or _from != BaseLayout.NO_CELL):
 		return
 	var to := _clamped(_hover)
 	var from := _from if _from != BaseLayout.NO_CELL else to

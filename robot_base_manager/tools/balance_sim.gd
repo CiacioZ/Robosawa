@@ -294,6 +294,11 @@ func _mission_summary(rows: Array) -> void:
 		for k in refusals:
 			parts.append("%s ×%.1f" % [k, refusals[k] / float(list.size())])
 		print("    lanci rifiutati (cicli): %s" % "  ".join(parts))
+	for r in rows:
+		var p: Dictionary = r["plant"]
+		var all: float = maxf(p["stanze"], 1) / 100.0
+		print("    impianto: %d linee posate, %d tratti (%d dorsali), %d scatole, %d canaline bruciate; stanze al buio: staccate %.1f%%, linea piena %.1f%%, mancano kW %.1f%%" % [
+			p["linee"], p["tratti"], p["dorsali"], p["scatole"], p["bruciate"], p["staccata"] / all, p["linea"] / all, p["kw"] / all])
 
 
 func _group(r: Dictionary) -> String:

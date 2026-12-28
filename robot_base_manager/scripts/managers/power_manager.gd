@@ -1,10 +1,10 @@
 # power_manager.gd - Rete energetica in kW e blackout (GDD §2.2, S.L.E.)
-# I Generatori forniscono capacità (kW), le stanze accese assorbono un carico.
-# Se in una rete il carico supera la capacità, saltano le stanze periferiche
-# (più lontane dai Generatori via cavi), salvo l'Hangar se ha la priorità.
-# Una stanza tagliata dal blackout:
-#   - con UPS carico resta accesa a batteria;
-#   - con fusibile integro è protetta, ma il fusibile salta e va ripristinato a mano;
+# I Generatori forniscono capacità (kW), le stanze accese assorbono un carico, e la corrente
+# passa dalle canaline (PowerNet) finché reggono. Le stanze si servono una per volta: prima
+# l'Hangar se ha la priorità, poi secondo la priorità della scatola che hanno a monte, poi le
+# più vicine ai Generatori. Chi resta indietro, perché mancano kW o perché la linea è piena, va
+# in blackout. Una stanza tagliata dal blackout:
+#   - oltre una scatola col fusibile salta quello: si spegne tutto il ramo, e nessuno si fa male;
 #   - senza protezioni subisce una sovratensione (danni), poi si riaccende da sola.
 # Gli Accumulatori si caricano con la capacità in eccesso e la restituiscono
 # quando i Generatori non bastano (indispensabili di notte con la Fotonica).
@@ -16,7 +16,6 @@ signal grid_updated(report: Dictionary)
 
 const GENERATOR_KW_PER_LEVEL := 12.0
 const SURGE_DAMAGE := 10
-const UPS_MAX_CHARGE := 24   # cicli di produzione: 24 × 5 s = 2 minuti
 const BATTERY_STORAGE_PER_LEVEL := 60.0  # kW × cicli immagazzinabili
 const BATTERY_RATE_PER_LEVEL := 6.0      # kW massimi in carica o scarica
 
@@ -25,6 +24,12 @@ var _resource_manager: ResourceManager
 ## Stanze alimentate all'aggiornamento precedente: solo queste subiscono una
 ## sovratensione quando vengono tagliate (non le stanze appena costruite o caricate)
 var _last_powered := {}
+## kW che ogni Generatore può ancora dare, dall'ultimo aggiornamento (nodo di PowerNet → kW)
+var _spare := {}
+## Lo stesso per gli Accumulatori, che danno quello che hanno in serbo
+var _stored := {}
+## Le canaline che hanno fermato l'ultima stanza rimasta senza corrente
+var _choked := []
 
 
 func set_resource_manager(rm: ResourceManager) -> void:
@@ -51,31 +56,26 @@ func get_generator_capacity(room: RoomData) -> float:
 
 
 ## Ricalcola quali stanze ricevono energia.
-## tick = true a ogni ciclo di produzione: consuma e ricarica le batterie UPS.
-## Ritorna { capacity, load, blackout: [id], surged: [id], fuses_blown: [id],
-##           on_ups: [id], dark_quarters: int, battery_charge, battery_max, battery_flow }.
+## tick = true a ogni ciclo di produzione: consuma e ricarica le batterie.
+## Ritorna { capacity, load, blackout: [id], surged: [id], boxes_blown: [celle],
+##           given: { Accumulatore: kW che sta dando },
+##           open_box: { stanza: scatola aperta che la stacca }, dark_quarters: int, battery_charge, battery_max, battery_flow,
+##           why: { stanza senza corrente: "linea"|"kw"|"staccata"|"fusibile"|"interruttore" }, flows: { canalina: kW }, tight: { canalina piena: true },
+##           sources: { Generatore: [kW dati, kW che può dare] }, connected: { stanza collegata: true } }.
 ## capacity include quanto possono erogare gli Accumulatori; battery_flow è positivo
 ## in carica e negativo in scarica.
 func update_grid(tick: bool = false) -> Dictionary:
-	var report := {
-		"capacity": 0.0, "load": 0.0, "blackout": [], "surged": [],
-		"fuses_blown": [], "on_ups": [], "dark_quarters": 0,
-		"battery_charge": 0.0, "battery_max": 0.0, "battery_flow": 0.0
-	}
 	var graph: BaseGraph = GameState.base_graph
 	if graph == null:
-		return report
-
+		return _new_report()
 	var was_powered := _last_powered
-	for id in graph.nodes:
-		graph.nodes[id].powered = false
-
-	var visited := {}
-	for id in graph.nodes:
-		var room: RoomData = graph.nodes[id]
-		if visited.has(id) or room.type != RoomData.RoomType.GENERATORE or not room.is_active:
-			continue
-		_update_network(_collect_network(id, visited), tick, was_powered, report)
+	var boxes_blown := []
+	var report := _share_power(tick, was_powered)
+	# Se salta il fusibile di una scatola il suo ramo si stacca, e il resto si divide da capo
+	while not report["boxes_blown"].is_empty():
+		boxes_blown.append_array(report["boxes_blown"])
+		report = _share_power(tick, was_powered)
+	report["boxes_blown"] = boxes_blown
 
 	_last_powered = {}
 	for id in graph.nodes:
@@ -89,119 +89,227 @@ func update_grid(tick: bool = false) -> Dictionary:
 	return report
 
 
-## Distanze in cavi dai Generatori accesi della rete che contiene start.
-## Ritorna { id: distanza } e segna i nodi visitati.
-func _collect_network(start: int, visited: Dictionary) -> Dictionary:
-	var graph: BaseGraph = GameState.base_graph
-	# Prima raccoglie la componente collegata via cavi
-	var members: Array[int] = [start]
-	visited[start] = true
-	var i := 0
-	while i < members.size():
-		for n in graph.get_neighbors(members[i], "cavo_energia"):
-			if not visited.has(n):
-				visited[n] = true
-				members.append(n)
-		i += 1
-	# Poi la distanza da tutti i Generatori accesi: 1 per ogni collegamento, più le caselle di
-	# corridoio in mezzo
-	var dist := {}
-	var queue: Array[int] = []
-	for id in members:
-		var room: RoomData = graph.nodes[id]
-		if room.type == RoomData.RoomType.GENERATORE and room.is_active:
-			dist[id] = 0
-			queue.append(id)
-	while not queue.is_empty():
-		var cur: int = queue.pop_front()
-		var far := graph.network_links(cur)
-		for n in graph.get_neighbors(cur, "cavo_energia"):
-			var d: int = dist[cur] + 1 + (far[n] if far.has(n) and not graph.has_edge(cur, n, "cavo_energia") else 0)
-			if not dist.has(n) or d < dist[n]:
-				dist[n] = d
-				queue.append(n)
-	return dist
+func _new_report() -> Dictionary:
+	return {
+		"capacity": 0.0, "load": 0.0, "blackout": [], "surged": [],
+		"boxes_blown": [], "given": {}, "open_box": {}, "dark_quarters": 0,
+		"battery_charge": 0.0, "battery_max": 0.0, "battery_flow": 0.0,
+		"why": {}, "flows": {}, "tight": {}, "sources": {}, "connected": {}
+	}
 
 
-func _update_network(dist: Dictionary, tick: bool, was_powered: Dictionary, report: Dictionary) -> void:
+## Divide i kW tra le stanze. Se deve saltare il fusibile di una scatola lo fa saltare e si ferma
+## lì (boxes_blown), senza toccare le stanze.
+func _share_power(tick: bool, was_powered: Dictionary) -> Dictionary:
 	var graph: BaseGraph = GameState.base_graph
-	var capacity := 0.0
-	var load := 0.0
+	var report := _new_report()
+	var net := graph.power_net()
+	net.clear_flow()
+	# Un'ala staccata dai Generatori la tiene accesa un Accumulatore, finché è carico
+	var near_generators := net.reach(net.generators())
+	var steps := net.reach(net.generators() + net.charged_batteries())
+	_spare = {}                  # nodo del Generatore → kW che può ancora dare
+	var stored := {}             # nodo dell'Accumulatore → kW che può ancora dare
 	var consumers: Array[RoomData] = []
 	var batteries: Array[RoomData] = []
-
-	for id in dist:
+	var detached: Array[RoomData] = []
+	for id: int in graph.nodes:
 		var room: RoomData = graph.nodes[id]
-		if room.type == RoomData.RoomType.GENERATORE:
-			capacity += get_generator_capacity(room)
-			room.powered = room.is_active
+		room.powered = false
+		room.on_battery = false
+		var node: int = net.room_node[id]
+		if steps.has(node):
+			report["connected"][id] = true
+		if not room.is_active:
+			continue
+		if not steps.has(node):
+			if room.get_load_kw() > 0.0:
+				report["why"][id] = "staccata"
+				detached.append(room)
+		elif room.type == RoomData.RoomType.GENERATORE:
+			room.powered = true
+			_spare[node] = get_generator_capacity(room)
+			report["capacity"] += _spare[node]
 		elif room.type == RoomData.RoomType.ACCUMULATORE:
-			room.powered = room.is_active
-			if room.is_active:
-				batteries.append(room)
-		elif room.is_active and not room.fuse_blown:
+			room.powered = true
+			batteries.append(room)
+			stored[node] = minf(get_battery_rate(room), room.battery_charge)
+		else:
 			consumers.append(room)
-			load += room.get_load_kw()
+			report["load"] += room.get_load_kw()
 
-	# Ordine di taglio: prima le stanze più periferiche e, a parità, le più energivore.
-	# Con la priorità attiva l'Hangar salta per ultimo.
+	var branches := _branches(net)
+	var rank := {}
+	for room in consumers:
+		rank[room.id] = 2 if GameState.hangar_priority and room.type == RoomData.RoomType.HANGAR else _priority_of(room.id, branches)
 	consumers.sort_custom(func(a: RoomData, b: RoomData) -> bool:
-		var a_last := GameState.hangar_priority and a.type == RoomData.RoomType.HANGAR
-		var b_last := GameState.hangar_priority and b.type == RoomData.RoomType.HANGAR
-		if a_last != b_last:
-			return b_last
-		if dist[a.id] != dist[b.id]:
-			return dist[a.id] > dist[b.id]
+		if rank[a.id] != rank[b.id]:
+			return rank[a.id] > rank[b.id]
+		var far_a: int = steps[net.room_node[a.id]]
+		var far_b: int = steps[net.room_node[b.id]]
+		if far_a != far_b:
+			return far_a < far_b
 		if a.get_load_kw() != b.get_load_kw():
-			return a.get_load_kw() > b.get_load_kw()
-		return a.id > b.id
+			return a.get_load_kw() < b.get_load_kw()
+		return a.id < b.id
 	)
 
-	# Gli Accumulatori coprono la parte di carico che i Generatori non reggono
-	var generated := capacity
-	if load > generated:
-		var available := 0.0
-		for b in batteries:
-			available += minf(get_battery_rate(b), b.battery_charge)
-		capacity += minf(load - generated, available)
-
-	report["capacity"] += capacity
-	report["load"] += load
-
-	var cut := {}
+	var full := stored.duplicate()
+	var cut: Array[RoomData] = []
 	for room in consumers:
-		if load <= capacity:
-			break
-		load -= room.get_load_kw()
-		cut[room.id] = true
-		if room.has_ups and room.ups_charge > 0:
+		if not _feed(net, room, stored):
+			cut.append(room)
+			var node: int = net.room_node[room.id]
+			if not near_generators.has(node):
+				report["why"][room.id] = "staccata"   # l'Accumulatore della sua ala non basta più
+			elif _left_for(net, node, stored) >= room.get_load_kw() - PowerNet.EPS:
+				report["why"][room.id] = "linea"
+				for wire in _choked:
+					report["tight"][wire] = true
+			else:
+				report["why"][room.id] = "kw"
+
+	_find_open_boxes(detached, report)
+
+	# I fusibili delle scatole: quello che protegge più da vicino ogni stanza appena tagliata
+	for room in cut:
+		if not was_powered.get(room.id, false) or not near_generators.has(net.room_node[room.id]):
+			continue
+		var cell := _fuse_for(room.id, branches)
+		if cell != BaseLayout.NO_CELL:
+			graph.boxes[cell]["blown"] = true
+			report["boxes_blown"].append(cell)
+	if not report["boxes_blown"].is_empty():
+		return report
+
+	for room in consumers:
+		if room not in cut:
 			room.powered = true
-			report["on_ups"].append(room.id)
-			if tick:
-				room.ups_charge -= 1
+			room.on_battery = not near_generators.has(net.room_node[room.id])
 			continue
 		report["blackout"].append(room.id)
-		if not was_powered.get(room.id, false):
-			continue  # Già al buio: nessuna nuova sovratensione
-		if room.has_fuse:
-			room.fuse_blown = true
-			report["fuses_blown"].append(room.id)
-		else:
-			# Tecnologia Cavi schermati: sovratensioni dimezzate
-			room.hp = maxi(room.hp - (SURGE_DAMAGE / 2 if ResearchManager.has("cavi_schermati") else SURGE_DAMAGE), 1)
+		if was_powered.get(room.id, false) and near_generators.has(net.room_node[room.id]):
+			# Sovratensione (dimezzata dalla tecnologia Cavi schermati); chi era già al buio, o è
+			# staccato dai Generatori, non rischia
+			room.take_damage(mini(SURGE_DAMAGE / 2 if ResearchManager.has("cavi_schermati") else SURGE_DAMAGE, room.hp - 1), "sovratensione")
 			report["surged"].append(room.id)
 
-	for room in consumers:
-		if cut.has(room.id):
-			continue
-		room.powered = true
-		if tick and room.has_ups:
-			room.ups_charge = mini(room.ups_charge + 1, UPS_MAX_CHARGE)
+	for id: int in graph.nodes:
+		if graph.nodes[id].type == RoomData.RoomType.GENERATORE and _spare.has(net.room_node[id]):
+			var kw := get_generator_capacity(graph.nodes[id])
+			report["sources"][id] = [kw - _spare[net.room_node[id]], kw]
+	# La ricarica degli Accumulatori si vede nelle linee, ma cede il posto a chi ne ha bisogno
+	var needed := net.flow.duplicate()
+	_stored = stored
+	_use_batteries(net, batteries, full, stored, tick, report)
+	for l in net.from.size():
+		if net.key[l] != null:
+			report["flows"][net.key[l]] = net.flow[l]
+	net.flow = needed
+	return report
 
-	report["battery_flow"] += _update_batteries(batteries, generated - load, tick)
-	for b in batteries:
-		report["battery_charge"] += b.battery_charge
-		report["battery_max"] += get_battery_storage(b)
+
+## Porta alla stanza il suo carico, prima dai Generatori e poi dagli Accumulatori. Se non ci
+## arriva tutto non prende niente, e i flussi tornano com'erano.
+func _feed(net: PowerNet, room: RoomData, stored: Dictionary) -> bool:
+	var load := room.get_load_kw()
+	if load <= 0.0:
+		return true
+	var node: int = net.room_node[room.id]
+	var flow_before := net.flow.duplicate()
+	var spare_before := _spare.duplicate()
+	var stored_before := stored.duplicate()
+	var brought := net.bring(node, load, _spare)
+	if load - brought > PowerNet.EPS and not stored.is_empty():
+		brought += net.bring(node, load - brought, stored)
+	if load - brought <= PowerNet.EPS * 2.0:
+		return true
+	_choked = net.bottleneck(_joined(_spare, stored))
+	net.flow = flow_before
+	_spare = spare_before
+	for n in stored_before:
+		stored[n] = stored_before[n]
+	return false
+
+
+## kW ancora liberi in tutti i Generatori e Accumulatori collegati al nodo, linee a parte.
+func _left_for(net: PowerNet, node: int, stored: Dictionary) -> float:
+	var total := 0.0
+	var together := _joined(_spare, stored)
+	for source: int in together:
+		if together[source] > PowerNet.EPS and net.reach([source]).has(node):
+			total += together[source]
+	return total
+
+
+static func _joined(a: Dictionary, b: Dictionary) -> Dictionary:
+	var result := a.duplicate()
+	result.merge(b)
+	return result
+
+
+## Le scatole che contano (con fusibile o priorità), con le stanze che hanno oltre: dalla più
+## vicina alle stanze (che ne ha meno) alla più lontana. [{ cell, rooms }]
+func _branches(net: PowerNet) -> Array:
+	var graph: BaseGraph = GameState.base_graph
+	var result := []
+	for cell: Vector2i in graph.boxes:
+		var box: Dictionary = graph.boxes[cell]
+		if Wiring.is_closed(box) and (box["fuse"] or box["priority"] != Wiring.Priority.NORMALE):
+			result.append({ "cell": cell, "rooms": net.beyond(cell) })
+	result.sort_custom(func(a, b): return a["rooms"].size() < b["rooms"].size())
+	return result
+
+
+func _priority_of(id: int, branches: Array) -> int:
+	for branch: Dictionary in branches:
+		var priority: int = GameState.base_graph.boxes[branch["cell"]]["priority"]
+		if priority != Wiring.Priority.NORMALE and branch["rooms"].has(id):
+			return priority
+	return Wiring.Priority.NORMALE
+
+
+func _fuse_for(id: int, branches: Array) -> Vector2i:
+	for branch: Dictionary in branches:
+		var box: Dictionary = GameState.base_graph.boxes[branch["cell"]]
+		if box["fuse"] and not box["blown"] and branch["rooms"].has(id):
+			return branch["cell"]
+	return BaseLayout.NO_CELL
+
+
+## Una stanza staccata perché una scatola è spenta o ha il fusibile saltato non ha bisogno di
+## un'altra linea: basta richiudere la scatola. Qui si trova quale.
+func _find_open_boxes(detached: Array[RoomData], report: Dictionary) -> void:
+	var graph: BaseGraph = GameState.base_graph
+	var left := detached.duplicate()
+	for cell: Vector2i in graph.boxes:
+		if left.is_empty():
+			return
+		if Wiring.is_closed(graph.boxes[cell]):
+			continue
+		var net := PowerNet.new(graph, { cell: true })
+		var reached := net.reach(net.generators() + net.charged_batteries())
+		for room: RoomData in left.duplicate():
+			if reached.has(net.room_node[room.id]):
+				report["why"][room.id] = "fusibile" if graph.boxes[cell]["blown"] else "interruttore"
+				report["open_box"][room.id] = cell
+				left.erase(room)
+
+
+## Progetto del pulsante «Collega» per una stanza, con i kW liberi dell'ultimo aggiornamento.
+func plan_connection(room_id: int) -> Dictionary:
+	return Wiring.plan_connection(room_id, GameState.base_graph.power_net(), _joined(_spare, _stored))
+
+
+## kW in più che la stanza potrebbe ancora ricevere, contando Generatori e linee.
+func spare_for(room_id: int, up_to := 100.0) -> float:
+	var net := GameState.base_graph.power_net()
+	if not net.room_node.has(room_id):
+		return 0.0
+	var flow_before := net.flow.duplicate()
+	var free := net.bring(net.room_node[room_id], up_to, _joined(_spare, _stored))
+	net.flow = flow_before
+	return free
 
 
 static func get_battery_storage(room: RoomData) -> float:
@@ -212,22 +320,24 @@ func get_battery_rate(room: RoomData) -> float:
 	return BATTERY_RATE_PER_LEVEL * room.level
 
 
-## Carica gli Accumulatori con l'eccesso (balance > 0) o li scarica per coprire
-## il deficit (balance < 0) del carico rimasto acceso. Solo a ogni ciclo (tick)
-## l'energia si sposta davvero; ritorna il flusso totale (kW, + carica / − scarica).
-func _update_batteries(batteries: Array[RoomData], balance: float, tick: bool) -> float:
-	var flow := 0.0
+## Gli Accumulatori che non hanno dato niente si caricano con quello che avanza ai Generatori,
+## finché le linee ci arrivano. Solo a ogni ciclo (tick) l'energia si sposta davvero.
+func _use_batteries(net: PowerNet, batteries: Array[RoomData], full: Dictionary, stored: Dictionary, tick: bool, report: Dictionary) -> void:
+	var left := _spare.duplicate()
 	for b in batteries:
-		if balance > 0.0:
-			var take := minf(minf(balance, get_battery_rate(b)), get_battery_storage(b) - b.battery_charge)
-			balance -= take
-			flow += take
+		var node: int = net.room_node[b.id]
+		var given: float = full[node] - stored[node]
+		if given > PowerNet.EPS:
+			report["given"][b.id] = given
+			report["capacity"] += given
+			report["battery_flow"] -= given
 			if tick:
-				b.battery_charge += take
-		elif balance < 0.0:
-			var give := minf(minf(-balance, get_battery_rate(b)), b.battery_charge)
-			balance += give
-			flow -= give
+				b.battery_charge = maxf(b.battery_charge - given, 0.0)
+		else:
+			var wanted := minf(get_battery_rate(b), get_battery_storage(b) - b.battery_charge)
+			var taken := net.bring(node, wanted, left) if wanted > PowerNet.EPS else 0.0
+			report["battery_flow"] += taken
 			if tick:
-				b.battery_charge -= give
-	return flow
+				b.battery_charge += taken
+		report["battery_charge"] += b.battery_charge
+		report["battery_max"] += get_battery_storage(b)

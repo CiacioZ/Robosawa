@@ -25,7 +25,7 @@ const ENERGY_DESCRIPTIONS := {
 	EnergyType.PSICOTRONICA: "Energia e kW seguono la Sanità Mentale (50%-150%). Il reattore stressa il personale se mancano Bar (1 livello ogni 4 persone): a 90 di Stress arriva la follia. Robot evasivo (-20% danni subiti) con colpi critici da sincronia neurale.",
 	EnergyType.XENOBIOLOGIA: "Reattore organico: i Generatori vanno nutriti di Biomassa, prodotta dalle Serre. Troppa Biomassa attira parassiti che infestano le stanze. Robot rigenerante: recupera il 5% degli HP a ogni turno di scontro col Boss.",
 	EnergyType.FOTONICA: "Ciclo giorno/notte: Generatori al 200% di giorno e allo 0% di notte, servono Accumulatori (+20% in Stazione Spaziale). Robot con scudi: +30% Difesa in combattimento.",
-	EnergyType.MAGNETICA: "Polarità: Generatori collegati di polo opposto (N–S) +25% ciascuno, dello stesso polo −25%. Il campo disturba le stanze vicine ai Generatori e le tempeste invertono i poli. Robot: devia i colpi nella Sortita, Aggancio magnetico e Railgun.",
+	EnergyType.MAGNETICA: "Polarità: Generatori affiancati o in linea diretta di polo opposto (N–S) +25% ciascuno, dello stesso polo −25%. Il campo disturba le stanze affiancate ai Generatori e le tempeste invertono i poli. Robot: devia i colpi nella Sortita, Aggancio magnetico e Railgun.",
 	EnergyType.QUANTISTICA: "Produzione e rete imprevedibili (50%-150% a ogni ciclo) e anomalie: stanze che si scambiano di posto, gravità invertita. Gli Stabilizzatori le riducono. Robot: +30% Velocità e Salto temporale."
 }
 

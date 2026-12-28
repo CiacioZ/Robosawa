@@ -51,11 +51,12 @@ La visuale è laterale (Sezione). La struttura è dominata dall'**Hangar Vertica
 Il posizionamento delle stanze non è estetico, è funzionale.
 
 *   **Rete Energetica (Power Grid):**
-    *   L'energia viaggia per **Adiacenza** o tramite **Cavi** costruiti nei corridoi.
-    *   **Corridoi, Scale e Ascensori** sono una rete a caselle: si biforcano e si incrociano liberamente, le scale hanno un pianerottolo a ogni piano. Un corridoio smorza danni, acqua e parassiti; se crolla taglia fuori quello che c'è oltre, salvo un secondo percorso.
+    *   L'energia viaggia per **Adiacenza** (solo accanto a un Generatore) o tramite un **impianto separato** da stanze e corridoi, che si disegna in una seconda vista della mappa.
+    *   **Canaline** (15 kW) e **Dorsali** (45 kW) alimentano le stanze che attraversano; le **Scatole di derivazione** fanno partire i rami e fanno da interruttore, fusibile e priorità. Una linea piena lascia al buio chi sta in fondo: si rinforza, o se ne tira un'altra.
+    *   **Corridoi, Scale e Ascensori** sono una rete a caselle: si biforcano e si incrociano liberamente, le scale hanno un pianerottolo a ogni piano. Un corridoio smorza danni, acqua e parassiti; se crolla non ci si passa e trancia le canaline che ci corrono, salvo un secondo percorso.
     *   Togliere un corridoio è gratis e immediato, demolire una stanza costa e lascia macerie.
     *   Ogni stanza ha un **Carico (kW)**.
-    *   *Blackout Dinamico:* Se il consumo > produzione, saltano le stanze periferiche. Il giocatore può installare **Fusibili** (saltano loro invece della stanza) e **Batterie UPS** (tengono accesa l'Infermeria per 2 minuti extra).
+    *   *Blackout Dinamico:* Se il consumo > produzione, saltano le stanze periferiche. Il giocatore può montare sulle scatole di derivazione dei **Fusibili** (salta il ramo, ma nessuna stanza si danneggia). Gli **Accumulatori** coprono i momenti in cui i kW non bastano e tengono accesa la loro ala, finché sono carichi, anche se la linea verso i Generatori si rompe.
     *   *Pannello Controllo:* UI dedicata per spegnere settori interi e dirottare energia all'Hangar.
 
 *   **Logistica del Personale (Scramble Time):**

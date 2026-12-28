@@ -27,6 +27,7 @@ const CARD_BUTTON := &"CardButton"                  ## scheda con un disegno (st
 const DRAWER_PANEL := &"DrawerPanel"                ## pannello appoggiato sulla mappa
 const WINDOW_PANEL := &"WindowPanel"                ## finestra in primo piano (bordo giallo)
 const STATUS_PANEL := &"StatusPanel"                ## messaggio in fondo alla mappa
+const ALERT_PANEL := &"AlertPanel"                  ## lo stesso, quando la base prende danni
 
 const BUTTON_STATES := ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]
 
@@ -325,6 +326,10 @@ static func _panels(t: Theme) -> void:
 	var status := PixelStyle.plate(Color(P.INK, 0.94), P.BORDER, Vector2(16, 9))
 	status.accent = P.YELLOW
 	t.set_stylebox("panel", STATUS_PANEL, status)
+	t.set_type_variation(ALERT_PANEL, &"PanelContainer")
+	var alert := PixelStyle.plate(Color("#3a1218", 0.97), P.RED, Vector2(16, 9))
+	alert.accent = P.RED
+	t.set_stylebox("panel", ALERT_PANEL, alert)
 	t.set_stylebox("panel", &"PopupPanel", panel_style())
 	var dialog := PixelStyle.plate(P.PANEL, Color(0, 0, 0, 0), Vector2(16, 12))
 	dialog.outline = Color(0, 0, 0, 0)

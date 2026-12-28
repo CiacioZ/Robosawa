@@ -122,7 +122,7 @@ func _rampage(berserk: StaffData, crew: Array) -> String:
 			if room.type == RoomData.RoomType.HANGAR:
 				hangar = room.id
 	if hangar != -1 and _damage_manager != null:
-		_damage_manager.apply_damage_to_room(hangar, RAMPAGE_DAMAGE)
+		_damage_manager.apply_damage_to_room(hangar, RAMPAGE_DAMAGE, "furia di %s" % berserk.name)
 		GameState.room_changed.emit()
 	return "%s continua a combattere dopo lo scontro: colpisce i compagni e danneggia l'Hangar!" % berserk.name
 

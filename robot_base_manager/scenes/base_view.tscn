@@ -68,6 +68,12 @@ tooltip_text = "Rete energetica, Scorie e mercato di Leghe ed Energia"
 toggle_mode = true
 text = "⚡ Rete e mercato"
 
+[node name="PlantButton" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Impianto elettrico: canaline, dorsali e scatole di derivazione (E)"
+text = "🔌"
+
 [node name="ToolbarSpacer" type="Control" parent="Toolbar" unique_id=1530375791]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -209,6 +215,12 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "⬆ Potenzia stanza"
 
+[node name="ConnectButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "🔌 Collega"
+
 [node name="TubeButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1565915768]
 unique_name_in_owner = true
 layout_mode = 2
@@ -219,23 +231,13 @@ text = "🧪 Tubo"
 [node name="RestoreButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=397735323]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Ricostruisce le porte con le stanze affiancate e i cavi distrutti"
+tooltip_text = "Ricostruisce le porte con le stanze affiancate e gli attacchi ai Generatori accanto"
 text = "🔧 Ripristina collegamenti"
 
 [node name="PowerToggleButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1191581960]
 unique_name_in_owner = true
 layout_mode = 2
 text = "⏻ Spegni"
-
-[node name="FuseButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=315996028]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Fusibile"
-
-[node name="UpsButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1968528705]
-unique_name_in_owner = true
-layout_mode = 2
-text = "UPS"
 
 [node name="PolarityButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1127996022]
 unique_name_in_owner = true
@@ -302,6 +304,12 @@ tooltip_text = "Capacità dei Generatori e carico delle stanze accese. Se il car
 mouse_filter = 0
 theme_type_variation = &"HeaderLabel"
 autowrap_mode = 3
+
+[node name="ShowPlantButton" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/PowerPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Vedi dove passa la corrente, quanto è piena ogni linea e chi resta al buio (E)"
+text = "🔌 Vedi l'impianto"
 
 [node name="HangarPriorityCheck" type="CheckBox" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/PowerPanel/VBox" unique_id=630423040]
 unique_name_in_owner = true
@@ -370,6 +378,18 @@ unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Toglie corridoi, scale e ascensori trascinandoci sopra: subito, e recuperi tre quarti delle Leghe"
 text = "🧨 Togli"
+
+[node name="PlantTitle" type="Label" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "CORRENTE"
+
+[node name="OpenPlantButton" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Apre la vista dell'impianto elettrico (E): canaline e dorsali portano la corrente dai Generatori alle stanze, le scatole la dividono in rami"
+text = "🔌 Impianto elettrico
+canaline, dorsali e scatole"
 
 [node name="RoomsTitle" type="Label" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel"]
 layout_mode = 2

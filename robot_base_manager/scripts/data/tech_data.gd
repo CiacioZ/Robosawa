@@ -40,7 +40,7 @@ const TECHS := {
 		"name": "Telaio avanzato", "effect": "+2 a tutte le statistiche del Robot e limite di potenziamento +5" },
 	# Infrastruttura
 	"cavi_schermati": { "branch": Branch.INFRASTRUTTURA, "tier": 1, "requires": [],
-		"name": "Cavi schermati", "effect": "Corridoi e cavi +50% HP, sovratensioni dimezzate" },
+		"name": "Cavi schermati", "effect": "Corridoi e canaline +50% HP, sovratensioni dimezzate" },
 	"generatori_ottimizzati": { "branch": Branch.INFRASTRUTTURA, "tier": 1, "requires": [],
 		"name": "Generatori ottimizzati", "effect": "+20% di kW dai Generatori" },
 	"ascensori": { "branch": Branch.INFRASTRUTTURA, "tier": 2, "requires": ["cavi_schermati"],

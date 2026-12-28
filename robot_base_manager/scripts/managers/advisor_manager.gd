@@ -34,12 +34,18 @@ func _advice() -> Array:
 		{ "id": "rete_piena", "title": "La rete è al limite", "page": "rete",
 			"when": func(): return grid.get("load", 0.0) > grid.get("capacity", 0.0) and grid.get("capacity", 0.0) > 0.0,
 			"text": "Le stanze chiedono più kW di quanti ne portano i Generatori, e qualcuna va in blackout. Serve un altro Generatore." },
-		{ "id": "stanza_isolata", "title": "Una stanza non è collegata", "page": "rete",
-			"when": func(): return _isolated(),
-			"text": "Sulla mappa ha il segno ❌: nessun cavo la unisce a un Generatore, quindi resta al buio e non lavora. Selezionala e usa «🔧 Ripristina collegamenti», oppure portale accanto un corridoio o una scala da «🏗 Costruisci»." },
+		{ "id": "linea_piena", "title": "Una linea non regge", "page": "impianto",
+			"when": func(): return "linea" in grid.get("why", {}).values(),
+			"text": "I Generatori avrebbero kW da dare, ma la canalina ne porta %d e non di più. Aprila con E: è quella rossa. Tiraci sopra una dorsale, che ne regge %d, oppure dai alla stanza al buio una linea sua con «🔌 Seconda linea»." % [Wiring.KW[Wiring.CANALINA], Wiring.KW[Wiring.DORSALE]] },
+		{ "id": "stanza_isolata", "title": "Una stanza non è collegata", "page": "impianto",
+			"when": func(): return "staccata" in grid.get("why", {}).values(),
+			"text": "Sulla mappa ha il segno ❌: nessuna canalina la unisce a un Generatore, quindi resta al buio e non lavora. Selezionala e premi «🔌 Collega», oppure apri l'impianto con E e tira tu la linea." },
+		{ "id": "stanza_rovinata", "title": "Una stanza si è rovinata", "page": "rete",
+			"when": func(): return not _damaged_room().is_empty(),
+			"text": "%s ha perso HP (%s). Se arrivano a zero va distrutta. I Manutentori che non hanno altro da riparare la sistemano da soli, ma piano: per fare prima selezionala e con «Assegna» mandacene uno." % _damaged_room().get("text", ["", ""]) },
 		{ "id": "tratto_crollato", "title": "Un corridoio è crollato", "page": "corridoi",
 			"when": func(): return GameState.base_graph.passages.values().any(func(p): return p["hp"] <= 0),
-			"text": "Lì non passano né persone né corrente. Lo riapre un Manutentore che non ha altro da riparare, da qualunque stanza: ci mette un po'. Con un secondo percorso, la prossima volta l'ala resta accesa." },
+			"text": "Lì non passa più nessuno, e le canaline che ci correvano sono tranciate. Lo riapre un Manutentore che non ha altro da riparare, da qualunque stanza: ci mette un po'. Con un secondo percorso, la prossima volta l'ala resta raggiungibile." },
 		{ "id": "leghe_finite", "title": "Poche Leghe, molti Fondi", "page": "leghe",
 			"when": func(): return res["leghe"] < 40 and res["fondi"] >= 120,
 			"text": "Puoi comprare Leghe in «⚡ Rete e mercato»: %d 💰 l'una. A lungo andare conviene potenziare la Fonderia o metterci un secondo Manutentore." % BaseManager.MARKET_RATE },
@@ -80,13 +86,29 @@ func _has(type: RoomData.RoomType) -> bool:
 	return GameState.base_graph != null and GameState.base_graph.nodes.values().any(func(r): return r.type == type)
 
 
-## Vero se una stanza accesa non ha nessun cavo fino a un Generatore.
-func _isolated() -> bool:
+## La stanza messa peggio, se sa perché: { text: [nome, cause] }; vuoto se sono tutte a posto.
+func _damaged_room() -> Dictionary:
+	var worst: RoomData = null
+	for room: RoomData in GameState.base_graph.nodes.values():
+		if room.hp < room.max_hp and not room.damage_by.is_empty() and (worst == null or room.hp < worst.hp):
+			worst = room
+	return {} if worst == null else { "text": [StaffRules.room_name(worst.type), worst.damage_text()] }
+
+
+## Vero se una stanza accesa non riceve corrente da nessun Generatore.
+static func someone_unplugged() -> bool:
 	var graph: BaseGraph = GameState.base_graph
-	if graph == null or not _has(RoomData.RoomType.GENERATORE):
+	if graph == null or not graph.nodes.values().any(func(r): return r.type == RoomData.RoomType.GENERATORE):
 		return false
-	return graph.nodes.keys().any(func(id): return graph.nodes[id].is_active and RoomData.LOAD_KW[graph.nodes[id].type] > 0.0 \
-		and not graph.is_connected_to_energy(id))
+	var network := graph.get_energy_network()
+	return graph.nodes.keys().any(func(id): return graph.nodes[id].is_active and graph.nodes[id].get_load_kw() > 0.0 and id not in network)
+
+
+## Vero se nessuna linea unisce due Generatori: ognuno alimenta solo le sue stanze.
+static func generators_apart() -> bool:
+	var net := GameState.base_graph.power_net()
+	var generators := net.generators()
+	return generators.size() > 1 and not generators.any(func(n): return n != generators[0] and net.reach([generators[0]]).has(n))
 
 
 func enabled() -> bool:

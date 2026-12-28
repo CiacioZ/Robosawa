@@ -1,7 +1,7 @@
 # magnetic_manager.gd - Tesi Magnetica: polarità, interferenza e tempeste (decisione 2026-10-29)
-# Ogni Generatore ha un polo (Nord o Sud). Due Generatori collegati da un cavo si
-# rinforzano se di polo opposto e si respingono se dello stesso polo.
-# Il campo disturba le stanze collegate direttamente a un Generatore (Laboratorio,
+# Ogni Generatore ha un polo (Nord o Sud). Due Generatori affiancati, o uniti da una linea
+# senza scatole in mezzo, si rinforzano se di polo opposto e si respingono se dello stesso polo.
+# Il campo disturba le stanze affiancate a un Generatore (Laboratorio,
 # Infermeria). Le tempeste magnetiche, annunciate qualche ciclo prima, invertono
 # il polo di un Generatore a caso. Con le altre Tesi non succede nulla.
 class_name MagneticManager
@@ -27,14 +27,18 @@ static func is_active() -> bool:
 	return GameState.energy_type == GameData.EnergyType.MAGNETICA
 
 
-## Generatori collegati direttamente via cavo a questo: { "opposite": n, "same": n }.
+## Generatori affiancati a questo o uniti da una linea diretta: { "opposite": n, "same": n }.
 static func generator_pairs(room_id: int) -> Dictionary:
 	var graph: BaseGraph = GameState.base_graph
 	var result := { "opposite": 0, "same": 0 }
 	var room: RoomData = graph.nodes.get(room_id)
 	if room == null or room.type != RoomData.RoomType.GENERATORE:
 		return result
-	for n in graph.get_neighbors(room_id, "cavo_energia"):
+	var near := graph.get_neighbors(room_id, "cavo_energia")
+	for n in graph.power_net().paired_generators(room_id):
+		if n not in near:
+			near.append(n)
+	for n in near:
 		var other: RoomData = graph.nodes[n]
 		if other.type != RoomData.RoomType.GENERATORE or not other.is_active:
 			continue
@@ -75,7 +79,7 @@ static func opposite_pairs() -> int:
 	return total / 2
 
 
-## Stanza collegata via cavo a un Generatore acceso: subisce l'interferenza del campo.
+## Stanza affiancata a un Generatore acceso: subisce l'interferenza del campo.
 static func is_interfered(room_id: int) -> bool:
 	if not is_active() or ResearchManager.has("gabbia_faraday"):
 		return false

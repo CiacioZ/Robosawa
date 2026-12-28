@@ -33,9 +33,9 @@ func place_room(type: RoomData.RoomType, cell: Vector2i) -> int:
 
 ## Costruisce una nuova stanza del tipo specificato alla posizione data, senza
 ## controllare il posto né scavare (lo fa place_room).
-## Verifica il costo in Leghe e Fondi, sottrae risorse, aggiunge al grafo a livello 1 e la collega
-## con porta e cavo alle stanze affiancate. Se connect_to è una stanza esistente
-## non affiancata, la collega anche a quella.
+## Verifica il costo in Leghe e Fondi, sottrae risorse, aggiunge al grafo a livello 1 e mette
+## le porte con le stanze affiancate; se una delle due è un Generatore passa anche la corrente.
+## Se connect_to è una stanza esistente non affiancata, la collega anche a quella.
 ## Ritorna l'ID della stanza creata, o -1 se le risorse sono insufficienti.
 func build_room(type: RoomData.RoomType, position: Vector2i, connect_to: int = -1) -> int:
 	if not can_pay(RoomData.BASE_COSTS[type], RoomData.FUNDS_COSTS[type]):
@@ -58,7 +58,8 @@ func build_room(type: RoomData.RoomType, position: Vector2i, connect_to: int = -
 		linked.append(connect_to)
 	for other in linked:
 		graph.add_edge(other, room_id, "corridoio")
-		graph.add_edge(other, room_id, "cavo_energia")
+		if _plugs_into(room_id, other) or other == connect_to:
+			graph.add_edge(other, room_id, "cavo_energia")
 	if type == RoomData.RoomType.GENERATORE:
 		var near := connect_to if graph.nodes.has(connect_to) else -1
 		for other in linked:
@@ -69,6 +70,12 @@ func build_room(type: RoomData.RoomType, position: Vector2i, connect_to: int = -
 	GameState.resources_changed.emit()
 	GameState.room_changed.emit()
 	return room_id
+
+
+## Due stanze affiancate si passano la corrente solo se una è un Generatore.
+static func _plugs_into(a: int, b: int) -> bool:
+	var graph: BaseGraph = GameState.base_graph
+	return not Wiring.required or [a, b].any(func(id): return graph.nodes[id].type == RoomData.RoomType.GENERATORE)
 
 
 ## Perché la stanza non si può demolire adesso ("" se si può).
@@ -162,8 +169,8 @@ func build_tube(from_id: int, to_id: int) -> String:
 	return ""
 
 
-## Ripristina porte e cavi distrutti della stanza: la porta con ogni stanza affiancata
-## e il cavo lungo ogni passaggio rimasto. Ritorna quanti collegamenti ha ricostruito
+## Ripristina porte e attacchi distrutti della stanza: la porta con ogni stanza affiancata
+## e l'attacco diretto con ogni Generatore accanto. Ritorna quanti collegamenti ha ricostruito
 ## (si ferma quando le risorse finiscono).
 func restore_links(room_id: int) -> int:
 	var graph: BaseGraph = GameState.base_graph
@@ -176,7 +183,7 @@ func restore_links(room_id: int) -> int:
 				return restored
 			restored += 1
 	for other in graph.linked_rooms(room_id):
-		if not graph.has_edge(room_id, other, "cavo_energia"):
+		if _plugs_into(room_id, other) and not graph.has_edge(room_id, other, "cavo_energia"):
 			if not build_cable(room_id, other):
 				return restored
 			restored += 1
@@ -195,7 +202,7 @@ func missing_links(room_id: int) -> Dictionary:
 			result["corridors"] += 1
 			linked.append(other)
 	for other in linked:
-		if not graph.has_edge(room_id, other, "cavo_energia"):
+		if _plugs_into(room_id, other) and not graph.has_edge(room_id, other, "cavo_energia"):
 			result["cables"] += 1
 	return result
 
@@ -258,6 +265,84 @@ func upgrade_room(room_id: int) -> bool:
 	return true
 
 
+# --- Impianto elettrico ---
+
+## Posa una linea lungo le caselle di path, con le scatole che servono dove si attacca ad altre.
+## Ritorna "" se posata, altrimenti il motivo per cui non si può.
+func build_wire(kind: String, path: Array[Vector2i]) -> String:
+	var plan := Wiring.plan_wire(kind, path)
+	if plan["error"] != "":
+		return plan["error"]
+	if GameState.resources["leghe"] < plan["cost"]:
+		return "Servono %d⚙️" % plan["cost"]
+	GameState.resources["leghe"] -= plan["cost"]
+	lay_wire(kind, plan["wires"], plan["boxes"])
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return ""
+
+
+## Mette canaline e scatole nell'impianto, senza pagare.
+static func lay_wire(kind: String, wires: Array, boxes: Array) -> void:
+	for wire: Vector3i in wires:
+		GameState.base_graph.add_wire(wire, kind)
+	for cell: Vector2i in boxes:
+		GameState.base_graph.boxes[cell] = Wiring.new_box()
+
+
+## Toglie canaline e scatole lungo path (vedi Wiring.plan_removal). Ritorna le Leghe recuperate,
+## o -1 se non c'era niente da togliere.
+func remove_wire(path: Array[Vector2i]) -> int:
+	var plan := Wiring.plan_removal(path)
+	if plan["wires"].is_empty() and plan["boxes"].is_empty():
+		return -1
+	for wire: Vector3i in plan["wires"]:
+		GameState.base_graph.wires.erase(wire)
+	for cell: Vector2i in plan["boxes"]:
+		GameState.base_graph.boxes.erase(cell)
+	GameState.resources["leghe"] += plan["refund"]
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return plan["refund"]
+
+
+## Mette una scatola di derivazione. Ritorna "" o il motivo per cui non si può.
+func build_box(cell: Vector2i) -> String:
+	var error := Wiring.box_error(cell)
+	if error != "":
+		return error
+	if GameState.resources["leghe"] < Wiring.BOX_COST:
+		return "Servono %d⚙️" % Wiring.BOX_COST
+	GameState.resources["leghe"] -= Wiring.BOX_COST
+	GameState.base_graph.boxes[cell] = Wiring.new_box()
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return ""
+
+
+## Interruttore e priorità della scatola.
+func set_box(cell: Vector2i, field: String, value: Variant) -> void:
+	if GameState.base_graph.boxes.has(cell):
+		GameState.base_graph.boxes[cell][field] = value
+		GameState.room_changed.emit()
+
+
+## Mette il fusibile alla scatola, o lo ripristina se è saltato.
+func fix_box_fuse(cell: Vector2i) -> bool:
+	var box: Dictionary = GameState.base_graph.boxes.get(cell, {})
+	if box.is_empty() or (box["fuse"] and not box["blown"]):
+		return false
+	var price := Wiring.BOX_FUSE_RESET_COST if box["blown"] else Wiring.BOX_FUSE_COST
+	if GameState.resources["leghe"] < price:
+		return false
+	GameState.resources["leghe"] -= price
+	box["fuse"] = true
+	box["blown"] = false
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return true
+
+
 # --- Pannello di controllo della rete energetica (GDD §2.2) ---
 
 ## Accende o spegne una stanza: spenta non assorbe carico e non lavora.
@@ -266,52 +351,6 @@ func set_room_active(room_id: int, active: bool) -> bool:
 	if not graph.nodes.has(room_id):
 		return false
 	graph.nodes[room_id].is_active = active
-	GameState.room_changed.emit()
-	return true
-
-
-## Installa un fusibile: in un blackout salta lui e la stanza non subisce danni.
-func install_fuse(room_id: int) -> bool:
-	var graph: BaseGraph = GameState.base_graph
-	if not graph.nodes.has(room_id) or graph.nodes[room_id].has_fuse:
-		return false
-	if GameState.resources["leghe"] < RoomData.FUSE_COST:
-		return false
-	GameState.resources["leghe"] -= RoomData.FUSE_COST
-	graph.nodes[room_id].has_fuse = true
-	GameState.resources_changed.emit()
-	GameState.room_changed.emit()
-	return true
-
-
-## Ripristina un fusibile saltato: la stanza torna a ricevere energia.
-func reset_fuse(room_id: int) -> bool:
-	var graph: BaseGraph = GameState.base_graph
-	if not graph.nodes.has(room_id) or not graph.nodes[room_id].fuse_blown:
-		return false
-	if GameState.resources["leghe"] < RoomData.FUSE_RESET_COST:
-		return false
-	GameState.resources["leghe"] -= RoomData.FUSE_RESET_COST
-	graph.nodes[room_id].fuse_blown = false
-	GameState.resources_changed.emit()
-	GameState.room_changed.emit()
-	return true
-
-
-## Installa una batteria UPS: tiene accesa la stanza durante i blackout.
-## Parte carica, poi si ricarica quando la stanza riceve energia dalla rete.
-func install_ups(room_id: int) -> bool:
-	var graph: BaseGraph = GameState.base_graph
-	if not graph.nodes.has(room_id) or graph.nodes[room_id].has_ups:
-		return false
-	if GameState.resources["leghe"] < RoomData.UPS_METAL_COST or GameState.resources["dati"] < RoomData.UPS_DATA_COST:
-		return false
-	GameState.resources["leghe"] -= RoomData.UPS_METAL_COST
-	GameState.resources["dati"] -= RoomData.UPS_DATA_COST
-	var room: RoomData = graph.nodes[room_id]
-	room.has_ups = true
-	room.ups_charge = PowerManager.UPS_MAX_CHARGE
-	GameState.resources_changed.emit()
 	GameState.room_changed.emit()
 	return true
 

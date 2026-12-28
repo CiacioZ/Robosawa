@@ -15,6 +15,10 @@ static var old_save_path := SAVE_PATH
 ## vista in sezione (posizione delle stanze, scavi, corridoi, scale e ascensori).
 ## I salvataggi precedenti non sono convertibili e vengono rifiutati.
 const SAVE_VERSION := 3
+## Quanto costavano fusibile e UPS di stanza, tolti il 2026-12-28
+const OLD_FUSE_COST := 10
+const OLD_UPS_METAL := 25
+const OLD_UPS_DATA := 10
 const OLD_VERSION_MESSAGE := "Il salvataggio è di una versione precedente del gioco e non può essere caricato"
 
 
@@ -318,10 +322,33 @@ func deserialize_state(data: Dictionary) -> bool:
 		# La Fortezza è tutta scavata: vale anche per le caselle aggiunte dopo il salvataggio
 		if GameState.base_type == GameData.BaseType.FORTEZZA_ITINERANTE:
 			GameState.base_graph.excavated.merge(BaseLayout.initial_excavation(GameState.base_type))
+		# Prima dell'impianto elettrico la corrente passava da porte e corridoi
+		if Wiring.required and not graph_data.has("wires"):
+			Wiring.convert_old_base()
+		_refund_room_protections(graph_data)
 	else:
 		GameState.base_graph = BaseGraph.new()
 
 	return true
+
+
+## Fusibili e UPS stavano nelle stanze: ora il fusibile si mette sulla scatola e protegge un ramo
+## intero, al posto degli UPS ci sono gli Accumulatori. Quelli già comprati si rimborsano.
+func _refund_room_protections(graph_data: Dictionary) -> void:
+	var leghe := 0
+	var dati := 0
+	for room: Dictionary in graph_data.get("nodes", {}).values():
+		if room.get("has_fuse", false):
+			leghe += OLD_FUSE_COST
+		if room.get("has_ups", false):
+			leghe += OLD_UPS_METAL
+			dati += OLD_UPS_DATA
+	if leghe == 0:
+		return
+	GameState.resources["leghe"] += leghe
+	GameState.resources["dati"] += dati
+	GameState.log_event("I fusibili ora si mettono sulle scatole dell'impianto (E), e gli UPS non servono più: ci sono gli Accumulatori. Quelli delle stanze sono rimborsati, +%d⚙️%s" % [
+		leghe, " +%d💾" % dati if dati > 0 else ""])
 
 
 ## Mappa del mondo: in JSON i numeri tornano float, le liste vanno ricostruite.
@@ -470,10 +497,7 @@ func _serialize_graph(graph: BaseGraph) -> Dictionary:
 			"position_y": room.position.y,
 			"assigned_staff": room.assigned_staff.duplicate(),
 			"is_active": room.is_active,
-			"has_fuse": room.has_fuse,
-			"fuse_blown": room.fuse_blown,
-			"has_ups": room.has_ups,
-			"ups_charge": room.ups_charge,
+			"damage_by": room.damage_by.duplicate(),
 			"battery_charge": room.battery_charge,
 			"polarity": room.polarity,
 			"polarity_cooldown": room.polarity_cooldown,
@@ -508,13 +532,24 @@ func _serialize_graph(graph: BaseGraph) -> Dictionary:
 	for c: Vector2i in graph.rubble:
 		rubble_data.append([c.x, c.y, graph.rubble[c]])
 
+	var wires_data := []
+	for w: Vector3i in graph.wires:
+		var wire: Dictionary = graph.wires[w]
+		wires_data.append([w.x, w.y, w.z, wire["kind"], wire["hp"], wire["max_hp"]])
+	var boxes_data := []
+	for c: Vector2i in graph.boxes:
+		var box: Dictionary = graph.boxes[c]
+		boxes_data.append([c.x, c.y, box["on"], box["fuse"], box["blown"], box["priority"]])
+
 	return {
 		"nodes": nodes_data,
 		"edges": edges_data,
 		"next_id": graph.next_id,
 		"excavated": excavated_data,
 		"passages": passages_data,
-		"rubble": rubble_data
+		"rubble": rubble_data,
+		"wires": wires_data,
+		"boxes": boxes_data
 	}
 
 
@@ -541,10 +576,8 @@ func _deserialize_graph(data: Dictionary) -> BaseGraph:
 		for s in staff_arr:
 			room.assigned_staff.append(int(s))
 		room.is_active = room_data.get("is_active", true)
-		room.has_fuse = room_data.get("has_fuse", false)
-		room.fuse_blown = room_data.get("fuse_blown", false)
-		room.has_ups = room_data.get("has_ups", false)
-		room.ups_charge = int(room_data.get("ups_charge", 0))
+		for cause: String in room_data.get("damage_by", {}):
+			room.damage_by[cause] = int(room_data["damage_by"][cause])
 		room.battery_charge = float(room_data.get("battery_charge", 0.0))
 		room.polarity = int(room_data.get("polarity", 0))
 		room.polarity_cooldown = int(room_data.get("polarity_cooldown", 0))
@@ -582,6 +615,10 @@ func _deserialize_graph(data: Dictionary) -> BaseGraph:
 			graph.passages[cell]["mend"] = int(p[5])
 	for c in data.get("rubble", []):
 		graph.rubble[Vector2i(int(c[0]), int(c[1]))] = int(c[2])
+	for w in data.get("wires", []):
+		graph.wires[Vector3i(int(w[0]), int(w[1]), int(w[2]))] = { "kind": str(w[3]), "hp": int(w[4]), "max_hp": int(w[5]) }
+	for b in data.get("boxes", []):
+		graph.boxes[Vector2i(int(b[0]), int(b[1]))] = { "on": bool(b[2]), "fuse": bool(b[3]), "blown": bool(b[4]), "priority": int(b[5]) }
 
 	for c in data.get("excavated", []):
 		graph.excavated[Vector2i(int(c[0]), int(c[1]))] = true

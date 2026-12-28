@@ -16,11 +16,10 @@ enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERME
 @export var assigned_staff: Array[int] = []
 ## Acceso dal Pannello di controllo (spegnere una stanza ne azzera il carico)
 @export var is_active: bool = true
-# Rete energetica (GDD §2.2)
-@export var has_fuse: bool = false
-@export var fuse_blown: bool = false
-@export var has_ups: bool = false
-@export var ups_charge: int = 0
+## Perché la stanza è rovinata: { causa: HP persi }, finché non è riparata del tutto
+@export var damage_by: Dictionary = {}
+## L'ultima causa di danno, per l'effetto sulla mappa (non salvata)
+var last_cause: String = ""
 ## Generatore con la Tesi Magnetica: polo (MagneticManager.Pole) e cicli spento dopo un'inversione
 @export var polarity: int = 0
 @export var polarity_cooldown: int = 0
@@ -36,6 +35,8 @@ var fed: bool = true
 @export var battery_charge: float = 0.0
 ## Riceve energia in questo momento: calcolato dal PowerManager, non salvato
 var powered: bool = true
+## Staccata dai Generatori: la tiene accesa solo un Accumulatore (non salvato)
+var on_battery: bool = false
 
 ## Costo di una stanza, in due monete (2026-12-27: prima era tutto in Leghe, che finivano
 ## subito mentre i Fondi si accumulavano). Le Leghe sono la struttura, i Fondi le
@@ -139,10 +140,6 @@ const LOAD_KW := {
 ## Energia (⚡) che ogni stanza consuma a ciclo per kW di carico: le stanze più potenti
 ## costano di più. Generatori e Accumulatori non consumano.
 const ENERGY_PER_KW := 0.15
-const FUSE_COST := 10        # Leghe per installare un fusibile
-const FUSE_RESET_COST := 2   # Leghe per ripristinarlo dopo che è saltato
-const UPS_METAL_COST := 25
-const UPS_DATA_COST := 10
 
 
 ## Il costo di costruzione come si legge sui pulsanti (dig: Leghe in più per lo scavo).
@@ -201,6 +198,31 @@ func invested_metal() -> int:
 ## Leghe recuperate demolendola: metà della spesa, in proporzione agli HP rimasti.
 func demolition_refund() -> int:
 	return int(invested_metal() * DEMOLITION_REFUND * clampf(float(hp) / max_hp, 0.0, 1.0))
+
+
+## Toglie HP e si ricorda perché, finché la stanza non è riparata del tutto.
+func take_damage(amount: int, cause: String) -> void:
+	if amount <= 0:
+		return
+	if hp >= max_hp:
+		damage_by.clear()
+	hp -= amount
+	damage_by[cause] = int(damage_by.get(cause, 0)) + amount
+	last_cause = cause
+
+
+## Ripara la stanza; tornata come nuova si dimentica dei danni.
+func repair(amount: int) -> void:
+	hp = mini(hp + amount, max_hp)
+	if hp >= max_hp:
+		damage_by.clear()
+
+
+## "terremoto −20, sovratensione −10", dalla causa più grave; vuoto se non si sa.
+func damage_text() -> String:
+	var causes := damage_by.keys()
+	causes.sort_custom(func(a, b): return damage_by[a] > damage_by[b])
+	return ", ".join(causes.map(func(c): return "%s −%d" % [c, damage_by[c]]))
 
 
 func demolition_cost() -> int:

@@ -67,12 +67,12 @@ func test_advice_can_be_silenced_and_expires():
 
 
 func test_an_isolated_room_is_noticed():
-	assert_false(_view.advisor._isolated())
+	assert_false(AdvisorManager.someone_unplugged())
 	_view.base_manager.place_room(RoomData.RoomType.GENERATORE, Vector2i(2, 0))
 	_view.base_manager.place_room(RoomData.RoomType.ALLOGGI, Vector2i(4, 0))
-	assert_false(_view.advisor._isolated(), "Side by side: linked")
+	assert_false(AdvisorManager.someone_unplugged(), "Side by side: linked")
 	_view.base_manager.place_room(RoomData.RoomType.ALLOGGI, Vector2i(4, 2))
-	assert_true(_view.advisor._isolated(), "Two floors below, nothing around")
+	assert_true(AdvisorManager.someone_unplugged(), "Two floors below, nothing around")
 
 
 func test_every_advice_points_to_a_page():

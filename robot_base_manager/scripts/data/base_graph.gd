@@ -6,14 +6,17 @@ extends RefCounted
 # uniscono da soli dove si toccano: di fianco sempre, in verticale solo scala con scala e
 # ascensore con ascensore. Una stanza si apre sulle caselle che ha accanto, a sinistra e a
 # destra. Ogni casella ha i suoi HP: a zero crolla e non ci si passa finché un Manutentore non
-# la riapre. Per ora la rete porta anche la corrente.
+# la riapre.
+# L'impianto elettrico è un livello a parte (wires e boxes, regole in Wiring): canaline tra due
+# caselle vicine e scatole di derivazione. PowerNet ne ricava chi è collegato e quanti kW passano.
 # Gli archi restano per le porte tra stanze affiancate, i tubi pneumatici e, nelle partite
 # salvate prima della rete, le scale costruite da stanza a stanza.
 #
 # Nodo: { id: int, room: RoomData }
 # Arco: { from: int, to: int, type: "corridoio"|"cavo_energia", hp: int, max_hp: int,
 #         kind: String, length: int, cells: Array[Vector2i], column: int }
-# Gli archi "corridoio" sono i passaggi a piedi, gli archi "cavo_energia" portano la corrente.
+# Gli archi "corridoio" sono i passaggi a piedi; "cavo_energia" è l'attacco diretto tra un
+# Generatore e la stanza che gli è affiancata.
 # kind dice com'è fatto il collegamento nella sezione: porta tra stanze affiancate,
 # corridoio sullo stesso piano, scala o ascensore tra piani, tubo pneumatico tra due
 # stanze qualsiasi (solo persone: non porta corrente e non occupa caselle). length è il
@@ -36,12 +39,19 @@ var passages: Dictionary = {}
 ## Macerie di una stanza demolita: Vector2i → cicli che mancano perché ci si possa costruire
 var rubble: Dictionary = {}
 
+## Le canaline: Vector3i(x, y, 0 verso destra | 1 verso il basso) → { kind, hp, max_hp }
+var wires: Dictionary = {}
+## Le scatole di derivazione: Vector2i → { on, fuse, blown, priority } (Wiring.new_box)
+var boxes: Dictionary = {}
+
 const PASSAGE_HP := 30
 ## Quello che si propaga (danni, acqua, parassiti) si dimezza a ogni casella di corridoio
 const ISOLATION := 0.5
 
 var _links := {}                 # stanza → { stanza raggiunta: caselle in mezzo }
 var _links_stamp := -1
+var _net: PowerNet
+var _net_stamp := 0
 
 const EDGE_HP := {
 	"corridoio": 30,
@@ -76,6 +86,41 @@ func add_passage(cell: Vector2i, kind: String) -> void:
 	if ResearchManager.has("cavi_schermati"):
 		max_hp += max_hp / 2
 	passages[cell] = { "kind": kind, "hp": max_hp, "max_hp": max_hp }
+
+
+func add_wire(wire: Vector3i, kind: String) -> void:
+	var max_hp := Wiring.WIRE_HP
+	if ResearchManager.has("cavi_schermati"):
+		max_hp += max_hp / 2
+	wires[wire] = { "kind": kind, "hp": max_hp, "max_hp": max_hp }
+
+
+## L'impianto elettrico di adesso (rifatto solo quando cambia qualcosa).
+func power_net() -> PowerNet:
+	var parts := []
+	for wire: Vector3i in wires:
+		if wires[wire]["hp"] > 0:
+			parts.append(wire)
+			parts.append(wires[wire]["kind"])
+	parts.append(wires.size())
+	for cell: Vector2i in boxes:
+		parts.append(cell)
+		parts.append(Wiring.is_closed(boxes[cell]))
+	for id: int in nodes:
+		var room: RoomData = nodes[id]
+		parts.append(id)
+		parts.append(room.position)
+		parts.append(room.type)
+	for edge in edges:
+		if edge["type"] == "cavo_energia":
+			parts.append(edge["from"])
+			parts.append(edge["to"])
+	parts.append(_stamp() if not Wiring.required else 0)
+	var stamp := parts.hash()
+	if _net == null or stamp != _net_stamp:
+		_net_stamp = stamp
+		_net = PowerNet.new(self)
+	return _net
 
 
 ## Ci si passa: c'è una casella della rete e non è crollata.
@@ -239,9 +284,11 @@ func get_neighbors(id: int, edge_type: String = "", skip_kind: String = "") -> A
 				var neighbor: int = edge["from"]
 				if neighbor not in result:
 					result.append(neighbor)
-	for neighbor: int in network_links(id):
-		if neighbor not in result:
-			result.append(neighbor)
+	# La corrente non passa dai corridoi (tranne nei test nati prima dell'impianto)
+	if edge_type != "cavo_energia" or not Wiring.required:
+		for neighbor: int in network_links(id):
+			if neighbor not in result:
+				result.append(neighbor)
 	return result
 
 
@@ -269,28 +316,15 @@ func get_edges_for_node(id: int) -> Array[Dictionary]:
 	return result
 
 
+## Generatori accesi, Accumulatori carichi e stanze che ne ricevono la corrente, da vicino o con
+## le canaline.
 func get_energy_network() -> Array[int]:
-	# BFS dai generatori via cavi_energia
 	var network: Array[int] = []
-	var queue: Array[int] = []
-
-	# Trova tutti i generatori attivi come punti di partenza
-	for id in nodes:
-		var room: RoomData = nodes[id]
-		if room.type == RoomData.RoomType.GENERATORE and room.is_active:
-			queue.append(id)
-			if id not in network:
-				network.append(id)
-
-	# BFS attraverso cavi_energia
-	while queue.size() > 0:
-		var current: int = queue.pop_front()
-		var neighbors := get_neighbors(current, "cavo_energia")
-		for neighbor in neighbors:
-			if neighbor not in network:
-				network.append(neighbor)
-				queue.append(neighbor)
-
+	var net := power_net()
+	var reached := net.reach(net.generators() + net.charged_batteries())
+	for id: int in nodes:
+		if reached.has(net.room_node[id]):
+			network.append(id)
 	return network
 
 

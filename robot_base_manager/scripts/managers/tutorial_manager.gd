@@ -7,7 +7,7 @@
 class_name TutorialManager
 extends Node
 
-enum TutorialStep { WELCOME, BUILD_POWER, BUILD_ROOMS, GRID, BUILD_QUARTERS, RECRUIT_PILOTS, ASSIGN_PILOTS,
+enum TutorialStep { WELCOME, BUILD_POWER, BUILD_ROOMS, WIRING, GRID, BUILD_QUARTERS, RECRUIT_PILOTS, ASSIGN_PILOTS,
 	ASSIGN_LAUNCH_CREW, BUILD_THESIS_ROOM, STAFF_ROOMS, ECONOMY, DEFENSE, GROWTH, COMPLETE }
 
 var current_step: TutorialStep = TutorialStep.WELCOME
@@ -32,6 +32,7 @@ const TITLES := {
 	TutorialStep.WELCOME: "Le quattro risorse",
 	TutorialStep.BUILD_POWER: "Prima di tutto, la corrente",
 	TutorialStep.BUILD_ROOMS: "Le stanze che producono",
+	TutorialStep.WIRING: "Portare la corrente",
 	TutorialStep.GRID: "I kW della rete",
 	TutorialStep.BUILD_QUARTERS: "Un letto per tutti",
 	TutorialStep.RECRUIT_PILOTS: "I Piloti",
@@ -48,8 +49,9 @@ const TITLES := {
 const INSTRUCTIONS := {
 	TutorialStep.WELCOME: "Guarda i numeri in alto a sinistra: sono le tue scorte.",
 	TutorialStep.BUILD_POWER: "Apri «🏗 Costruisci», scegli il Generatore e poi il posto nella sezione.",
-	TutorialStep.BUILD_ROOMS: "Costruisci Laboratorio, Fonderia e Hangar: affiancati al Generatore, o uniti da un corridoio.",
-	TutorialStep.GRID: "Costruisci un secondo Generatore, collegato alle altre stanze.",
+	TutorialStep.BUILD_ROOMS: "Costruisci Laboratorio, Fonderia e Hangar: affiancati, o uniti da un corridoio.",
+	TutorialStep.WIRING: "Clicca una stanza col segno ❌ e premi «🔌 Collega», finché non ce ne sono più.",
+	TutorialStep.GRID: "Costruisci un secondo Generatore e collegalo al primo con «🔌 Collega».",
 	TutorialStep.BUILD_QUARTERS: "Costruisci gli Alloggi che servono all'equipaggio.",
 	TutorialStep.RECRUIT_PILOTS: "Apri «👥 Personale», scegli Pilota e premi Recluta.",
 	TutorialStep.ASSIGN_PILOTS: "Nel Personale premi «→ Robot» accanto a ogni Pilota.",
@@ -73,9 +75,11 @@ static func explain(step: TutorialStep) -> String:
 			return "Il Generatore fa due cose: produce %d ⚡ al minuto, che si accumulano, e porta %d kW, cioè quante stanze puoi tenere accese insieme. Ogni stanza costa Leghe (la struttura) e Fondi (le attrezzature)." % [
 				2.0 * m, PowerManager.GENERATOR_KW_PER_LEVEL]
 		TutorialStep.BUILD_ROOMS:
-			return "Il Laboratorio produce Dati. La Fonderia trasforma Energia in Leghe, ed è l'unica stanza che le fa: senza, finiscono in fretta. L'Hangar tiene il Robot. Le stanze affiancate si collegano da sole; le altre si uniscono con corridoi e scale, che disegni trascinando sulla mappa. Costano poco, si tolgono quando vuoi, e fermano i danni meglio di una porta."
+			return "Il Laboratorio produce Dati. La Fonderia trasforma Energia in Leghe, ed è l'unica stanza che le fa: senza, finiscono in fretta. L'Hangar tiene il Robot. Tra stanze affiancate c'è una porta; le altre si uniscono con corridoi e scale, che disegni trascinando sulla mappa. Costano poco, si tolgono quando vuoi, e fermano i danni meglio di una porta."
+		TutorialStep.WIRING:
+			return "La corrente non passa dalle porte: solo una stanza affiancata al Generatore si attacca da sola. Alle altre serve una canalina, che regge %d kW e alimenta tutte le stanze che attraversa. «🔌 Collega» tira la più corta; con E apri l'impianto e la disegni tu dove vuoi. Le stanze si accenderanno tra poco, quando avrai un Manutentore per il Generatore." % Wiring.KW[Wiring.CANALINA]
 		TutorialStep.GRID:
-			return "Ogni stanza accesa occupa kW e consuma un po' di ⚡. Se chiedono più kW di quanti ne porti, qualcuna va in blackout. La situazione è in «⚡ Rete e mercato»."
+			return "Ogni stanza accesa occupa kW e consuma un po' di ⚡. Se chiedono più kW di quanti ne porti, qualcuna va in blackout. Due Generatori uniti da una dorsale, che regge %d kW, sommano la loro forza. Dove passa la corrente lo vedi con E." % Wiring.KW[Wiring.DORSALE]
 		TutorialStep.BUILD_QUARTERS:
 			return "Ogni livello di Alloggi ha %d letti. Senza un letto libero non puoi assumere nessuno. E chi è stanco viene a dormire qui da solo." % StaffManager.BEDS_PER_LEVEL
 		TutorialStep.RECRUIT_PILOTS:
@@ -101,7 +105,7 @@ static func explain(step: TutorialStep) -> String:
 ## La pagina del manuale che approfondisce il passo
 const PAGES := {
 	TutorialStep.WELCOME: "inizio", TutorialStep.BUILD_POWER: "energia", TutorialStep.BUILD_ROOMS: "leghe",
-	TutorialStep.GRID: "rete", TutorialStep.BUILD_QUARTERS: "personale", TutorialStep.RECRUIT_PILOTS: "personale",
+	TutorialStep.WIRING: "impianto", TutorialStep.GRID: "rete", TutorialStep.BUILD_QUARTERS: "personale", TutorialStep.RECRUIT_PILOTS: "personale",
 	TutorialStep.ASSIGN_PILOTS: "robot", TutorialStep.ASSIGN_LAUNCH_CREW: "robot", TutorialStep.BUILD_THESIS_ROOM: "tesi",
 	TutorialStep.STAFF_ROOMS: "personale", TutorialStep.ECONOMY: "fondi", TutorialStep.DEFENSE: "allarmi",
 	TutorialStep.GROWTH: "inizio",
@@ -109,11 +113,11 @@ const PAGES := {
 
 ## Spiegazione del passo BUILD_THESIS_ROOM per ogni Tesi che ha una stanza indispensabile
 const THESIS_ROOM_INSTRUCTIONS := {
-	GameData.EnergyType.FOTONICA: "Con la Fotonica i Generatori di notte non producono: costruisci un Accumulatore collegato alla rete. Si carica di giorno e alimenta la base di notte.",
-	GameData.EnergyType.NUCLEARE: "Con il Nucleare i Generatori producono Scorie: costruisci un Deposito Scorie collegato alla rete per smaltirle, o rischi radiazioni e meltdown.",
-	GameData.EnergyType.PSICOTRONICA: "Con la Psicotronica il reattore si nutre delle menti: costruisci un Bar collegato alla rete. Ogni livello protegge 4 persone; senza abbastanza Bar lo Stress sale e chi arriva a 90 impazzisce.",
-	GameData.EnergyType.QUANTISTICA: "Con la Quantistica la base è soggetta ad anomalie: stanze che si scambiano di posto e gravità invertita. Costruisci uno Stabilizzatore collegato alla rete: riduce le anomalie e rende l'energia più regolare.",
-	GameData.EnergyType.XENOBIOLOGIA: "Con la Xeno-Biologia i Generatori vanno nutriti di Biomassa: costruisci una Serra collegata alla rete prima che la scorta finisca. Non accumularne troppa: attira parassiti."
+	GameData.EnergyType.FOTONICA: "Con la Fotonica i Generatori di notte non producono: costruisci un Accumulatore e collegalo. Si carica di giorno e alimenta la base di notte.",
+	GameData.EnergyType.NUCLEARE: "Con il Nucleare i Generatori producono Scorie: costruisci un Deposito Scorie e collegalo per smaltirle, o rischi radiazioni e meltdown.",
+	GameData.EnergyType.PSICOTRONICA: "Con la Psicotronica il reattore si nutre delle menti: costruisci un Bar e collegalo. Ogni livello protegge 4 persone; senza abbastanza Bar lo Stress sale e chi arriva a 90 impazzisce.",
+	GameData.EnergyType.QUANTISTICA: "Con la Quantistica la base è soggetta ad anomalie: stanze che si scambiano di posto e gravità invertita. Costruisci uno Stabilizzatore e collegalo: riduce le anomalie e rende l'energia più regolare.",
+	GameData.EnergyType.XENOBIOLOGIA: "Con la Xeno-Biologia i Generatori vanno nutriti di Biomassa: costruisci una Serra e collegala prima che la scorta finisca. Non accumularne troppa: attira parassiti."
 }
 
 
@@ -240,8 +244,10 @@ func _is_step_done(step: TutorialStep) -> bool:
 			return _count_rooms(RoomData.RoomType.GENERATORE) > 0
 		TutorialStep.BUILD_ROOMS:
 			return get_missing_rooms().is_empty()
+		TutorialStep.WIRING:
+			return not AdvisorManager.someone_unplugged()
 		TutorialStep.GRID:
-			return _count_rooms(RoomData.RoomType.GENERATORE) >= REQUIRED_GENERATORS
+			return _count_rooms(RoomData.RoomType.GENERATORE) >= REQUIRED_GENERATORS and not AdvisorManager.generators_apart()
 		TutorialStep.BUILD_QUARTERS:
 			return _staff_capacity() >= _crew_size()
 		TutorialStep.RECRUIT_PILOTS:

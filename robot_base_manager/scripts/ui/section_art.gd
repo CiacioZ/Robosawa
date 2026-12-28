@@ -238,7 +238,6 @@ static func draw_network(ci: CanvasItem, graph: BaseGraph, lit: Dictionary) -> v
 				PixelArt.draw_piece(ci, PixelArt.terrain("stairs"), at, 0, tint)
 		if p["hp"] < p["max_hp"]:
 			PixelArt.draw_piece(ci, PixelArt.terrain("cracks"), at, 0)
-		_draw_cable(ci, at + Vector2(0, 13), Vector2(CELL.x, 1))
 		# Dove il corridoio finisce c'è una parete
 		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT]:
 			if not graph.passages.has(cell + side) and not rooms.has(cell + side):
@@ -323,6 +322,9 @@ static func draw_doors(ci: CanvasItem, graph: BaseGraph, now: float) -> void:
 			var door := graph_link(graph, a.id, b.id, "corridoio")
 			var state := 2 if door.is_empty() else (0 if door["hp"] >= door["max_hp"] else 1)
 			PixelArt.draw_piece(ci, PixelArt.terrain("door"), at + Vector2(0, FLOOR_ROW), state)
+			# Accanto a un Generatore passa anche la corrente
+			if RoomData.RoomType.GENERATORE not in [a.type, b.type]:
+				continue
 			if not graph_link(graph, a.id, b.id, "cavo_energia").is_empty():
 				_draw_cable(ci, at + Vector2(-9, 11), Vector2(18, 1))
 				ci.draw_rect(Rect2(at + Vector2(-10, 10), Vector2(2, 3)), CABLE)
