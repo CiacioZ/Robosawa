@@ -84,9 +84,10 @@ func check_hangar_power(graph: BaseGraph) -> bool:
 	for id in graph.nodes:
 		var room: RoomData = graph.nodes[id]
 		if room.type == RoomData.RoomType.HANGAR and room.is_active and room.powered:
-			if StaffRules.is_staffed(room):
+			if StaffRules.can_launch(room):
 				return true
-			error_message.emit("L'Hangar è senza personale: assegna un Tecnico Hangar per lanciare il Robot")
+			error_message.emit("L'Hangar è senza personale: assegna un Tecnico Hangar per lanciare il Robot" if not StaffRules.is_staffed(room)
+				else "Il Tecnico dell'Hangar non può lavorare (è in Infermeria o fuori di sé): assegnane un altro per lanciare il Robot")
 			return false
 	error_message.emit("L'Hangar è senza energia: riduci il carico della rete o dagli la priorità")
 	return false

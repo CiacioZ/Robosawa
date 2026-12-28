@@ -54,7 +54,7 @@ static func get_production() -> int:
 		var each := DARK_PER_LEVEL
 		if room.powered:
 			each = HYDROPONIC_PER_LEVEL if ResearchManager.has("colture_idroponiche") else GREENHOUSE_PER_LEVEL
-		total += int(each * room.level * StaffRules.crew_multiplier(room))
+		total += roundi(each * room.level * StaffRules.crew_multiplier(room) * StaffRules.shift_yield(room))
 	return total
 
 

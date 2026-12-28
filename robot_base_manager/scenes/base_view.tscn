@@ -450,9 +450,14 @@ layout_mode = 2
 tooltip_text = "La stanza degli Addetti Sicurezza: 2 per livello. Fanno la ronda nei corridoi, si appostano quando si avvicina una trivella, e sono equipaggiati meglio contro gli intrusi."
 text = "Guardiola — Addetti Sicurezza"
 
+[node name="BuildTraining" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
+layout_mode = 2
+tooltip_text = "Qui tutti migliorano le loro abilità, ognuno col suo programma: simulatore per i Piloti, poligono per le guardie, banco di prova per i tecnici. Ci vanno nelle ore di addestramento che decidi in Orari; il livello della stanza dice fin dove si può arrivare."
+text = "Addestramento — abilità"
+
 [node name="BuildBar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=177587595]
 layout_mode = 2
-tooltip_text = "−5 Stress a ciclo. Dopo 30 s di fila si comincia a esagerare: −1 Salute a ciclo."
+tooltip_text = "Ricreazione: −5 Stress all'ora. Dopo 6 ore di fila si comincia a esagerare: −1 Salute all'ora."
 text = "Bar (25⚙️) — riduce lo Stress"
 
 [node name="BuildInfirmary" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1581853220]
@@ -461,17 +466,17 @@ text = "Infermeria (35⚙️) — cura la Salute"
 
 [node name="BuildLibrary" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=582042169]
 layout_mode = 2
-tooltip_text = "Ogni 30 s di studio +1 alla statistica più bassa. Studiare stanca (+2 Stanchezza a ciclo)."
-text = "Biblioteca (30⚙️) — abilità"
+tooltip_text = "Ricreazione: −3 Stress e −1 Stanchezza all'ora, senza controindicazioni."
+text = "Biblioteca (30⚙️) — ricreazione"
 
 [node name="BuildGameRoom" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=772129904]
 layout_mode = 2
-tooltip_text = "−3 Stress e, con almeno 2 persone, +1 Armonia a ciclo. Si fa tardi (+1 Stanchezza) e chi ha caratteri incompatibili litiga."
+tooltip_text = "Ricreazione: −3 Stress e, con almeno 2 persone, +1 Armonia all'ora. Si fa tardi (+1 Stanchezza) e chi ha caratteri incompatibili litiga."
 text = "Sala Giochi (30⚙️) — Armonia"
 
 [node name="BuildZenGarden" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1332830733]
 layout_mode = 2
-tooltip_text = "−2 Stress e −2 Stanchezza a ciclo, senza controindicazioni. Silenzio: solo 2 persone per livello ne beneficiano."
+tooltip_text = "Ricreazione: −2 Stress e −2 Stanchezza all'ora, senza controindicazioni. Silenzio: solo 2 persone per livello ne beneficiano."
 text = "Giardino Zen (40⚙️) — quiete"
 
 [node name="BuildBattery" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=914483597]

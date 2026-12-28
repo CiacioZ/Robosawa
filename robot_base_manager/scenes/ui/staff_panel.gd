@@ -3,7 +3,8 @@
 extends PanelContainer
 
 signal recruit_requested(role: String)
-signal forced_shifts_toggled(on: bool)
+## Gli orari: di tutti (null) o di una persona
+signal schedule_requested(staff: StaffData)
 signal assign_room_requested(staff: StaffData)
 signal assign_robot_requested(staff: StaffData)
 signal unassign_requested(staff: StaffData)
@@ -11,7 +12,7 @@ signal unassign_requested(staff: StaffData)
 @onready var staff_list := $VBox/Scroll/StaffList
 @onready var role_option := $VBox/RecruitBox/RoleOption
 @onready var recruit_button := $VBox/RecruitBox/RecruitButton
-@onready var forced_shifts_check := $VBox/ForcedShiftsCheck
+@onready var schedule_button := $VBox/ScheduleButton
 
 ## Stanza selezionata sulla mappa ("" se nessuna): «→ stanza» manda lì
 var target_room := ""
@@ -28,8 +29,7 @@ func _ready() -> void:
 	recruit_button.pressed.connect(
 		func(): recruit_requested.emit(StaffData.Role.keys()[role_option.selected])
 	)
-	forced_shifts_check.button_pressed = GameState.forced_shifts
-	forced_shifts_check.toggled.connect(func(on): forced_shifts_toggled.emit(on))
+	schedule_button.pressed.connect(func(): schedule_requested.emit(null))
 	GameState.staff_changed.connect(_refresh)
 	_refresh()
 
@@ -79,6 +79,8 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stats_label.text = stats_text
 	stats_label.theme_type_variation = RobosawaTheme.MUTED_LABEL
+	stats_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	stats_label.tooltip_text = _stats_tooltip(staff)
 	facts.add_child(stats_label)
 
 	# Stati della persona (GDD §4.1): Salute, Stanchezza, Stress
@@ -113,7 +115,7 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 	elif staff.stanchezza >= 70 or staff.stress >= 70:
 		condition_label.add_theme_color_override("font_color", UiPalette.WARNING)
 	gauges.mouse_filter = Control.MOUSE_FILTER_PASS
-	gauges.tooltip_text = "Lavoratori e Piloti vanno in pausa da soli e poi tornano al loro posto.\nAlloggi: −Stanchezza (e guarigione lenta) · Bar: −Stress · Infermeria: +Salute rapida (stanze alimentate).\nStanchezza e Stress riducono il rendimento; con Salute sotto %d un Pilota non può pilotare.\nLealtà: da %d +10%% di rendimento; sotto %d −20%% e i Piloti possono rifiutare gli ordini offensivi.\nTrauma (sereno, scosso, traumatizzato): i traumatizzati hanno incubi e in combattimento possono andare in Berserk o in Catatonia. Si cura in Infermeria, nel Giardino Zen o con un lungo riposo negli Alloggi." % [
+	gauges.tooltip_text = "Lavorare stanca e stressa. Dormire toglie Stanchezza, la ricreazione toglie Stress: le ore le decidi in Orari.\nChi è ferito va in Infermeria da solo, se c'è un Medico; chi è sfinito va a dormire anche se è di turno.\nStanchezza e Stress riducono il rendimento; con Salute sotto %d un Pilota non può pilotare.\nLealtà: da %d +10%% di rendimento; sotto %d −20%% e i Piloti possono rifiutare gli ordini offensivi.\nTrauma (sereno, scosso, traumatizzato): i traumatizzati hanno incubi e in combattimento possono andare in Berserk o in Catatonia. Si cura in Infermeria, nel Giardino Zen o dormendo abbastanza ogni notte." % [
 		StaffData.INJURED_HEALTH, StaffData.LOYAL, StaffData.DISLOYAL]
 	condition_label.visible = condition_label.text != ""
 	container.add_child(condition_label)
@@ -166,18 +168,26 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 		var room: RoomData = GameState.base_graph.nodes[staff.assigned_room_id]
 		places.append("%s (ID %d), da %d s" % [RoomData.RoomType.keys()[room.type].capitalize(), room.id,
 			staff.room_cycles * ResourceManager.BASE_PRODUCTION_INTERVAL])
+	if places.is_empty() and staff.on_break == ShiftManager.Break.RIPOSO:
+		places.append("Senza un letto (Alloggi pieni o al buio)")
 	assign_label.text = "📍 " + (" · ".join(places) if not places.is_empty() else "Non assegnato")
 	if GameState.patrols.has(staff.id):
 		assign_label.text += " — di ronda"
 	if ShiftManager.describe(staff) != "":
-		assign_label.text += " — ☕ " + ShiftManager.describe(staff)
+		assign_label.text += " — %s %s" % ["💤" if staff.on_break == ShiftManager.Break.RIPOSO else "🎯" if staff.on_break == ShiftManager.Break.STUDIO else "☕", ShiftManager.describe(staff)]
 		assign_label.add_theme_color_override("font_color", UiPalette.INFO)
 	if staff.is_on_strike():
 		assign_label.text += " — ✊ IN SCIOPERO (stipendio non pagato)"
 	container.add_child(assign_label)
+	if ShiftManager.has_schedule(staff):
+		var hours_label := Label.new()
+		hours_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hours_label.text = Schedule.describe(staff)
+		hours_label.theme_type_variation = RobosawaTheme.MUTED_LABEL
+		container.add_child(hours_label)
 
 	# Azioni di assegnazione
-	var actions := HBoxContainer.new()
+	var actions := HFlowContainer.new()
 	var to_room := Button.new()
 	to_room.pressed.connect(func(): assign_room_requested.emit(staff))
 	actions.add_child(to_room)
@@ -193,6 +203,11 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 		free.text = "Libera"
 		free.pressed.connect(func(): unassign_requested.emit(staff))
 		actions.add_child(free)
+	var hours_button := Button.new()
+	hours_button.text = "🌙 Orario"
+	hours_button.tooltip_text = "Turno di giorno o di notte, ore solo per questa persona, abilità da allenare"
+	hours_button.pressed.connect(func(): schedule_requested.emit(staff))
+	actions.add_child(hours_button)
 	container.add_child(actions)
 
 	# Separatore
@@ -242,6 +257,17 @@ func _update_entry(staff: StaffData) -> void:
 	else:
 		button.text = "📍 Scegli stanza"
 		button.tooltip_text = "Scegli la stanza sulla mappa: quelle dove può andare si illuminano di verde"
+
+
+## A che cosa serve ogni abilità, e quale si sta allenando.
+func _stats_tooltip(staff: StaffData) -> String:
+	var lines: Array[String] = []
+	for stat: String in staff.stats:
+		lines.append("%s: %s" % [stat.capitalize(), StaffData.STAT_USES.get(stat, "")])
+	var trained := Schedule.training(staff)
+	if trained != "":
+		lines.append("Si allena in %s: %d ore su %d" % [trained, staff.training.get(trained, 0), Schedule.hours_needed(staff.stats[trained])])
+	return "\n".join(lines)
 
 
 ## Relazione con ogni collega, dalla migliore alla peggiore.

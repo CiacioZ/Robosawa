@@ -65,10 +65,10 @@ func test_work_rooms_and_their_roles():
 		Type.GUARDIOLA: Role.ADDETTO_SICUREZZA,
 	}
 	assert_eq(StaffRules.WORKERS, expected)
-	for type in [Type.ALLOGGI, Type.BAR, Type.BIBLIOTECA, Type.SALA_GIOCHI, Type.GIARDINO_ZEN, Type.ACCUMULATORE]:
+	for type in [Type.ALLOGGI, Type.BAR, Type.BIBLIOTECA, Type.SALA_GIOCHI, Type.GIARDINO_ZEN, Type.ADDESTRAMENTO, Type.ACCUMULATORE]:
 		assert_false(StaffRules.needs_staff(type), "%s works on its own" % StaffRules.room_name(type))
 	assert_eq(StaffRules.MIN_WORKERS, 1)
-	assert_eq(StaffRules.MAX_WORKERS, 3)
+	assert_eq(StaffRules.MAX_WORKERS, 4, "Two for each shift")
 
 
 func test_room_without_staff_does_not_work():
@@ -92,14 +92,14 @@ func test_only_the_right_role_counts():
 	assert_false(StaffRules.is_staffed(gen), "Pilots and guards can stay, but they do not run the room")
 
 
-func test_at_most_three_workers():
+func test_at_most_four_workers():
 	var gen := _room(_gen)
-	for i in 3:
+	for i in 4:
 		_hire("MANUTENTORE_BASE", gen)
-	var fourth := _sm.recruit("MANUTENTORE_BASE")
-	assert_false(_sm.assign_to_room(fourth, _gen))
-	assert_string_contains(_sm.assign_error(fourth, _gen), "al massimo 3 addetti")
-	assert_eq(StaffRules.worker_count(gen), 3)
+	var fifth := _sm.recruit("MANUTENTORE_BASE")
+	assert_false(_sm.assign_to_room(fifth, _gen))
+	assert_string_contains(_sm.assign_error(fifth, _gen), "al massimo 4 addetti")
+	assert_eq(StaffRules.worker_count(gen), 4)
 	var pilot := _sm.recruit("PILOTA")
 	assert_true(_sm.assign_to_room(pilot, _gen), "People who do not work there are not limited")
 	assert_eq(_sm.assign_error(GameState.staff[0], _gen), "", "Already there")
@@ -221,7 +221,8 @@ func test_infirmary_heals_only_with_a_medic():
 	var patient := _hire("PILOTA", infirmary)
 	patient.salute = 40
 	wm.on_cycle(true)
-	assert_eq(patient.salute, 40, "No Medico, no care")
+	assert_eq(patient.salute, 40 + WellbeingManager.REST_HEALING, "No Medico: he only rests in bed")
+	patient.salute = 40
 	var medic := _hire("MEDICO", infirmary)
 	medic.stats["medicina"] = 5
 	wm.on_cycle(true)
@@ -258,15 +259,15 @@ func test_care_rooms_have_seats():
 
 func test_medics_do_not_take_patient_seats():
 	var infirmary := _build(Type.INFERMERIA)
-	for i in 3:
+	for i in 4:
 		_hire("MEDICO", infirmary)
 	for i in 4:
 		_hire("PILOTA", infirmary)
 	assert_eq(StaffRules.occupants(infirmary), 4)
-	assert_eq(StaffRules.worker_count(infirmary), 3)
+	assert_eq(StaffRules.worker_count(infirmary), 4)
 	assert_false(_sm.assign_to_room(_sm.recruit("PILOTA"), infirmary.id), "No bed left")
-	assert_false(_sm.assign_to_room(_sm.recruit("MEDICO"), infirmary.id), "No room for a fourth doctor")
-	assert_eq(StaffRules.describe(infirmary), "Addetti: 3/3 Medico (minimo 1) · pazienti 4/4")
+	assert_false(_sm.assign_to_room(_sm.recruit("MEDICO"), infirmary.id), "No room for a fifth doctor")
+	assert_eq(StaffRules.describe(infirmary), "Addetti: 4/4 Medico (minimo 1) · pazienti 4/4")
 
 
 # --- Partita iniziale ---
@@ -303,13 +304,13 @@ func test_view_marks_rooms_without_staff():
 	view.resource_manager.set_process(false)
 	view._on_room_selected(_gen)
 	assert_string_contains(view.info_label.text, "SENZA PERSONALE")
-	assert_string_contains(view.info_label.text, "Addetti: 0/3 Manutentore (minimo 1)")
+	assert_string_contains(view.info_label.text, "Addetti: 0/4 Manutentore (minimo 1)")
 	assert_has(view._room_signs(_gen), "senza_personale")
 	var maint := _sm.recruit("MANUTENTORE_BASE")
 	view._on_assign_room(maint)
 	assert_eq(maint.assigned_room_id, _gen)
 	assert_eq(view.info_label.text.find("SENZA PERSONALE"), -1)
-	assert_string_contains(view.info_label.text, "Addetti: 1/3")
+	assert_string_contains(view.info_label.text, "Addetti: 1/4")
 	# Tutto in ordine: nessun segnale copre chi lavora nella stanza
 	assert_eq(view._room_signs(_gen), [] as Array[String], "No signs when nothing to report")
 	_room(_gen).hp -= 90
@@ -317,10 +318,10 @@ func test_view_marks_rooms_without_staff():
 	assert_string_contains(view.section_view._room_tooltip(_room(_gen)), "HP 10/100")
 	_room(_gen).hp += 90
 	# Al completo: il motivo arriva al giocatore
-	for i in 2:
+	for i in 3:
 		view._on_assign_room(_sm.recruit("MANUTENTORE_BASE"))
 	view._on_assign_room(_sm.recruit("MANUTENTORE_BASE"))
-	assert_string_contains(view.error_label.text, "al massimo 3 addetti")
+	assert_string_contains(view.error_label.text, "al massimo 4 addetti")
 
 
 func test_tutorial_asks_to_staff_the_rooms():

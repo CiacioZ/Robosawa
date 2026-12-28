@@ -67,6 +67,7 @@ const SHORT_NAMES := {
 	RoomData.RoomType.STABILIZZATORE: "Stabil.",
 	RoomData.RoomType.SALA_GIOCHI: "Giochi",
 	RoomData.RoomType.GIARDINO_ZEN: "Zen",
+	RoomData.RoomType.ADDESTRAMENTO: "Addestr.",
 }
 ## Cosa dicono i segnali appesi sotto la trave (disegni in art.json, "signs")
 const SIGN_NAMES := {
@@ -80,6 +81,7 @@ const SIGN_NAMES := {
 	"batteria": "va a batteria",
 	"fame": "il nucleo ha fame",
 	"senza_personale": "manca il personale",
+	"fuori_turno": "ferma: a quest'ora non c'è nessuno di turno",
 	"interferenza": "interferenza magnetica",
 	"polo_n": "polo Nord",
 	"polo_s": "polo Sud",

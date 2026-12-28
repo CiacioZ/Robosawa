@@ -13,6 +13,8 @@ const OUTSIDE := Color(0.68, 0.70, 0.78)
 const NIGHT := Color(0.38, 0.42, 0.72)
 ## Stanza spenta, al buio o fuori uso
 const DARK := Color(0.42, 0.45, 0.60)
+## Stanza accesa, ma a quest'ora non ci lavora nessuno: macchine ferme e luci basse
+const IDLE := Color(0.70, 0.73, 0.84)
 const DAMAGED := Color(1.0, 0.72, 0.45)
 const CABLE := Color("#f4c430")
 const EDGE := Color("#0a0d14")
@@ -35,7 +37,7 @@ static func draw_ground(ci: CanvasItem, view: Rect2) -> void:
 		return
 	var full := Vector2(BaseLayout.grid_size()) * CELL
 	# Il giorno e la notte contano solo per l'energia solare
-	var sky := NIGHT if GameState.energy_type == GameData.EnergyType.FOTONICA and not GameState.is_daytime() else Color.WHITE
+	var sky := NIGHT if not GameState.is_daytime() else Color.WHITE
 	# Ai lati e sotto il disegno continua specchiato: le giunte non si vedono
 	for k in range(floori(view.position.x / full.x), ceili(view.end.x / full.x)):
 		_mirrored(ci, surface, Vector2(k * full.x, -float(surface["size"][1])), k % 2 != 0, sky if k == 0 else sky * OUTSIDE)
@@ -119,7 +121,8 @@ static func variant(room: RoomData) -> int:
 
 static func frame_of(room: RoomData, now: float) -> int:
 	var info := PixelArt.room_info(room.type)
-	return int(now * float(info.get("fps", 8)) + room.id * 3) % maxi(int(info.get("frames", 1)), 1) if is_working(room) else 0
+	return int(now * float(info.get("fps", 8)) + room.id * 3) % maxi(int(info.get("frames", 1)), 1) \
+		if is_working(room) and not StaffRules.is_idle(room) else 0
 
 
 static func draw_room(ci: CanvasItem, room: RoomData, now: float) -> void:
@@ -129,7 +132,7 @@ static func draw_room(ci: CanvasItem, room: RoomData, now: float) -> void:
 		return
 	var at := Vector2(room.position) * CELL
 	var size := Vector2(room.get_width(), room.get_height()) * CELL
-	var tint := Color.WHITE if is_working(room) else DARK
+	var tint := DARK if not is_working(room) else IDLE if StaffRules.is_idle(room) else Color.WHITE
 	ci.draw_texture_rect_region(tex, Rect2(at, size), Rect2(Vector2(frame_of(room, now), variant(room)) * size, size), tint)
 	if info.has("robot"):
 		var robots := PixelArt.texture(info["robot"])
@@ -165,12 +168,13 @@ static func draw_lights(ci: CanvasItem, room: RoomData, now: float) -> void:
 	var all: Array = PixelArt.room_info(room.type).get("lights", [])
 	var frame := frame_of(room, now)
 	var bounds := Rect2(Vector2(room.position) * CELL, Vector2(room.get_width(), room.get_height()) * CELL)
+	var dim := 0.35 if StaffRules.is_idle(room) else 1.0
 	var lights: Array = all[mini(variant(room), all.size() - 1)] if not all.is_empty() else []
 	for i in lights.size():
 		var light: Array = lights[i]
 		var hue: String = light[3][frame % light[3].size()] if light[3] is Array else light[3]
 		_draw_glow(ci, bounds, Vector2(float(light[0]), float(light[1])), int(light[2]),
-			Color(hue) * _strength(light[4], now + room.id * 1.3 + i * 0.7))
+			Color(hue) * _strength(light[4], now + room.id * 1.3 + i * 0.7) * dim)
 
 
 ## Quanto brilla una luce adesso, secondo il suo tipo.

@@ -350,6 +350,79 @@
     48
    ]
   },
+  "ADDESTRAMENTO": {
+   "frames": 8,
+   "fps": 8,
+   "image": "base/stanze/addestramento.png",
+   "varianti": 1,
+   "lights": [
+    [
+     [
+      74,
+      14,
+      34,
+      "#ffe2b0",
+      "lampada"
+     ],
+     [
+      29,
+      27,
+      34,
+      "#70a8ff",
+      "schermo"
+     ]
+    ]
+   ],
+   "spots": [
+    {
+     "x": 29,
+     "y": 47,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 78,
+     "y": 48,
+     "face": 1,
+     "pose": "mira"
+    },
+    {
+     "x": 122,
+     "y": 47,
+     "face": 1,
+     "pose": "chiave"
+    },
+    {
+     "x": 134,
+     "y": 48,
+     "face": -1,
+     "pose": "cartella"
+    },
+    {
+     "x": 143,
+     "y": 48,
+     "face": 1,
+     "pose": "guardia"
+    },
+    {
+     "x": 56,
+     "y": 48,
+     "face": 1,
+     "pose": "cartella"
+    },
+    {
+     "x": 100,
+     "y": 48,
+     "face": -1,
+     "pose": "cartella"
+    }
+   ],
+   "walk": [
+    10,
+    157,
+    48
+   ]
+  },
   "ALLOGGI": {
    "frames": 8,
    "fps": 8,
@@ -1493,7 +1566,8 @@
    "aria",
    "fame",
    "senza_personale",
-   "danno"
+   "danno",
+   "fuori_turno"
   ]
  },
  "sprite": {

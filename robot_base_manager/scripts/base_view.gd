@@ -21,6 +21,7 @@ const BUILD_TYPES := {
 	"waste": RoomData.RoomType.DEPOSITO_SCORIE,
 	"greenhouse": RoomData.RoomType.SERRA,
 	"stabilizer": RoomData.RoomType.STABILIZZATORE,
+	"training": RoomData.RoomType.ADDESTRAMENTO,
 	"library": RoomData.RoomType.BIBLIOTECA,
 	"game_room": RoomData.RoomType.SALA_GIOCHI,
 	"zen_garden": RoomData.RoomType.GIARDINO_ZEN
@@ -57,6 +58,7 @@ var save_manager: SaveManager
 var tutorial_manager: TutorialManager
 var advisor: AdvisorManager
 var manual: ManualPanel
+var schedule_panel: SchedulePanel
 var spotlight: Spotlight
 var error_handler: ErrorHandler
 
@@ -177,6 +179,7 @@ func _ready() -> void:
 	%BuildPanel/Grid/BuildFoundry.pressed.connect(func(): _build_room("foundry"))
 	%BuildPanel/Grid/BuildRadar.pressed.connect(func(): _build_room("radar"))
 	%BuildPanel/Grid/BuildGuardhouse.pressed.connect(func(): _build_room("guardhouse"))
+	%BuildPanel/Grid/BuildTraining.pressed.connect(func(): _build_room("training"))
 	%BuildPanel/Grid/BuildBar.pressed.connect(func(): _build_room("bar"))
 	%BuildPanel/Grid/BuildInfirmary.pressed.connect(func(): _build_room("infirmary"))
 	%BuildPanel/Grid/BuildBattery.pressed.connect(func(): _build_room("battery"))
@@ -248,7 +251,7 @@ func _ready() -> void:
 	section_view.line_drawn.connect(_on_line_drawn)
 	section_view.is_covered = func() -> bool:
 		return _combat_view != null or _closing_view != null or map_overlay.visible or research_overlay.visible \
-			or story_overlay.visible or manual.visible
+			or story_overlay.visible or manual.visible or schedule_panel.visible
 	for button_name in _BUILD_BUTTONS:
 		_dress_build_card(%BuildPanel.get_node("Grid/" + button_name), BUILD_TYPES[_BUILD_BUTTONS[button_name]])
 	power_toggle_button.pressed.connect(_on_power_toggle)
@@ -534,7 +537,8 @@ func _connect_signals() -> void:
 	GameState.staff_changed.connect(_update_assign_targets)
 	robot_panel.upgrade_requested.connect(_on_upgrade_robot)
 	robot_panel.launch_requested.connect(_on_launch)
-	staff_panel.forced_shifts_toggled.connect(_on_forced_shifts)
+	staff_panel.schedule_requested.connect(open_schedule)
+	hud.schedule_requested.connect(open_schedule)
 	robot_panel.resource_manager = resource_manager
 	hud.menu_requested.connect(return_to_menu)
 	hud.research_requested.connect(_open_research)
@@ -546,6 +550,9 @@ func _connect_signals() -> void:
 	manual.resources = resource_manager
 	add_child(manual)
 	manual.closed.connect(_close_manual)
+	schedule_panel = SchedulePanel.new()
+	add_child(schedule_panel)
+	schedule_panel.closed.connect(_close_schedule)
 	spotlight = Spotlight.new()
 	spotlight.target = _guide_target
 	add_child(spotlight)
@@ -584,7 +591,8 @@ func _connect_signals() -> void:
 ## Pulsanti di costruzione nel pannello → chiave di BUILD_TYPES
 const _BUILD_BUTTONS := {
 	"BuildLab": "lab", "BuildGenerator": "generator", "BuildHangar": "hangar",
-	"BuildQuarters": "quarters", "BuildWorkshop": "workshop", "BuildFoundry": "foundry", "BuildRadar": "radar", "BuildGuardhouse": "guardhouse", "BuildBar": "bar",
+	"BuildQuarters": "quarters", "BuildWorkshop": "workshop", "BuildFoundry": "foundry", "BuildRadar": "radar", "BuildGuardhouse": "guardhouse",
+	"BuildTraining": "training", "BuildBar": "bar",
 	"BuildInfirmary": "infirmary", "BuildLibrary": "library", "BuildGameRoom": "game_room",
 	"BuildZenGarden": "zen_garden", "BuildBattery": "battery", "BuildWaste": "waste",
 	"BuildGreenhouse": "greenhouse", "BuildStabilizer": "stabilizer"
@@ -930,17 +938,6 @@ func _on_recruit(role: String) -> void:
 		_show_error("Reclutato: %s" % staff.name)
 
 
-## Turni forzati per le emergenze: tutti al loro posto, niente pause.
-func _on_forced_shifts(on: bool) -> void:
-	GameState.forced_shifts = on
-	if on:
-		shift_manager.on_cycle()   # chi è in pausa rientra subito
-		_log_event("🚨 Turni forzati: tutti al loro posto, niente pause. Lavorare così stressa.")
-	else:
-		_log_event("Turni forzati revocati: il personale torna a riposare da solo.")
-	GameState.staff_changed.emit()
-
-
 ## «→ stanza» nell'elenco del personale: con una stanza selezionata la persona ci va
 ## subito; altrimenti la stanza si sceglie sulla mappa (lo stesso pulsante annulla).
 func _on_assign_room(staff: StaffData) -> void:
@@ -1008,7 +1005,15 @@ func _assign_picked_room(room_id: int) -> void:
 		_show_error("%s è già in %s" % [staff.name, room_name])
 	elif _assign_to(staff, room_id):
 		_stop_assigning()
-		_show_error("%s → %s" % [staff.name, room_name])
+		_show_error("%s → %s%s" % [staff.name, room_name, _shift_note(staff)])
+
+
+## Che turno gli è toccato, per chi va a lavorare.
+func _shift_note(staff: StaffData) -> String:
+	var post: RoomData = GameState.base_graph.nodes.get(staff.post_room_id)
+	if post == null or staff.on_break != ShiftManager.Break.NONE or not StaffRules.is_worker(staff, post):
+		return ""
+	return " · 🌙 turno di notte, dalle 18" if staff.night_shift else " · ☀ turno di giorno, dalle 6"
 
 
 func _on_assign_robot(staff: StaffData) -> void:
@@ -1060,6 +1065,8 @@ func _on_upgrade_robot(stat_name: String) -> void:
 func _on_launch() -> void:
 	if _combat_view != null or GameState.robot == null:
 		return
+	# Chi serve al lancio accorre, anche se dormiva
+	shift_manager.recall_hangar_crew()
 	# Mappa del mondo (GDD §6.3): il Robot parte solo per difendere una città attaccata
 	if WorldManager.is_active():
 		if WorldManager.is_travelling():
@@ -1962,7 +1969,7 @@ func _on_payroll(paid: bool) -> void:
 	var quarrels := relations_manager.on_cycle()
 	if not quarrels.is_empty():
 		_log_event("💢 Rancore: %s litigano" % ", ".join(quarrels))
-	# Turni automatici: chi è sfinito, stressato o ferito va in pausa e poi rientra
+	# Gli orari: ognuno va dove deve essere a quest'ora
 	shift_manager.on_cycle()
 	var social := wellbeing_manager.on_cycle(paid)
 	trauma_manager.on_cycle()
@@ -1973,8 +1980,10 @@ func _on_payroll(paid: bool) -> void:
 		research_panel.refresh()
 	if not social["learned"].is_empty():
 		_log_event("📚 " + "; ".join(social["learned"]))
+	elif not social["worn_out"].is_empty():
+		_log_event("💤 %s non si regge in piedi e va a dormire: troppe ore di lavoro e poco sonno" % ", ".join(social["worn_out"]))
 	elif not social["overindulging"].is_empty():
-		_log_event("🍺 %s al Bar da troppo tempo: comincia a perdere Salute" % ", ".join(social["overindulging"]))
+		_log_event("🍺 %s al Bar da troppe ore: comincia a perdere Salute" % ", ".join(social["overindulging"]))
 	sanity_manager.on_staff_stress(wellbeing_manager.average_stress())
 	# Eventi tra il personale: niente durante un combattimento o con un altro evento aperto
 	if _combat_view == null and not event_panel.visible and not sanity_manager.is_mutiny():
@@ -2050,10 +2059,26 @@ func _open_manual(page: String = "") -> void:
 	manual.move_to_front()
 
 
+## Gli orari di tutti, o di una persona: come il manuale, mentre si decide il tempo si ferma.
+func open_schedule(staff: StaffData = null) -> void:
+	if not schedule_panel.visible and not time_paused:
+		_paused_by_manual = true
+		set_time_paused(true)
+	schedule_panel.open(staff)
+	schedule_panel.move_to_front()
+
+
+func _close_schedule() -> void:
+	schedule_panel.visible = false
+	if _paused_by_manual:
+		_paused_by_manual = false
+		set_time_paused(false)
+
+
 ## Che cosa indicare sullo schermo per il passo del tutorial (null se niente).
 func _guide_target() -> Control:
 	if tutorial_manager.is_complete() or not tutorial_panel.visible or section_view.is_building() or section_view.electric or _assigning != null \
-			or manual.visible or _combat_view != null or story_overlay.visible:
+			or manual.visible or schedule_panel.visible or _combat_view != null or story_overlay.visible:
 		return null
 	var step := tutorial_manager.current_step
 	var build := func(button: String) -> Control:
@@ -2195,6 +2220,8 @@ func _room_signs(id: int) -> Array[String]:
 		found.append(_POWER_SIGNS[_power_status(id)])
 	if not StaffRules.is_staffed(room):
 		found.append("senza_personale")
+	elif StaffRules.is_idle(room):
+		found.append("fuori_turno")
 	if MagneticManager.is_interfered(id):
 		found.append("interferenza")
 	if MagneticManager.is_active() and room.type == RoomData.RoomType.GENERATORE:
@@ -2257,7 +2284,7 @@ func _update_info_panel() -> void:
 	for res in production:
 		production_text += "\nProduzione: %.1f %s / ciclo" % [production[res], res]
 	# Infestata, allagata o squarciata: la stanza è ferma
-	if not production.is_empty() and (room.infested or room.flooded or room.breached):
+	if not production.is_empty() and (room.infested or room.flooded or room.breached or StaffRules.is_idle(room)):
 		production_text = "\nProduzione: ferma"
 	var consumption := resource_manager.get_room_consumption(_selected_room_id)
 	for res in consumption:
@@ -2308,6 +2335,11 @@ func _update_info_panel() -> void:
 	if not StaffRules.is_staffed(room):
 		power_text += "\n🚷 SENZA PERSONALE: la stanza è ferma. Assegna almeno un %s." % \
 			StaffRules.ROLE_NAMES[StaffRules.worker_role(room.type)]
+	elif StaffRules.is_idle(room):
+		power_text += "\n🌙 A quest'ora non c'è nessuno di turno: la stanza è ferma. Un addetto nell'altro turno la terrebbe aperta."
+	elif Schedule.PLANTS.has(room.type) and StaffRules.is_staffed(room) and not StaffRules.is_manned(room):
+		power_text += "\n🌙 A quest'ora non c'è nessuno di turno: va avanti da sé, ma rende il %d%% di quando è seguita." % roundi(
+			100.0 * Schedule.PLANTS[room.type][1] / Schedule.PLANTS[room.type][0])
 	# Vale per ogni tipo di stanza, Generatori e Serre compresi
 	if room.flooded:
 		power_text += "\n🌊 ALLAGATA: non lavora e chi c'è dentro si ammala. Manda un Manutentore o usa le pompe."
@@ -2345,12 +2377,12 @@ func _update_info_panel() -> void:
 
 ## Effetto delle stanze di cura e sociali sul personale, mostrato nella scheda
 const _ROOM_EFFECTS := {
-	RoomData.RoomType.ALLOGGI: "Effetto: −6 Stanchezza e +1 Salute a ciclo",
-	RoomData.RoomType.INFERMERIA: "Effetto: +5 Salute a ciclo",
-	RoomData.RoomType.BAR: "Effetto: −5 Stress a ciclo · dopo 30 s di fila −1 Salute a ciclo",
-	RoomData.RoomType.BIBLIOTECA: "Effetto: +1 alla statistica più bassa ogni 30 s · +2 Stanchezza a ciclo",
-	RoomData.RoomType.SALA_GIOCHI: "Effetto: −3 Stress a ciclo, +1 Armonia con 2+ persone · +1 Stanchezza, gli incompatibili litigano",
-	RoomData.RoomType.GIARDINO_ZEN: "Effetto: −2 Stress e −2 Stanchezza a ciclo · solo 2 persone per livello",
+	RoomData.RoomType.ALLOGGI: "Effetto: −%d Stanchezza e +1 Salute per ogni ora di sonno" % WellbeingManager.REST_QUARTERS,
+	RoomData.RoomType.INFERMERIA: "Effetto: +5 Salute all'ora con un Medico di turno, e la terapia dei traumi",
+	RoomData.RoomType.BAR: "Ricreazione: −5 Stress all'ora · dopo 6 ore di fila −1 Salute all'ora",
+	RoomData.RoomType.BIBLIOTECA: "Ricreazione: −3 Stress e −1 Stanchezza all'ora, senza controindicazioni",
+	RoomData.RoomType.SALA_GIOCHI: "Ricreazione: −3 Stress all'ora, +1 Armonia con 2 o più persone · +1 Stanchezza, gli incompatibili litigano",
+	RoomData.RoomType.GIARDINO_ZEN: "Ricreazione: −2 Stress e −2 Stanchezza all'ora, attenua i traumi · solo 2 persone per livello",
 	RoomData.RoomType.OFFICINA: "Ripara il Robot danneggiato: %d HP per livello a ciclo, 1⚙️ ogni %d HP · ogni Tecnico Hangar assegnato la accelera (Meccanica 5 → +50%%), ma non conta per il lancio" % [
 		int(ResourceManager.REPAIR_HP_PER_LEVEL), int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
 	RoomData.RoomType.FONDERIA: "Trasforma l'Energia in Leghe",
@@ -2584,6 +2616,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		# Un passo alla volta: manuale, costruzione, riquadro della stanza, cassetti
 		if manual.visible:
 			_close_manual()
+		elif schedule_panel.visible:
+			_close_schedule()
 		elif section_view.electric and section_view.drawing == "" and power_board.box_panel.visible:
 			power_board.close_box()
 		elif section_view.electric and section_view.drawing == "" and not room_box.visible:

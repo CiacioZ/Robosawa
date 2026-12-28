@@ -3,7 +3,7 @@ class_name RoomData
 extends Resource
 
 # Nuovi tipi sempre in coda: i salvataggi memorizzano il tipo come intero
-enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA, GUARDIOLA }
+enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA, GUARDIOLA, ADDESTRAMENTO }
 
 @export var id: int
 @export var type: RoomType
@@ -60,7 +60,8 @@ const BASE_COSTS := {
 	RoomType.GIARDINO_ZEN: 15,
 	RoomType.RADAR: 20,
 	RoomType.FONDERIA: 15,
-	RoomType.GUARDIOLA: 15
+	RoomType.GUARDIOLA: 15,
+	RoomType.ADDESTRAMENTO: 20
 }
 const FUNDS_COSTS := {
 	RoomType.GENERATORE: 15,
@@ -79,7 +80,8 @@ const FUNDS_COSTS := {
 	RoomType.GIARDINO_ZEN: 45,
 	RoomType.RADAR: 30,
 	RoomType.FONDERIA: 20,
-	RoomType.GUARDIOLA: 25
+	RoomType.GUARDIOLA: 25,
+	RoomType.ADDESTRAMENTO: 40
 }
 
 ## Larghezza in caselle nella vista in sezione (GDD §2, da 1 a 4)
@@ -100,7 +102,8 @@ const WIDTH := {
 	RoomType.GIARDINO_ZEN: 4,
 	RoomType.RADAR: 2,
 	RoomType.FONDERIA: 3,
-	RoomType.GUARDIOLA: 2
+	RoomType.GUARDIOLA: 2,
+	RoomType.ADDESTRAMENTO: 3
 }
 ## Livello massimo delle stanze che non arrivano a 5 (GDD §2.3: Radar Lv1-3)
 const MAX_LEVELS := {
@@ -116,12 +119,13 @@ const DEMOLITION_REFUND := 0.3   # frazione delle Leghe spese che si recupera
 const DEMOLITION_FUNDS := 0.4    # Fondi da pagare, in proporzione a quelli della costruzione
 const RUBBLE_CYCLES := 24        # 2 minuti
 
-## Stanze di cura del personale (GDD §2.3, Vitali e Sociali): chiunque può andarci
-## e, se alimentate, recuperano Stanchezza (Alloggi), Stress (Bar) o Salute (Infermeria)
+## Stanze per le persone (GDD §2.3, Vitali e Sociali): chiunque può andarci e, se alimentate,
+## fanno passare la Stanchezza (Alloggi) e lo Stress (Bar e simili), ridanno Salute (Infermeria)
+## o migliorano le abilità (Addestramento)
 const CARE_ROOMS := [RoomType.ALLOGGI, RoomType.BAR, RoomType.INFERMERIA,
-	RoomType.BIBLIOTECA, RoomType.SALA_GIOCHI, RoomType.GIARDINO_ZEN]
-## Stanze sociali che rilassano (relax obbligatorio della Psicotronica)
-const RELAX_ROOMS := [RoomType.BAR, RoomType.SALA_GIOCHI, RoomType.GIARDINO_ZEN]
+	RoomType.BIBLIOTECA, RoomType.SALA_GIOCHI, RoomType.GIARDINO_ZEN, RoomType.ADDESTRAMENTO]
+## Stanze ricreative (relax obbligatorio della Psicotronica)
+const RELAX_ROOMS := [RoomType.BAR, RoomType.BIBLIOTECA, RoomType.SALA_GIOCHI, RoomType.GIARDINO_ZEN]
 
 
 # Carico in kW per livello (GDD §2.2): i Generatori producono, non assorbono
@@ -142,7 +146,8 @@ const LOAD_KW := {
 	RoomType.GIARDINO_ZEN: 1.0,
 	RoomType.RADAR: 3.0,
 	RoomType.FONDERIA: 4.0,
-	RoomType.GUARDIOLA: 1.0
+	RoomType.GUARDIOLA: 1.0,
+	RoomType.ADDESTRAMENTO: 2.0
 }
 ## Energia (⚡) che ogni stanza consuma a ciclo per kW di carico: le stanze più potenti
 ## costano di più. Generatori e Accumulatori non consumano.

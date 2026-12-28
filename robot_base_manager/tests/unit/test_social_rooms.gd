@@ -1,5 +1,5 @@
 # test_social_rooms.gd - Unit test delle stanze sociali: ognuna ha un bonus e un malus
-# Bar (Stress / abuso), Biblioteca (abilità / stanchezza), Sala Giochi (Armonia /
+# Bar (Stress / abuso), Biblioteca (lenta ma innocua), Sala Giochi (Armonia /
 # stanchezza e litigi), Giardino Zen (riposo completo / pochi posti).
 extends GutTest
 
@@ -47,7 +47,7 @@ func test_bar_relieves_stress_then_hurts_health():
 	var s := _in(bar)
 	_cycles(WellbeingManager.BAR_SAFE_CYCLES)
 	assert_eq(s.stress, 50 - 5 * WellbeingManager.BAR_SAFE_CYCLES)
-	assert_eq(s.salute, 50, "No harm within 30 s")
+	assert_eq(s.salute, 50, "No harm within six hours")
 	var report := _cycles(1)
 	assert_eq(report["overindulging"], [s.name], "Warned when crossing the limit")
 	assert_eq(s.salute, 50 - WellbeingManager.BAR_ABUSE_INJURY)
@@ -66,23 +66,14 @@ func test_moving_resets_time_in_room():
 	assert_eq(s.room_cycles, 0, "Alternating rooms resets the counter")
 
 
-func test_library_teaches_lowest_stat_and_tires():
+func test_library_relaxes_and_rests():
 	var lib := _bm.build_room(RoomData.RoomType.BIBLIOTECA, Vector2i.ZERO)
 	var s := _in(lib)
-	s.stats = { "attacco": 7, "difesa": 3, "tecnica": 9 }
-	var report := _cycles(WellbeingManager.LIBRARY_STUDY_CYCLES)
-	assert_eq(s.stats["difesa"], 4, "The weakest stat improves")
-	assert_string_contains(report["learned"][0], "difesa")
-	assert_eq(s.stanchezza, 50 + WellbeingManager.LIBRARY_FATIGUE * WellbeingManager.LIBRARY_STUDY_CYCLES)
-
-
-func test_library_stops_at_max():
-	var lib := _bm.build_room(RoomData.RoomType.BIBLIOTECA, Vector2i.ZERO)
-	var s := _in(lib)
-	s.stats = { "attacco": 10, "difesa": 10, "tecnica": 10 }
-	var report := _cycles(WellbeingManager.LIBRARY_STUDY_CYCLES)
-	assert_true(report["learned"].is_empty())
-	assert_eq(s.stats["attacco"], 10)
+	var report := _cycles(10)
+	assert_eq(s.stress, 50 - 10 * WellbeingManager.LIBRARY_RELIEF)
+	assert_eq(s.stanchezza, 50 - 10 * WellbeingManager.LIBRARY_REST)
+	assert_eq(s.salute, 50, "Quieter than the Bar, but harmless")
+	assert_true(report["learned"].is_empty(), "Skills are trained in the Addestramento room")
 
 
 func test_game_room_builds_harmony_and_tires():
@@ -134,7 +125,7 @@ func test_zen_garden_has_limited_seats():
 
 
 func test_every_role_can_use_social_rooms():
-	for type in [RoomData.RoomType.BIBLIOTECA, RoomData.RoomType.SALA_GIOCHI, RoomData.RoomType.GIARDINO_ZEN]:
+	for type in [RoomData.RoomType.BIBLIOTECA, RoomData.RoomType.SALA_GIOCHI, RoomData.RoomType.GIARDINO_ZEN, RoomData.RoomType.ADDESTRAMENTO]:
 		var room := _bm.build_room(type, Vector2i.ZERO)
 		var tech := _sm.recruit("TECNICO_HANGAR")
 		assert_true(_sm.assign_to_room(tech, room), "Room type %d open to everyone" % type)
@@ -145,4 +136,4 @@ func test_psicotronica_relax_counts_all_relax_rooms():
 	_bm.build_room(RoomData.RoomType.SALA_GIOCHI, Vector2i.ZERO)
 	_bm.build_room(RoomData.RoomType.GIARDINO_ZEN, Vector2i.ZERO)
 	_bm.build_room(RoomData.RoomType.BIBLIOTECA, Vector2i.ZERO)
-	assert_eq(PsychicManager.relax_capacity(), 2 * PsychicManager.RELAX_PER_LEVEL, "Library does not relax")
+	assert_eq(PsychicManager.relax_capacity(), 3 * PsychicManager.RELAX_PER_LEVEL, "The Library too")

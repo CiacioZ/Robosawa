@@ -84,12 +84,17 @@ func assign_to_room(staff: StaffData, room_id: int) -> bool:
 	# e quando si è ripreso torna al suo posto da solo. Altrimenti la stanza diventa
 	# il suo posto.
 	var post: RoomData = graph.nodes.get(staff.post_room_id)
-	if room.type in RoomData.CARE_ROOMS and post != null and post.type not in RoomData.CARE_ROOMS \
-			and post.id != room_id:
+	if room.type in RoomData.CARE_ROOMS and post != null and post.id != room_id \
+			and (post.type not in RoomData.CARE_ROOMS or StaffRules.is_worker(staff, post)):
 		staff.on_break = _break_for(room.type)
+		staff.by_hand = true
 	else:
+		# Un posto nuovo: il turno è quello meno coperto
+		if staff.post_room_id != room_id and StaffRules.is_worker(staff, room):
+			staff.night_shift = Schedule.suggest_night(room, staff)
 		staff.post_room_id = room_id
 		staff.on_break = ShiftManager.Break.NONE
+		staff.by_hand = false
 
 	# Lascia la stanza precedente. Un Pilota del Robot resta nell'equipaggio:
 	# la stanza è dove si trova quando suona l'allarme (Scramble Time)
@@ -127,6 +132,8 @@ func _break_for(type: int) -> int:
 		return ShiftManager.Break.CURE
 	if type in RoomData.RELAX_ROOMS:
 		return ShiftManager.Break.RELAX
+	if type == RoomData.RoomType.ADDESTRAMENTO:
+		return ShiftManager.Break.STUDIO
 	return ShiftManager.Break.RIPOSO
 
 
@@ -144,6 +151,7 @@ func unassign(staff: StaffData) -> void:
 	_leave_room(staff)
 	staff.post_room_id = -1
 	staff.on_break = ShiftManager.Break.NONE
+	staff.by_hand = false
 
 	# Rimuovi dal robot
 	if staff.assigned_to_robot:
@@ -183,6 +191,7 @@ func leave_room(staff: StaffData) -> void:
 	_leave_room(staff)
 	staff.post_room_id = -1
 	staff.on_break = ShiftManager.Break.NONE
+	staff.by_hand = false
 	GameState.staff_changed.emit()
 	GameState.room_changed.emit()
 
@@ -330,14 +339,14 @@ func _is_role_allowed_in_room(staff: StaffData, room: RoomData) -> bool:
 ## Emette diverbio_generated per ogni coppia incompatibile (Req 3.12).
 ## Litiga solo chi ci sta stabilmente (vedi is_resident): un Manutentore che entra a
 ## riparare o chi passa per una pausa non litiga, né con loro litigano gli altri
-## (2026-11-13: con il personale obbligatorio ogni riparazione faceva crollare l'Armonia).
+## (chi fa l'altro turno non lo incontra nemmeno). (2026-11-13: con il personale obbligatorio ogni riparazione faceva crollare l'Armonia).
 func _check_incompatibilities_in_room(new_staff: StaffData, room_id: int) -> void:
 	var room: RoomData = GameState.base_graph.nodes.get(room_id)
 	if room == null or not is_resident(new_staff, room):
 		return
 	var others := get_staff_in_room(room_id)
 	for other in others:
-		if other.id == new_staff.id or not is_resident(other, room):
+		if other.id == new_staff.id or not is_resident(other, room) or (Schedule.enforced and other.night_shift != new_staff.night_shift):
 			continue
 		if not new_staff.is_compatible_with(other):
 			diverbio_generated.emit(new_staff, other, "Caratteri incompatibili nella stessa stanza")

@@ -12,6 +12,8 @@ signal advice_ready(advice: Dictionary)
 const PAUSE := 6
 ## Un consiglio non chiuso si toglie da solo dopo questi cicli (un minuto)
 const EXPIRES := 12
+## Quanto costa una persona in più, al minuto: sotto questo margine non si consiglia di assumere
+const PER_PERSON := StaffData.SALARY_PER_CYCLE * ManualPages.PER_MINUTE
 
 var resources: ResourceManager
 var staff_manager: StaffManager
@@ -68,8 +70,18 @@ func _advice() -> Array:
 			"when": func(): return GameState.staff.any(func(s): return s.assigned_to_robot and s.salute < ShiftManager.CURE_AT) and not _has(RoomData.RoomType.INFERMERIA),
 			"text": "Sotto %d di Salute un Pilota non può combattere. Un'Infermeria con un Medico lo rimette in piedi, e ci va da solo." % StaffData.INJURED_HEALTH },
 		{ "id": "stress", "title": "L'equipaggio è sotto pressione", "page": "personale",
-			"when": func(): return GameState.staff.any(func(s): return s.stress >= ShiftManager.RELAX_AT) and not _has(RoomData.RoomType.BAR),
-			"text": "Chi è stressato rende meno e litiga di più. Con un Bar si rilassano da soli quando ne hanno bisogno." },
+			"when": func(): return GameState.staff.any(func(s): return s.stress >= ShiftManager.RELAX_AT) and not Schedule.has_room_for(Schedule.PLAY),
+			"text": "Chi è stressato rende meno e litiga di più. Costruisci un Bar o un'altra stanza ricreativa: ci andranno da soli nelle ore di ricreazione." },
+		{ "id": "di_notte", "title": "Una stanza si è fermata per la notte" if not GameState.is_daytime() else "Una stanza è ferma fino a stasera", "page": "orari",
+			"when": func(): return _idle_room() != null and res["fondi"] >= 60 and resources.per_minute("fondi") > PER_PERSON,
+			"text": "%s ha un addetto solo, e quando dorme la stanza si ferma. Assumine un secondo e mandalo lì: prende da solo l'altro turno, e la stanza lavora tutto il giorno. Clicca l'orologio in alto per vedere chi copre che cosa." % (
+				StaffRules.room_name(_idle_room().type) if _idle_room() != null else "") },
+		{ "id": "sfinito", "title": "Qualcuno non si regge in piedi", "page": "orari",
+			"when": func(): return GameState.staff.any(func(s): return s.stanchezza >= 85),
+			"text": "Dorme troppo poco, o lavora troppo: a %d di Stanchezza va a letto anche se è di turno. Clicca l'orologio in alto e dagli più ore di sonno; se gli Alloggi sono al buio, riaccendili." % ShiftManager.EXHAUSTED },
+		{ "id": "addestramento", "title": "Le abilità si possono migliorare", "page": "orari",
+			"when": func(): return FightPlan.fights_fought() >= 3 and res["fondi"] >= 100 and res["leghe"] >= 80 and not _has(RoomData.RoomType.ADDESTRAMENTO),
+			"text": "Costruisci la stanza Addestramento: Piloti, tecnici e guardie ci andranno qualche ora al giorno e diventeranno più bravi. Un Pilota migliore fa più danni, un Manutentore migliore fa rendere di più la sua stanza." },
 		{ "id": "dati_fermi", "title": "Hai Dati da spendere", "page": "dati",
 			"when": func(): return res["dati"] >= 80 and GameState.techs.is_empty() and GameState.research.is_empty(),
 			"text": "Apri 🔬 Ricerca e avvia una tecnologia: resta per tutta la partita. Il Laboratorio che ci lavora intanto non produce Dati." },
@@ -83,6 +95,14 @@ func _advice() -> Array:
 			"when": func(): return GameState.armonia < 25,
 			"text": "Con l'Armonia così bassa le stanze producono il 20% in meno. Risolvi i diverbi e separa chi non si sopporta; una Sala Giochi aiuta." },
 	]
+
+
+## Una stanza che produce, ma non adesso perché il suo addetto è fuori turno (null se non ce n'è).
+func _idle_room() -> RoomData:
+	for room: RoomData in GameState.base_graph.nodes.values():
+		if StaffRules.is_idle(room) and room.powered and StaffRules.posted_count(room) == 1:
+			return room
+	return null
 
 
 ## Né Addetti Sicurezza in servizio né torrette.

@@ -70,7 +70,7 @@ Il posizionamento delle stanze non è estetico, è funzionale.
 ### 2.3 Catalogo Stanze (Categorie)
 *   **Operative:** Reattore, Officina, Laboratorio, Radar (Livelli 1-3 per previsione nemici).
 *   **Logistiche:** Ascensori, Tubi Pneumatici (viaggio istantaneo), Magazzini.
-*   **Addestramento** (deciso il 2026-12-28, da fare): una stanza sola per tutti i ruoli, con un programma diverso per ciascuno; il livello dice fin dove si può migliorare.
+*   **Addestramento:** una stanza sola per tutti i ruoli, con un programma diverso per ciascuno (simulatore, poligono, banco di prova, lavagna); il livello dice fin dove si può migliorare.
 *   **Vitali:** Dormitori, Mensa (Cibo), Infermeria.
 *   **Sociali:** Bar, Sala Giochi, Biblioteca, Giardino Zen.
 *   **Difensive:** Torrette Corridoio, Porte Blindate (nei corridoi, da «Costruisci»), Guardiola (la stanza degli Addetti Sicurezza, livelli 1-3: ronde nei corridoi ed equipaggiamento), Armeria.
@@ -107,6 +107,8 @@ Il giocatore sceglie un Archetipo. Questo definisce lo stile di gioco e la gesti
 ### 4.1 Statistiche e Tratti
 Statistiche **C.R.I.S.I.** (Coraggio, Riflessi, Intelletto, Sintonia, Ingegneria).
 Ogni personaggio ha tratti procedurali (es. *Narcisista, Claustrofobico, Leader, Codardo*).
+
+*   **Orari** (dal 2026-12-28): la giornata è di 24 ore, due minuti veri. Un turno sono 12 ore di lavoro, di giorno o di notte; le altre 12 si dividono tra **sonno**, **ricreazione** e **addestramento**, per ruolo o persona per persona. Quello che manca alla somma sono straordinari. Una stanza lavora quando c'è qualcuno di turno: con due addetti non si ferma mai.
 
 ### 4.2 Dinamiche Sociali
 *   **Rete di Relazioni:** Ogni coppia di personaggi ha un valore 0-100.

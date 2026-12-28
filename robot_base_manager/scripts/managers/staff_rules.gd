@@ -1,15 +1,18 @@
 # staff_rules.gd - Personale minimo e massimo delle stanze
 # Le stanze di lavoro non funzionano da sole: serve almeno MIN_WORKERS addetti del
 # ruolo giusto, e non ne entrano più di MAX_WORKERS (di più in Guardiola). L'Infermeria cura solo con un
-# Medico. Le stanze di cura (Alloggi, Bar, Biblioteca, Sala Giochi, Giardino Zen)
+# Medico. Le stanze per le persone (Alloggi, Bar, Biblioteca, Addestramento...)
 # funzionano da sole ma hanno un numero massimo di posti. Chi è assegnato a una
 # stanza senza esserne l'addetto (Piloti in attesa, Addetti Sicurezza, Manutentori
 # che riparano) non conta per il minimo né per il massimo.
+# Dal 2026-12-28 ci sono gli orari (Schedule): una stanza può avere un addetto (is_staffed) ma
+# nessuno di turno in questo momento (is_manned). Radar, Stabilizzatore, Hangar, Serra, Deposito
+# Scorie e Generatori chiedono solo che un addetto ci sia; il resto va avanti con chi è di turno.
 class_name StaffRules
 extends RefCounted
 
 const MIN_WORKERS := 1
-const MAX_WORKERS := 3
+const MAX_WORKERS := 4          # due per turno (3 fino al 2026-12-28, quando nessuno staccava)
 ## Nella Guardiola ne stanno di più, e dipende dal livello
 const GUARDS_PER_LEVEL := 2
 ## Resa in più per ogni addetto oltre il primo (produzione, smaltimento, Biomassa, cure)
@@ -38,7 +41,24 @@ const SEATS_PER_LEVEL := {
 	RoomData.RoomType.SALA_GIOCHI: 4,
 	RoomData.RoomType.GIARDINO_ZEN: 2,
 	RoomData.RoomType.INFERMERIA: 4,
+	RoomData.RoomType.ADDESTRAMENTO: 3,
 }
+
+## Stanza → l'abilità di chi ci lavora che la fa rendere di più o di meno
+const SKILLS := {
+	RoomData.RoomType.GENERATORE: "efficienza",
+	RoomData.RoomType.FONDERIA: "efficienza",
+	RoomData.RoomType.DEPOSITO_SCORIE: "efficienza",
+	RoomData.RoomType.LABORATORIO: "concentrazione",
+	RoomData.RoomType.SERRA: "creativita",
+	RoomData.RoomType.OFFICINA: "precisione",
+}
+const SKILL_AVERAGE := 5
+const SKILL_BONUS := 0.04        # per ogni punto sopra (o sotto) la media
+
+## Stanze a cui basta avere un addetto, di turno o no
+const ALWAYS_ON := [RoomData.RoomType.GENERATORE, RoomData.RoomType.SERRA, RoomData.RoomType.DEPOSITO_SCORIE,
+	RoomData.RoomType.RADAR, RoomData.RoomType.STABILIZZATORE, RoomData.RoomType.HANGAR, RoomData.RoomType.GUARDIOLA]
 
 const ROLE_NAMES := {
 	StaffData.Role.PILOTA: "Pilota",
@@ -73,29 +93,85 @@ static func is_worker(staff: StaffData, room: RoomData) -> bool:
 	return staff.role == worker_role(room.type)
 
 
-## Addetti della stanza: persone assegnate che hanno il ruolo giusto.
+## È nella stanza a farla funzionare, adesso (e non a curarsi, o a dormire).
+static func is_on_duty(s: StaffData, room: RoomData) -> bool:
+	return s.assigned_room_id == room.id and is_worker(s, room) and s.on_break == ShiftManager.Break.NONE
+
+
+## Addetti al lavoro nella stanza in questo momento.
 static func workers(room: RoomData) -> Array:
-	var role := worker_role(room.type)
-	if role == -1:
-		return []
-	return GameState.staff.filter(func(s): return s.assigned_room_id == room.id and s.role == role)
+	return [] if worker_role(room.type) == -1 else GameState.staff.filter(func(s): return is_on_duty(s, room))
 
 
 static func worker_count(room: RoomData) -> int:
 	return workers(room).size()
 
 
-## Addetti che hanno il posto nella stanza, compresi quelli in pausa.
+## Addetti che hanno il posto nella stanza, di turno o no.
 static func posted_count(room: RoomData) -> int:
 	var role := worker_role(room.type)
 	return GameState.staff.filter(func(s): return s.role == role \
 		and (s.post_room_id == room.id or s.assigned_room_id == room.id)).size()
 
 
-## Vero se la stanza ha il personale minimo per funzionare (sempre vero per le stanze
-## che funzionano da sole).
+## Vero se la stanza ha il personale minimo, anche se adesso non è il suo turno (sempre vero
+## per le stanze che funzionano da sole).
 static func is_staffed(room: RoomData) -> bool:
+	return not enforced or not needs_staff(room.type) or posted_count(room) >= MIN_WORKERS
+
+
+## Vero se c'è qualcuno di turno.
+static func is_manned(room: RoomData) -> bool:
 	return not enforced or not needs_staff(room.type) or worker_count(room) >= MIN_WORKERS
+
+
+## Un addetto ce l'ha, ma a quest'ora non lavora nessuno e la stanza è ferma. Radar, Stabilizzatore,
+## Hangar e Guardiola restano in servizio lo stesso; gli impianti (Schedule.PLANTS) rallentano soltanto.
+static func is_idle(room: RoomData) -> bool:
+	return needs_staff(room.type) and room.type not in ALWAYS_ON and not is_manned(room) and is_staffed(room)
+
+
+## Può lanciare il Robot: ha un Tecnico Hangar che, anche se dorme, all'allarme accorre.
+static func can_launch(room: RoomData) -> bool:
+	return room.type == RoomData.RoomType.HANGAR and (not enforced or GameState.staff.any(func(s): return is_worker(s, room) \
+		and (s.post_room_id == room.id or s.assigned_room_id == room.id) and s.on_break != ShiftManager.Break.CURE \
+		and s.catatonic_cycles == 0 and not s.mad))
+
+
+## Quanto rende la stanza in questa ora: niente se non c'è nessuno di turno, tranne gli impianti,
+## che vanno avanti da sé più piano.
+static func shift_yield(room: RoomData) -> float:
+	if not enforced or not Schedule.enforced or not needs_staff(room.type):
+		return 1.0 if is_manned(room) else 0.0
+	if Schedule.PLANTS.has(room.type):
+		if not is_manned(room):
+			return Schedule.PLANTS[room.type][1] if is_staffed(room) else 0.0
+		# Col sole si lavora solo di giorno: la resa piena è già quella
+		if room.type == RoomData.RoomType.GENERATORE and GameState.energy_type == GameData.EnergyType.FOTONICA:
+			return skill_factor(room)
+		return Schedule.PLANTS[room.type][0] * skill_factor(room)
+	return Schedule.SHIFT_YIELD * skill_factor(room) if is_manned(room) else 0.0
+
+
+## La resa media di una stanza in tutta la giornata, con gli orari di adesso.
+static func daily_yield(room: RoomData) -> float:
+	if not enforced or not Schedule.enforced or not needs_staff(room.type):
+		return shift_yield(room)
+	var hours := Schedule.covered_hours(room)
+	if Schedule.PLANTS.has(room.type):
+		return (hours * Schedule.PLANTS[room.type][0] + (Schedule.HOURS - hours) * Schedule.PLANTS[room.type][1]) / Schedule.HOURS
+	return Schedule.SHIFT_YIELD * hours / Schedule.HOURS
+
+
+## L'abilità di chi è di turno (SKILLS): +4% per ogni punto sopra 5, −4% per ogni punto sotto.
+static func skill_factor(room: RoomData) -> float:
+	var crew := workers(room)
+	if not SKILLS.has(room.type) or crew.is_empty():
+		return 1.0
+	var total := 0
+	for s: StaffData in crew:
+		total += s.stats.get(SKILLS[room.type], SKILL_AVERAGE)
+	return 1.0 + SKILL_BONUS * (float(total) / crew.size() - SKILL_AVERAGE)
 
 
 ## Moltiplicatore per gli addetti oltre il primo: +25% ciascuno.
@@ -104,14 +180,14 @@ static func crew_multiplier(room: RoomData) -> float:
 
 
 ## Efficacia delle cure in Infermeria: dipende dalla Medicina del Medico migliore
-## (5 → normale, 10 → +50%), più gli altri Medici presenti.
-static func medic_factor(room: RoomData) -> float:
+## (5 → normale, 10 → +50%), più gli altri Medici presenti. Per i traumi conta l'Empatia.
+static func medic_factor(room: RoomData, skill := "medicina") -> float:
 	var medics := workers(room)
 	if medics.is_empty():
 		return 1.0
 	var best := 0
 	for m in medics:
-		best = maxi(best, m.stats.get("medicina", 5))
+		best = maxi(best, m.stats.get(skill, 5))
 	return (0.5 + best / 10.0) * crew_multiplier(room)
 
 
@@ -120,9 +196,9 @@ static func seats(room: RoomData) -> int:
 	return SEATS_PER_LEVEL[room.type] * room.level if SEATS_PER_LEVEL.has(room.type) else -1
 
 
-## Persone che occupano un posto nella stanza (nell'Infermeria i Medici non contano).
+## Persone che occupano un posto nella stanza (nell'Infermeria i Medici di turno non contano).
 static func occupants(room: RoomData) -> int:
-	return GameState.staff.filter(func(s): return s.assigned_room_id == room.id and not is_worker(s, room)).size()
+	return GameState.staff.filter(func(s): return s.assigned_room_id == room.id and not is_on_duty(s, room)).size()
 
 
 ## Perché la persona non entra nella stanza per motivi di posto ("" se entra).
@@ -143,11 +219,11 @@ static func capacity_error(staff: StaffData, room: RoomData) -> String:
 ## Testo per la scheda della stanza, es. "Addetti: 1/3 Manutentore (minimo 1)".
 static func describe(room: RoomData) -> String:
 	if needs_staff(room.type):
-		var text := "Addetti: %d/%d %s (minimo %d)" % [worker_count(room), max_workers(room),
-			ROLE_NAMES[worker_role(room.type)], MIN_WORKERS]
-		var away := posted_count(room) - worker_count(room)
-		if away > 0:
-			text += " · %d in pausa" % away
+		var posted := posted_count(room)
+		var text := "Addetti: %d/%d %s (minimo %d)" % [posted, max_workers(room), ROLE_NAMES[worker_role(room.type)], MIN_WORKERS]
+		if posted > 0 and Schedule.enforced:
+			text += " · di turno adesso %d" % worker_count(room)
+			text += "\nCoperta %d ore su 24" % Schedule.covered_hours(room)
 		if room.type == RoomData.RoomType.INFERMERIA:
 			text += " · pazienti %d/%d" % [occupants(room), seats(room)]
 		return text

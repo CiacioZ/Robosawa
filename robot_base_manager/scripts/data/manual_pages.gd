@@ -21,6 +21,7 @@ static func all() -> Array:
 		{ "id": "corridoi", "title": "🪜 Corridoi e scale", "text": _links() },
 		{ "id": "difese", "title": "👾 Incursioni e difese", "text": _raids() },
 		{ "id": "personale", "title": "👥 Personale", "text": _staff() },
+		{ "id": "orari", "title": "🌙 Orari e addestramento", "text": _schedule() },
 		{ "id": "morale", "title": "🙂 Morale", "text": _morale() },
 		{ "id": "allarmi", "title": "🌍 Allarmi e mappa", "text": _alarms() },
 		{ "id": "robot", "title": "🤖 Robot", "text": _robot() },
@@ -57,6 +58,10 @@ static func live(id: String, resources: ResourceManager, grid: Dictionary) -> St
 			return "Adesso: %d persone. %s" % [GameState.staff.size(), "Ogni stanza ha il suo addetto." if missing.is_empty() else
 				"Ferme senza addetto: %s." % ", ".join(missing.map(func(r): return "%s (serve un %s)" % [
 					StaffRules.room_name(r.type), StaffRules.ROLE_NAMES[StaffRules.worker_role(r.type)]]))]
+		"orari":
+			var idle: Array = GameState.base_graph.nodes.values().filter(func(r): return StaffRules.is_idle(r))
+			return "Adesso sono le %s. %s" % [Schedule.clock(), "Tutte le stanze con un addetto stanno lavorando." if idle.is_empty() else
+				"Ferme fino al prossimo turno: %s." % ", ".join(idle.map(func(r): return StaffRules.room_name(r.type)))]
 		"morale":
 			return "Adesso: Sanità Mentale %d, Armonia %d." % [GameState.sanita, GameState.armonia]
 		"robot":
@@ -70,6 +75,12 @@ static func live(id: String, resources: ResourceManager, grid: Dictionary) -> St
 static func signed(value: float) -> String:
 	var n := roundi(value)
 	return "0" if n == 0 else ("+%d" % n if n > 0 else "−%d" % -n)
+
+
+## Quanto rende in media una stanza in tutta la giornata, con uno o due addetti (due turni).
+static func _mean_yield(type: int, workers: int) -> float:
+	var rates: Array = Schedule.PLANTS.get(type, [Schedule.SHIFT_YIELD, 0.0])
+	return rates[0] if workers == 2 else (rates[0] + rates[1]) / 2.0
 
 
 # --- Le pagine ---
@@ -96,7 +107,8 @@ static func _energy() -> String:
 		"L'Energia è la benzina della base. La fanno i Generatori e si accumula in alto a sinistra.",
 		"",
 		"Chi la produce:",
-		"• Generatore: %d ⚡ al minuto per livello, se c'è un Manutentore." % (2.0 * PER_MINUTE),
+		"• Generatore: circa %d ⚡ al minuto per livello con un Manutentore, %d con due che si danno il cambio. Quando non c'è nessuno di turno va avanti da solo: i kW restano gli stessi, ma di Energia ne dà la metà." % [
+			2.0 * PER_MINUTE * _mean_yield(RoomData.RoomType.GENERATORE, 1), 2.0 * PER_MINUTE * _mean_yield(RoomData.RoomType.GENERATORE, 2)],
 		"",
 		"Chi la consuma:",
 		"• Ogni stanza accesa, in proporzione ai suoi kW: un Laboratorio %d ⚡ al minuto, un Hangar %d." % [
@@ -114,7 +126,9 @@ static func _alloys() -> String:
 		"Le Leghe sono il metallo: servono per costruire, scavare, potenziare il Robot e ripararlo.",
 		"",
 		"Da dove vengono:",
-		"• Fonderia: %d ⚙️ al minuto per livello, se c'è un Manutentore. È l'unica stanza che le produce: costruiscila presto." % (ResourceManager.FONDERIA_METAL_PER_LEVEL * PER_MINUTE),
+		"• Fonderia: circa %d ⚙️ al minuto per livello con un Manutentore, %d con due che si danno il cambio. È l'unica stanza che le produce: costruiscila presto." % [
+			ResourceManager.FONDERIA_METAL_PER_LEVEL * PER_MINUTE * _mean_yield(RoomData.RoomType.FONDERIA, 1),
+			ResourceManager.FONDERIA_METAL_PER_LEVEL * PER_MINUTE * _mean_yield(RoomData.RoomType.FONDERIA, 2)],
 		"• Scontri vinti, più i rottami che raccogli volando nella Sortita.",
 		"• Mercato («⚡ Rete e mercato»): %d 💰 per 1 ⚙️. È il modo più rapido quando hai Fondi che avanzano." % BaseManager.MARKET_RATE,
 		"",
@@ -145,7 +159,9 @@ static func _data() -> String:
 		"I Dati sono quello che i Laboratori scoprono.",
 		"",
 		"Da dove vengono:",
-		"• Laboratorio: %d 💾 al minuto per livello, e ogni Tecnico di Laboratorio che ci lavora ne aggiunge la metà." % (ResourceManager.LAB_DATA_PER_LEVEL * PER_MINUTE),
+		"• Laboratorio: circa %d 💾 al minuto per livello con un Tecnico di Laboratorio, %d con due che si danno il cambio." % [
+			1.5 * ResourceManager.LAB_DATA_PER_LEVEL * PER_MINUTE * _mean_yield(RoomData.RoomType.LABORATORIO, 1),
+			1.5 * ResourceManager.LAB_DATA_PER_LEVEL * PER_MINUTE * _mean_yield(RoomData.RoomType.LABORATORIO, 2)],
 		"• I rottami dei mostri battuti, da analizzare in 🔬 Ricerca.",
 		"",
 		"A che cosa servono:",
@@ -245,7 +261,7 @@ static func _links() -> String:
 
 static func _staff() -> String:
 	return "\n".join([
-		"Una stanza vuota non lavora: serve almeno una persona del ruolo giusto, al massimo %d. Ogni addetto oltre il primo rende il %d%% in più." % [
+		"Una stanza vuota non lavora: serve almeno una persona del ruolo giusto, al massimo %d. Due addetti si danno il cambio, uno di giorno e uno di notte; nello stesso turno, ogni addetto oltre il primo rende il %d%% in più." % [
 			StaffRules.MAX_WORKERS, StaffRules.EXTRA_WORKER_BONUS * 100],
 		"",
 		"• Manutentore: Generatore, Fonderia, Deposito Scorie; ripara le stanze.",
@@ -257,9 +273,34 @@ static func _staff() -> String:
 		"",
 		"Ogni livello di Alloggi dà %d letti: senza letti non puoi assumere." % StaffManager.BEDS_PER_LEVEL,
 		"",
-		"Chi lavora si stanca e si stressa, e rende meno. Le pause le fanno da soli, se c'è dove andare: Alloggi per dormire, Bar per rilassarsi, Infermeria per curarsi. Costruiscile prima che servano.",
+		"Chi lavora si stanca e si stressa, e rende meno. Dopo il turno dorme, si svaga e si allena, se c'è dove andare: le ore le decidi tu, nella pagina 🌙 Orari e addestramento. Chi è ferito va da solo in Infermeria.",
+		"",
+		"Le abilità contano: passaci sopra col mouse nella scheda di una persona per sapere a che cosa serve ognuna. Chi è bravo nella sua fa rendere la stanza fino al 20% in più, chi è scarso il 16% in meno.",
 		"",
 		"Ognuno ha un carattere, che si scopre col tempo: certi caratteri nella stessa stanza litigano, altri lavorano meglio insieme."])
+
+
+static func _schedule() -> String:
+	var usual := Schedule.DEFAULT
+	return "\n".join([
+		"La giornata dura 24 ore, cioè due minuti veri: un'ora ogni %d secondi. L'orologio è in alto, e cliccandolo si aprono gli orari." % ResourceManager.BASE_PRODUCTION_INTERVAL,
+		"",
+		"Un turno sono 12 ore di lavoro: di giorno dalle 6 alle 18, di notte dalle 18 alle 6. Un nuovo addetto prende da solo il turno scoperto; lo cambi con «🌙 Orario» nella sua scheda. Con un addetto solo una stanza si ferma per mezza giornata, con due non si ferma mai.",
+		"Generatori, Serra e Deposito Scorie non si fermano mai: quando non c'è nessuno di turno rendono solo un po' meno. Anche Radar, Stabilizzatore e Hangar funzionano mentre il loro addetto dorme.",
+		"",
+		"Le altre 12 ore si dividono in tre, per ruolo o per una persona sola:",
+		"• 💤 Sonno, di solito %d ore: toglie la Stanchezza. Vuole un letto negli Alloggi, accesi." % usual[Schedule.SLEEP],
+		"• ☕ Ricreazione, di solito %d: toglie lo Stress. Bar (il più rapido, ma dopo %d ore di fila fa male), Biblioteca (lenta, e riposa un po'), Sala Giochi (alza l'Armonia, ma chi non si sopporta litiga), Giardino Zen (attenua i traumi)." % [
+			usual[Schedule.PLAY], WellbeingManager.BAR_SAFE_CYCLES],
+		"• 🎯 Addestramento, di solito %d: migliora le abilità, nella stanza Addestramento." % usual[Schedule.STUDY],
+		"Senza la stanza giusta quelle ore si dormono. Chi è molto stressato e non è stanco non prende sonno: si svaga anche nelle ore di letto.",
+		"",
+		"Se la somma non arriva a 12, quello che manca sono straordinari: si lavora di più, ma ogni ora in più stanca il doppio e stressa il triplo. Qualche giorno si regge, poi la gente crolla dal sonno.",
+		"",
+		"L'Addestramento va bene per tutti: simulatore per i Piloti, poligono per le guardie, banco di prova per i tecnici, lavagna per chi studia. Al livello 1 porta un'abilità fino a %d, e ogni livello una più su. Per un punto servono da %d a %d ore: più uno è bravo, più ce ne vuole. Quale abilità allenare si sceglie persona per persona. Chi non ha un lavoro ed è assegnato alla stanza ci passa tutto il giorno." % [
+			Schedule.cap_of(1), Schedule.hours_needed(1), Schedule.hours_needed(StaffData.MAX_STAT - 1)],
+		"",
+		"Quando suona l'allarme i Tecnici Hangar si svegliano e corrono al loro posto. I Piloti partono da dove si trovano: di turno aspettano accanto al Robot, di notte dormono, quindi tieni gli Alloggi vicini all'Hangar. Le guardie si alzano se arriva una trivella, e un Manutentore mandato a riparare una stanza non stacca finché non ha finito. Gli altri dormono: ne hanno bisogno."])
 
 
 static func _morale() -> String:

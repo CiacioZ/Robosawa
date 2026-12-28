@@ -106,7 +106,8 @@ static func lab_speed(lab_id: int) -> float:
 	for s in GameState.staff:
 		if s.assigned_room_id == lab_id and s.role == StaffData.Role.TECNICO_LABORATORIO:
 			speed += s.stats.get("analisi", 0) / ANALYSIS_DIVISOR * s.get_work_efficiency()
-	return speed
+	# Con gli orari il Laboratorio lavora meno ore, ma più in fretta
+	return speed * (Schedule.SHIFT_YIELD if Schedule.enforced else 1.0)
 
 
 ## Frazione completata di un'analisi (0-1).
@@ -128,7 +129,7 @@ func on_cycle() -> Array:
 			GameState.research.erase(lab_id)
 			continue
 		if not lab.is_active or not lab.powered or lab.infested or lab.flooded or lab.breached or lab.invaded \
-				or not StaffRules.is_staffed(lab):
+				or not StaffRules.is_manned(lab):
 			continue
 		entry["progress"] += lab_speed(lab_id)
 		if entry["progress"] >= TechData.get_cycles(entry["tech"]):

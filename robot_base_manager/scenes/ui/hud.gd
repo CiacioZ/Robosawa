@@ -10,6 +10,8 @@ signal log_requested
 signal pause_toggled(paused: bool)
 ## Il manuale, alla pagina chiesta ("" = l'ultima letta)
 signal manual_requested(page: String)
+## Gli orari del personale (dall'orologio)
+signal schedule_requested
 
 @onready var energia_label := $HBox/EnergiaLabel
 @onready var leghe_label := $HBox/LegheLabel
@@ -49,12 +51,16 @@ func _ready() -> void:
 	pause_button.toggled.connect(func(on): pause_toggled.emit(on))
 	# Cliccare una risorsa apre la sua pagina del manuale
 	for entry in [[energia_label, "energia"], [leghe_label, "leghe"], [fondi_label, "fondi"], [dati_label, "dati"],
-			[sanita_label, "morale"], [armonia_label, "morale"], [scorie_label, "tesi"], [biomass_label, "tesi"], [clock_label, "tesi"]]:
+			[sanita_label, "morale"], [armonia_label, "morale"], [scorie_label, "tesi"], [biomass_label, "tesi"]]:
 		var label: Label = entry[0]
 		label.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		label.gui_input.connect(func(event):
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 				manual_requested.emit(entry[1]))
+	clock_label.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	clock_label.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			schedule_requested.emit())
 	manual_button = Button.new()
 	manual_button.name = "ManualButton"
 	manual_button.text = "📖"
@@ -145,16 +151,14 @@ func _update_all() -> void:
 	_on_sanita_changed(GameState.sanita)
 
 
-## Orologio giorno/notte, solo con la Tesi Fotonica (aggiornato a ogni ciclo).
+## Che ora è (aggiornato a ogni ciclo: un'ora). Con la Tesi Fotonica il sole conta anche per l'Energia.
 func _update_clock() -> void:
-	clock_label.visible = GameState.energy_type == GameData.EnergyType.FOTONICA
-	if not clock_label.visible:
-		return
-	var left := GameState.cycles_to_dawn_or_dusk()
-	if GameState.is_daytime():
-		clock_label.text = "☀ Giorno (tramonto tra %d s)" % (left * ResourceManager.BASE_PRODUCTION_INTERVAL)
-	else:
-		clock_label.text = "🌙 Notte (alba tra %d s)" % (left * ResourceManager.BASE_PRODUCTION_INTERVAL)
+	var day := GameState.is_daytime()
+	clock_label.text = "%s %s" % ["☀" if day else "🌙", Schedule.clock()]
+	var left := GameState.cycles_to_dawn_or_dusk() * ResourceManager.BASE_PRODUCTION_INTERVAL
+	clock_label.tooltip_text = "%s: mancano %d secondi %s.\nUn'ora dura %d secondi.%s\nClicca per gli orari del personale" % [
+		"Giorno" if day else "Notte", left, "al tramonto" if day else "all'alba", ResourceManager.BASE_PRODUCTION_INTERVAL,
+		" Di notte i Generatori a luce solare non danno niente." if GameState.energy_type == GameData.EnergyType.FOTONICA else ""]
 
 
 ## Scorie, solo con la Tesi Nucleare: arancio con le radiazioni, rosso col rischio meltdown.
@@ -218,6 +222,7 @@ func _update_alert() -> void:
 		# I secondi vanno per primi: se manca spazio il testo si accorcia dalla fine
 		alert_label.text = "⚠ %d s — %s" % [GameState.attack["countdown"] * ResourceManager.BASE_PRODUCTION_INTERVAL,
 			" / ".join(names)]
+		alert_label.custom_minimum_size.x = 76.0      # i secondi si leggono sempre
 		alert_label.tooltip_text = "Attacco in corso: %s. Lancia il Robot prima che scada il tempo." % " / ".join(names)
 
 

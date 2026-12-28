@@ -23,7 +23,7 @@ const NIGHTMARE_STRESS := 1
 const THERAPY := 2                # Infermeria
 const MEDITATION := 1             # Giardino Zen
 const LONG_REST := 1              # Alloggi, dopo LONG_REST_CYCLES di fila
-const LONG_REST_CYCLES := 12
+const LONG_REST_CYCLES := 4         # era 12: con gli orari si dorme meno di fila, ma ogni notte
 # Crollo in combattimento: probabilità per turno (trauma − TRAUMATIZED) / BREAK_DIVISOR
 const BREAK_DIVISOR := 200.0
 const BERSERK_DAMAGE := 1.5       # danni fatti e subiti
@@ -135,11 +135,13 @@ func on_cycle() -> void:
 		if s.is_traumatized():
 			s.stress = clampi(s.stress + NIGHTMARE_STRESS, 0, 100)
 		var room: RoomData = GameState.base_graph.nodes.get(s.assigned_room_id)
-		if room == null or not room.powered or not room.is_active or not StaffRules.is_staffed(room):
+		if room == null or not room.powered or not room.is_active or not StaffRules.is_manned(room):
 			continue
 		match room.type:
 			RoomData.RoomType.INFERMERIA:
-				add_trauma(s, -THERAPY * (2 if ResearchManager.has("terapia_avanzata") else 1))
+				# Conta l'Empatia del Medico
+				add_trauma(s, -maxi(roundi(THERAPY * (2 if ResearchManager.has("terapia_avanzata") else 1)
+					* StaffRules.medic_factor(room, "empatia")), 1))
 			RoomData.RoomType.GIARDINO_ZEN:
 				add_trauma(s, -MEDITATION)
 			RoomData.RoomType.ALLOGGI:

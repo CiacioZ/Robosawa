@@ -32,7 +32,7 @@ static func launch_hangar() -> int:
 	var graph: BaseGraph = GameState.base_graph
 	for id in graph.nodes:
 		var room: RoomData = graph.nodes[id]
-		if room.type == RoomData.RoomType.HANGAR and room.is_active and room.powered and StaffRules.is_staffed(room):
+		if room.is_active and room.powered and StaffRules.can_launch(room):
 			return id
 	return -1
 

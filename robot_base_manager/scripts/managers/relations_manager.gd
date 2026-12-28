@@ -114,7 +114,8 @@ func on_cycle(rolls: Array = []) -> Array:
 	var quarrels := []
 	var by_room := {}
 	for s in GameState.staff:
-		if s.assigned_room_id != -1:
+		# Chi dorme o è malato non fa amicizia e non litiga
+		if s.assigned_room_id != -1 and s.on_break not in [ShiftManager.Break.RIPOSO, ShiftManager.Break.CURE]:
 			by_room.get_or_add(s.assigned_room_id, []).append(s)
 	_apart_cycles += 1
 	if _apart_cycles >= APART_RECOVERY_CYCLES:
@@ -130,7 +131,8 @@ func on_cycle(rolls: Array = []) -> Array:
 				if a.is_compatible_with(b):
 					var playing := room != null and room.type == RoomData.RoomType.SALA_GIOCHI
 					modify(a.id, b.id, PLAY_TOGETHER if playing else WORK_TOGETHER)
-				else:
+				elif a.on_break == ShiftManager.Break.NONE and b.on_break == ShiftManager.Break.NONE:
+					# Nel tempo libero chi non si sopporta si evita
 					modify(a.id, b.id, -WORK_TOGETHER)
 				if get_relation(a.id, b.id) < LOW_RELATION:
 					var roll: float = rolls.pop_front() if not rolls.is_empty() else randf()

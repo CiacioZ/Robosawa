@@ -59,6 +59,8 @@ var panic_flow := { "ciclo": 0.0, "scontri": 0.0, "missioni_fallite": 0, "missio
 ## Cicli con l'Armonia sotto le soglie della Sanità e coppie incompatibili nella stessa stanza
 ## Lanci rifiutati durante un allarme, per motivo (un conteggio per ciclo)
 var launch_refusals := {}
+## Come sta la gente e quanto lavorano le stanze, sommati a ogni ciclo (atto → voce → somma)
+var life := {}
 var harmony_cycles := { "sotto_25": 0, "sotto_40": 0, "coppie_incompatibili": 0 }
 ## Flusso di Sanità dall'ultima volta che era al massimo (il crollo finale) e quando è iniziato
 var _flow_at_full := {}
@@ -117,6 +119,7 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 		else:
 			GameState.raid_in = 99
 		_flow(act, "ciclo", snap)
+		_watch_life(act)
 		_energy_trend.append(GameState.resources["energia"] - snap["energia"])
 		if _energy_trend.size() > 24:
 			_energy_trend.pop_front()
@@ -592,7 +595,7 @@ func _manage_base() -> void:
 	if view._combat_view != null or tree.paused:
 		return
 	_trade()
-	# Le pause di Piloti e lavoratori sono automatiche (ShiftManager); con sala_giochi
+	# Sonno, svago e turni sono automatici (Schedule); con sala_giochi
 	# il bot manda ancora in Sala Giochi chi non ha incarichi
 	if sala_giochi:
 		_care_for_pilots()
@@ -811,7 +814,7 @@ func _emergencies() -> bool:
 	if view.nuclear_manager.is_active():
 		if GameState.scorie >= 80 and view.nuclear_manager.emergency_disposal():
 			return true
-		if view.nuclear_manager.get_production() > view.nuclear_manager.get_disposal():
+		if view.nuclear_manager.get_production() > _per_hour(RoomData.RoomType.DEPOSITO_SCORIE, NuclearManager.DISPOSAL_PER_LEVEL) + 0.5:
 			return _build_or_upgrade(RoomData.RoomType.DEPOSITO_SCORIE)
 	if XenoManager.is_active():
 		var serre := _rooms(RoomData.RoomType.SERRA)
@@ -822,7 +825,7 @@ func _emergencies() -> bool:
 			if not s.is_active and GameState.biomassa < 40:
 				view.base_manager.set_room_active(s.id, true)
 				return true
-		if XenoManager.get_production() < XenoManager.get_consumption() and GameState.biomassa < 30:
+		if _per_hour(RoomData.RoomType.SERRA, XenoManager.GREENHOUSE_PER_LEVEL) < XenoManager.get_consumption() and GameState.biomassa < 30:
 			return _build_or_upgrade(RoomData.RoomType.SERRA)
 		for s in serre:
 			if s.is_active and GameState.biomassa > 60:
@@ -875,6 +878,8 @@ func _care_for_pilots() -> void:
 		var current: RoomData = GameState.base_graph.nodes.get(s.assigned_room_id)
 		var current_type: int = current.type if current != null else -1
 		var is_pilot: bool = s.id in GameState.robot.assigned_pilots
+		if ShiftManager.has_schedule(s):
+			continue
 		if not is_pilot and (current != null or not sala_giochi):
 			continue
 		var target := RoomData.RoomType.ALLOGGI if is_pilot else RoomData.RoomType.SALA_GIOCHI
@@ -947,8 +952,8 @@ func _assign_maintainers() -> void:
 		and s.assigned_room_id == -1 and s.post_room_id == -1)
 	if free.is_empty() and _can_hire(StaffData.Role.MANUTENTORE_BASE) \
 			and GameState.staff.filter(func(s): return s.role == StaffData.Role.MANUTENTORE_BASE \
-				and not (GameState.base_graph.nodes.has(s.assigned_room_id)
-				and StaffRules.is_worker(s, GameState.base_graph.nodes[s.assigned_room_id]))).size() < 2:
+				and not (GameState.base_graph.nodes.has(s.post_room_id)
+				and StaffRules.is_worker(s, GameState.base_graph.nodes[s.post_room_id]))).size() < 2:
 		var m: StaffData = view.staff_manager.recruit("MANUTENTORE_BASE")
 		if m != null:
 			free.append(m)
@@ -999,15 +1004,53 @@ func _power() -> bool:
 	for d in _energy_trend:
 		trend += d
 	trend /= maxf(_energy_trend.size(), 1.0)
-	var short: bool = GameState.resources["energia"] + trend * WorldManager.ATTACK_INTERVAL < needed
+	# Di notte i Generatori rendono meno: si giudica su una giornata intera
+	var short: bool = _energy_trend.size() >= Schedule.HOURS and GameState.resources["energia"] + trend * WorldManager.ATTACK_INTERVAL < needed
 	if dark or short or not view.resource_manager.unpaid_rooms.is_empty():
 		_energy_trend.clear()
 		# finché un Generatore aspetta il suo addetto, un altro non serve a niente
 		if _rooms(RoomData.RoomType.GENERATORE).any(func(r): return StaffRules.posted_count(r) < StaffRules.MIN_WORKERS):
 			return false
+		# un secondo Manutentore, per la notte: costa meno di un Generatore nuovo
+		if short and GameState.energy_type != GameData.EnergyType.FOTONICA:
+			for room: RoomData in _rooms(RoomData.RoomType.GENERATORE):
+				if StaffRules.posted_count(room) == 1 and _can_hire(StaffData.Role.MANUTENTORE_BASE):
+					var hired: StaffData = view.staff_manager.recruit("MANUTENTORE_BASE")
+					if hired != null and view.staff_manager.assign_to_room(hired, room.id):
+						return true
 		# se non può permetterselo mette da parte: spendere in altro peggiora le cose
 		return _build_or_upgrade(RoomData.RoomType.GENERATORE) or dark or GameState.resources["energia"] < 20
 	return false
+
+
+func _watch_life(act: int) -> void:
+	if GameState.staff.is_empty():
+		return
+	var sums: Dictionary = life.get_or_add(act, {})
+	var n := float(GameState.staff.size())
+	var add := func(key: String, value: float) -> void: sums[key] = sums.get(key, 0.0) + value
+	add.call("cicli", 1.0)
+	add.call("persone", n)
+	add.call("armonia", GameState.armonia)
+	for key in ["stanchezza", "stress", "salute"]:
+		add.call(key, GameState.staff.reduce(func(t, s): return t + s.get(key), 0.0) / n)
+	add.call("sfiniti", GameState.staff.filter(func(s): return s.stanchezza >= 90).size() / n)
+	add.call("resa", GameState.staff.reduce(func(t, s): return t + s.get_efficiency(), 0.0) / n)
+	var skill := 0.0
+	for s: StaffData in GameState.staff:
+		skill += s.stats.values().reduce(func(t, v): return t + v, 0.0) / s.stats.size()
+	add.call("abilità", skill / n)
+	var rooms: Array = GameState.base_graph.nodes.values().filter(func(r): return StaffRules.needs_staff(r.type))
+	add.call("ore coperte", rooms.reduce(func(t, r): return t + Schedule.covered_hours(r), 0.0) / maxf(rooms.size(), 1.0))
+
+
+## Quanto fa in media all'ora un tipo di stanza, contando le ore senza nessuno di turno.
+func _per_hour(type: int, per_level: float) -> float:
+	var total := 0.0
+	for room: RoomData in _rooms(type):
+		if room.is_active and room.powered:
+			total += per_level * room.level * StaffRules.daily_yield(room)
+	return total
 
 
 func _research() -> bool:
@@ -1032,6 +1075,15 @@ func _grow() -> bool:
 		return _build_or_upgrade(RoomData.RoomType.INFERMERIA)
 	if _rooms(RoomData.RoomType.BAR).is_empty() and _metal() >= 2 * METAL_RESERVE:
 		return _build_or_upgrade(RoomData.RoomType.BAR)
+	if _metal() >= 2 * METAL_RESERVE and FightPlan.fights_fought() >= 3:
+		var gyms := _rooms(RoomData.RoomType.ADDESTRAMENTO)
+		var limit := GameData.max_rooms(GameState.base_type)
+		if gyms.is_empty() and (limit == -1 or GameState.base_graph.nodes.size() < limit - 1):
+			return _build_or_upgrade(RoomData.RoomType.ADDESTRAMENTO)
+		# Più in alto quando i Piloti hanno imparato tutto quello che si può
+		if not gyms.is_empty() and gyms[0].can_upgrade() \
+				and GameState.staff.filter(func(s): return s.assigned_to_robot).all(func(s): return Schedule.nothing_to_learn(s)):
+			return _upgrade(gyms[0])
 	if sala_giochi and GameState.armonia < 45 and _rooms(RoomData.RoomType.SALA_GIOCHI).is_empty():
 		return _build_or_upgrade(RoomData.RoomType.SALA_GIOCHI)
 	# Pochi Dati e Leghe in avanzo: un Laboratorio in più (massimo 3)
@@ -1039,8 +1091,7 @@ func _grow() -> bool:
 		return _build_or_upgrade(RoomData.RoomType.LABORATORIO, true)
 	# Un Tecnico di Laboratorio per Laboratorio, accelera ricerca e Dati
 	for lab in _rooms(RoomData.RoomType.LABORATORIO):
-		var techs: Array = view.staff_manager.get_staff_in_room(lab.id).filter(func(s): return s.role == StaffData.Role.TECNICO_LABORATORIO)
-		if techs.is_empty():
+		if StaffRules.posted_count(lab) == 0:
 			if view.staff_manager.get_current_count() >= view.staff_manager.get_max_capacity():
 				return _build_or_upgrade(RoomData.RoomType.ALLOGGI)
 			if _can_hire(StaffData.Role.TECNICO_LABORATORIO):
@@ -1230,6 +1281,7 @@ func _report(outcome: String) -> Dictionary:
 		"withdrawn": GameState.regions.values().filter(func(r): return r["withdrawn"]).size(),
 		"crash_minutes": (cycle - _full_cycle) * ResourceManager.BASE_PRODUCTION_INTERVAL / 60.0,
 		"harmony_cycles": harmony_cycles,
+		"life": life,
 		"cycles": cycle,
 		"flows": flows,
 		"minutes_by_act": minutes_by_act,

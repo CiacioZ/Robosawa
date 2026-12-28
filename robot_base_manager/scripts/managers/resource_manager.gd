@@ -39,9 +39,16 @@ const FUNDING_PER_CYCLE := 20
 
 ## Tesi Quantistica: fattore casuale dell'Energia, estratto a ogni ciclo
 var quantum_factor: float = 1.0
-## Da dove è venuta e dove è andata ogni risorsa nell'ultimo ciclo (la leggono la barra in
-## alto, il manuale e i consigli): risorsa → { voce: quantità }.
-var flow := { "energia": {}, "leghe": {}, "dati": {}, "fondi": {} }
+## Da dove viene e dove va ogni risorsa in un ciclo, in media nelle ultime 24 ore: tra giorno e
+## notte cambia chi lavora, e l'ultima ora da sola ingannerebbe. La leggono la barra in alto, il
+## manuale e i consigli: risorsa → { voce: quantità }.
+var flow: Dictionary:
+	get:
+		if _mean.is_empty():
+			_mean = _average()
+		return _mean
+var _mean := {}
+var _hours: Array[Dictionary] = [_blank()]      # il bilancio di ogni ora, l'ultima in coda
 ## Energia pagata dalle stanze nell'ultimo ciclo, e stanze rimaste al buio perché
 ## l'Energia non bastava (si azzera a ogni ciclo, la usa la vista per avvisare)
 var last_upkeep: float = 0.0
@@ -62,8 +69,10 @@ func _process(delta: float) -> void:
 			quantum_factor = randf_range(1.0 - spread, 1.0 + spread)
 		GameState.day_cycle += 1
 		unpaid_rooms = []
-		for resource in flow:
-			flow[resource] = {}
+		if _hours.back() != _blank():
+			_hours.append(_blank())
+		if _hours.size() > Schedule.HOURS:
+			_hours.pop_front()
 		if GameState.base_graph != null:
 			GameState.base_graph.clear_rubble()
 		cycle_started.emit()
@@ -90,12 +99,27 @@ func process_payroll() -> bool:
 	return GameState.unpaid_staff.is_empty()
 
 
-## Segna una voce del bilancio dell'ultimo ciclo.
+## Segna una voce del bilancio di quest'ora.
 func _note(resource: String, voice: String, amount: float) -> void:
-	flow[resource][voice] = flow[resource].get(voice, 0.0) + amount
+	var hour: Dictionary = _hours.back()[resource]
+	hour[voice] = hour.get(voice, 0.0) + amount
+	_mean = {}
 
 
-## Il saldo di una risorsa in un minuto, al ritmo dell'ultimo ciclo (senza spese e scontri).
+static func _blank() -> Dictionary:
+	return { "energia": {}, "leghe": {}, "dati": {}, "fondi": {} }
+
+
+func _average() -> Dictionary:
+	var result := _blank()
+	for hour in _hours:
+		for resource: String in hour:
+			for voice: String in hour[resource]:
+				result[resource][voice] = result[resource].get(voice, 0.0) + hour[resource][voice] / _hours.size()
+	return result
+
+
+## Il saldo di una risorsa in un minuto, in media nelle ultime 24 ore (senza spese e scontri).
 func per_minute(resource: String) -> float:
 	var total := 0.0
 	for voice in flow[resource]:
@@ -175,7 +199,8 @@ func _produce_all_rooms() -> void:
 ## stanze (stato del personale, Armonia, caratteri, Automazione).
 func repair_rate(room_id: int) -> float:
 	var room: RoomData = GameState.base_graph.nodes[room_id]
-	return _apply_work_modifiers(REPAIR_HP_PER_LEVEL * room.level * (1.0 + repair_crew_bonus(room_id)), room_id)
+	return _apply_work_modifiers(REPAIR_HP_PER_LEVEL * room.level * (1.0 + repair_crew_bonus(room_id))
+		* StaffRules.shift_yield(room), room_id)
 
 
 ## Bonus dei Tecnici Hangar assegnati all'Officina: somma della loro Meccanica / 10.
@@ -236,8 +261,9 @@ func _is_operational(room: RoomData, room_id: int, energy_network: Array[int]) -
 	if not room.is_active or room_id not in energy_network or not room.powered:
 		return false
 	# Una stanza infestata (Xeno-Bio), allagata (Sottomarino), squarciata (Stazione Spaziale) o
-	# con gli intrusi dentro non lavora, e nemmeno una senza il personale minimo
-	return not (room.infested or room.flooded or room.breached or room.invaded) and StaffRules.is_staffed(room)
+	# con gli intrusi dentro non lavora, e nemmeno una senza nessuno di turno (il Generatore va avanti da sé)
+	return not (room.infested or room.flooded or room.breached or room.invaded) \
+		and (StaffRules.is_staffed(room) if room.type == RoomData.RoomType.GENERATORE else StaffRules.is_manned(room))
 
 
 ## Vero se la stanza produce una risorsa in questo ciclo.
@@ -279,7 +305,8 @@ func calculate_room_production(room_id: int) -> Dictionary:
 	var resource_type: String = PRODUCED_RESOURCE[room.type]
 	var value: float = _get_base_production(room)
 
-	# Catena di modificatori
+	# Catena di modificatori: prima di tutto, se c'è qualcuno di turno e quanto è bravo
+	value *= StaffRules.shift_yield(room)
 	value = _apply_staff_bonus(value, room_id)
 	value = _apply_staff_condition(value, room_id)
 	value = _apply_energy_type_modifier(value, resource_type)
@@ -313,7 +340,7 @@ func get_room_consumption(room_id: int) -> Dictionary:
 		return {}
 	var room: RoomData = graph.nodes[room_id]
 	if room.type == RoomData.RoomType.FONDERIA:
-		return { "energia": FONDERIA_ENERGY_PER_LEVEL * room.level }
+		return { "energia": FONDERIA_ENERGY_PER_LEVEL * room.level * (Schedule.SHIFT_YIELD if Schedule.enforced else 1.0) }
 	return {}
 
 

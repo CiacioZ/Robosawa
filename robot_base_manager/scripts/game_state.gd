@@ -87,8 +87,8 @@ var combat_count: int = 0
 
 # Pannello di controllo della rete: l'Hangar salta per ultimo nei blackout
 var hangar_priority: bool = false
-## Turni forzati (emergenze): nessuno va in pausa, ma lavorare così stressa (ShiftManager)
-var forced_shifts: bool = false
+## Le ore di sonno, ricreazione e addestramento di ogni ruolo (Schedule)
+var schedules: Dictionary = Schedule.new_schedules()
 
 # Orologio: cicli di produzione trascorsi nella giornata (giorno, poi notte)
 var day_cycle: int = 0
@@ -144,7 +144,7 @@ func start_new_game(prof_name: String, energy: GameData.EnergyType, base: GameDa
 	adaptations = []
 	combat_count = 0
 	hangar_priority = false
-	forced_shifts = false
+	schedules = Schedule.new_schedules()
 	unpaid_staff = []
 	day_cycle = 0
 	scorie = 0

@@ -17,7 +17,8 @@ acqua=["....b....","....b....","...bbb...","..bbbbb..","..bwbbb..",".bbwbbbb.","
 aria=["..www....",".....w...","wwwwww...","..........","wwwwwwww.","........w","...ww..w.",".....ww..","wwwww...."],
 fame=["w.w..w...","w.w..ww..","w.w..www.","www..www.",".w...www.",".w...ww..",".w...w...",".w...w...",".w...w..."],
 senza_personale=["...sss..r","..sssssr.","..ssssr..","...ssr...","....rs...","..srsss..",".rrsssss.",".rssssss.","r.ssssss."],
-danno=["...oo....","...oo....","..o..o...","..o..o...",".o.oo.o..",".o.oo.o..","o..oo..o.","o......o.","oooooooo."])
+danno=["...oo....","...oo....","..o..o...","..o..o...",".o.oo.o..",".o.oo.o..","o..oo..o.","o......o.","oooooooo."],
+fuori_turno=["...bbb...","..bbb..w.",".bbb.....",".bbb...w.",".bbb.w...",".bbbb....",".bbbbb..b","..bbbbbb.","...bbbb.."])
 FUM=dict(
 z=["bbbbbbb..",".....bb..","....bb...","...bb....","..bb.....",".bb......","bbbbbbb..",".........","........."],
 cuore=[".pp...pp.","prrp.prrp","prrrprrrp","prrrrrrrp",".prrrrrp.","..prrrp..","...prp...","....p....","........."],
@@ -40,4 +41,4 @@ if __name__=='__main__':
     o=Image.new('RGBA',(17*len(SEGNI),40),(20,24,34,255))
     for i,n in enumerate(SEGNI): o.alpha_composite(Image.fromarray(segno(n)),(i*17,2))
     for i,n in enumerate(FUM): o.alpha_composite(Image.fromarray(fumetto(n)),(i*17,20))
-    o.resize((o.width*4,o.height*4),0).save('anteprima_segni.png')
+    o.resize((o.width*4,o.height*4),0).save('/tmp/se.png')

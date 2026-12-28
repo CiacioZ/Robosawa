@@ -11,6 +11,24 @@ const CARE_POSES := {
 	RoomData.RoomType.BIBLIOTECA: "cartella",
 	RoomData.RoomType.SALA_GIOCHI: "pc",
 	RoomData.RoomType.GIARDINO_ZEN: "medita",
+	RoomData.RoomType.ADDESTRAMENTO: "pc",
+}
+## Che programma segue ognuno in Addestramento, e quale posto della stanza (spots in art.json) preferisce
+const TRAINING := {
+	StaffData.Role.PILOTA: "si allena al simulatore",
+	StaffData.Role.TECNICO_HANGAR: "si esercita al banco di prova",
+	StaffData.Role.MANUTENTORE_BASE: "si esercita al banco di prova",
+	StaffData.Role.ADDETTO_SICUREZZA: "si allena al poligono",
+	StaffData.Role.TECNICO_LABORATORIO: "studia alla lavagna",
+	StaffData.Role.MEDICO: "studia alla lavagna",
+}
+const TRAINING_SPOTS := {
+	StaffData.Role.PILOTA: [0, 5, 6],
+	StaffData.Role.TECNICO_HANGAR: [2, 3, 6],
+	StaffData.Role.MANUTENTORE_BASE: [2, 4, 6],
+	StaffData.Role.ADDETTO_SICUREZZA: [1, 4, 5],
+	StaffData.Role.TECNICO_LABORATORIO: [3, 6, 5],
+	StaffData.Role.MEDICO: [3, 6, 5],
 }
 ## Fumetto per posa
 const ICONS := {"dorme": "z", "a_letto": "cuore", "rilassa": "nota", "brinda": "nota",
@@ -18,6 +36,11 @@ const ICONS := {"dorme": "z", "a_letto": "cuore", "rilassa": "nota", "brinda": "
 const LYING := ["dorme", "a_letto"]
 ## Corporature disegnate per ogni ruolo
 const BUILDS := 3
+
+
+## È lì per lavorare, e non è malato né in pausa.
+static func _works(s: StaffData, room: RoomData) -> bool:
+	return StaffRules.is_worker(s, room) and s.on_break == ShiftManager.Break.NONE
 
 
 ## Posa forzata dallo stato della persona; "" = la posa del posto che occupa (il suo lavoro).
@@ -28,7 +51,7 @@ static func activity(s: StaffData, room: RoomData) -> String:
 		return "folle"
 	if s.is_on_strike():
 		return "sciopero"
-	if StaffRules.is_worker(s, room):
+	if _works(s, room):
 		return "" if room.is_active and room.powered else "attesa"
 	if CARE_POSES.has(room.type):
 		return CARE_POSES[room.type]
@@ -58,12 +81,14 @@ static func describe(s: StaffData, room: RoomData) -> String:
 		"cartella":
 			return "legge"
 		"pc":
-			return "gioca"
+			return TRAINING[s.role] if room.type == RoomData.RoomType.ADDESTRAMENTO else "gioca"
 		"medita":
 			return "medita"
 		"chiave":
 			return "ripara la stanza"
-	if StaffRules.is_worker(s, room):
+	if room.type == RoomData.RoomType.ADDESTRAMENTO:
+		return TRAINING[s.role]
+	if _works(s, room):
 		return "aspetta: la stanza è spenta"
 	return "fa la guardia" if s.role == StaffData.Role.ADDETTO_SICUREZZA else "aspetta"
 
@@ -72,8 +97,8 @@ static func describe(s: StaffData, room: RoomData) -> String:
 static func sort_for_room(people: Array, room: RoomData) -> Array:
 	var sorted := people.duplicate()
 	sorted.sort_custom(func(a: StaffData, b: StaffData) -> bool:
-		var wa := StaffRules.is_worker(a, room)
-		var wb := StaffRules.is_worker(b, room)
+		var wa := _works(a, room)
+		var wb := _works(b, room)
 		return (wa and not wb) if wa != wb else a.id < b.id)
 	return sorted
 

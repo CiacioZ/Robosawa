@@ -156,7 +156,9 @@ func serialize_state() -> Dictionary:
 	data["sanita"] = GameState.sanita
 	data["combat_count"] = GameState.combat_count
 	data["hangar_priority"] = GameState.hangar_priority
-	data["forced_shifts"] = GameState.forced_shifts
+	data["schedules"] = {}
+	for role: int in GameState.schedules:
+		data["schedules"][str(role)] = GameState.schedules[role].duplicate()
 	data["day_cycle"] = GameState.day_cycle
 	data["relations"] = GameState.relations.duplicate()
 	data["techs"] = GameState.techs.duplicate()
@@ -234,7 +236,10 @@ func deserialize_state(data: Dictionary) -> bool:
 	GameState.sanita = int(data.get("sanita", GameState.STARTING_SANITA))
 	GameState.combat_count = int(data.get("combat_count", 0))
 	GameState.hangar_priority = data.get("hangar_priority", false)
-	GameState.forced_shifts = data.get("forced_shifts", false)
+	GameState.schedules = Schedule.new_schedules()
+	var schedules: Dictionary = data.get("schedules", {})
+	for role: String in schedules:
+		GameState.schedules[int(role)] = _read_schedule(schedules[role])
 	GameState.day_cycle = int(data.get("day_cycle", 0))
 	GameState.relations = {}
 	var relations_data: Dictionary = data.get("relations", {})
@@ -335,6 +340,9 @@ func deserialize_state(data: Dictionary) -> bool:
 		_refund_room_protections(graph_data)
 	else:
 		GameState.base_graph = BaseGraph.new()
+	# Prima degli orari lavoravano tutti insieme
+	if not data.has("schedules"):
+		Schedule.deal_shifts()
 
 	return true
 
@@ -389,6 +397,16 @@ func _deserialize_world(world: Dictionary) -> void:
 		GameState.base_travel = { "to": str(travel["to"]), "cycles_left": int(travel["cycles_left"]) }
 
 
+## Un orario letto da un salvataggio: ore intere, mai più di quelle libere.
+static func _read_schedule(data: Dictionary) -> Dictionary:
+	var hours := {}
+	var left := Schedule.FREE_HOURS
+	for task: String in [Schedule.SLEEP, Schedule.PLAY, Schedule.STUDY]:
+		hours[task] = clampi(int(data.get(task, Schedule.DEFAULT[task])), 0, left)
+		left -= hours[task]
+	return hours
+
+
 ## Serializza un membro del personale.
 func _serialize_staff(staff: StaffData) -> Dictionary:
 	return {
@@ -404,6 +422,12 @@ func _serialize_staff(staff: StaffData) -> Dictionary:
 		"assigned_room_id": staff.assigned_room_id,
 		"post_room_id": staff.post_room_id,
 		"on_break": staff.on_break,
+		"by_hand": staff.by_hand,
+		"collapsed": staff.collapsed,
+		"night_shift": staff.night_shift,
+		"schedule": staff.schedule.duplicate(),
+		"focus": staff.focus,
+		"training": staff.training.duplicate(),
 		"assigned_to_robot": staff.assigned_to_robot,
 		"salute": staff.salute,
 		"stanchezza": staff.stanchezza,
@@ -440,6 +464,16 @@ func _deserialize_staff(data: Dictionary) -> StaffData:
 	# Salvataggi precedenti ai turni: il posto è la stanza in cui si trovava
 	s.post_room_id = int(data.get("post_room_id", s.assigned_room_id))
 	s.on_break = int(data.get("on_break", 0))
+	s.by_hand = data.get("by_hand", false)
+	s.collapsed = data.get("collapsed", false)
+	s.night_shift = data.get("night_shift", false)
+	var schedule: Dictionary = data.get("schedule", {})
+	if not schedule.is_empty():
+		s.schedule = _read_schedule(schedule)
+	s.focus = str(data.get("focus", ""))
+	var training: Dictionary = data.get("training", {})
+	for stat: String in training:
+		s.training[stat] = int(training[stat])
 	s.assigned_to_robot = data.get("assigned_to_robot", false)
 	s.salute = int(data.get("salute", 100))
 	s.stanchezza = int(data.get("stanchezza", 0))

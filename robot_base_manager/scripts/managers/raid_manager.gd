@@ -556,10 +556,17 @@ func _hit_defense(cell: Vector2i, amount: float) -> void:
 
 # --- Gli Addetti Sicurezza ---
 
-## Chi può accorrere: è in servizio, sta in piedi e non è già in Infermeria.
+## Chi può accorrere, anche se dormiva: sta in piedi e non è già in Infermeria.
 static func ready_guards() -> Array:
 	return GameState.staff.filter(func(s: StaffData): return s.role == StaffData.Role.ADDETTO_SICUREZZA \
-		and GameState.base_graph.nodes.has(s.assigned_room_id) and is_fit(s) and s.on_break != ShiftManager.Break.CURE)
+		and home_of(s) != -1 and is_fit(s) and s.on_break != ShiftManager.Break.CURE)
+
+
+## Da dove parte e dove torna: la stanza in cui si trova o, per chi dorme senza un letto, il suo posto.
+static func home_of(s: StaffData) -> int:
+	if GameState.base_graph.nodes.has(s.assigned_room_id):
+		return s.assigned_room_id
+	return s.post_room_id if GameState.base_graph.nodes.has(s.post_room_id) else -1
 
 
 ## Sta in piedi e ascolta gli ordini.
@@ -580,7 +587,7 @@ func _call_guards() -> void:
 	for s: StaffData in ready_guards():
 		if guards.has(s.id) or (coming() and PatrolManager.gear(s) == 0):
 			continue
-		var home: Array = RaidMap.floor_cells(s.assigned_room_id)
+		var home: Array = RaidMap.floor_cells(home_of(s))
 		var from: Vector2i = home[s.id % home.size()]
 		var guard := { "cell": from, "next": from, "t": 0.0, "state": "corre", "doing": "fermo", "cool": 0.0, "wound": 0.0, "face": 1 }
 		if GameState.patrols.has(s.id):      # era di ronda: parte da lì
@@ -646,7 +653,7 @@ func _move_guards(dt: float) -> void:
 				_face(guard, raid["entry"].x + 0.5)
 			continue
 		if guard["state"] == "torna" or over:
-			var home := "casa %d" % s.assigned_room_id
+			var home := "casa %d" % home_of(s)
 			if not _walk(guard, home, GUARD_SPEED, dt, false) and guard["cell"] == guard["next"] \
 					and (raid["phase"] == "rientro" or guard["state"] == "torna"):
 				if guard["state"] != "torna":

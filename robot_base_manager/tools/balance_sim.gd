@@ -82,6 +82,7 @@ func _initialize() -> void:
 	_sortie_summary(rows)
 	_mission_summary(rows)
 	_raid_summary(rows)
+	_life_summary(rows)
 	if opts.has("out"):
 		_write_csv(ProjectSettings.globalize_path(opts["out"]) if opts["out"].begins_with("res://") else opts["out"], rows)
 	quit()
@@ -98,6 +99,19 @@ func _raid_summary(rows: Array) -> void:
 			list.reduce(func(a, x): return a + x["stolen"], 0), list.reduce(func(a, x): return a + x["killed"], 0),
 			list.reduce(func(a, x): return a + x["escaped"], 0), r["guards_down"],
 			list.map(func(x): return roundi(x["seconds"])), r["defences"]])
+
+
+## Come sta la gente in ogni atto: stanchezza, stress, abilità, ore coperte delle stanze.
+func _life_summary(rows: Array) -> void:
+	print("\n== la vita nella base, media per atto ==")
+	for r in rows:
+		for act: int in r["life"]:
+			var sums: Dictionary = r["life"][act]
+			var parts := []
+			for key: String in sums:
+				if key != "cicli":
+					parts.append("%s %.1f" % [key, sums[key] / sums["cicli"]])
+			print("atto %d  %s" % [act, "  ".join(parts)])
 
 
 func _options() -> Dictionary:

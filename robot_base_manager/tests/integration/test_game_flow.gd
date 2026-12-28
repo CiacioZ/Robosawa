@@ -1117,8 +1117,8 @@ func test_fotonica_clock_and_batteries_survive_save():
 	_view = BaseViewScene.instantiate()
 	add_child_autofree(_view)
 	_use_test_save()
-	assert_true(_view.hud.clock_label.visible, "Clock shown with Fotonica")
-	assert_string_contains(_view.hud.clock_label.text, "Giorno")
+	assert_string_contains(_view.hud.clock_label.text, "☀ 06:00")
+	assert_string_contains(_view.hud.clock_label.tooltip_text, "luce solare")
 	_build("generator")
 	_build("battery")
 	var bat_id: int = _view._selected_room_id
@@ -1135,9 +1135,13 @@ func test_fotonica_clock_and_batteries_survive_save():
 	assert_almost_eq(GameState.base_graph.nodes[bat_id].battery_charge, charge, 0.001)
 
 
-func test_clock_hidden_for_other_theses():
+func test_clock_for_the_other_theses():
 	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
-	assert_false(_view.hud.clock_label.visible)
+	assert_true(_view.hud.clock_label.visible, "Everybody works by the clock")
+	assert_false("luce solare" in _view.hud.clock_label.tooltip_text)
+	GameState.day_cycle = 14
+	GameState.resources_changed.emit()
+	assert_string_contains(_view.hud.clock_label.text, "🌙 20:00")
 
 
 # --- Nucleare: Scorie nella partita ---

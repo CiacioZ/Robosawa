@@ -4,6 +4,8 @@ extends Node
 
 const MAX_PROPAGATION_DEPTH := 2
 const REPAIR_INTERVAL := 5.0
+## Con gli orari un Manutentore ripara mezza giornata: mentre è di turno va più in fretta
+const SHIFT_PACE := 1.7
 ## Aggiunto alla causa per le stanze che il colpo raggiunge passando da un'altra
 const ECHO := " (di riflesso)"
 
@@ -261,11 +263,14 @@ func _tick_repairs() -> void:
 	for staff in GameState.staff:
 		if staff.role != StaffData.Role.MANUTENTORE_BASE:
 			continue
-		if staff.assigned_room_id == -1:
+		# Chi dorme o si svaga non ripara (a meno che non ce l'abbiano mandato apposta)
+		if staff.assigned_room_id == -1 or (staff.on_break != ShiftManager.Break.NONE and not staff.by_hand):
 			continue
 
 		# Il Bioma può rallentare le riparazioni (Sottomarino: corrosione)
 		var repair_stat: float = staff.stats.get("riparazione", 0) * GameData.repair_multiplier(GameState.base_type)
+		if Schedule.enforced:
+			repair_stat *= SHIFT_PACE
 
 		# Controlla se è assegnato a una stanza
 		if graph.nodes.has(staff.assigned_room_id):

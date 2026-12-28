@@ -60,7 +60,7 @@ const INSTRUCTIONS := {
 	TutorialStep.STAFF_ROOMS: "Recluta chi manca e mandalo al lavoro: nel Personale «📍 Scegli stanza» accanto al nome, poi clic sulla stanza.",
 	TutorialStep.ECONOMY: "Controlla le entrate: il numero tra parentesi è quanto sale o scende in un minuto.",
 	TutorialStep.DEFENSE: "Dai un'occhiata alla 🌍 Mappa e al pannello «🤖 Robot».",
-	TutorialStep.GROWTH: "Prossime stanze consigliate: Officina, Infermeria, Bar.",
+	TutorialStep.GROWTH: "Prossime stanze consigliate: Officina, Infermeria, Bar, Addestramento.",
 	TutorialStep.COMPLETE: "Base e Robot pronti! Buona fortuna, Professore.",
 }
 
@@ -91,14 +91,14 @@ static func explain(step: TutorialStep) -> String:
 		TutorialStep.BUILD_THESIS_ROOM:
 			return THESIS_ROOM_INSTRUCTIONS.get(GameState.energy_type, "")
 		TutorialStep.STAFF_ROOMS:
-			return "Ogni stanza di lavoro vuole almeno una persona del suo mestiere, fino a %d. Ogni addetto in più la fa rendere di più, ma è un altro stipendio." % StaffRules.MAX_WORKERS
+			return "Ogni stanza di lavoro vuole almeno una persona del suo mestiere, fino a %d. Un addetto lavora 12 ore su 24, e quando dorme la stanza si ferma (i Generatori rallentano e basta): più avanti assumine un secondo, che farà l'altro turno. Gli orari si aprono cliccando l'orologio in alto." % StaffRules.MAX_WORKERS
 		TutorialStep.ECONOMY:
 			return "Leghe: dalla Fonderia e dagli scontri vinti. Fondi: dalle regioni, meno gli stipendi. Dati: dai Laboratori. Se una scorta avanza e un'altra manca, in «⚡ Rete e mercato» le scambi: %d 💰 per una Lega." % BaseManager.MARKET_RATE
 		TutorialStep.DEFENSE:
 			return "Circa ogni %d minuti una regione viene attaccata e hai %d secondi per lanciare il Robot. Se perdi o non parti, lì cresce il Panico, e una regione nel panico paga meno Fondi. I danni del Robot restano finché un'Officina non li ripara, con le Leghe: tienine una scorta." % [
 				WorldManager.ATTACK_INTERVAL / m, WorldManager.ATTACK_COUNTDOWN * ResourceManager.BASE_PRODUCTION_INTERVAL]
 		TutorialStep.GROWTH:
-			return "L'Officina ripara il Robot, l'Infermeria cura i Piloti feriti, il Bar toglie lo Stress. Con i Dati avvia una 🔬 Ricerca e potenzia il Robot: i nemici diventano più forti a ogni scontro. Tutto il resto è nel 📖 Manuale, sempre in alto."
+			return "L'Officina ripara il Robot, l'Infermeria cura i Piloti feriti, il Bar toglie lo Stress, nell'Addestramento si diventa più bravi. Con i Dati avvia una 🔬 Ricerca e potenzia il Robot: i nemici diventano più forti a ogni scontro. Tutto il resto è nel 📖 Manuale, sempre in alto."
 	return ""
 
 

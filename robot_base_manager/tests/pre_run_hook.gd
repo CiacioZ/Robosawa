@@ -4,9 +4,11 @@
 # verificano (test_staffing.gd e quelli d'integrazione dedicati) le riaccendono.
 # Lo stesso vale per l'impianto elettrico: senza canaline la corrente passa da porte e corridoi
 # (lo provano test_wiring.gd e i test d'integrazione dedicati).
+# E per gli orari: tutti sempre al lavoro (li provano test_schedule.gd e test_shifts.gd).
 extends GutHookScript
 
 
 func run() -> void:
 	StaffRules.enforced = false
 	Wiring.required = false
+	Schedule.enforced = false

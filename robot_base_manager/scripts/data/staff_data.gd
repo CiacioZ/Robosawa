@@ -19,8 +19,20 @@ enum Trait { AGGRESSIVO, PRUDENTE, ANALITICO, IMPULSIVO, COOPERATIVO, SOLITARIO 
 @export var assigned_to_robot: bool = false
 ## Posto: la stanza in cui lavora o aspetta e a cui torna dopo una pausa (-1 = nessuno)
 @export var post_room_id: int = -1
-## Pausa in corso (ShiftManager.Break): 0 = al suo posto
+## Che cosa fa fuori dal lavoro (ShiftManager.Break): 0 = è al suo posto
 @export var on_break: int = 0
+## Mandato a mano in una stanza per le persone: ci resta finché non si è ripreso
+@export var by_hand: bool = false
+## Ha mollato tutto per lo Stress: si rilassa finché non si è calmato (ShiftManager)
+@export var collapsed: bool = false
+# Orario (Schedule)
+## Fa il turno di notte
+@export var night_shift: bool = false
+## Le sue ore, se diverse da quelle del ruolo ({} = quelle del ruolo)
+@export var schedule: Dictionary = {}
+## L'abilità da allenare in Addestramento ("" = la più bassa) e le ore già fatte per ognuna
+@export var focus: String = ""
+@export var training: Dictionary = {}
 # Stati della persona (GDD §4.1), 0-100
 @export var salute: int = 100
 @export var stanchezza: int = 0
@@ -52,6 +64,25 @@ const ROLE_STATS := {
 	Role.ADDETTO_SICUREZZA: ["vigilanza", "reattivita", "resistenza"],
 	Role.TECNICO_LABORATORIO: ["analisi", "creativita", "concentrazione"],
 	Role.MEDICO: ["medicina", "empatia", "resistenza"]
+}
+
+## A che cosa serve ogni abilità (nelle schede)
+const STAT_USES := {
+	"attacco": "i danni che fa in combattimento",
+	"difesa": "i danni che prende in combattimento",
+	"tecnica": "mira e danni, l'aggancio, le prove contro il Boss",
+	"meccanica": "la velocità con cui ripara il Robot, in Officina e nel duello col Boss",
+	"precisione": "la resa dell'Officina e il lancio dei componenti del Modulare",
+	"resistenza": "si stanca meno al lavoro; le guardie reggono più colpi",
+	"riparazione": "la velocità con cui ripara stanze e corridoi",
+	"efficienza": "la resa di Generatori, Fonderia e Deposito Scorie",
+	"vigilanza": "i colpi contro gli intrusi",
+	"reattivita": "i colpi contro gli intrusi",
+	"analisi": "la velocità delle ricerche",
+	"creativita": "la resa della Serra",
+	"concentrazione": "i Dati del Laboratorio",
+	"medicina": "le cure in Infermeria",
+	"empatia": "la terapia dei traumi",
 }
 
 const RECRUIT_COSTS := {

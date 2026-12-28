@@ -2,6 +2,7 @@
 letti = la testa sul cuscino; passeggio = da x a x, sulla riga r, quando non hanno niente da fare."""
 def P(*l): return [dict(x=a[0],y=a[1],face=a[2],pose=a[3],**({'seat':True} if len(a)>4 else {})) for a in l]
 POSTI=dict(
+ ADDESTRAMENTO=dict(spots=P((29,47,1,'pc'),(78,48,1,'mira'),(122,47,1,'chiave'),(134,48,-1,'cartella'),(143,48,1,'guardia'),(56,48,1,'cartella'),(100,48,-1,'cartella'))),
  GUARDIOLA=dict(spots=P((42,47,-1,'pc'),(66,47,1,'pc'),(12,48,1,'chiave'),(84,48,-1,'guardia'),(54,48,1,'cartella'),(26,48,1,'guardia')),walk=[10,101,48]),
  GENERATORE=dict(spots=P((35,47,-1,'pc'),(52,47,1,'chiave'),(101,48,-1,'martello'))),
  LABORATORIO=dict(spots=P((70,47,-1,'ampolla'),(137,47,1,'pc'),(98,47,1,'cartella'),(24,48,1,'pc'),(116,48,-1,'ampolla'))),

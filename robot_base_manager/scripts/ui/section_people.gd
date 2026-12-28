@@ -27,6 +27,7 @@ static func places(room: RoomData, staff: Array, now: float) -> Dictionary:
 	var strolling: Array = []
 	var next_spot := 0
 	var next_bed := 0
+	var trained := []                # posti presi in Addestramento
 	for s: StaffData in people:
 		var act := StaffVisuals.activity(s, room)
 		if act in StaffVisuals.LYING and next_bed < beds.size():
@@ -36,6 +37,13 @@ static func places(room: RoomData, staff: Array, now: float) -> Dictionary:
 		elif act == "" and next_spot < spots.size():
 			placed.append(_at_work(s, spots, next_spot, workers, float(walk[2]), now))
 			next_spot += 1
+		elif room.type == RoomData.RoomType.ADDESTRAMENTO and act == "pc" and trained.size() < spots.size():
+			# Ognuno al suo programma: i Piloti al simulatore, le guardie al poligono…
+			var free := range(spots.size()).filter(func(i: int) -> bool: return i not in trained)
+			var liked: Array = StaffVisuals.TRAINING_SPOTS[s.role].filter(func(i: int) -> bool: return i in free)
+			var at: int = liked[0] if not liked.is_empty() else free[0]
+			trained.append(at)
+			placed.append(_person(s, spots[at]["pose"], spots[at]["pose"], _spot_pos(spots[at]), int(spots[at]["face"]), now))
 		elif act not in StaffVisuals.LYING and act == StaffVisuals.CARE_POSES.get(room.type, "-") and next_spot < spots.size():
 			var spot: Dictionary = spots[next_spot]
 			next_spot += 1

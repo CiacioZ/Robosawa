@@ -49,7 +49,7 @@ func get_disposal() -> int:
 	for room in GameState.base_graph.nodes.values():
 		if room.type == RoomData.RoomType.DEPOSITO_SCORIE and room.is_active and room.powered \
 				and StaffRules.is_staffed(room):
-			total += int(DISPOSAL_PER_LEVEL * room.level * StaffRules.crew_multiplier(room))
+			total += roundi(DISPOSAL_PER_LEVEL * room.level * StaffRules.crew_multiplier(room) * StaffRules.shift_yield(room))
 	return int(total * 1.5) if ResearchManager.has("vetrificazione") else total
 
 
