@@ -141,7 +141,7 @@ static func radar_level() -> int:
 		return best
 	for room in GameState.base_graph.nodes.values():
 		if room.type == RoomData.RoomType.RADAR and room.is_active and room.powered \
-				and not (room.flooded or room.breached or room.infested) and StaffRules.is_staffed(room):
+				and not (room.flooded or room.breached or room.infested or room.invaded) and StaffRules.is_staffed(room):
 			best = maxi(best, room.level)
 	return best
 

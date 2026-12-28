@@ -235,9 +235,9 @@ func repair_workshops() -> Array[int]:
 func _is_operational(room: RoomData, room_id: int, energy_network: Array[int]) -> bool:
 	if not room.is_active or room_id not in energy_network or not room.powered:
 		return false
-	# Una stanza infestata (Xeno-Bio), allagata (Sottomarino) o squarciata
-	# (Stazione Spaziale) non lavora, e nemmeno una senza il personale minimo
-	return not (room.infested or room.flooded or room.breached) and StaffRules.is_staffed(room)
+	# Una stanza infestata (Xeno-Bio), allagata (Sottomarino), squarciata (Stazione Spaziale) o
+	# con gli intrusi dentro non lavora, e nemmeno una senza il personale minimo
+	return not (room.infested or room.flooded or room.breached or room.invaded) and StaffRules.is_staffed(room)
 
 
 ## Vero se la stanza produce una risorsa in questo ciclo.

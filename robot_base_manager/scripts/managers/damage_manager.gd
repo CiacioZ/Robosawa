@@ -12,6 +12,8 @@ signal passage_collapsed(cell: Vector2i)
 signal passage_reopened(cell: Vector2i)
 ## Una canalina è bruciata: non passa più corrente finché non è riparata o rifatta
 signal wire_burned(wire: Vector3i)
+## Una porta blindata o una torretta è andata fuori uso (cell, kind)
+signal defense_broken(cell: Vector2i, kind: String)
 ## Una stanza è andata distrutta
 signal room_destroyed(room: RoomData)
 
@@ -128,6 +130,9 @@ func _spread_in_network(room_id: int, damage: float, reduction: float, depth: in
 		var force := damage * pow(BaseGraph.ISOLATION, steps[cell] - 1)
 		if force < 2.0:
 			continue
+		if graph.is_sealed(cell):
+			damage_defense(cell, int(force * Defenses.DOOR_SHARE))
+			continue             # la porta blindata lo ferma qui
 		var next := graph.passage_neighbors(cell)
 		if damage_passage(cell, int(force * 0.30)):
 			continue
@@ -160,7 +165,21 @@ func damage_passage(cell: Vector2i, amount: int) -> bool:
 		_damage_wires([cell], amount)
 		return false
 	_damage_wires([cell], 1000)     # il crollo trancia anche le canaline
+	damage_defense(cell, 1000)
 	passage_collapsed.emit(cell)
+	GameState.room_changed.emit()
+	return true
+
+
+## Danneggia la porta blindata o la torretta in quella casella. Ritorna true se si è rotta adesso.
+func damage_defense(cell: Vector2i, amount: int) -> bool:
+	var d: Dictionary = GameState.base_graph.defenses.get(cell, {})
+	if d.is_empty() or d["hp"] <= 0 or amount <= 0:
+		return false
+	d["hp"] = maxi(d["hp"] - amount, 0)
+	if d["hp"] > 0:
+		return false
+	defense_broken.emit(cell, d["kind"])
 	GameState.room_changed.emit()
 	return true
 
@@ -281,13 +300,17 @@ func _repair_elsewhere(repair_stat: float) -> void:
 
 
 ## Un Manutentore che non ha da fare nella sua stanza rimette a posto corridoi e canaline:
-## (riparazione × 2) HP al pezzo messo peggio (Req 9.16). Una casella crollata va prima sgomberata
+## (riparazione × 2) HP al pezzo messo peggio (Req 9.16), porte blindate e torrette comprese (ma non
+## con gli intrusi in giro). Una casella crollata va prima sgomberata
 ## (metà velocità) e si riapre tutta insieme; una canalina bruciata torna a funzionare subito.
 func _repair_network(points: int) -> void:
 	var graph: BaseGraph = GameState.base_graph
 	var worst: Dictionary = {}
 	var where: Variant = null
-	for group: Dictionary in [graph.passages, graph.wires]:
+	var groups := [graph.passages, graph.wires]
+	if not RaidManager.inside():
+		groups.append(graph.defenses)
+	for group: Dictionary in groups:
 		for spot: Variant in group:
 			var piece: Dictionary = group[spot]
 			if piece["hp"] < piece["max_hp"] and (worst.is_empty() or piece["hp"] < worst["hp"]):
@@ -295,7 +318,7 @@ func _repair_network(points: int) -> void:
 				where = spot
 	if worst.is_empty() or points <= 0:
 		return
-	if worst["hp"] > 0 or where is Vector3i:
+	if worst["hp"] > 0 or where is Vector3i or worst["kind"] in Defenses.NAMES:
 		var burned: bool = worst["hp"] <= 0
 		worst["hp"] = mini(worst["hp"] + points, worst["max_hp"])
 		if burned:

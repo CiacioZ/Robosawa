@@ -27,6 +27,8 @@ signal line_drawn(kind: String, from: Vector2i, to: Vector2i)
 signal wire_drawn(kind: String, path: Array[Vector2i])
 ## Clic su una scatola di derivazione, nella vista dell'impianto
 signal box_clicked(cell: Vector2i)
+## Clic su un intruso
+signal raider_clicked(unit: Dictionary)
 ## Clic destro mentre si sceglie la stanza per una persona
 signal assign_cancelled
 
@@ -141,6 +143,11 @@ var _people_hits: Array = []
 ## Persone di ogni stanza all'ultimo disegno (id → SectionPeople.places)
 var _places := {}
 
+## Incursioni: il disegno, la strada degli intrusi e i riquadri su cui si clicca
+var raid_art := RaidArt.new()
+var raid_route: Array[Vector2i] = []
+var _raider_boxes: Array = []
+
 ## I piani del disegno, dal più lontano al più vicino
 var _ground: SectionLayer
 var _rooms: SectionLayer
@@ -188,6 +195,7 @@ func _process(delta: float) -> void:
 		_anim_tick = tick
 		if not is_covered.is_valid() or not is_covered.call():
 			_watch_damage()
+		raid_art.tick(_anim_time)
 		_redraw_moving()
 
 
@@ -298,6 +306,22 @@ func set_zoom(value: float, anchor: Vector2 = Vector2(-1, -1)) -> void:
 		await get_tree().process_frame
 		scroll.scroll_horizontal = int(target.x)
 		scroll.scroll_vertical = int(target.y)
+
+
+## Dove guardare durante un'incursione: gli intrusi, o il punto dove sbucheranno.
+func raid_spot() -> Vector2:
+	var units := RaidManager.alive()
+	return RaidManager.place_of(units[0]) if not units.is_empty() else Vector2(GameState.raid.get("entry", Vector2i.ZERO)) + Vector2(0.5, 0)
+
+
+## Porta al centro della vista un punto della base (in caselle).
+func center_on(spot: Vector2) -> void:
+	var scroll := get_parent() as ScrollContainer
+	if scroll == null:
+		return
+	var target := _origin + (spot + Vector2(0, 0.5)) * _cell - scroll.size / 2.0
+	scroll.scroll_horizontal = int(target.x)
+	scroll.scroll_vertical = int(target.y)
 
 
 ## Lo scatto di zoom più vicino a value.
@@ -471,6 +495,8 @@ func _gui_input(event: InputEvent) -> void:
 				cell_clicked.emit(cell)
 			elif electric and GameState.base_graph.boxes.has(cell):
 				box_clicked.emit(cell)
+			elif not _raider_at(event.position).is_empty():
+				raider_clicked.emit(_raider_at(event.position))
 			else:
 				var id: int = BaseLayout.room_cells().get(cell, -1)
 				if id != -1:
@@ -480,6 +506,29 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_LEFT and placing_type == -1:
 			empty_clicked.emit()
+
+
+## L'intruso sotto il puntatore, {} se non ce n'è.
+func _raider_at(pos: Vector2) -> Dictionary:
+	if electric:
+		return {}
+	for i in range(_raider_boxes.size() - 1, -1, -1):
+		if _raider_boxes[i][0].has_point(pos) and _raider_boxes[i][1]["hp"] > 0.0:
+			return _raider_boxes[i][1]
+	return {}
+
+
+## Uno sparo visto dalla simulazione (RaidManager.fired).
+func show_shot(who: String, from: Vector2, to: Vector2) -> void:
+	raid_art.add_shot(who, from, to, _anim_time)
+
+
+func show_fall(unit: Dictionary) -> void:
+	raid_art.add_fall(unit, _anim_time)
+
+
+func show_break(cell: Vector2i) -> void:
+	raid_art.add_break(cell, _anim_time)
 
 
 ## La linea segue il puntatore: arriva fino alla casella, e se ci era già passata si accorcia.
@@ -520,6 +569,11 @@ func _get_tooltip(at_position: Vector2) -> String:
 				error if error != "" else "clic per mandare qui %s" % assigning.name]
 	if electric:
 		return _electric_tooltip(cell)
+	var raider := _raider_at(at_position)
+	if not raider.is_empty():
+		return "%s — HP %d/%d%s\n%s" % [RaidManager.KINDS[raider["kind"]]["name"], ceili(raider["hp"]), ceili(raider["max_hp"]),
+			" · porta via %d%s" % [raider["loot"], RaidManager.resource_icon(GameState.raid["res"])] if raider["loot"] > 0 else "",
+			"Guardie e torrette mirano a lui" if raider["id"] == GameState.raid["focus"] else "Clicca: guardie e torrette mireranno prima a lui"]
 	for i in range(_people_hits.size() - 1, -1, -1):
 		if _people_hits[i][0].has_point(at_position):
 			return _people_hits[i][1]
@@ -548,6 +602,17 @@ func _passage_tooltip(p: Dictionary, cell: Vector2i) -> String:
 		text += " · danneggiato (HP %d/%d)" % [p["hp"], p["max_hp"]]
 	if not _lit.has(cell):
 		text += " · senza corrente"
+	var d: Dictionary = GameState.base_graph.defenses.get(cell, {})
+	if not d.is_empty():
+		text = "%s · HP %d/%d" % [Defenses.NAMES[d["kind"]], d["hp"], d["max_hp"]]
+		if d["hp"] <= 0:
+			text += "\nFuori uso: la ripara un Manutentore che non ha altro da fare"
+		elif d["kind"] == Defenses.DOOR:
+			text += "\nFerma danni, acqua, parassiti e intrusi. Il personale passa, e dalle feritoie spara al riparo"
+		elif not _lit.has(cell):
+			text += "\nSenza corrente: spara solo se il corridoio è illuminato"
+		else:
+			text += "\nSpara agli intrusi su questo piano, fino a 3 caselle, anche oltre le porte blindate"
 	return text
 
 
@@ -640,12 +705,14 @@ func _paint_rooms(layer: SectionLayer) -> void:
 	if graph == null:
 		return
 	SectionArt.draw_network(layer, graph, _lit)
+	raid_art.draw_drill(layer, _anim_time)
 	SectionArt.draw_lifts(layer, graph, _anim_time)
 	for id in graph.nodes:
 		SectionArt.draw_room(layer, graph.nodes[id], _anim_time)
 	SectionArt.draw_shafts(layer, graph, _anim_time)
 	SectionArt.draw_doors(layer, graph, _anim_time)
 	SectionArt.draw_network_doors(layer, graph)
+	raid_art.draw_defenses(layer, graph, _lit, _anim_time)
 	SectionArt.draw_tubes(layer, graph, _anim_time)
 
 
@@ -657,7 +724,7 @@ func _paint_people(layer: SectionLayer) -> void:
 		return
 	var by_room := {}
 	for s in GameState.staff:
-		if graph.nodes.has(s.assigned_room_id):
+		if graph.nodes.has(s.assigned_room_id) and not GameState.raid.get("guards", {}).has(s.id):
 			by_room.get_or_add(s.assigned_room_id, []).append(s)
 	for id in by_room:
 		var room: RoomData = graph.nodes[id]
@@ -672,6 +739,15 @@ func _paint_people(layer: SectionLayer) -> void:
 				else Rect2(pos + Vector2(-8, -32), Vector2(16, 33))
 			_people_hits.append([Rect2(_origin + box.position * zoom, box.size * zoom),
 				"%s (%s) — %s" % [p["staff"].name, StaffRules.ROLE_NAMES[p["staff"].role], StaffVisuals.describe(p["staff"], room)]])
+	for found: Array in raid_art.draw_guards(layer, _anim_time):
+		_people_hits.append([_on_screen(found[0]), "%s (%s) — %s · Salute %d" % [found[1].name, StaffRules.ROLE_NAMES[found[1].role],
+			"si ritira" if GameState.raid["guards"][found[1].id]["state"] == "torna" else "accorre", found[1].salute]])
+	_raider_boxes = raid_art.draw_units(layer, _anim_time).map(func(found): return [_on_screen(found[0]), found[1]])
+
+
+## Da pixel d'arte a punti di questo riquadro.
+func _on_screen(box: Rect2) -> Rect2:
+	return Rect2(_origin + box.position * zoom, box.size * zoom)
 
 
 func _paint_front(layer: SectionLayer) -> void:
@@ -680,6 +756,7 @@ func _paint_front(layer: SectionLayer) -> void:
 		return
 	for id in graph.nodes:
 		SectionArt.draw_flood(layer, graph.nodes[id], _anim_time)
+	raid_art.draw_falls(layer, _anim_time)
 	for id in _places:
 		if not graph.nodes.has(id):
 			continue
@@ -720,6 +797,7 @@ func _paint_lights(layer: SectionLayer) -> void:
 	SectionArt.draw_network_lights(layer, graph, _lit)
 	for id in graph.nodes:
 		SectionArt.draw_lights(layer, graph.nodes[id], _anim_time)
+	raid_art.draw_shots(layer, _anim_time)
 
 
 func _paint_wires(layer: SectionLayer) -> void:
@@ -799,10 +877,32 @@ func _paint_notes(layer: SectionLayer) -> void:
 		_note_room(layer, font, graph.nodes[id])
 	if electric:
 		_note_power(layer, font, graph)
+	else:
+		_note_raid(layer, font, graph)
 	_draw_hits(layer, graph)
 	_draw_assign_targets(layer, graph)
 	_draw_ghost(layer, font)
 	_draw_line_ghost(layer, font)
+
+
+## L'incursione: dove sbucano e tra quanto, dove vanno, a che punto è il sabotaggio.
+func _note_raid(layer: SectionLayer, font: Font, graph: BaseGraph) -> void:
+	var raid: Dictionary = GameState.raid
+	if raid.is_empty() or raid["phase"] == "rientro":
+		return
+	raid_art.draw_route(layer, raid_route if raid["phase"] == "scavo" else ([] as Array[Vector2i]), _origin, zoom, _anim_time)
+	var target: RoomData = graph.nodes.get(raid["target"])
+	if target != null and (raid["known"] or raid["job"] > 0.0) and not raid["done"]:
+		var rect := room_rect(target)
+		raid_art.draw_target(layer, rect, _anim_time)
+		if raid["job"] > 0.0:
+			var bar := Rect2(rect.position.x + rect.size.x * 0.12, rect.position.y + BEAM * zoom + 5.0, rect.size.x * 0.76, 9.0)
+			layer.draw_rect(bar.grow(2), UiPalette.INK)
+			layer.draw_rect(Rect2(bar.position, Vector2(bar.size.x * raid["job"], bar.size.y)), RaidArt.DANGER)
+	if raid["phase"] == "scavo":
+		var rect := cell_rect(raid["entry"])
+		rect.position.y -= _cell.y * 0.62
+		_tag(layer, font, rect, "👾 %d s" % ceili(raid["left"]), RaidArt.DANGER)
 
 
 func _note_room(layer: SectionLayer, font: Font, room: RoomData) -> void:
@@ -1024,11 +1124,20 @@ func _draw_line_ghost(layer: SectionLayer, font: Font) -> void:
 	if drawing == REMOVE:
 		cells = BaseLayout.removable(from, to)
 		text = "Togli: +%d⚙️" % BaseLayout.passage_refund(cells) if not cells.is_empty() else "Niente da togliere"
+		var guarded := cells.filter(func(c): return GameState.base_graph.defenses.has(c))
+		if not guarded.is_empty():
+			cells = guarded       # prima le difese, poi il corridoio
+			text = "Togli %s: +%d⚙️" % ["la difesa" if guarded.size() == 1 else "le difese", guarded.reduce(func(sum, c): return sum + Defenses.refund(c), 0)]
 		for c in cells:
 			_mark(layer, c, tint)
 		if cells.is_empty():
 			tint = bad
 			_mark(layer, to, bad)
+	elif drawing in Defenses.NAMES:
+		var error := Defenses.error(drawing, to)
+		tint = good if error == "" else bad
+		text = "%s: %s" % [Defenses.NAMES[drawing], Defenses.cost_text(drawing)] if error == "" else error
+		_mark(layer, to, tint)
 	else:
 		var plan := BaseLayout.plan_line(drawing, from, to)
 		cells = plan["line"]

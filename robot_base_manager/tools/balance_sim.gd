@@ -13,6 +13,7 @@
 #   sala_giochi=si                 manda il personale libero in Sala Giochi per l'Armonia
 #   rete=si                        costruisce attorno a una scala, con corridoi per le stanze lontane
 #   trace=60                       stampa lo stato della partita ogni 60 cicli
+#   raids=no                       niente incursioni nella base, per confronto
 #   boss=pilota                    contro il Boss le mosse le sceglie il Pilota (default: ordini del bot)
 #   boss=attento|casuale           negli scontri che contano si gioca il duello a decisioni, difendendosi
 #                                  bene o a caso; quelli rapidi li fa il Pilota automatico
@@ -50,6 +51,7 @@ func _initialize() -> void:
 					_bot.trace_fights = opts.get("fights", "no") == "si"
 					_bot.boss_moves = opts.get("boss", "ordini")
 					_bot.sala_giochi = opts.get("sala_giochi", "no") == "si"
+					_bot.with_raids = opts.get("raids", "si") == "si"
 					_bot.network = opts.get("rete", "no") == "si"
 					var row: Dictionary = await _bot.play(self, energy, base, archetype)
 					row["seed"] = game_seed - 1
@@ -79,9 +81,23 @@ func _initialize() -> void:
 	_final_summary(rows)
 	_sortie_summary(rows)
 	_mission_summary(rows)
+	_raid_summary(rows)
 	if opts.has("out"):
 		_write_csv(ProjectSettings.globalize_path(opts["out"]) if opts["out"].begins_with("res://") else opts["out"], rows)
 	quit()
+
+
+## Le incursioni: quante, quante fermate in tempo, che danni hanno fatto, quanto durano.
+func _raid_summary(rows: Array) -> void:
+	print("\n== incursioni ==")
+	for r in rows:
+		var list: Array = r["raids"]
+		var stopped := list.filter(func(x): return not x["done"]).size()
+		print("%d incursioni, %d fermate prima, %d sabotaggi, rubati %d, eliminati %d, fuggiti %d, guardie ritirate %d, durata %s s, difese %s" % [
+			list.size(), stopped, list.filter(func(x): return x["done"] and x["goal"] == "sabotaggio").size(),
+			list.reduce(func(a, x): return a + x["stolen"], 0), list.reduce(func(a, x): return a + x["killed"], 0),
+			list.reduce(func(a, x): return a + x["escaped"], 0), r["guards_down"],
+			list.map(func(x): return roundi(x["seconds"])), r["defences"]])
 
 
 func _options() -> Dictionary:

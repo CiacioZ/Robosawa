@@ -72,7 +72,8 @@ Il posizionamento delle stanze non è estetico, è funzionale.
 *   **Logistiche:** Ascensori, Tubi Pneumatici (viaggio istantaneo), Magazzini.
 *   **Vitali:** Dormitori, Mensa (Cibo), Infermeria.
 *   **Sociali:** Bar, Sala Giochi, Biblioteca, Giardino Zen.
-*   **Difensive:** Torrette Corridoio, Porte Blindate, Armeria.
+*   **Difensive:** Torrette Corridoio, Porte Blindate (nei corridoi, da «Costruisci»), Armeria.
+*   **Incursioni:** ogni due o tre attacchi una trivella aliena buca la parete della base e una squadra cerca di sabotare una stanza o di rubare Leghe o Dati. La fermano gli Addetti Sicurezza, che accorrono da soli, le torrette e le porte blindate; queste ultime fermano anche danni, acqua e parassiti che si propagano lungo i corridoi.
 
 ---
 

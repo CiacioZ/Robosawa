@@ -58,6 +58,10 @@ var mission: Dictionary = {}
 var mission_timer: int = 0
 var base_travel: Dictionary = {}
 
+# Incursioni nella base, vedi RaidManager: quella in corso e tra quanti attacchi arriva la prossima
+var raid: Dictionary = {}
+var raid_in: int = 0
+
 # Trama (GDD §6.4) e statistiche della partita, vedi StoryManager
 var story: Dictionary = {}
 var stats: Dictionary = {}
@@ -159,6 +163,8 @@ func start_new_game(prof_name: String, energy: GameData.EnergyType, base: GameDa
 		"dati": 0
 	}
 
+	raid = {}
+	raid_in = RaidManager.FIRST_AFTER
 	EnemyManager.plan_next()
 	WorldManager.init_world()
 	story = StoryManager.new_story()

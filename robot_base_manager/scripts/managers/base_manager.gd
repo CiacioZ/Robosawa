@@ -28,6 +28,7 @@ func place_room(type: RoomData.RoomType, cell: Vector2i) -> int:
 	BaseLayout.excavate(cells)
 	for c in cells:              # la stanza prende il posto dei corridoi
 		GameState.base_graph.passages.erase(c)
+		GameState.base_graph.defenses.erase(c)
 	return build_room(type, cell)
 
 
@@ -83,6 +84,8 @@ func demolish_error(room_id: int) -> String:
 	var graph: BaseGraph = GameState.base_graph
 	if not graph.nodes.has(room_id):
 		return "Seleziona una stanza da demolire"
+	if RaidManager.inside():
+		return RaidManager.NO_WORKS
 	var room: RoomData = graph.nodes[room_id]
 	if room.type == RoomData.RoomType.GENERATORE and _count_rooms(room.type) == 1:
 		return "È l'ultimo Generatore: senza, la base si spegne per sempre"
@@ -130,18 +133,44 @@ func build_line(kind: String, from: Vector2i, to: Vector2i) -> String:
 	BaseLayout.excavate(plan["cells"])
 	for c: Vector2i in plan["cells"]:
 		GameState.base_graph.rubble.erase(c)
+		GameState.base_graph.defenses.erase(c)      # il rimborso è già nel conto
 		GameState.base_graph.add_passage(c, kind)
 	GameState.resources_changed.emit()
 	GameState.room_changed.emit()
 	return ""
 
 
-## Toglie le caselle della rete tra from e to, subito e recuperando quasi tutto.
+## Mette una porta blindata o una torretta. Ritorna "" o il motivo per cui non si può.
+func build_defense(kind: String, cell: Vector2i) -> String:
+	var error := Defenses.error(kind, cell)
+	if error != "":
+		return error
+	if not can_pay(Defenses.COST[kind], 0, Defenses.DATA_COST[kind]):
+		return "Servono %s" % Defenses.cost_text(kind)
+	_pay(Defenses.COST[kind], 0, Defenses.DATA_COST[kind])
+	GameState.base_graph.defenses[cell] = Defenses.create(kind)
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return ""
+
+
+## Toglie le caselle della rete tra from e to, subito e recuperando quasi tutto. Se tra quelle ci
+## sono porte blindate o torrette toglie solo quelle: il corridoio si toglie dopo.
 ## Ritorna le Leghe recuperate, o -1 se non c'era niente da togliere.
 func remove_line(from: Vector2i, to: Vector2i) -> int:
 	var cells := BaseLayout.removable(from, to)
-	if cells.is_empty():
+	if cells.is_empty() or RaidManager.inside():
 		return -1
+	var defended := cells.filter(func(c): return GameState.base_graph.defenses.has(c))
+	if not defended.is_empty():
+		var back := 0
+		for c: Vector2i in defended:
+			back += Defenses.refund(c)
+			GameState.base_graph.defenses.erase(c)
+		GameState.resources["leghe"] += back
+		GameState.resources_changed.emit()
+		GameState.room_changed.emit()
+		return back
 	var refund := BaseLayout.passage_refund(cells)
 	for c in cells:
 		# Un tratto crollato lascia i suoi detriti

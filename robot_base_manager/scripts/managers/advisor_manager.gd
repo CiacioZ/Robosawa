@@ -46,6 +46,9 @@ func _advice() -> Array:
 		{ "id": "tratto_crollato", "title": "Un corridoio è crollato", "page": "corridoi",
 			"when": func(): return GameState.base_graph.passages.values().any(func(p): return p["hp"] <= 0),
 			"text": "Lì non passa più nessuno, e le canaline che ci correvano sono tranciate. Lo riapre un Manutentore che non ha altro da riparare, da qualunque stanza: ci mette un po'. Con un secondo percorso, la prossima volta l'ala resta raggiungibile." },
+		{ "id": "difese", "title": "La base è indifesa", "page": "difese",
+			"when": func(): return GameState.raid_in <= 2 and FightPlan.fights_fought() >= 2 and not RaidManager.is_active() and _defenceless(),
+			"text": "Prima o poi una trivella aliena bucherà una parete della base, per sabotare o per rubare. Assegna un Addetto Sicurezza o due a stanze da cui si raggiungono i corridoi: accorreranno da soli. Una 🎯 torretta in un corridoio illuminato aiuta parecchio." },
 		{ "id": "leghe_finite", "title": "Poche Leghe, molti Fondi", "page": "leghe",
 			"when": func(): return res["leghe"] < 40 and res["fondi"] >= 120,
 			"text": "Puoi comprare Leghe in «⚡ Rete e mercato»: %d 💰 l'una. A lungo andare conviene potenziare la Fonderia o metterci un secondo Manutentore." % BaseManager.MARKET_RATE },
@@ -80,6 +83,11 @@ func _advice() -> Array:
 			"when": func(): return GameState.armonia < 25,
 			"text": "Con l'Armonia così bassa le stanze producono il 20% in meno. Risolvi i diverbi e separa chi non si sopporta; una Sala Giochi aiuta." },
 	]
+
+
+## Né Addetti Sicurezza in servizio né torrette.
+func _defenceless() -> bool:
+	return RaidManager.ready_guards().is_empty() and not GameState.base_graph.defenses.values().any(func(d): return d["kind"] == Defenses.TURRET)
 
 
 func _has(type: RoomData.RoomType) -> bool:

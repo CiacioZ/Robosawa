@@ -71,6 +71,10 @@ const SCENES := {
 		"text": "Al momento dell'assalto, %s spegne le comunicazioni. %s si schiera con gli invasori: «Se non posso salvare il mondo, ne erediterò ciò che resta.»\n\nL'assalto sarà più duro del previsto." % [RIVAL, BLACK_ROBOT] },
 }
 
+## La prima incursione (RaidManager): %d = secondi che mancano
+const RAID := { "title": "Qualcosa si avvicina",
+	"text": "I sensori impazziscono: una trivella aliena punta dritta verso la base. Tra %d secondi sbucherà una squadra, decisa a sabotare una stanza o a rubare quello che trova.\n\nSulla mappa vedi dove entreranno. Prima che arrivino puoi:\n• assegnare degli Addetti Sicurezza alle stanze vicine: accorrono da soli;\n• costruire torrette e porte blindate nei corridoi, da «🏗 Costruisci».\n\nUna volta dentro i lavori si fermano, e le stanze che attraversano smettono di lavorare. Se rubano qualcosa, fermali prima che tornino alla trivella." }
+
 const ENDINGS := {
 	GameData.EnergyType.NUCLEARE: { "title": "Vittoria militare",
 		"text": "La Testata planetaria attraversa il varco. Un lampo bianco, poi il silenzio: il mondo alieno non esiste più.\n\nLa Terra festeggia. Tu guardi il cielo, e ti chiedi quanto sia costata davvero questa vittoria." },

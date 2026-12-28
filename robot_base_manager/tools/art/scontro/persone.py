@@ -1,6 +1,6 @@
 """persone.py - Il personale sulla mappa, nello stile dei cartoni di robot degli anni '70 e '80: figure slanciate, colletti
 ampi, stivali e guanti coi risvolti, pantaloni a zampa, ombra netta. I corpi sono modelli 3D (6 ruoli × 3 corporature ×
-16 pose × 4 fotogrammi); le teste sono gli stessi disegni dei ritratti (volti.py), in piccolo."""
+17 pose × 4 fotogrammi); le teste sono gli stessi disegni dei ritratti (volti.py), in piccolo."""
 import numpy as np, sys, json, os
 from PIL import Image
 from engine import *
@@ -9,7 +9,7 @@ from kit import at,unit
 from rodovetro import Tav
 import volti
 from volti import VOLTI,VESTI,PELLE,CAP,RUOLI,tono,hx,INK as CHINA
-POSE=['attesa','cammina','chiave','pc','martello','ampolla','cartella','rilassa','sciopero','dorme','a_letto','seduto','folle','medita','guardia','brinda']
+POSE=['attesa','cammina','chiave','pc','martello','ampolla','cartella','rilassa','sciopero','dorme','a_letto','seduto','folle','medita','guardia','brinda','mira']
 NF=4; CORPO=(52,52); CA=(22,47); TESTA=(34,32); TA=(16,23); KT=0.235
 SG=dict(sun=(0.8,0.4,-0.2),key=(0.45,0.80,0.50)); VISTA=40
 def CEL(base,ombra,luce,scuro=None):
@@ -17,7 +17,7 @@ def CEL(base,ombra,luce,scuro=None):
     return Mat([scuro or tono(ombra,0.62),ombra,ombra,base,base,luce],rim=luce,spec=0.0)
 D=dict(COM)
 for _r in RUOLI: a_=VESTI[_r]; D[_r+'a']=CEL(*a_[:3]); D[_r+'b']=CEL(*a_[3:])
-D.update(bianco=CEL('#f6f6f0','#a8b4cc','#ffffff','#5c6484'),oro_=CEL('#f4c43c','#a86c1c','#fff0a0'),nero_=CEL('#343446','#1c1a2a','#646c90','#100e18'),blu_=CEL('#34508c','#1c2850','#6484c0'),cuoio=CEL('#8c5430','#4c2a1c','#c4885c'),mano=CEL('#e8ae7e','#b06c48','#ffd8b0'),ferro=CEL('#b8c4d0','#647488','#f4f8ff'),rosso_=CEL('#dc3424','#8c1828','#ff7c50'),vetro=CEL('#a8f0e0','#48b0a0','#ffffff'))
+D.update(bianco=CEL('#f6f6f0','#a8b4cc','#ffffff','#5c6484'),oro_=CEL('#f4c43c','#a86c1c','#fff0a0'),nero_=CEL('#343446','#1c1a2a','#646c90','#100e18'),blu_=CEL('#34508c','#1c2850','#6484c0'),cuoio=CEL('#8c5430','#4c2a1c','#c4885c'),mano=CEL('#e8ae7e','#b06c48','#ffd8b0'),ferro=CEL('#b8c4d0','#647488','#f4f8ff'),lampo_=Mat(['#ff9c20','#ffd850','#fff6b0','#ffffff'],glow=True),rosso_=CEL('#dc3424','#8c1828','#ff7c50'),vetro=CEL('#a8f0e0','#48b0a0','#ffffff'))
 # (busto, braccia, gambe, scarpe, guanti, colletto)
 VEST=dict(PILOTA=('PILOTAa','PILOTAa','PILOTAa','PILOTAb','PILOTAb','PILOTAb'),TECNICO_HANGAR=('TECNICO_HANGARa','TECNICO_HANGARa','TECNICO_HANGARa','nero_','TECNICO_HANGARb','TECNICO_HANGARb'),MANUTENTORE_BASE=('MANUTENTORE_BASEa','bianco','MANUTENTORE_BASEa','cuoio','cuoio','bianco'),ADDETTO_SICUREZZA=('ADDETTO_SICUREZZAa','ADDETTO_SICUREZZAa','ADDETTO_SICUREZZAa','nero_','bianco','ADDETTO_SICUREZZAb'),TECNICO_LABORATORIO=('TECNICO_LABORATORIOa','TECNICO_LABORATORIOa','blu_','nero_','mano','TECNICO_LABORATORIOb'),MEDICO=('MEDICOa','MEDICOa','bianco','MEDICOa','mano','bianco'))
 Q0=dict(lean=0,twist=0,legL=(0,0),legR=(0,0),armL=(0,10,10),armR=(0,10,10),lift=0,sit=0,view=VISTA,roll=0,spl=7)
@@ -35,6 +35,7 @@ def posa(n,a):
     elif n=='brinda': k=max(0,s); q.update(armR=(50+50*k,8,50+46*k),armL=(-6+3*s,14,20),testa=3 if k>0.6 else 0,prop='tazza',lean=-1,legL=(4,3),legR=(-5,4))
     elif n=='sciopero': q.update(armR=(118+8*s,6,40),armL=(150+26*s,12,14+20*max(0,s)),testa=5,prop='cartello',lift=0.8*max(0,s),legL=(6,4),legR=(-8,4))
     elif n in('dorme','a_letto'): q.update(giu=1,view=0,resp=s,testa=4 if n=='dorme' else 6)
+    elif n=='mira': k=int(round(a/(2*np.pi)*NF))%NF==1; q.update(armR=(88+9*k,-3,3+10*k),armL=(74+8*k,-20,22),legL=(17,7),legR=(-17,5),lean=4-3*k,prop='lampo' if k else 'pistola',view=52)
     elif n=='seduto': q.update(sit=2,armL=(62,-6,34),armR=(62,-6,34),lean=16+1.5*s,testa=2)
     elif n=='folle': q.update(armL=(140+30*s,34,30+20*c),armR=(140-30*s,34,30-20*c),lean=8*c,lift=1.2*max(0,s),testa=5,legL=(16*s,14),legR=(-16*s,14))
     elif n=='medita': q.update(sit=3,armL=(26,30,36),armR=(26,30,36),lift=0.6*s,testa=4 if True else 0,view=26)
@@ -94,6 +95,7 @@ def corpo(r,q,tipo=0):
         if gu in('PILOTAb','bianco','TECNICO_HANGARb','cuoio') and r!='MEDICO': m.group().spike(E@tr(0,-3.9,0),1.15*kg,1.65*kg,1.7,gu)
     p=q['prop']; R=hands[1]; M_=(hands[1][:3,3]+hands[-1][:3,3])/2
     if p=='chiave': m.group().limb(at(R,0,1.2,0),at(R,0,-0.4,5.6),0.7,0.7,'ferro'); m.group().ell(tr(*at(R,0,-0.5,6.4)),1.6,1.6,1.3,'ferro')
+    elif p in('pistola','lampo'): m.group().limb(at(R,0,0.6,0.9),at(R,0,-4.4,1.3),0.95,0.8,'ferro'); m.group().limb(at(R,0,0.2,0.4),at(R,0,0.9,-1.6),0.7,0.6,'nero_'); p=='lampo' and m.group().ell(R@tr(0,-6.4,1.4),1.9,2.3,1.9,'lampo_')
     elif p=='martello': m.group().limb(at(R,0,1.4,0),at(R,0,-0.6,6.0),0.65,0.65,'cuoio'); m.group().box(R@tr(0,-0.6,6.6)@rx(8),1.2,2.4,1.2,'ferro',r=0.4)
     elif p=='ampolla': P=tr(*(R[:3,3]+[0,0.8,1.0])); m.group().spike(P,2.0,0.8,3.8,'vetro'); m.group().spike(P@tr(0,0,0.6),1.8,1.2,1.8,'gG')
     elif p=='cartella': m.group().box(tr(*(M_+[0,1.4,1.0]))@rx(-34),3.4,2.6,0.4,'bianco',r=0.2,pat=lambda p_,n:np.where((np.abs(p_[:,1])%1.4)<0.5,-0.3,0).astype(np.float32)); m.box(tr(*(M_+[0,1.2,0.5]))@rx(-34),3.7,2.9,0.4,'cuoio',r=0.2)

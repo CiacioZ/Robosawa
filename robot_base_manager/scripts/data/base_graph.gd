@@ -36,6 +36,8 @@ var next_id: int = 0
 var excavated: Dictionary = {}
 ## La rete: Vector2i → { kind, hp, max_hp } (kind: CORRIDOIO, SCALA o ASCENSORE)
 var passages: Dictionary = {}
+## Porte blindate e torrette: Vector2i → { kind, hp, max_hp } (regole in Defenses)
+var defenses: Dictionary = {}
 ## Macerie di una stanza demolita: Vector2i → cicli che mancano perché ci si possa costruire
 var rubble: Dictionary = {}
 
@@ -49,6 +51,7 @@ const PASSAGE_HP := 30
 const ISOLATION := 0.5
 
 var _links := {}                 # stanza → { stanza raggiunta: caselle in mezzo }
+var _spread := {}                # come _links, ma le porte blindate chiudono
 var _links_stamp := -1
 var _net: PowerNet
 var _net_stamp := 0
@@ -169,9 +172,26 @@ func network_links(id: int) -> Dictionary:
 	if stamp != _links_stamp:
 		_links_stamp = stamp
 		_links = {}
+		_spread = {}
 	if not _links.has(id):
 		_links[id] = _find_links(id)
 	return _links[id]
+
+
+## Le stanze che danni, acqua e parassiti raggiungono lungo la rete: come network_links, ma non
+## passano dalle porte blindate.
+func spread_links(id: int) -> Dictionary:
+	var all := network_links(id)
+	if all.is_empty() or defenses.is_empty():
+		return all
+	if not _spread.has(id):
+		_spread[id] = _find_links(id, true)
+	return _spread[id]
+
+
+## Una porta blindata intera chiude questa casella.
+func is_sealed(cell: Vector2i) -> bool:
+	return Defenses.stands(self, cell, Defenses.DOOR)
 
 
 ## Un numero che cambia quando cambia la forma della base (stanze spostate, caselle nuove o crollate).
@@ -180,13 +200,16 @@ func _stamp() -> int:
 	for cell: Vector2i in passages:
 		var p: Dictionary = passages[cell]
 		stamp = (stamp * 31 + cell.x * 64 + cell.y * 2 + (1 if p["hp"] > 0 else 0) + p["kind"].length() * 4096) & 0xffffffffffff
+	for cell: Vector2i in defenses:
+		if is_sealed(cell):
+			stamp = (stamp * 31 + cell.x * 64 + cell.y * 2 + 1) & 0xffffffffffff
 	for id: int in nodes:
 		var room: RoomData = nodes[id]
 		stamp = (stamp * 31 + id * 8192 + room.position.x * 64 + room.position.y * 8 + room.type) & 0xffffffffffff
 	return stamp
 
 
-func _find_links(id: int) -> Dictionary:
+func _find_links(id: int, sealed := false) -> Dictionary:
 	var at_door := {}            # casella → stanze che ci si aprono
 	for other: int in nodes:
 		if other != id:
@@ -199,6 +222,8 @@ func _find_links(id: int) -> Dictionary:
 		steps[cell] = 1
 	while not queue.is_empty():
 		var cell: Vector2i = queue.pop_front()
+		if sealed and is_sealed(cell):
+			continue
 		for other: int in at_door.get(cell, []):
 			if not result.has(other):
 				result[other] = steps[cell]
@@ -210,13 +235,13 @@ func _find_links(id: int) -> Dictionary:
 
 
 ## Quanto arriva da una stanza all'altra di quello che si propaga: 1 da una porta, metà per
-## ogni casella di corridoio in mezzo, 0 se non sono collegate.
+## ogni casella di corridoio in mezzo, 0 se non sono collegate o c'è una porta blindata.
 func spread_factor(from: int, to: int) -> float:
 	for edge in edges:
 		if edge["type"] == "corridoio" and edge.get("kind", PORTA) != TUBO \
 				and ((edge["from"] == from and edge["to"] == to) or (edge["from"] == to and edge["to"] == from)):
 			return 1.0
-	var links := network_links(from)
+	var links := spread_links(from)
 	return pow(ISOLATION, links[to]) if links.has(to) else 0.0
 
 
@@ -314,6 +339,24 @@ func get_edges_for_node(id: int) -> Array[Dictionary]:
 		if edge["from"] == id or edge["to"] == id:
 			result.append(edge)
 	return result
+
+
+## Le caselle della rete illuminate: quelle dove si apre una stanza accesa, e tutte quelle unite.
+func lit_cells() -> Dictionary:
+	var lit := {}
+	var queue: Array[Vector2i] = []
+	for id: int in nodes:
+		if nodes[id].powered:
+			for cell in doors_of(id):
+				if not lit.has(cell):
+					lit[cell] = true
+					queue.append(cell)
+	while not queue.is_empty():
+		for next in passage_neighbors(queue.pop_back()):
+			if not lit.has(next):
+				lit[next] = true
+				queue.append(next)
+	return lit
 
 
 ## Generatori accesi, Accumulatori carichi e stanze che ne ricevono la corrente, da vicino o con

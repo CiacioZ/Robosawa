@@ -89,6 +89,11 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 					StaffData.Role.keys()[n["pilot"].role].substr(0, 4), n["pilot"].stats.get("attacco", 0), n["pilot"].stats.get("tecnica", 0), n["hp"], n["pilot"].get_efficiency(), n["pilot"].lealta,
 					n["pilot"].stress, n["pilot"].trauma, n["pilot"].salute]) })
 	view.damage_manager.wire_burned.connect(func(_w): plant["bruciate"] += 1)
+	view.raid_manager.finished.connect(func(report):
+		raids.append(report.merged({ "act": StoryManager.act(), "guards": RaidManager.ready_guards().size(), "seconds": _raid_time }))
+		if trace > 0:
+			print("  [%4d] incursione %s: %s" % [cycle, report["goal"], raids[-1]]))
+	view.raid_manager.guard_down.connect(func(_s): guards_down += 1)
 	_build_starting_base()
 
 	var outcome := "timeout"
@@ -107,6 +112,10 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 			if _total_panic() - panic_before >= WorldManager.MISSION_PENALTY * GameState.regions.size() / 2:
 				panic_flow["missioni_fallite"] += 1
 		view.damage_manager._process(DamageManager.REPAIR_INTERVAL)
+		if with_raids:
+			_play_raid()
+		else:
+			GameState.raid_in = 99
 		_flow(act, "ciclo", snap)
 		_energy_trend.append(GameState.resources["energia"] - snap["energia"])
 		if _energy_trend.size() > 24:
@@ -146,6 +155,24 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 	await tree.process_frame
 	tree.paused = false
 	return result
+
+
+## Incursioni: com'è andata ognuna, guardie ritirate, secondi di quella in corso
+var raids: Array = []
+var guards_down := 0
+var _raid_time := 0.0
+var with_raids := true           # raids=no: si gioca senza, per confronto
+
+
+## I cinque secondi di un ciclo, a passi della simulazione.
+func _play_raid() -> void:
+	if not RaidManager.is_active() or view._combat_view != null:
+		_raid_time = 0.0
+		return
+	for i in int(ResourceManager.BASE_PRODUCTION_INTERVAL / RaidManager.STEP):
+		if RaidManager.is_active():
+			_raid_time += RaidManager.STEP if RaidManager.inside() else 0.0
+			view.raid_manager.step(RaidManager.STEP)
 
 
 ## Impianto elettrico: cicli-stanza al buio per motivo, canaline bruciate, tratti e scatole a fine partita
@@ -583,6 +610,8 @@ func _manage_base() -> void:
 	var behind := _robot_behind()
 	if behind and _upgrade_robot():
 		return
+	if _defences():
+		return
 	if _extra_workers():
 		return
 	# Provato il 2026-11-13: tenere i Dati per il Robot invece di avviare ricerche quando
@@ -630,6 +659,45 @@ func _trade() -> void:
 		view.base_manager.sell("energia", 250)
 	if _metal() >= goal["leghe"] * 1.5 + 50 and res["fondi"] < goal["fondi"]:
 		view.base_manager.sell("leghe", 50)
+
+
+## Contro le incursioni: Addetti Sicurezza (uno dopo i primi scontri, poi di più) e, nei corridoi
+## illuminati, una torretta ogni quattro caselle con accanto una porta blindata.
+func _defences() -> bool:
+	var fought := FightPlan.fights_fought()
+	if not with_raids or fought < 2:
+		return false
+	var graph: BaseGraph = GameState.base_graph
+	var guards := GameState.staff.filter(func(s): return s.role == StaffData.Role.ADDETTO_SICUREZZA)
+	for s: StaffData in guards:
+		if s.assigned_room_id == -1 and s.post_room_id == -1:
+			var posts: Array = graph.nodes.values().filter(func(r): return r.type not in RoomData.CARE_ROOMS and not r.breached)
+			# Uno per stanza: insieme litigherebbero più facilmente, e sparsi coprono più base
+			var crowd := func(r): return _conflicts(s, r.id) * 100 + guards.filter(func(g): return g.post_room_id == r.id).size() * 10 - graph.doors_of(r.id).size()
+			posts.sort_custom(func(a, b): return crowd.call(a) < crowd.call(b))
+			if not posts.is_empty() and view.staff_manager.assign_to_room(s, posts[0].id):
+				return true
+	if guards.size() < clampi(1 + fought / 6, 1, 4):
+		if view.staff_manager.get_current_count() >= view.staff_manager.get_max_capacity():
+			return _can_pay_one_more() and _build_or_upgrade(RoomData.RoomType.ALLOGGI)
+		if _can_hire(StaffData.Role.ADDETTO_SICUREZZA):
+			return view.staff_manager.recruit("ADDETTO_SICUREZZA") != null
+	if _metal() < METAL_RESERVE + 60 or RaidManager.is_active():
+		return false
+	var halls: Array = graph.passages.keys().filter(func(c): return graph.is_open(c) and graph.passages[c]["kind"] == BaseGraph.CORRIDOIO)
+	var lit := graph.lit_cells()
+	var turrets: Array = graph.defenses.keys().filter(func(c): return graph.defenses[c]["kind"] == Defenses.TURRET)
+	var doors: int = graph.defenses.size() - turrets.size()
+	if turrets.size() < mini(ceili(halls.size() / 4.0), 3) and GameState.resources["dati"] >= 60:
+		for c: Vector2i in halls:
+			if lit.has(c) and turrets.all(func(t): return absi(t.x - c.x) + absi(t.y - c.y) > 2) and view.base_manager.build_defense(Defenses.TURRET, c) == "":
+				return true
+	if doors < turrets.size():
+		for t: Vector2i in turrets:
+			for side in [Vector2i.LEFT, Vector2i.RIGHT]:
+				if t + side in halls and view.base_manager.build_defense(Defenses.DOOR, t + side) == "":
+					return true
+	return false
 
 
 ## Fondi che avanzano: un secondo e un terzo addetto dove si produce quello che manca.
@@ -1145,6 +1213,8 @@ func _report(outcome: String) -> Dictionary:
 		"plant": plant.merged({ "linee": wires_laid, "tratti": GameState.base_graph.wires.size(),
 			"dorsali": GameState.base_graph.wires.values().filter(func(w): return w["kind"] == Wiring.DORSALE).size(),
 			"scatole": GameState.base_graph.boxes.size() }),
+		"raids": raids, "guards_down": guards_down,
+		"defences": GameState.base_graph.defenses.values().map(func(d): return d["kind"]),
 		"panic_log": GameState.panic_log.duplicate(),
 		"sanity_flow": view.sanity_manager.flow.duplicate(),
 		"crash_flow": _crash_flow(),

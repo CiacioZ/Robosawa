@@ -19,6 +19,7 @@ static func all() -> Array:
 		{ "id": "rete", "title": "⚡ Rete e guasti", "text": _grid() },
 		{ "id": "impianto", "title": "🔌 L'impianto elettrico", "text": _plant() },
 		{ "id": "corridoi", "title": "🪜 Corridoi e scale", "text": _links() },
+		{ "id": "difese", "title": "👾 Incursioni e difese", "text": _raids() },
 		{ "id": "personale", "title": "👥 Personale", "text": _staff() },
 		{ "id": "morale", "title": "🙂 Morale", "text": _morale() },
 		{ "id": "allarmi", "title": "🌍 Allarmi e mappa", "text": _alarms() },
@@ -170,8 +171,9 @@ static func _grid() -> String:
 		"• va in blackout: la sovratensione le toglie %d HP;" % PowerManager.SURGE_DAMAGE,
 		"• nel Geofront c'è un terremoto: %d HP a una stanza a caso;" % BiomeManager.EARTHQUAKE_DAMAGE,
 		"• la base è sotto attacco e il Robot parte tardi, o viene sconfitto;",
+		"• degli intrusi arrivano fin lì e la sabotano;",
 		"• qualcuno perde la testa e la sabota, o esplode un Generatore pieno di Scorie.",
-		"A parte la sovratensione, un colpo arriva anche alle stanze vicine: metà a quelle attaccate, sempre meno lungo un corridoio.",
+		"A parte la sovratensione, un colpo arriva anche alle stanze vicine: metà a quelle attaccate, sempre meno lungo un corridoio, niente oltre una porta blindata.",
 		"",
 		"Sulla mappa la stanza rovinata ha una barra sotto e un segnale: passaci sopra per sapere che cosa è successo. La sistema piano un Manutentore che non ha altro da riparare; uno assegnato lì è sei volte più veloce. Se gli HP arrivano a zero la stanza va distrutta."])
 
@@ -196,6 +198,29 @@ static func _plant() -> String:
 		"Un colpo a una stanza può bruciare le canaline che ci passano dentro. Le ripara un Manutentore, o le ritiri tu."])
 
 
+static func _raids() -> String:
+	return "\n".join([
+		"Ogni due o tre attacchi, nella pausa tra uno e l'altro, una trivella aliena buca la parete della base. Sbuca dove la rete dei corridoi confina con l'esterno; solo se non trova un punto così entra da una stanza. Hai %d secondi per prepararti, %d in più per ogni livello del Radar, che dice anche che cosa cercano e per dove passeranno." % [
+			RaidManager.WARNING, RaidManager.WARNING_PER_RADAR],
+		"",
+		"Che cosa fanno:",
+		"• sabotano una stanza importante: arrivati lì gli servono circa %d secondi, poi la stanza perde almeno %d HP;" % [RaidManager.JOB_TIME, RaidManager.SABOTAGE],
+		"• oppure rubano Leghe o Dati, e scappano verso la trivella: chi cade restituisce il bottino.",
+		"Finché ci sono intrusi in una stanza, quella non lavora e chi ci sta dentro si fa male.",
+		"",
+		"Chi li ferma:",
+		"• Addetti Sicurezza: assegnali a una stanza qualsiasi. Quando entrano gli intrusi accorrono da soli lungo corridoi e scale, sparano, e sotto %d di Salute si ritirano. Vigilanza e reattività fanno più danni, la resistenza ne fa prendere meno." % RaidManager.GUARD_RETREAT,
+		"• 🎯 Torretta, %s: sta in un corridoio e spara a chi passa sul suo piano, fino a %d caselle. Vuole il corridoio illuminato, cioè una stanza accesa che ci si apre." % [
+			Defenses.cost_text(Defenses.TURRET), int(Defenses.TURRET_RANGE)],
+		"• 🚪 Porta blindata, %s: gli intrusi devono sfondarla. Se girarci attorno è più corto fanno il giro, quindi puoi decidere tu dove farli passare. Torrette e Addetti Sicurezza ci sparano attraverso, al riparo." % Defenses.cost_text(Defenses.DOOR),
+		"Clicca un intruso per dire a guardie e torrette di mirare prima a lui.",
+		"",
+		"Una porta blindata serve anche contro i guasti: ferma lì il danno che arriva lungo il corridoio, l'acqua e i parassiti. Il personale ci passa sempre.",
+		"",
+		"Con gli intrusi dentro i lavori sono fermi: corridoi e difese si costruiscono prima. Porte e torrette rotte le ripara un Manutentore. Ogni intruso eliminato lascia %d 💾 e %d ⚙️, e se non ne scappa nessuno prendi un rottame dalla trivella." % [
+			RaidManager.KILL_DATA, RaidManager.KILL_METAL]])
+
+
 static func _links() -> String:
 	return "\n".join([
 		"Corridoi, scale e ascensori sono una rete sola: li disegni trascinando sulla mappa, da «🏗 Costruisci», e dove due tratti si toccano si uniscono.",
@@ -207,7 +232,7 @@ static func _links() -> String:
 			BaseLayout.PASSAGE_COST[BaseGraph.ASCENSORE], ScrambleTime.ELEVATOR_WAIT, ScrambleTime.ELEVATOR_SECONDS],
 		"• Nella roccia si paga anche lo scavo.",
 		"",
-		"Perché non attaccare tutte le stanze? La porta tra due stanze lascia passare metà di un danno. Un corridoio lo dimezza ancora a ogni casella, e rallenta acqua, vapori e parassiti.",
+		"Perché non attaccare tutte le stanze? La porta tra due stanze lascia passare metà di un danno. Un corridoio lo dimezza ancora a ogni casella, e rallenta acqua, vapori e parassiti. Una 🚪 porta blindata nel corridoio li ferma del tutto.",
 		"",
 		"Una casella può crollare: non ci si passa più, e le canaline che ci correvano si rompono. La riapre un Manutentore, quando nella sua stanza non c'è niente da riparare.",
 		"",
@@ -225,7 +250,7 @@ static func _staff() -> String:
 		"• Tecnico di Laboratorio: Laboratorio, Radar, Serra, Stabilizzatore.",
 		"• Tecnico Hangar: Hangar (senza, il Robot non parte) e Officina.",
 		"• Medico: Infermeria.",
-		"• Addetto Sicurezza: tiene a bada risse e parassiti.",
+		"• Addetto Sicurezza: accorre contro gli intrusi, elimina i parassiti, e nella stanza dove sta un colpo fa il 20% di danni in meno.",
 		"• Pilota: guida il Robot. Si assegna con «→ Robot».",
 		"",
 		"Ogni livello di Alloggi dà %d letti: senza letti non puoi assumere." % StaffManager.BEDS_PER_LEVEL,

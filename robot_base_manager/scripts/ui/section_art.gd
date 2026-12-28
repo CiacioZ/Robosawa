@@ -103,7 +103,7 @@ static func _draw_dug_edges(ci: CanvasItem, cell: Vector2i) -> void:
 
 ## Accesa, alimentata e agibile: solo così le macchine si muovono e le luci sono accese.
 static func is_working(room: RoomData) -> bool:
-	return room.is_active and room.powered and not room.flooded and not room.breached and not room.infested
+	return room.is_active and room.powered and not room.flooded and not room.breached and not room.infested and not room.invaded
 
 
 ## Quale versione del disegno: il Generatore cambia con la Tesi, l'Accumulatore con la carica.
@@ -247,20 +247,7 @@ static func draw_network(ci: CanvasItem, graph: BaseGraph, lit: Dictionary) -> v
 
 ## Le caselle della rete dove arriva la corrente: quelle unite a una stanza accesa.
 static func lit_cells(graph: BaseGraph) -> Dictionary:
-	var lit := {}
-	var queue: Array[Vector2i] = []
-	for id: int in graph.nodes:
-		if graph.nodes[id].powered:
-			for cell in graph.doors_of(id):
-				if not lit.has(cell):
-					lit[cell] = true
-					queue.append(cell)
-	while not queue.is_empty():
-		for next in graph.passage_neighbors(queue.pop_back()):
-			if not lit.has(next):
-				lit[next] = true
-				queue.append(next)
-	return lit
+	return graph.lit_cells()
 
 
 ## Una lampada ogni due caselle di corridoio (sommata al disegno).

@@ -35,6 +35,8 @@ var fed: bool = true
 @export var battery_charge: float = 0.0
 ## Riceve energia in questo momento: calcolato dal PowerManager, non salvato
 var powered: bool = true
+## Ci sono intrusi dentro: finché restano non lavora (RaidManager, non salvato)
+var invaded: bool = false
 ## Staccata dai Generatori: la tiene accesa solo un Accumulatore (non salvato)
 var on_battery: bool = false
 

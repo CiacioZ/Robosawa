@@ -50,6 +50,7 @@ var world_manager: WorldManager
 ## Evita che il controllo della struttura, che può cambiare le stanze, si richiami da solo
 var _checking_structure := false
 var damage_manager: DamageManager
+var raid_manager: RaidManager
 var save_manager: SaveManager
 var tutorial_manager: TutorialManager
 var advisor: AdvisorManager
@@ -100,6 +101,8 @@ var _log_unread := 0
 @onready var stairs_button := %StairsButton
 @onready var elevator_button := %ElevatorButton
 @onready var remove_link_button := %RemoveLinkButton
+@onready var door_button := %DoorButton
+@onready var turret_button := %TurretButton
 @onready var connect_button := %ConnectButton
 @onready var tube_button := %TubeButton
 @onready var restore_button := %RestoreButton
@@ -212,7 +215,9 @@ func _ready() -> void:
 		var button: Button = get(_LINK_BUTTONS[kind])
 		button.pressed.connect(_start_drawing.bind(kind))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if BaseLayout.PASSAGE_COST.has(kind):
+		if kind in Defenses.NAMES:
+			button.text += "\n%s" % Defenses.cost_text(kind)
+		elif BaseLayout.PASSAGE_COST.has(kind):
 			button.text += "\n%d⚙️ a casella" % BaseLayout.PASSAGE_COST[kind]
 		else:
 			button.text += "\nrende il %d%%" % roundi(BaseLayout.PASSAGE_REFUND * 100)
@@ -440,6 +445,11 @@ func _init_managers() -> void:
 		if _burned_wires == 1:
 			_report_burned_wires.call_deferred())
 
+	raid_manager = RaidManager.new()
+	raid_manager.name = "RaidManager"
+	raid_manager.hold = func(): return _combat_view != null or _closing_view != null
+	add_child(raid_manager)
+
 	save_manager = SaveManager.new()
 	save_manager.name = "SaveManager"
 	add_child(save_manager)
@@ -466,6 +476,7 @@ func _init_managers() -> void:
 	relations_manager.setup(harmony_manager)
 	staff_events_manager.setup(harmony_manager, staff_manager)
 	trauma_manager.setup(damage_manager)
+	raid_manager.setup(damage_manager, sanity_manager)
 
 
 func _connect_signals() -> void:
@@ -551,6 +562,8 @@ func _connect_signals() -> void:
 	combat_manager.phase_changed.connect(_on_combat_phase_changed)
 	combat_manager.combat_ended.connect(_on_combat_ended)
 
+	_connect_raids()
+
 	# TutorialManager → indicazione corrente e completamento
 	tutorial_manager.step_changed.connect(func(_s): _update_tutorial_panel())
 	GameState.room_changed.connect(_update_tutorial_panel)
@@ -573,13 +586,17 @@ const _LINK_BUTTONS := {
 	BaseGraph.CORRIDOIO: "corridor_button",
 	BaseGraph.SCALA: "stairs_button",
 	BaseGraph.ASCENSORE: "elevator_button",
-	SectionView.REMOVE: "remove_link_button"
+	SectionView.REMOVE: "remove_link_button",
+	Defenses.DOOR: "door_button",
+	Defenses.TURRET: "turret_button"
 }
 const _LINK_HINTS := {
 	BaseGraph.CORRIDOIO: "Corridoio: premi e trascina in orizzontale · clic destro o Esc per finire",
 	BaseGraph.SCALA: "Scala: premi e trascina in verticale, su una colonna libera · clic destro o Esc per finire",
 	BaseGraph.ASCENSORE: "Ascensore: premi e trascina in verticale, su una colonna libera · clic destro o Esc per finire",
 	SectionView.REMOVE: "Togli: premi e trascina sui tratti da togliere · clic destro o Esc per finire",
+	Defenses.DOOR: "Porta blindata: clicca una casella di corridoio · clic destro o Esc per finire",
+	Defenses.TURRET: "Torretta: clicca una casella di corridoio illuminato · clic destro o Esc per finire",
 }
 ## Mentre si disegna gli attrezzi prendono il posto dei pulsanti sopra la mappa, così non la coprono
 var link_bar: HBoxContainer
@@ -721,12 +738,18 @@ func _stop_building() -> void:
 
 func _on_line_drawn(kind: String, from: Vector2i, to: Vector2i) -> void:
 	if kind == SectionView.REMOVE:
+		if RaidManager.inside():
+			_refuse(RaidManager.NO_WORKS)
+			return
 		var refund := base_manager.remove_line(from, to)
 		if refund < 0:
 			_refuse("Qui non c'è niente da togliere")
 			return
 		Audio.play("demolisci")
 		_show_error("Tolto: +%d⚙️" % refund)
+		return
+	if kind in Defenses.NAMES:
+		_build_defense(kind, to)
 		return
 	var plan := BaseLayout.plan_line(kind, from, to)
 	if plan["error"] != "":
@@ -737,6 +760,16 @@ func _on_line_drawn(kind: String, from: Vector2i, to: Vector2i) -> void:
 	if base_manager.build_line(kind, from, to) == "":
 		Audio.play("scava")
 		_show_error("%s: −%d⚙️" % [BaseLayout.PASSAGE_NAMES[kind], plan["cost"]])
+
+
+func _build_defense(kind: String, cell: Vector2i) -> void:
+	var error := base_manager.build_defense(kind, cell)
+	if error != "":
+		_refuse(error)
+		return
+	Audio.play("costruisci")
+	_show_error("%s: −%s%s" % [Defenses.NAMES[kind], Defenses.cost_text(kind),
+		". Qui è buio: per sparare le serve un corridoio illuminato" if kind == Defenses.TURRET and not GameState.base_graph.lit_cells().has(cell) else ""])
 
 
 ## Pulsante di costruzione: entra in modalità costruzione, poi si sceglie il posto nella sezione.
@@ -1350,6 +1383,7 @@ func _on_power_cycle() -> void:
 	_on_quantum_cycle(quantum_manager.on_cycle())
 	_on_biome_report(biome_manager.on_cycle())
 	_on_world_cycle(world_manager.on_cycle(_combat_view != null))
+	raid_manager.on_cycle(_combat_view != null)
 	# Trama: Progetto Finale, morti, game over della base
 	if StoryManager.on_cycle():
 		_log_event("☄ %s: fase %d/%d completata%s" % [StoryManager.project_name(), GameState.story["project_stage"],
@@ -1513,6 +1547,80 @@ func _on_world_cycle(report: Dictionary) -> void:
 		_log_event(" ".join(texts))
 	if map_overlay.visible:
 		map_panel.refresh()
+
+
+# --- Incursioni nella base ---
+
+var raid_panel := RaidPanel.new()
+const RAID_SOUNDS := { "guardia": "pistola", "torretta": "laser", "alieno": "laser_nemico" }
+
+
+func _connect_raids() -> void:
+	%MapStage.add_child(raid_panel)
+	%MapStage.move_child(raid_panel, status_box.get_index())
+	raid_panel.look_requested.connect(func(): section_view.center_on(section_view.raid_spot()))
+	raid_manager.announced.connect(_on_raid_announced)
+	raid_manager.entered.connect(func():
+		Audio.play("esplosione_grande")
+		section_view.show_break(GameState.raid["entry"])
+		if link_bar.visible:
+			_stop_building()             # da adesso i lavori sono fermi
+		_log_alert("👾 GLI INTRUSI SONO ENTRATI dal piano %d!" % -GameState.raid["entry"].y))
+	raid_manager.fired.connect(func(who, from, to):
+		section_view.show_shot(who, from, to)
+		var sound: String = RAID_SOUNDS[who]
+		Audio.play(sound, -6.0))
+	raid_manager.unit_killed.connect(func(unit):
+		section_view.show_fall(unit)
+		Audio.play("esplosione", -4.0)
+		if unit["loot"] > 0:
+			_show_error("Bottino recuperato: +%d%s" % [unit["loot"], RaidManager.resource_icon(GameState.raid["res"])]))
+	raid_manager.guard_down.connect(func(s: StaffData):
+		_log_alert("🩹 %s è troppo ferito e si ritira." % s.name))
+	raid_manager.job_done.connect(func(text):
+		Audio.play("danno")
+		_log_alert(text))
+	raid_manager.finished.connect(_on_raid_finished)
+	damage_manager.defense_broken.connect(func(cell: Vector2i, kind: String):
+		section_view.show_break(cell)
+		Audio.play("danno", -4.0)
+		_log_alert("💥 %s al piano %d: la ripara un Manutentore." % [
+			"Sfondata una porta blindata" if kind == Defenses.DOOR else "Distrutta una torretta", -cell.y]))
+	section_view.raider_clicked.connect(func(unit: Dictionary):
+		GameState.raid["focus"] = -1 if GameState.raid["focus"] == unit["id"] else unit["id"]
+		Audio.play("mira_ok", -6.0))
+
+
+## La trivella si fa sentire. La prima volta si spiega che cosa sta per succedere.
+func _on_raid_announced() -> void:
+	Audio.play("sirena")
+	Audio.play("trivella", 0.0, 1.0, 1.2)
+	if not GameState.base_graph.defenses.is_empty():
+		Audio.play("porta_blindata", 0.0, 1.0, 0.6)
+	section_view.raid_route = raid_manager.route()
+	var raid: Dictionary = GameState.raid
+	_log_alert("👾 Una trivella aliena punta il piano %d: arriva tra %d s." % [-raid["entry"].y, raid["left"]])
+	if GameState.stats.get("raids", 0) == 1 and UiSettings.advice:
+		show_story(StoryData.RAID["title"], StoryData.RAID["text"] % int(raid["left"]))
+
+
+func _on_raid_finished(report: Dictionary) -> void:
+	var parts: Array[String] = []
+	if report["killed"] > 0:
+		parts.append("%d eliminat%s (+%d💾 +%d⚙️ dalle loro armi)" % [report["killed"], "o" if report["killed"] == 1 else "i", report["dati"], report["leghe"]])
+	if report["escaped"] > 0:
+		parts.append("%d fuggit%s" % [report["escaped"], "o" if report["escaped"] == 1 else "i"])
+	if report["stolen"] > 0:
+		parts.append("rubati %d%s" % [report["stolen"], RaidManager.resource_icon(report["res"])])
+	if not report["scrap"].is_empty():
+		parts.append("dalla trivella: %s" % ResearchManager.scrap_name(report["scrap"]))
+	var text := "%s: %s." % ["👾 Incursione respinta" if not report["done"] or report["goal"] == "furto" and report["stolen"] == 0 else "👾 Incursione finita", ", ".join(parts)]
+	if report["done"]:
+		_log_event(text)
+	else:
+		Audio.play("squillo_missione")
+		_log_event(text)
+	GameState.room_changed.emit()
 
 
 # --- Nemesi (GDD §1.1) ---
@@ -2051,6 +2159,8 @@ func _refresh_ui(update_grid: bool = true) -> void:
 	for id in graph.nodes:
 		signs[id] = _room_signs(id)
 	section_view.power_report = _last_grid_report
+	if RaidManager.coming():
+		section_view.raid_route = raid_manager.route()     # una porta in più può far cambiare strada
 	section_view.refresh(signs, _selected_room_id)
 	power_board.refresh()
 	elevator_button.disabled = not ResearchManager.has(BaseLayout.ELEVATOR_TECH)
@@ -2282,6 +2392,7 @@ func set_time_paused(paused: bool) -> void:
 	time_paused = paused
 	resource_manager.set_process(not paused)
 	damage_manager.set_process(not paused)
+	raid_manager.set_process(not paused)
 	hud.show_paused(paused)
 
 

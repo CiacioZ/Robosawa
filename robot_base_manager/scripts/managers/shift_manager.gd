@@ -157,7 +157,7 @@ func _at_hangar(s: StaffData) -> bool:
 # --- Dove si va in pausa ---
 
 func _room_helps(room: RoomData, kind: Break) -> bool:
-	if not room.is_active or not room.powered or room.flooded or room.breached or room.infested:
+	if not room.is_active or not room.powered or room.flooded or room.breached or room.infested or room.invaded:
 		return false
 	match kind:
 		Break.RIPOSO:

@@ -31,6 +31,7 @@ Per la base (tre minuti in tutto):
     python3 terreno.py        # sottosuolo e paesaggio dei cinque Biomi, scavi, porte, scale, ascensori
     python3 rete.py ../../../assets/art    # rampe e testate della rete, macerie e crolli (scrive già al suo posto)
     python3 impianto.py ../../../assets/art  # la scatola di derivazione (scrive già al suo posto)
+    python3 intrusi.py ../../../assets/art  # incursioni: intrusi, trivella, porte blindate, torrette (scrive già al suo posto)
     python3 export_base.py    # stanze, personale, ritratti e segnali; oppure solo alcune cose:
                               # export_base.py BAR SERRA, export_base.py personale
     python3 installa_base.py  # copia in assets/art/base e aggiorna art.json
@@ -45,7 +46,7 @@ Per la base (tre minuti in tutto):
   tratti; `busto` e `cappello` sono le divise. Gli stessi disegni fanno i ritratti (80 × 80) e le teste sulla
   mappa. Un nome nuovo: una riga in `VOLTI`, poi `export_base.py personale` e `installa_base.py`.
 * `persone.py` — i corpi sulla mappa: `VEST` le divise, tre corporature (slanciato, donna, massiccio), `posa`
-  le 16 pose. `rtesta` rimpicciolisce il volto e rifà a mano occhi e bocca.
+  le 17 pose. `rtesta` rimpicciolisce il volto e rifà a mano occhi e bocca.
 * `segni.py` — fumetti e segnali appesi nelle stanze (disegnati a quadretti).
 * `terreno.py` — tutto quello che sta attorno alle stanze.
 * `robot.py` — il Robot (forme, colori `MATS`, colori del Black Robot `BLACK`) e le sue varianti

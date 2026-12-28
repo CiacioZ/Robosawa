@@ -176,6 +176,9 @@ func serialize_state() -> Dictionary:
 		"mission": GameState.mission.duplicate(), "mission_timer": GameState.mission_timer,
 		"base_travel": GameState.base_travel.duplicate()
 	}
+	# Caselle e posizioni: in JSON si perderebbero i tipi
+	data["raid"] = var_to_str(GameState.raid)
+	data["raid_in"] = GameState.raid_in
 	data["scorie"] = GameState.scorie
 	data["storm_countdown"] = GameState.storm_countdown
 	data["biomassa"] = GameState.biomassa
@@ -258,6 +261,9 @@ func deserialize_state(data: Dictionary) -> bool:
 	for a in data.get("adaptations", []):
 		GameState.adaptations.append(str(a))
 	_deserialize_world(data.get("world", {}))
+	var raid: Variant = str_to_var(str(data.get("raid", "{}")))
+	GameState.raid = raid if raid is Dictionary else {}
+	GameState.raid_in = int(data.get("raid_in", RaidManager.EVERY[0]))
 	# Trama e statistiche: i numeri tornano interi, i flag booleani
 	GameState.story = StoryManager.new_story()
 	var story: Dictionary = data.get("story", {})
@@ -540,6 +546,9 @@ func _serialize_graph(graph: BaseGraph) -> Dictionary:
 	for c: Vector2i in graph.boxes:
 		var box: Dictionary = graph.boxes[c]
 		boxes_data.append([c.x, c.y, box["on"], box["fuse"], box["blown"], box["priority"]])
+	var defenses_data := []
+	for c: Vector2i in graph.defenses:
+		defenses_data.append([c.x, c.y, graph.defenses[c]["kind"], graph.defenses[c]["hp"]])
 
 	return {
 		"nodes": nodes_data,
@@ -549,7 +558,8 @@ func _serialize_graph(graph: BaseGraph) -> Dictionary:
 		"passages": passages_data,
 		"rubble": rubble_data,
 		"wires": wires_data,
-		"boxes": boxes_data
+		"boxes": boxes_data,
+		"defenses": defenses_data
 	}
 
 
@@ -619,6 +629,11 @@ func _deserialize_graph(data: Dictionary) -> BaseGraph:
 		graph.wires[Vector3i(int(w[0]), int(w[1]), int(w[2]))] = { "kind": str(w[3]), "hp": int(w[4]), "max_hp": int(w[5]) }
 	for b in data.get("boxes", []):
 		graph.boxes[Vector2i(int(b[0]), int(b[1]))] = { "on": bool(b[2]), "fuse": bool(b[3]), "blown": bool(b[4]), "priority": int(b[5]) }
+
+	for d in data.get("defenses", []):
+		var cell := Vector2i(int(d[0]), int(d[1]))
+		graph.defenses[cell] = Defenses.create(str(d[2]))
+		graph.defenses[cell]["hp"] = int(d[3])
 
 	for c in data.get("excavated", []):
 		graph.excavated[Vector2i(int(c[0]), int(c[1]))] = true

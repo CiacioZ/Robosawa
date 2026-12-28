@@ -146,6 +146,8 @@ static func placement_error(type: RoomData.RoomType, cell: Vector2i) -> String:
 	var rooms := room_cells()
 	var shafts := old_shafts()
 	var graph: BaseGraph = GameState.base_graph
+	if RaidManager.inside() and cells.any(func(c): return graph.passages.has(c)):
+		return RaidManager.NO_WORKS
 	for c in cells:
 		if not in_grid(c):
 			return "La stanza non entra nella base"
@@ -184,7 +186,7 @@ static func passage_refund(cells: Array[Vector2i]) -> int:
 	for c in cells:
 		var p: Dictionary = GameState.base_graph.passages.get(c, {})
 		if not p.is_empty():
-			total += PASSAGE_COST[p["kind"]] * PASSAGE_REFUND * p["hp"] / p["max_hp"]
+			total += PASSAGE_COST[p["kind"]] * PASSAGE_REFUND * p["hp"] / p["max_hp"] + Defenses.refund(c)
 	return int(total)
 
 
@@ -272,6 +274,9 @@ static func line(kind: String, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 ## una scala sopra un corridoio ne diventa la biforcazione.
 static func plan_line(kind: String, from: Vector2i, to: Vector2i) -> Dictionary:
 	var plan := { "error": "", "line": [] as Array[Vector2i], "cells": [] as Array[Vector2i], "cost": 0 }
+	if RaidManager.inside():
+		plan["error"] = RaidManager.NO_WORKS
+		return plan
 	if kind == BaseGraph.ASCENSORE and not ResearchManager.has(ELEVATOR_TECH):
 		plan["error"] = "Gli ascensori si sbloccano con la tecnologia Ascensori"
 		return plan
@@ -318,7 +323,8 @@ static func plan_line(kind: String, from: Vector2i, to: Vector2i) -> Dictionary:
 	return plan
 
 
-## Le caselle della rete tra from e to che si possono togliere, in linea retta.
+## Le caselle della rete tra from e to che si possono togliere, in linea retta. Dove c'è una difesa
+## si toglie prima quella, e il corridoio resta.
 static func removable(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	var kind := BaseGraph.CORRIDOIO if absi(to.x - from.x) >= absi(to.y - from.y) else BaseGraph.SCALA
 	var result: Array[Vector2i] = []

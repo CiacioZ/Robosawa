@@ -1721,3 +1721,95 @@ func test_story_scene_waits_for_the_fight_report():
 	_view.story_choices.get_child(0).pressed.emit()
 	assert_false(get_tree().paused)
 	UiSettings.reports_in_headless = false
+
+
+# --- Incursioni ---
+
+## Un Laboratorio, un corridoio che finisce nella roccia, e la partita pronta per un'incursione.
+func _raid_base() -> int:
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources = { "energia": 1000, "leghe": 1000, "fondi": 1000, "dati": 1000 }
+	_view.raid_manager.set_process(false)
+	var lab := _place("lab", Vector2i(0, 0))
+	_view._start_drawing(BaseGraph.CORRIDOIO)
+	_drag(_view.section_view, Vector2i(3, 0), Vector2i(12, 0))
+	return lab
+
+
+func test_defenses_are_built_from_the_map():
+	_raid_base()
+	_view.turret_button.pressed.emit()
+	assert_eq(_view.section_view.drawing, Defenses.TURRET)
+	_drag(_view.section_view, Vector2i(6, 0), Vector2i(6, 0))
+	assert_eq(GameState.base_graph.defenses[Vector2i(6, 0)]["kind"], Defenses.TURRET)
+	assert_string_contains(_view.error_label.text, "buio", "No generator: it warns that the corridor is dark")
+	_view.door_button.pressed.emit()
+	_drag(_view.section_view, Vector2i(6, 0), Vector2i(6, 0))
+	assert_eq(GameState.base_graph.defenses.size(), 1, "One per cell")
+	_drag(_view.section_view, Vector2i(5, 0), Vector2i(5, 0))
+	assert_true(GameState.base_graph.is_sealed(Vector2i(5, 0)))
+	_view.remove_link_button.pressed.emit()
+	_drag(_view.section_view, Vector2i(5, 0), Vector2i(6, 0))
+	assert_true(GameState.base_graph.defenses.is_empty())
+	assert_true(GameState.base_graph.is_open(Vector2i(5, 0)), "The corridor stays")
+	await wait_physics_frames(2)
+
+
+func test_a_raid_from_the_warning_to_the_report():
+	var lab := _raid_base()
+	_view.raid_manager.start(1, "furto", lab)
+	assert_true(_view.story_overlay.visible, "The first time it is explained")
+	_view.story_choices.get_child(0).pressed.emit()
+	assert_false(get_tree().paused)
+	_view.raid_panel.refresh()
+	assert_true(_view.raid_panel.visible)
+	assert_string_contains(_view.raid_panel._title.text, "%d s" % RaidManager.WARNING)
+	assert_string_contains(_view.raid_panel._text.text, "Radar", "Without a Radar nobody knows what they want")
+	assert_eq(_view.section_view.raid_route[0], Vector2i(12, 0))
+	GameState.raid["queue"] = ["incursore"]
+	GameState.raid["left"] = 0.0
+	for i in 30:
+		_view.raid_manager.step(0.1)
+	_view.raid_panel.refresh()
+	assert_string_contains(_view.raid_panel._title.text, "1")
+	await wait_physics_frames(4)      # un giro di disegno con l'intruso sulla mappa
+	assert_eq(_view.section_view._raider_boxes.size(), 1)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = _view.section_view._raider_boxes[0][0].get_center()
+	_view.section_view._gui_input(click)
+	assert_eq(GameState.raid["focus"], 1, "Clicked: guards aim at him first")
+	_view._start_drawing(BaseGraph.CORRIDOIO)
+	_drag(_view.section_view, Vector2i(13, 0), Vector2i(13, 0))
+	assert_eq(_view.error_label.text, RaidManager.NO_WORKS)
+	_view.raid_manager.hurt_unit(GameState.raid["units"][0], 999.0)
+	for i in 5:
+		_view.raid_manager.step(0.1)
+	assert_string_contains(GameState.event_log[-1]["text"], "respinta")
+	_view.raid_panel.refresh()
+	assert_false(_view.raid_panel.visible)
+	await wait_physics_frames(2)
+
+
+func test_the_pause_stops_the_raiders():
+	var lab := _raid_base()
+	UiSettings.advice = false
+	_view.raid_manager.set_process(true)
+	_view.raid_manager.start(1, "furto", lab)
+	UiSettings.advice = true
+	assert_false(_view.story_overlay.visible)
+	_view.set_time_paused(true)
+	var left: float = GameState.raid["left"]
+	await wait_physics_frames(20)
+	assert_eq(GameState.raid["left"], left)
+	_view.set_time_paused(false)
+	await wait_physics_frames(20)
+	assert_lt(GameState.raid["left"], left)
+
+
+func test_every_raid_sound_exists():
+	_raid_base()
+	for who in _view.RAID_SOUNDS:
+		assert_false(Audio.variants(_view.RAID_SOUNDS[who]).is_empty(), who)
+	await wait_physics_frames(1)

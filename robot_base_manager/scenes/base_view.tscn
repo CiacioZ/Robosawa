@@ -379,6 +379,18 @@ layout_mode = 2
 tooltip_text = "Toglie corridoi, scale e ascensori trascinandoci sopra: subito, e recuperi tre quarti delle Leghe"
 text = "🧨 Togli"
 
+[node name="DoorButton" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Links"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Clicca una casella di corridoio. Ferma danni, acqua e parassiti che si propagano lungo la rete, e gli intrusi devono sfondarla. Il personale passa, e dalle feritoie torrette e Addetti Sicurezza sparano al riparo"
+text = "🚪 Porta blindata"
+
+[node name="TurretButton" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Links"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Clicca una casella di corridoio. Spara agli intrusi sul suo piano fino a 3 caselle, anche oltre le porte blindate. Funziona se il corridoio è illuminato, cioè se ci si apre una stanza accesa"
+text = "🎯 Torretta"
+
 [node name="PlantTitle" type="Label" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel"]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"

@@ -17,6 +17,7 @@ var view: Node                 # la schermata della base (base_view.gd)
 var _left := 0.0
 var _was_alarm := false
 var _tick := 0.0
+var _rumble := 0.0
 
 
 func _init(base_view: Node) -> void:
@@ -40,6 +41,7 @@ func _process(delta: float) -> void:
 		_left = EVERY
 		direct()
 	_count_down(delta)
+	_drill(delta)
 
 
 ## La musica giusta per questo momento; "base" = i brani della base, "" = silenzio.
@@ -57,7 +59,7 @@ func wanted() -> String:
 			CombatManager.CombatPhase.ROBOT:
 				return "boss_finale" if StoryManager.fight() in [StoryManager.Fight.DUEL, StoryManager.Fight.FINAL] else "boss"
 		return ""
-	if WorldManager.is_active() and WorldManager.is_alarm():
+	if (WorldManager.is_active() and WorldManager.is_alarm()) or RaidManager.inside():
 		return "allarme"
 	return "base"
 
@@ -83,6 +85,17 @@ func _watchman() -> StaffData:
 		if s.role == StaffData.Role.ADDETTO_SICUREZZA:
 			return s
 	return GameState.staff[0] if not GameState.staff.is_empty() else null
+
+
+## La trivella di un'incursione: si sente ogni pochi secondi, sempre più forte.
+func _drill(delta: float) -> void:
+	if not RaidManager.coming() or view._combat_view != null or view.time_paused or get_tree().paused:
+		return
+	_rumble -= delta
+	if _rumble <= 0.0:
+		_rumble = 3.2
+		var far: float = GameState.raid["left"] / GameState.raid["total"]
+		Audio.play("trivella", -12.0 * far)
 
 
 func _count_down(delta: float) -> void:

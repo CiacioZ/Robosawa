@@ -127,7 +127,7 @@ func on_cycle() -> Array:
 			GameState.scraps.append(entry["scrap"])
 			GameState.research.erase(lab_id)
 			continue
-		if not lab.is_active or not lab.powered or lab.infested or lab.flooded or lab.breached \
+		if not lab.is_active or not lab.powered or lab.infested or lab.flooded or lab.breached or lab.invaded \
 				or not StaffRules.is_staffed(lab):
 			continue
 		entry["progress"] += lab_speed(lab_id)

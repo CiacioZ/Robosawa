@@ -1,0 +1,282 @@
+class_name RaidArt
+extends RefCounted
+## Il disegno delle incursioni sulla mappa della base: porte blindate e torrette, la trivella che
+## buca la parete, gli intrusi e gli Addetti Sicurezza che accorrono, spari e schegge. Le regole
+## stanno in RaidManager; qui si guarda GameState.raid e si ascoltano gli spari (add_shot).
+## Tutto è in pixel d'arte dall'angolo della griglia, come in SectionArt.
+
+const SHOT_TIME := 0.14
+## La rampa di una scala: quanto dista dal centro il primo gradino, e la parte del tragitto in piano
+const RAMP_SIDE := 18.0
+const RAMP_EDGE := 0.15
+const FALL_TIME := 0.9
+const FLASH_TIME := 0.16
+const CELL := SectionArt.CELL
+## Altezza da terra da cui partono e dove arrivano i colpi
+const MUZZLE := { "guardia": 20.0, "alieno": 19.0, "torretta": 27.0 }
+const BODY := { "ragno": 9.0, "incursore": 19.0, "ariete": 20.0 }
+const TALL := { "ragno": 17.0, "incursore": 34.0, "ariete": 38.0 }
+const BEAM := { "guardia": Color("#ffe79a"), "alieno": Color("#ff7a3c"), "torretta": Color("#8fe8ff") }
+const DANGER := Color(1.0, 0.36, 0.28)
+## Fotogrammi al secondo per azione
+const RATE := { "cammina": 8.0, "spara": 5.0, "lavora": 7.0 }
+
+var shots: Array[Dictionary] = []      # { who, from, to, start }
+var falls: Array[Dictionary] = []      # { kind, at, start }
+var broken: Array[Dictionary] = []     # { at, start }: porte sfondate, torrette esplose
+var _hits := {}                        # intruso → ultimo colpo preso
+var _guns := {}                        # torretta → { start, face }
+var _hp := {}
+
+
+## Uno sparo appena partito, in caselle (vedi RaidManager.fired).
+func add_shot(who: String, from: Vector2, to: Vector2, now: float) -> void:
+	var a := from * CELL + Vector2(0, SectionArt.FLOOR_ROW - MUZZLE[who])
+	var b := to * CELL + Vector2(randf_range(-4, 4), SectionArt.FLOOR_ROW - (17.0 if who != "torretta" else 14.0) + randf_range(-4, 3))
+	var way := signf(b.x - a.x) if absf(b.x - a.x) > 1.0 else 1.0
+	a.x += way * (13.0 if who != "torretta" else 15.0)
+	shots.append({ "who": who, "from": a, "to": b, "start": now })
+	if who == "torretta":
+		_guns[Vector2i((from - Vector2(0.5, 0)).round())] = { "start": now, "face": way }
+
+
+func add_fall(unit: Dictionary, now: float) -> void:
+	falls.append({ "kind": unit["kind"], "at": feet(unit), "start": now })
+
+
+func add_break(cell: Vector2i, now: float) -> void:
+	broken.append({ "at": (Vector2(cell) + Vector2(0.5, 0)) * CELL + Vector2(0, 28), "start": now })
+
+
+## Butta via gli effetti finiti; segna chi ha perso HP dall'ultima volta.
+func tick(now: float) -> void:
+	shots = shots.filter(func(s): return now - s["start"] < SHOT_TIME)
+	falls = falls.filter(func(f): return now - f["start"] < FALL_TIME)
+	broken = broken.filter(func(f): return now - f["start"] < FALL_TIME)
+	var hp := {}
+	for unit: Dictionary in RaidManager.alive():
+		if unit["hp"] < _hp.get(unit["id"], unit["hp"]):
+			_hits[unit["id"]] = now
+		hp[unit["id"]] = unit["hp"]
+	_hp = hp
+
+
+## Dove poggia i piedi chi si muove. Su una scala segue la rampa: sale da sinistra a destra.
+static func feet(actor: Dictionary) -> Vector2:
+	var at := RaidManager.place_of(actor) * CELL + Vector2(0, SectionArt.FLOOR_ROW)
+	if not _on_stairs(actor):
+		return at
+	var up: float = actor["t"] if actor["next"].y < actor["cell"].y else 1.0 - actor["t"]
+	var climb := clampf((up - RAMP_EDGE) / (1.0 - 2.0 * RAMP_EDGE), 0.0, 1.0)
+	var low: int = maxi(actor["cell"].y, actor["next"].y)
+	at.x += lerpf(-RAMP_SIDE, RAMP_SIDE, climb) * minf(1.0, minf(up, 1.0 - up) / RAMP_EDGE)
+	at.y = (low - climb) * CELL.y + SectionArt.FLOOR_ROW
+	return at
+
+
+static func _on_stairs(actor: Dictionary) -> bool:
+	var passages: Dictionary = GameState.base_graph.passages
+	return actor["cell"].y != actor["next"].y and [actor["cell"], actor["next"]].all(func(c): return passages.get(c, {}).get("kind", "") == BaseGraph.SCALA)
+
+
+## Da che parte guarda: sulla rampa, dalla parte in cui va.
+static func _facing(actor: Dictionary) -> int:
+	return actor["face"] if not _on_stairs(actor) or actor["doing"] != "cammina" else 1 if actor["next"].y < actor["cell"].y else -1
+
+
+## Chi sta nella stessa casella si scosta un po', sempre dalla stessa parte.
+static func _aside(id: int, actor: Dictionary) -> float:
+	return 0.0 if _on_stairs(actor) else [0.0, -9.0, 8.0, -16.0, 15.0, -4.0, 12.0, -12.0][id % 8]
+
+
+static func info(key: String) -> Dictionary:
+	return PixelArt.spec().get("raids", {}).get(key, {})
+
+
+# --- Difese ---
+
+## Le porte blindate si chiudono da sole quando c'è un'incursione.
+func draw_defenses(ci: CanvasItem, graph: BaseGraph, lit: Dictionary, now: float) -> void:
+	var shut := RaidManager.coming() or RaidManager.inside()
+	for cell: Vector2i in graph.defenses:
+		if not graph.is_open(cell):
+			continue
+		draw_defense(ci, graph.defenses[cell], cell, lit.has(cell), shut, now)
+
+
+func draw_defense(ci: CanvasItem, d: Dictionary, cell: Vector2i, live: bool, shut: bool, now: float) -> void:
+	var tint := Color.WHITE if live else SectionArt.DARK
+	var middle := (Vector2(cell) + Vector2(0.5, 0)) * CELL
+	if d["kind"] == Defenses.DOOR:
+		var frame := 3 if d["hp"] <= 0 else 0 if not shut else 1 if d["hp"] > d["max_hp"] * 0.6 else 2
+		PixelArt.draw_piece(ci, info("door"), middle + Vector2(0, SectionArt.FLOOR_ROW), frame, tint)
+		return
+	var gun: Dictionary = _guns.get(cell, { "start": -9.0, "face": 1.0 if cell.x % 2 == 0 else -1.0 })
+	var frame := 3 if d["hp"] <= 0 else 2 if not live else 1 if now - gun["start"] < 0.1 else 0
+	ci.draw_set_transform(middle + Vector2(0, 14), 0.0, Vector2(gun["face"], 1))
+	PixelArt.draw_piece(ci, info("turret"), Vector2.ZERO, frame, tint)
+	ci.draw_set_transform(Vector2.ZERO)
+
+
+# --- La trivella ---
+
+## Prima si avvicina nella roccia, poi resta piantata nella parete finché l'incursione non finisce.
+func draw_drill(ci: CanvasItem, now: float) -> void:
+	var raid: Dictionary = GameState.raid
+	if raid.is_empty() or raid["phase"] == "rientro":
+		return
+	var side := Vector2(raid["side"])
+	var gone: float = raid["left"] / maxf(raid["total"], 1.0)
+	var shake := Vector2(sin(now * 47.0), cos(now * 39.0)) * (1.0 if raid["phase"] == "scavo" else 0.0)
+	# Il punto della parete dove sbuca, e quanto è ancora indietro
+	var wall := (Vector2(raid["entry"]) + Vector2(0.5, 0.5) + side * 0.5) * CELL
+	if side.y == 0.0:
+		wall.y = raid["entry"].y * CELL.y + 31.0
+	# Mentre scava la punta resta dietro la parete; poi la sfonda
+	var at := wall + side * (31.0 + 34.0 * gone if raid["phase"] == "scavo" else 3.0) + shake
+	for i in 9:            # la terra che salta davanti alla punta
+		var t := fposmod(now * 2.3 + i * 0.37, 1.0)
+		var spray := Vector2(-side.x * (16.0 + 14.0 * t) + (i % 3 - 1) * 9.0 * absf(side.y), -14.0 + (i * 17) % 28 + 16.0 * t * t) \
+			if side.y == 0.0 else Vector2(-16.0 + (i * 13) % 32, -18.0 - 12.0 * t + 22.0 * t * t)
+		if raid["phase"] == "scavo":
+			ci.draw_rect(Rect2((at + spray).round(), Vector2(2 + i % 2, 2 + i % 2)), Color([Color("#8a6a4c"), Color("#5c4636"), Color("#b89468")][i % 3], 1.0 - t))
+	var turn := 0.0 if side.y == 0.0 else -PI / 2.0
+	ci.draw_set_transform(at.round(), turn, Vector2(-side.x if side.x != 0.0 else 1.0, 1))
+	PixelArt.draw_piece(ci, info("drill"), Vector2.ZERO, int(now * 14.0) if raid["phase"] == "scavo" else 0)
+	ci.draw_set_transform(Vector2.ZERO)
+
+
+# --- Chi si muove ---
+
+## Gli Addetti Sicurezza fuori dalla loro stanza. Ritorna i riquadri [Rect2, persona].
+func draw_guards(ci: CanvasItem, now: float) -> Array:
+	var boxes := []
+	var guards: Dictionary = GameState.raid.get("guards", {})
+	for s: StaffData in GameState.staff:
+		if not guards.has(s.id):
+			continue
+		var guard: Dictionary = guards[s.id]
+		var at := feet(guard) + Vector2(_aside(s.id, guard) * 0.6, 0)
+		var pose := { "cammina": "cammina", "spara": "mira" }.get(guard["doing"], "guardia") as String
+		var frame := int(now * (10.0 if pose == "cammina" else 5.0) + s.id)
+		if pose == "mira":
+			frame = 1 if guard["cool"] > RaidManager.GUARD_EVERY - 0.12 else 0
+		StaffVisuals.draw_person(ci, s, pose, frame, at.round(), _facing(guard))
+		var box := Rect2(at + Vector2(-8, -32), Vector2(16, 33))
+		_bar(ci, Vector2(at.x, at.y - 37), s.salute / 100.0, Color("#6fe08a") if s.salute > 50 else Color("#ffb347"))
+		boxes.append([box, s])
+	return boxes
+
+
+## Gli intrusi. Ritorna i riquadri [Rect2, intruso], per cliccarli.
+func draw_units(ci: CanvasItem, now: float) -> Array:
+	var art := info("units")
+	var tex := PixelArt.texture(art.get("image", ""))
+	var boxes := []
+	if tex == null:
+		return boxes
+	var size := PixelArt.vec(art["size"])
+	var anchor := PixelArt.vec(art["anchor"])
+	for unit: Dictionary in RaidManager.alive():
+		var at := feet(unit) + Vector2(_aside(unit["id"], unit), 0)
+		var action: String = { "spara": "spara", "lavora": "lavora", "sfonda": "lavora" }.get(unit["doing"], "cammina")
+		var frame := int(now * RATE[action] + unit["id"] * 1.3) % int(art["frames"])
+		if action == "spara":
+			frame = 1 if unit["cool"] > RaidManager.ALIEN_EVERY - 0.14 else 0
+		elif unit["doing"] in ["fermo", "entra"]:
+			frame = 1
+		var column: int = art["actions"].find(action) * int(art["frames"]) + frame
+		var row: int = art["kinds"].find(unit["kind"])
+		var hot: float = 1.0 - (now - _hits.get(unit["id"], -9.0)) / FLASH_TIME
+		var tint := Color.WHITE.lerp(Color(2.4, 2.2, 2.0), clampf(hot, 0.0, 1.0))
+		ci.draw_set_transform(at.round(), 0.0, Vector2(_facing(unit), 1))
+		ci.draw_texture_rect_region(tex, Rect2(-anchor, size), Rect2(Vector2(column, row) * size, size), tint)
+		ci.draw_set_transform(Vector2.ZERO)
+		var tall: float = TALL[unit["kind"]]
+		if unit["loot"] > 0:        # il bottino sulla schiena
+			ci.draw_rect(Rect2(at + Vector2(-unit["face"] * 9.0 - 4.0, -tall * 0.72), Vector2(9, 9)), SectionArt.EDGE)
+			ci.draw_rect(Rect2(at + Vector2(-unit["face"] * 9.0 - 3.0, -tall * 0.72 + 1.0), Vector2(7, 7)), Color("#f4c430"))
+		_bar(ci, Vector2(at.x, at.y - tall - 5.0), unit["hp"] / unit["max_hp"], DANGER)
+		if unit["id"] == GameState.raid["focus"]:
+			_corners(ci, Rect2(at + Vector2(-15, -tall - 2.0), Vector2(30, tall + 4.0)), UiPalette.YELLOW, 6.0)
+		boxes.append([Rect2(at + Vector2(-13, -tall), Vector2(26, tall + 2.0)), unit])
+	return boxes
+
+
+func _bar(ci: CanvasItem, middle: Vector2, share: float, color: Color) -> void:
+	var box := Rect2((middle - Vector2(9, 1.5)).round(), Vector2(18, 3))
+	ci.draw_rect(box.grow(1), SectionArt.EDGE)
+	ci.draw_rect(Rect2(box.position, Vector2(box.size.x * clampf(share, 0.0, 1.0), 3)), color)
+
+
+static func _corners(ci: CanvasItem, box: Rect2, color: Color, arm: float, width := 2.0) -> void:
+	for corner: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE]:
+		var at := box.position + box.size * corner
+		var inward := Vector2.ONE - corner * 2.0
+		ci.draw_line(at, at + Vector2(arm * inward.x, 0), color, width)
+		ci.draw_line(at, at + Vector2(0, arm * inward.y), color, width)
+
+
+# --- Effetti ---
+
+## Le schegge di chi cade e delle porte sfondate (sopra le persone).
+func draw_falls(ci: CanvasItem, now: float) -> void:
+	for f: Dictionary in falls + broken:
+		var age: float = now - f["start"]
+		var alien: bool = f.has("kind")
+		var middle: Vector2 = f["at"] - Vector2(0, TALL[f["kind"]] * 0.5) if alien else f["at"]
+		if age < 0.12:
+			ci.draw_circle(middle, 12.0 - age * 40.0, Color(1.0, 0.95, 0.8, 0.9))
+		var colors: Array = [Color("#a47ce8"), Color("#6440a8"), Color("#ffa020"), Color("#dccca0")] if alien \
+			else [Color("#8ea2b8"), Color("#607288"), Color("#ecac1c"), Color("#cddae6")]
+		for i in 16:
+			var speed := Vector2(-52.0 + (i * 47) % 104, -78.0 - (i * 31) % 52)
+			var at := middle + speed * age + Vector2(0, 150.0 * age * age)
+			at.y = minf(at.y, f["at"].y - 1.0 if alien else middle.y + 20.0)
+			var side := 1.0 + i % 3
+			ci.draw_rect(Rect2(at.round(), Vector2(side, side)), Color(colors[i % 4], clampf((FALL_TIME - age) * 3.0, 0.0, 1.0)))
+
+
+## I raggi, da sommare al disegno (piano delle luci).
+func draw_shots(ci: CanvasItem, now: float) -> void:
+	for s: Dictionary in shots:
+		var fade: float = 1.0 - (now - s["start"]) / SHOT_TIME
+		var color: Color = BEAM[s["who"]]
+		ci.draw_line(s["from"], s["to"], Color(color, 0.45 * fade), 4.0)
+		ci.draw_line(s["from"], s["to"], Color(color.lightened(0.5), fade), 1.5)
+		ci.draw_circle(s["to"], 3.0 + 3.0 * (1.0 - fade), Color(color, 0.8 * fade))
+	# Le scintille di chi sta sabotando
+	for unit: Dictionary in RaidManager.alive():
+		if unit["doing"] in ["lavora", "sfonda"]:
+			var at := feet(unit) + Vector2(_aside(unit["id"], unit) + unit["face"] * 17.0, -8.0 if unit["kind"] == "ragno" else -14.0)
+			for i in 4:
+				var t := fposmod(now * 3.1 + i * 0.27 + unit["id"] * 0.4, 1.0)
+				ci.draw_rect(Rect2(at + Vector2(sin(i * 2.4 + now * 9.0) * 11.0 * t, -9.0 * t + 14.0 * t * t), Vector2(2, 2)), Color(1.0, 0.8, 0.35, 1.0 - t))
+
+
+# --- Avvisi (nel piano delle scritte: at e scale portano dai pixel d'arte ai punti) ---
+
+## Dove vanno (se il Radar lo sa): il percorso a puntini e la stanza nel mirino.
+func draw_route(ci: CanvasItem, route: Array[Vector2i], origin: Vector2, zoom: float, now: float) -> void:
+	var raid: Dictionary = GameState.raid
+	if route.size() < 2 or not raid["known"]:
+		return
+	var points: Array[Vector2] = []
+	for cell in route:
+		points.append(origin + (Vector2(cell) + Vector2(0.5, 0.62)) * CELL * zoom)
+	var step := 11.0
+	var run := fposmod(now * 16.0, step)
+	for i in range(1, points.size()):
+		var length := points[i - 1].distance_to(points[i])
+		while run < length:
+			var at := points[i - 1].move_toward(points[i], run)
+			ci.draw_rect(Rect2(at - Vector2(2.5, 2.5), Vector2(5, 5)), SectionArt.EDGE)
+			ci.draw_rect(Rect2(at - Vector2(1.5, 1.5), Vector2(3, 3)), DANGER)
+			run += step
+		run -= length
+
+
+func draw_target(ci: CanvasItem, rect: Rect2, now: float) -> void:
+	var grow := 1.0 + 2.0 * sin(now * 5.0)
+	_corners(ci, rect.grow(grow - 2.0), SectionArt.EDGE, 15.0, 6.0)
+	_corners(ci, rect.grow(grow - 2.0), DANGER, 14.0, 3.0)
