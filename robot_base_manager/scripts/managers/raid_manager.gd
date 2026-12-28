@@ -589,6 +589,8 @@ func _call_guards() -> void:
 			continue
 		var home: Array = RaidMap.floor_cells(home_of(s))
 		var from: Vector2i = home[s.id % home.size()]
+		if _map.links.has(WalkManager.cell_of_walker(s.id)):      # era per strada: parte da lì
+			from = WalkManager.cell_of_walker(s.id)
 		var guard := { "cell": from, "next": from, "t": 0.0, "state": "corre", "doing": "fermo", "cool": 0.0, "wound": 0.0, "face": 1 }
 		if GameState.patrols.has(s.id):      # era di ronda: parte da lì
 			for key in ["cell", "next", "t", "face"]:

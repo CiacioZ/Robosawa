@@ -103,6 +103,13 @@ static func _draw_dug_edges(ci: CanvasItem, cell: Vector2i) -> void:
 
 # --- Stanze ---
 
+## Accesa, ma le macchine sono ferme: non c'è nessuno di turno, o chi lo è sta ancora arrivando.
+static func is_resting(room: RoomData) -> bool:
+	if not StaffRules.needs_staff(room.type) or room.type in StaffRules.ALWAYS_ON or not StaffRules.enforced:
+		return false
+	return StaffRules.is_staffed(room) and StaffRules.workers(room).all(func(s): return GameState.walks.has(s.id))
+
+
 ## Accesa, alimentata e agibile: solo così le macchine si muovono e le luci sono accese.
 static func is_working(room: RoomData) -> bool:
 	return room.is_active and room.powered and not room.flooded and not room.breached and not room.infested and not room.invaded
@@ -122,7 +129,7 @@ static func variant(room: RoomData) -> int:
 static func frame_of(room: RoomData, now: float) -> int:
 	var info := PixelArt.room_info(room.type)
 	return int(now * float(info.get("fps", 8)) + room.id * 3) % maxi(int(info.get("frames", 1)), 1) \
-		if is_working(room) and not StaffRules.is_idle(room) else 0
+		if is_working(room) and not is_resting(room) else 0
 
 
 static func draw_room(ci: CanvasItem, room: RoomData, now: float) -> void:
@@ -132,7 +139,7 @@ static func draw_room(ci: CanvasItem, room: RoomData, now: float) -> void:
 		return
 	var at := Vector2(room.position) * CELL
 	var size := Vector2(room.get_width(), room.get_height()) * CELL
-	var tint := DARK if not is_working(room) else IDLE if StaffRules.is_idle(room) else Color.WHITE
+	var tint := DARK if not is_working(room) else IDLE if is_resting(room) else Color.WHITE
 	ci.draw_texture_rect_region(tex, Rect2(at, size), Rect2(Vector2(frame_of(room, now), variant(room)) * size, size), tint)
 	if info.has("robot"):
 		var robots := PixelArt.texture(info["robot"])
@@ -168,7 +175,7 @@ static func draw_lights(ci: CanvasItem, room: RoomData, now: float) -> void:
 	var all: Array = PixelArt.room_info(room.type).get("lights", [])
 	var frame := frame_of(room, now)
 	var bounds := Rect2(Vector2(room.position) * CELL, Vector2(room.get_width(), room.get_height()) * CELL)
-	var dim := 0.35 if StaffRules.is_idle(room) else 1.0
+	var dim := 0.35 if is_resting(room) else 1.0
 	var lights: Array = all[mini(variant(room), all.size() - 1)] if not all.is_empty() else []
 	for i in lights.size():
 		var light: Array = lights[i]
@@ -262,8 +269,9 @@ static func draw_network_lights(ci: CanvasItem, graph: BaseGraph, lit: Dictionar
 			_draw_glow(ci, bounds, Vector2(14.0 + CELL.x / 2.0, 20), 34, Color("#ffdf9e") * GLOW * 0.8)
 
 
-## Gli ascensori della rete: una porta per piano, il pozzo in mezzo e una cabina che va e viene.
-static func draw_lifts(ci: CanvasItem, graph: BaseGraph, now: float) -> void:
+## Gli ascensori della rete: una porta per piano, il pozzo in mezzo e una cabina che va e viene, o
+## che porta chi ci è salito (riders: dove sono, vedi WalkManager).
+static func draw_lifts(ci: CanvasItem, graph: BaseGraph, now: float, riders := []) -> void:
 	for cell: Vector2i in graph.passages:
 		if graph.passages[cell]["kind"] != BaseGraph.ASCENSORE or not graph.is_open(cell) or graph.climbs(cell, Vector2i.UP):
 			continue
@@ -286,6 +294,9 @@ static func draw_lifts(ci: CanvasItem, graph: BaseGraph, now: float) -> void:
 			way = clampf((phase - LIFT_REST) / trip, 0.0, 1.0) if phase < LIFT_REST + trip \
 				else 1.0 - clampf((phase - 2.0 * LIFT_REST - trip) / trip, 0.0, 1.0)
 		var feet := roundf(lerpf(first, last, smoothstep(0.0, 1.0, way)))
+		for rider: Vector2 in riders:
+			if absf(rider.x - x) < 1.0 and rider.y > first - CELL.y / 2.0 and rider.y < last + CELL.y / 2.0:
+				feet = roundf(rider.y)
 		_draw_cabin(ci, x, feet, first - 31.0, last, Color.WHITE)
 
 

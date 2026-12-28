@@ -118,6 +118,7 @@ var _path: Array[Vector2i] = []
 var _from := BaseLayout.NO_CELL
 ## Caselle della rete con la corrente
 var _lit := {}
+var _room_cells := {}             # casella → stanza
 ## Persona di cui si sceglie la stanza (null fuori da questa modalità)
 var assigning: StaffData = null
 ## Per ogni stanza (id → motivo) perché la persona non può andarci; "" se può
@@ -147,6 +148,8 @@ var _places := {}
 
 ## Incursioni: il disegno, la strada degli intrusi e i riquadri su cui si clicca
 var raid_art := RaidArt.new()
+## Chi va a piedi da una stanza all'altra (lo dà la vista della base; senza, si ricompare di là)
+var walks: WalkManager
 var raid_route: Array[Vector2i] = []
 var _raider_boxes: Array = []
 
@@ -242,6 +245,7 @@ func refresh(room_signs: Dictionary = signs, selected: int = selected_id) -> voi
 	selected_id = selected
 	if GameState.base_graph != null:
 		_lit = SectionArt.lit_cells(GameState.base_graph)
+		_room_cells = BaseLayout.room_cells()
 		if electric:
 			_power = PowerArt.prepare(GameState.base_graph, power_report)
 	_arrange()
@@ -708,7 +712,7 @@ func _paint_rooms(layer: SectionLayer) -> void:
 		return
 	SectionArt.draw_network(layer, graph, _lit)
 	raid_art.draw_drill(layer, _anim_time)
-	SectionArt.draw_lifts(layer, graph, _anim_time)
+	SectionArt.draw_lifts(layer, graph, _anim_time, WalkManager.riders())
 	for id in graph.nodes:
 		SectionArt.draw_room(layer, graph.nodes[id], _anim_time)
 	SectionArt.draw_shafts(layer, graph, _anim_time)
@@ -724,27 +728,62 @@ func _paint_people(layer: SectionLayer) -> void:
 	var graph: BaseGraph = GameState.base_graph
 	if graph == null:
 		return
+	if walks != null:
+		walks.sync()
 	var by_room := {}
 	for s in GameState.staff:
-		if graph.nodes.has(s.assigned_room_id) and not GameState.raid.get("guards", {}).has(s.id) and not GameState.patrols.has(s.id):
+		if graph.nodes.has(s.assigned_room_id) and not WalkManager.is_guard(s.id):
 			by_room.get_or_add(s.assigned_room_id, []).append(s)
 	for id in by_room:
 		var room: RoomData = graph.nodes[id]
 		var corner := Vector2(room.position) * BASE_CELL
 		var tint := Color.WHITE if SectionArt.is_working(room) else SectionArt.DARK.lightened(0.5)
-		var there := SectionPeople.places(room, by_room[id], _anim_time)
+		var there := walks.places(room, by_room[id], _anim_time) if walks != null else SectionPeople.places(room, by_room[id], _anim_time)
 		_places[id] = there
 		for p: Dictionary in there["people"]:
 			var pos: Vector2 = corner + p["pos"]
+			# Chi è ancora per strada si disegna dopo, dov'è adesso
+			if GameState.walks.has(p["staff"].id) or (walks != null and walks.saw(p["staff"], pos, p["pose"] in StaffVisuals.LYING)):
+				p["icon"] = ""
+				continue
 			StaffVisuals.draw_person(layer, p["staff"], p["pose"], p["frame"], pos, p["face"], tint)
 			var box := Rect2(pos + Vector2(-11, -13), Vector2(33, 14)) if p["pose"] in StaffVisuals.LYING \
 				else Rect2(pos + Vector2(-8, -32), Vector2(16, 33))
 			_people_hits.append([Rect2(_origin + box.position * zoom, box.size * zoom),
 				"%s (%s) — %s" % [p["staff"].name, StaffRules.ROLE_NAMES[p["staff"].role], StaffVisuals.describe(p["staff"], room)]])
+	_paint_walkers(layer)
 	for found: Array in raid_art.draw_guards(layer, _anim_time):
+		if walks != null:
+			walks.saw(found[1], found[0].position + Vector2(8, 32))
 		_people_hits.append([_on_screen(found[0]), "%s (%s) — %s · Salute %d" % [found[1].name, StaffRules.ROLE_NAMES[found[1].role],
 			_guard_task(found[1].id), found[1].salute]])
 	_raider_boxes = raid_art.draw_units(layer, _anim_time).map(func(found): return [_on_screen(found[0]), found[1]])
+
+
+## Chi sta andando a piedi in un'altra stanza. In ascensore non si vede: si muove la cabina.
+func _paint_walkers(layer: SectionLayer) -> void:
+	for s: StaffData in GameState.staff:
+		if not GameState.walks.has(s.id):
+			continue
+		var walk: Dictionary = GameState.walks[s.id]
+		var by := WalkManager.moving_by(walk)
+		var standing: bool = walk["wait"] > 0.0
+		if by == WalkManager.LIFT and not standing:
+			continue
+		var pose := "attesa" if standing else "folle" if s.mad else "cammina"
+		var frame := int(_anim_time * (5.0 if standing else clampf(walk["speed"] / 9.0, 7.0, 12.0)) + s.id * 1.7)
+		var pos: Vector2 = walk["at"].round()
+		StaffVisuals.draw_person(layer, s, pose, frame, pos, walk["face"], _light_at(WalkManager.cell_of(pos)))
+		var room: RoomData = GameState.base_graph.nodes.get(s.assigned_room_id)
+		_people_hits.append([_on_screen(Rect2(pos + Vector2(-8, -32), Vector2(16, 33))), "%s (%s) — va in %s" % [
+			s.name, StaffRules.ROLE_NAMES[s.role], StaffRules.room_name(room.type) if room != null else "un'altra stanza"]])
+
+
+## La tinta di chi si trova in una casella: più scura dove manca la luce.
+func _light_at(cell: Vector2i) -> Color:
+	var room: RoomData = GameState.base_graph.nodes.get(_room_cells.get(cell, -1))
+	var bright: bool = SectionArt.is_working(room) if room != null else _lit.has(cell)
+	return Color.WHITE if bright else SectionArt.DARK.lightened(0.5)
 
 
 static func _guard_task(id: int) -> String:

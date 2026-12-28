@@ -54,6 +54,7 @@ var _checking_structure := false
 var damage_manager: DamageManager
 var raid_manager: RaidManager
 var patrol_manager: PatrolManager
+var walk_manager: WalkManager
 var save_manager: SaveManager
 var tutorial_manager: TutorialManager
 var advisor: AdvisorManager
@@ -460,6 +461,13 @@ func _init_managers() -> void:
 	patrol_manager.name = "PatrolManager"
 	patrol_manager.hold = raid_manager.hold
 	add_child(patrol_manager)
+	# Chi cambia stanza ci va a piedi
+	walk_manager = WalkManager.new()
+	walk_manager.name = "WalkManager"
+	walk_manager.hold = raid_manager.hold
+	walk_manager.clock = func(): return section_view._anim_time
+	add_child(walk_manager)
+	section_view.walks = walk_manager
 
 	save_manager = SaveManager.new()
 	save_manager.name = "SaveManager"
@@ -2436,6 +2444,7 @@ func set_time_paused(paused: bool) -> void:
 	damage_manager.set_process(not paused)
 	raid_manager.set_process(not paused)
 	patrol_manager.set_process(not paused)
+	walk_manager.set_process(not paused)
 	hud.show_paused(paused)
 
 

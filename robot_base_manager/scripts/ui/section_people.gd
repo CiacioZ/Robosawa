@@ -15,8 +15,9 @@ const ELBOW_ROOM := 13.0
 
 
 ## Le persone da disegnare, da dietro in avanti: [{staff, pose, icon, pos (i piedi), face, frame}],
-## e quante non trovano posto.
-static func places(room: RoomData, staff: Array, now: float) -> Dictionary:
+## e quante non trovano posto. seats: il posto che ognuno ha già (persona → numero); gli altri
+## prendono il primo libero. In seat il posto preso, −1 se è di chi passeggia.
+static func places(room: RoomData, staff: Array, now: float, seats := {}) -> Dictionary:
 	var info := PixelArt.room_info(room.type)
 	var spots: Array = info.get("spots", [])
 	var beds: Array = info.get("beds", [])
@@ -25,31 +26,47 @@ static func places(room: RoomData, staff: Array, now: float) -> Dictionary:
 	var workers := people.filter(func(s: StaffData) -> bool: return StaffVisuals.activity(s, room) == "").size()
 	var placed: Array[Dictionary] = []
 	var strolling: Array = []
-	var next_spot := 0
-	var next_bed := 0
-	var trained := []                # posti presi in Addestramento
+	var taken := { "letti": {}, "posti": {} }
+	for s: StaffData in people:
+		if seats.has(s.id):
+			taken["letti" if StaffVisuals.activity(s, room) in StaffVisuals.LYING else "posti"][seats[s.id]] = s.id
+	# Il suo posto se ce l'ha, altrimenti il primo libero (−1: tutti occupati)
+	var seat_of := func(s: StaffData, kind: String, count: int, liked: Array) -> int:
+		var mine: int = seats.get(s.id, -1)
+		if mine >= 0 and mine < count and taken[kind].get(mine, s.id) == s.id:
+			return mine
+		for i: int in liked + range(count):
+			if i < count and not taken[kind].has(i):
+				taken[kind][i] = s.id
+				return i
+		return -1
+	var seat := -1
+	# Chi lavora gira tra le macchine: ognuno ha le sue, contando dal posto più alto occupato
+	var stride := workers
+	for s: StaffData in people:
+		if StaffVisuals.activity(s, room) == "" and seats.has(s.id):
+			stride = maxi(stride, seats[s.id] + 1)
 	for s: StaffData in people:
 		var act := StaffVisuals.activity(s, room)
-		if act in StaffVisuals.LYING and next_bed < beds.size():
-			var bed: Dictionary = beds[next_bed]
-			next_bed += 1
-			placed.append(_person(s, act, act, Vector2(float(bed["x"]), float(bed["y"])), 1, now))
-		elif act == "" and next_spot < spots.size():
-			placed.append(_at_work(s, spots, next_spot, workers, float(walk[2]), now))
-			next_spot += 1
-		elif room.type == RoomData.RoomType.ADDESTRAMENTO and act == "pc" and trained.size() < spots.size():
-			# Ognuno al suo programma: i Piloti al simulatore, le guardie al poligono…
-			var free := range(spots.size()).filter(func(i: int) -> bool: return i not in trained)
-			var liked: Array = StaffVisuals.TRAINING_SPOTS[s.role].filter(func(i: int) -> bool: return i in free)
-			var at: int = liked[0] if not liked.is_empty() else free[0]
-			trained.append(at)
-			placed.append(_person(s, spots[at]["pose"], spots[at]["pose"], _spot_pos(spots[at]), int(spots[at]["face"]), now))
-		elif act not in StaffVisuals.LYING and act == StaffVisuals.CARE_POSES.get(room.type, "-") and next_spot < spots.size():
-			var spot: Dictionary = spots[next_spot]
-			next_spot += 1
-			placed.append(_person(s, spot["pose"], spot["pose"], _spot_pos(spot), int(spot["face"]), now))
+		if act in StaffVisuals.LYING:
+			seat = seat_of.call(s, "letti", beds.size(), [])
+		elif act == "" or act == StaffVisuals.CARE_POSES.get(room.type, "-"):
+			# In Addestramento ognuno ha il suo programma: i Piloti al simulatore, le guardie al poligono…
+			seat = seat_of.call(s, "posti", spots.size(), StaffVisuals.TRAINING_SPOTS[s.role] if room.type == RoomData.RoomType.ADDESTRAMENTO else [])
 		else:
+			seat = -1
+		if seat < 0:
 			strolling.append(s)
+		elif act in StaffVisuals.LYING:
+			var bed: Dictionary = beds[seat]
+			placed.append(_person(s, act, act, Vector2(float(bed["x"]), float(bed["y"])), 1, now))
+		elif act == "":
+			placed.append(_at_work(s, spots, seat, stride, float(walk[2]), now))
+		else:
+			var spot: Dictionary = spots[seat]
+			placed.append(_person(s, spot["pose"], spot["pose"], _spot_pos(spot), int(spot["face"]), now))
+		if seat >= 0:
+			placed.back()["seat"] = seat
 	# Chi non ha un posto fisso si divide il corridoio davanti alle macchine
 	var left := float(walk[0])
 	var width := float(walk[1]) - left
@@ -67,7 +84,7 @@ static func places(room: RoomData, staff: Array, now: float) -> Dictionary:
 static func _person(s: StaffData, pose: String, act: String, pos: Vector2, face: int, now: float) -> Dictionary:
 	var rate := 8.0 if pose == "cammina" else (3.0 if pose in StaffVisuals.LYING else float(PixelArt.sprite().get("fps", 5)))
 	return {"staff": s, "pose": pose, "icon": StaffVisuals.ICONS.get(act, ""), "pos": pos.round(),
-		"face": 1 if face >= 0 else -1, "frame": int(now * rate + s.id * 1.7)}
+		"face": 1 if face >= 0 else -1, "frame": int(now * rate + s.id * 1.7), "seat": -1}
 
 
 static func _spot_pos(spot: Dictionary) -> Vector2:

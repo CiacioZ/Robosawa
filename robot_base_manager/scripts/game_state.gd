@@ -63,6 +63,8 @@ var raid: Dictionary = {}
 var raid_in: int = 0
 ## Guardie di ronda, vedi PatrolManager (non salvato: ripartono dalla Guardiola)
 var patrols: Dictionary = {}
+## Chi sta andando a piedi da una stanza all'altra, vedi WalkManager (non salvato)
+var walks: Dictionary = {}
 
 # Trama (GDD §6.4) e statistiche della partita, vedi StoryManager
 var story: Dictionary = {}
@@ -167,6 +169,7 @@ func start_new_game(prof_name: String, energy: GameData.EnergyType, base: GameDa
 
 	raid = {}
 	patrols = {}
+	walks = {}
 	raid_in = RaidManager.FIRST_AFTER
 	EnemyManager.plan_next()
 	WorldManager.init_world()

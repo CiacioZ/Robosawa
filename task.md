@@ -1,6 +1,6 @@
 # Task List - Project S.R.D. (Godot 4.x)
 
-> **Aggiornato al:** 2026-12-28 · Progetto: `robot_base_manager/` · Godot 4.8 · Test GUT: 875 verdi (62 script)
+> **Aggiornato al:** 2026-12-28 · Progetto: `robot_base_manager/` · Godot 4.8 · Test GUT: 887 verdi (63 script)
 > (`Godot --headless --path robot_base_manager -s addons/gut/gut_cmdln.gd`)
 
 **Legenda:** `[x]` fatto · `[ ] 🟡` parziale o diverso dal GDD (vedi nota) · `[ ]` da fare
@@ -19,6 +19,8 @@ La base si vede in **sezione laterale**: una griglia di piani da scavare, con st
    - [x] **Passo 3, isolamento e incursioni**: porte blindate, torrette nei corridoi, squadre aliene che entrano nella base (da provare).
    - [x] **Guardiola** (idea dell'utente): la stanza degli Addetti Sicurezza, che fanno la ronda nei corridoi (da provare).
    - [x] **Orari e addestramento** (idea dell'utente): turni di giorno e di notte, tre barre per le ore libere, stanza Addestramento, Biblioteca tra le ricreative (vedi registro; da provare).
+   - [x] **Personale che cammina**: chi cambia stanza ci va a piedi, lungo corridoi, scale e ascensori (da provare).
+   - *Ordine deciso dall'utente il 28 dicembre: personale che cammina, hangar e lanci, navicella di supporto; il bilanciamento delle incursioni dopo.*
    - [ ] **Incursioni da bilanciare** (utente, 28 dicembre: «al momento sono più un fastidio, ma magari le bilanciamo dopo; come meccanica vanno bene»): danno di sabotaggi e furti, frequenza, dimensione delle squadre.
    - [ ] **Il vicinato** (rimandato dall'utente: «è una finezza che lascerei per dopo»): stanze rumorose che disturbano Alloggi e Infermeria, coppie che si aiutano.
    - [ ] **Hangar e lanci** (idea dell'utente): ogni hangar ha un'uscita verso l'esterno da cui il Robot o le navicelle partono, e il pozzo di lancio occupa spazio nella rete. *Titano*: hangar del Robot più hangar della navicella. *Squadra*: un hangar piccolo ed economico per ogni navicella, nessuno per il Robot. *Modulare*: hangar della navicella del Pilota più la **navicella di supporto**, che porta e lancia i pezzi. L'Officina lavora a un elemento per volta per ogni addetto.
@@ -207,6 +209,7 @@ Le scelte di design prese durante lo sviluppo, dove il GDD non era univoco o si 
 | 2026-12-28 | **Interfaccia degli orari**: pannello «🌙 Orari» (dal Personale o cliccando l'orologio, che ora c'è con tutte le Tesi) con tre barre per ruolo, la giornata a colori e le ore coperte di ogni stanza; «🌙 Orario» nella scheda di una persona per turno, ore sue e abilità da allenare. Una stanza senza nessuno di turno ha le macchine ferme, le luci basse e il segno della luna. Di notte il cielo è buio con tutte le Tesi. Pagina nuova del manuale, tre consigli nuovi. |
 | 2026-12-28 | **Partite salvate prima degli orari**: gli addetti di ogni stanza si dividono tra giorno e notte, le ore sono quelle di partenza, i turni forzati spariscono. Provate tre partite vecchie lasciate andare per dieci giornate: stanchezza e stress restano bassi. |
 | 2026-12-28 | **Verifica di orari e addestramento**: 875 test verdi. 29 partite simulate con le regole finali, 28 vinte, circa 102 minuti (erano 108). La persa: Fortezza piena con due Generatori al massimo e un solo Manutentore ciascuno, Energia a zero per un'ora; il bot ora mette il secondo, e la stessa partita si vince. Stanchezza media 8, Stress da 3 a 25 nel corso della partita. Leghe e Dati nell'Atto I un quinto in più di prima. **Da tenere d'occhio**: Nucleare nella Fortezza, con le radiazioni lo Stress resta sopra 70 (anche prima era 60). |
+| 2026-12-28 | **Il personale cammina** (`WalkManager`, `GameState.walks`, non salvato). Chi cambia stanza ci va dal suo posto a quello nuovo lungo la stessa mappa delle guardie (`RaidMap`): porte, corridoi, rampe delle scale, scala a pioli dell'Hangar, ascensore (si vede la cabina che si muove). **È solo quello che si vede**: per le regole una persona è nella stanza nuova da subito, così la distanza non toglie ore di lavoro. Si arriva in circa 4 secondi, meno di un'ora di gioco: chi va lontano corre, e con un allarme corrono Piloti e Tecnici Hangar. In una stanza ognuno tiene il suo posto finché non esce (prima, quando uno si alzava, gli altri cambiavano letto). Una guardia chiamata mentre è per strada parte da lì. Senza una strada a piedi si ricompare di là, come prima. Le macchine partono quando arriva il primo addetto. |
 
 ---
 
@@ -324,7 +327,7 @@ Le scelte di design prese durante lo sviluppo, dove il GDD non era univoco o si 
 - [x] Stati critici: Berserk, Catatonia se forzati a combattere traumatizzati — *lancio con conferma; il Berserk continua a combattere dopo lo scontro*
 
 ### 4.6 Pathfinding e Movimento Staff
-- [ ] 🟡 A* pathfinding nella base — *percorso più rapido (Dijkstra) con i tempi di porte, corridoi, scale e ascensori; niente movimento visibile dei personaggi*
+- [ ] 🟡 A* pathfinding nella base — *percorso più rapido (Dijkstra) con i tempi di porte, corridoi, scale e ascensori; dal 28 dicembre il personale si vede camminare da una stanza all'altra*
 - [x] Calcolo Scramble Time (tempo pilota per raggiungere cabina) — *dalla stanza del pilota all'Hangar, con ostacoli; mostrato nel pannello Robot*
 - [x] Zone temporali: Verde (<30s), Gialla (30-60s), Rossa (>60s)
 - [x] Conseguenze Scramble Time su stato iniziale robot — *iniziativa / base colpita / Robot freddo*

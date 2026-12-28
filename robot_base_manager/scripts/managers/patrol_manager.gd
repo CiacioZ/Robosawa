@@ -120,7 +120,10 @@ func _change_shift() -> void:
 
 ## Manda una guardia di ronda. Ritorna false se non c'è un corridoio dove andare.
 func _send(s: StaffData, room: RoomData) -> bool:
-	var cell := Vector2i(room.position.x + s.id % room.get_width(), room.position.y)
+	# Se sta ancora arrivando comincia da dov'è
+	var cell := WalkManager.cell_of_walker(s.id)
+	if not _map.links.has(cell):
+		cell = Vector2i(room.position.x + s.id % room.get_width(), room.position.y)
 	var actor := { "cell": cell, "next": cell, "t": 0.0, "doing": "fermo", "face": 1, "way": [] as Array[Vector2i],
 		"wait": 0.0, "left": TURN * randf_range(0.7, 1.2), "state": "ronda" }
 	if _pick_stop(actor).is_empty():
