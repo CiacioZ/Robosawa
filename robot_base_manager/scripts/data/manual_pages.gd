@@ -209,7 +209,9 @@ static func _raids() -> String:
 		"Finché ci sono intrusi in una stanza, quella non lavora e chi ci sta dentro si fa male.",
 		"",
 		"Chi li ferma:",
-		"• Addetti Sicurezza: assegnali a una stanza qualsiasi. Quando entrano gli intrusi accorrono da soli lungo corridoi e scale, sparano, e sotto %d di Salute si ritirano. Vigilanza e reattività fanno più danni, la resistenza ne fa prendere meno." % RaidManager.GUARD_RETREAT,
+		"• Addetti Sicurezza: si assumono da «👥 Personale». Quando entrano gli intrusi accorrono da soli lungo corridoi e scale, sparano, e sotto %d di Salute si ritirano. Vigilanza e reattività fanno più danni, la resistenza ne fa prendere meno." % RaidManager.GUARD_RETREAT,
+		"• Guardiola: è la loro stanza, ce ne stanno %d per livello. Metà fa la ronda nei corridoi, così all'allarme c'è già qualcuno in giro; appena si sente la trivella vanno ad appostarsi, dietro una porta blindata se ce n'è una sulla strada. Ogni livello dà il %d%% di danni in più e il %d%% di ferite in meno. Deve essere accesa. Un Addetto Sicurezza in un'altra stanza la protegge, ma parte solo quando gli intrusi sono già dentro." % [
+			StaffRules.GUARDS_PER_LEVEL, 100 * PatrolManager.DAMAGE_PER_LEVEL, 100 * PatrolManager.ARMOR_PER_LEVEL],
 		"• 🎯 Torretta, %s: sta in un corridoio e spara a chi passa sul suo piano, fino a %d caselle. Vuole il corridoio illuminato, cioè una stanza accesa che ci si apre." % [
 			Defenses.cost_text(Defenses.TURRET), int(Defenses.TURRET_RANGE)],
 		"• 🚪 Porta blindata, %s: gli intrusi devono sfondarla. Se girarci attorno è più corto fanno il giro, quindi puoi decidere tu dove farli passare. Torrette e Addetti Sicurezza ci sparano attraverso, al riparo." % Defenses.cost_text(Defenses.DOOR),
@@ -250,7 +252,7 @@ static func _staff() -> String:
 		"• Tecnico di Laboratorio: Laboratorio, Radar, Serra, Stabilizzatore.",
 		"• Tecnico Hangar: Hangar (senza, il Robot non parte) e Officina.",
 		"• Medico: Infermeria.",
-		"• Addetto Sicurezza: accorre contro gli intrusi, elimina i parassiti, e nella stanza dove sta un colpo fa il 20% di danni in meno.",
+		"• Addetto Sicurezza: sta in Guardiola, fa le ronde e accorre contro gli intrusi. Mandato in un'altra stanza elimina i parassiti, e lì un colpo fa il 20% di danni in meno.",
 		"• Pilota: guida il Robot. Si assegna con «→ Robot».",
 		"",
 		"Ogni livello di Alloggi dà %d letti: senza letti non puoi assumere." % StaffManager.BEDS_PER_LEVEL,

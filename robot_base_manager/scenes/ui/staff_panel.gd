@@ -167,6 +167,8 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 		places.append("%s (ID %d), da %d s" % [RoomData.RoomType.keys()[room.type].capitalize(), room.id,
 			staff.room_cycles * ResourceManager.BASE_PRODUCTION_INTERVAL])
 	assign_label.text = "📍 " + (" · ".join(places) if not places.is_empty() else "Non assegnato")
+	if GameState.patrols.has(staff.id):
+		assign_label.text += " — di ronda"
 	if ShiftManager.describe(staff) != "":
 		assign_label.text += " — ☕ " + ShiftManager.describe(staff)
 		assign_label.add_theme_color_override("font_color", UiPalette.INFO)

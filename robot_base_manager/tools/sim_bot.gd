@@ -166,6 +166,8 @@ var with_raids := true           # raids=no: si gioca senza, per confronto
 
 ## I cinque secondi di un ciclo, a passi della simulazione.
 func _play_raid() -> void:
+	for i in 10:
+		view.patrol_manager.step(ResourceManager.BASE_PRODUCTION_INTERVAL / 10.0)
 	if not RaidManager.is_active() or view._combat_view != null:
 		_raid_time = 0.0
 		return
@@ -661,7 +663,7 @@ func _trade() -> void:
 		view.base_manager.sell("leghe", 50)
 
 
-## Contro le incursioni: Addetti Sicurezza (uno dopo i primi scontri, poi di più) e, nei corridoi
+## Contro le incursioni: una Guardiola con gli Addetti Sicurezza (uno dopo i primi scontri, poi di più) e, nei corridoi
 ## illuminati, una torretta ogni quattro caselle con accanto una porta blindata.
 func _defences() -> bool:
 	var fought := FightPlan.fights_fought()
@@ -669,14 +671,18 @@ func _defences() -> bool:
 		return false
 	var graph: BaseGraph = GameState.base_graph
 	var guards := GameState.staff.filter(func(s): return s.role == StaffData.Role.ADDETTO_SICUREZZA)
+	var houses := _rooms(RoomData.RoomType.GUARDIOLA)
+	var limit := GameData.max_rooms(GameState.base_type)
+	if houses.is_empty() and (limit == -1 or graph.nodes.size() < limit):
+		return _build_or_upgrade(RoomData.RoomType.GUARDIOLA)
+	# Senza posto per una Guardiola (Fortezza) stanno nella stanza con più uscite sui corridoi
+	var posts: Array = houses if not houses.is_empty() else graph.nodes.values().filter(func(r): return r.type not in RoomData.CARE_ROOMS and not r.breached)
+	posts.sort_custom(func(a, b): return graph.doors_of(a.id).size() > graph.doors_of(b.id).size())
 	for s: StaffData in guards:
-		if s.assigned_room_id == -1 and s.post_room_id == -1:
-			var posts: Array = graph.nodes.values().filter(func(r): return r.type not in RoomData.CARE_ROOMS and not r.breached)
-			# Uno per stanza: insieme litigherebbero più facilmente, e sparsi coprono più base
-			var crowd := func(r): return _conflicts(s, r.id) * 100 + guards.filter(func(g): return g.post_room_id == r.id).size() * 10 - graph.doors_of(r.id).size()
-			posts.sort_custom(func(a, b): return crowd.call(a) < crowd.call(b))
-			if not posts.is_empty() and view.staff_manager.assign_to_room(s, posts[0].id):
-				return true
+		if s.assigned_room_id == -1 and s.post_room_id == -1 and not posts.is_empty() and view.staff_manager.assign_to_room(s, posts[0].id):
+			return true
+	if not houses.is_empty() and guards.size() >= StaffRules.max_workers(houses[0]) and guards.size() < clampi(1 + fought / 6, 1, 4):
+		return _upgrade(houses[0])
 	if guards.size() < clampi(1 + fought / 6, 1, 4):
 		if view.staff_manager.get_current_count() >= view.staff_manager.get_max_capacity():
 			return _can_pay_one_more() and _build_or_upgrade(RoomData.RoomType.ALLOGGI)

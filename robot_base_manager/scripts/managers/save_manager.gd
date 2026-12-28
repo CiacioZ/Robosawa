@@ -263,6 +263,7 @@ func deserialize_state(data: Dictionary) -> bool:
 	_deserialize_world(data.get("world", {}))
 	var raid: Variant = str_to_var(str(data.get("raid", "{}")))
 	GameState.raid = raid if raid is Dictionary else {}
+	GameState.patrols = {}
 	GameState.raid_in = int(data.get("raid_in", RaidManager.EVERY[0]))
 	# Trama e statistiche: i numeri tornano interi, i flag booleani
 	GameState.story = StoryManager.new_story()

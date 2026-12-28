@@ -1808,6 +1808,34 @@ func test_the_pause_stops_the_raiders():
 	assert_lt(GameState.raid["left"], left)
 
 
+func test_guards_leave_the_guardhouse_on_patrol():
+	_raid_base()
+	_view.patrol_manager.set_process(false)
+	_place("quarters", Vector2i(0, 1))
+	_place("generator", Vector2i(3, 1))
+	_view._stop_building()
+	var house := _place("guardhouse", Vector2i(13, 0))
+	assert_ne(house, -1)
+	var guard: StaffData = _view.staff_manager.recruit("ADDETTO_SICUREZZA")
+	assert_true(_view.staff_manager.assign_to_room(guard, house))
+	GameState.base_graph.nodes[house].powered = true
+	for i in 100:
+		_view.patrol_manager.step(0.1)
+	assert_true(GameState.patrols.has(guard.id))
+	await wait_physics_frames(4)      # un giro di disegno con la ronda sulla mappa
+	var hits: Array = _view.section_view._people_hits.filter(func(h): return guard.name in h[1])
+	assert_eq(hits.size(), 1, "Drawn once, in the corridor")
+	assert_string_contains(hits[0][1], "ronda")
+	_view._on_room_selected(house)
+	assert_string_contains(_view.info_label.text, "Di ronda: 1")
+	_view.patrol_manager.set_process(true)
+	_view.set_time_paused(true)
+	var actor: Dictionary = GameState.patrols[guard.id].duplicate(true)
+	await wait_physics_frames(10)
+	assert_eq(var_to_str(GameState.patrols[guard.id]), var_to_str(actor), "Paused: nobody moves")
+	_view.set_time_paused(false)
+
+
 func test_every_raid_sound_exists():
 	_raid_base()
 	for who in _view.RAID_SOUNDS:

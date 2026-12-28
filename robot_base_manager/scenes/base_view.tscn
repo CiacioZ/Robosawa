@@ -445,6 +445,11 @@ layout_mode = 2
 tooltip_text = "Rapporto d'intelligence sul prossimo nemico. Lv1: famiglia e livello. Lv2: abilità e adattamenti. Lv3: 30 s in più per lanciare il Robot. Funziona solo acceso e alimentato."
 text = "Radar (35⚙️) — intelligence"
 
+[node name="BuildGuardhouse" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
+layout_mode = 2
+tooltip_text = "La stanza degli Addetti Sicurezza: 2 per livello. Fanno la ronda nei corridoi, si appostano quando si avvicina una trivella, e sono equipaggiati meglio contro gli intrusi."
+text = "Guardiola — Addetti Sicurezza"
+
 [node name="BuildBar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=177587595]
 layout_mode = 2
 tooltip_text = "−5 Stress a ciclo. Dopo 30 s di fila si comincia a esagerare: −1 Salute a ciclo."

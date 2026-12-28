@@ -1,6 +1,6 @@
 # staff_rules.gd - Personale minimo e massimo delle stanze
 # Le stanze di lavoro non funzionano da sole: serve almeno MIN_WORKERS addetti del
-# ruolo giusto, e non ne entrano più di MAX_WORKERS. L'Infermeria cura solo con un
+# ruolo giusto, e non ne entrano più di MAX_WORKERS (di più in Guardiola). L'Infermeria cura solo con un
 # Medico. Le stanze di cura (Alloggi, Bar, Biblioteca, Sala Giochi, Giardino Zen)
 # funzionano da sole ma hanno un numero massimo di posti. Chi è assegnato a una
 # stanza senza esserne l'addetto (Piloti in attesa, Addetti Sicurezza, Manutentori
@@ -10,6 +10,8 @@ extends RefCounted
 
 const MIN_WORKERS := 1
 const MAX_WORKERS := 3
+## Nella Guardiola ne stanno di più, e dipende dal livello
+const GUARDS_PER_LEVEL := 2
 ## Resa in più per ogni addetto oltre il primo (produzione, smaltimento, Biomassa, cure)
 const EXTRA_WORKER_BONUS := 0.25
 
@@ -25,6 +27,7 @@ const WORKERS := {
 	RoomData.RoomType.HANGAR: StaffData.Role.TECNICO_HANGAR,
 	RoomData.RoomType.OFFICINA: StaffData.Role.TECNICO_HANGAR,
 	RoomData.RoomType.INFERMERIA: StaffData.Role.MEDICO,
+	RoomData.RoomType.GUARDIOLA: StaffData.Role.ADDETTO_SICUREZZA,
 }
 
 ## Posti per livello nelle stanze di cura (nell'Infermeria i Medici non occupano posti)
@@ -50,6 +53,11 @@ const ROLE_NAMES := {
 ## stanze senza personale: la suite le spegne (tests/pre_run_hook.gd) e le riaccende
 ## solo dove le verifica.
 static var enforced := true
+
+
+## Quanti addetti ci stanno al massimo.
+static func max_workers(room: RoomData) -> int:
+	return GUARDS_PER_LEVEL * room.level if room.type == RoomData.RoomType.GUARDIOLA else MAX_WORKERS
 
 
 static func needs_staff(type: int) -> bool:
@@ -122,8 +130,9 @@ static func capacity_error(staff: StaffData, room: RoomData) -> String:
 	if not enforced or staff.assigned_room_id == room.id or staff.post_room_id == room.id:
 		return ""
 	if is_worker(staff, room):
-		if posted_count(room) >= MAX_WORKERS:
-			return "%s al completo: al massimo %d addetti" % [room_name(room.type), MAX_WORKERS]
+		if posted_count(room) >= max_workers(room):
+			return "%s al completo: al massimo %d addetti%s" % [room_name(room.type), max_workers(room),
+				", poi va potenziata" if room.type == RoomData.RoomType.GUARDIOLA and room.can_upgrade() else ""]
 		return ""
 	var limit := seats(room)
 	if limit >= 0 and occupants(room) >= limit:
@@ -134,7 +143,7 @@ static func capacity_error(staff: StaffData, room: RoomData) -> String:
 ## Testo per la scheda della stanza, es. "Addetti: 1/3 Manutentore (minimo 1)".
 static func describe(room: RoomData) -> String:
 	if needs_staff(room.type):
-		var text := "Addetti: %d/%d %s (minimo %d)" % [worker_count(room), MAX_WORKERS,
+		var text := "Addetti: %d/%d %s (minimo %d)" % [worker_count(room), max_workers(room),
 			ROLE_NAMES[worker_role(room.type)], MIN_WORKERS]
 		var away := posted_count(room) - worker_count(room)
 		if away > 0:

@@ -101,5 +101,5 @@ static func defenders() -> String:
 	for found: Array in [[guards, "1 Addetto Sicurezza", "%d Addetti Sicurezza"], [turrets, "1 torretta accesa", "%d torrette accese"], [doors, "1 porta blindata", "%d porte blindate"]]:
 		if found[0] > 0:
 			parts.append(found[1] if found[0] == 1 else found[2] % found[0])
-	return "Nessuno può fermarli: assegna degli Addetti Sicurezza, o costruisci torrette nei corridoi." if parts.is_empty() \
+	return "Nessuno può fermarli: servono Addetti Sicurezza (meglio se in una Guardiola) o torrette nei corridoi." if parts.is_empty() \
 		else "Pronti a fermarli: %s." % ", ".join(parts)

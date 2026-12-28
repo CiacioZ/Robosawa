@@ -724,7 +724,7 @@ func _paint_people(layer: SectionLayer) -> void:
 		return
 	var by_room := {}
 	for s in GameState.staff:
-		if graph.nodes.has(s.assigned_room_id) and not GameState.raid.get("guards", {}).has(s.id):
+		if graph.nodes.has(s.assigned_room_id) and not GameState.raid.get("guards", {}).has(s.id) and not GameState.patrols.has(s.id):
 			by_room.get_or_add(s.assigned_room_id, []).append(s)
 	for id in by_room:
 		var room: RoomData = graph.nodes[id]
@@ -741,8 +741,14 @@ func _paint_people(layer: SectionLayer) -> void:
 				"%s (%s) — %s" % [p["staff"].name, StaffRules.ROLE_NAMES[p["staff"].role], StaffVisuals.describe(p["staff"], room)]])
 	for found: Array in raid_art.draw_guards(layer, _anim_time):
 		_people_hits.append([_on_screen(found[0]), "%s (%s) — %s · Salute %d" % [found[1].name, StaffRules.ROLE_NAMES[found[1].role],
-			"si ritira" if GameState.raid["guards"][found[1].id]["state"] == "torna" else "accorre", found[1].salute]])
+			_guard_task(found[1].id), found[1].salute]])
 	_raider_boxes = raid_art.draw_units(layer, _anim_time).map(func(found): return [_on_screen(found[0]), found[1]])
+
+
+static func _guard_task(id: int) -> String:
+	if GameState.patrols.has(id):
+		return "è di ronda" if GameState.patrols[id]["state"] == "ronda" else "torna in Guardiola"
+	return { "torna": "si ritira", "apposta": "si apposta" }.get(GameState.raid["guards"][id]["state"], "accorre")
 
 
 ## Da pixel d'arte a punti di questo riquadro.

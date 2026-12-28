@@ -42,7 +42,7 @@ static func describe(s: StaffData, room: RoomData) -> String:
 	var act := activity(s, room)
 	match act:
 		"":
-			return "lavora"
+			return "è pronto in Guardiola" if room.type == RoomData.RoomType.GUARDIOLA else "lavora"
 		"seduto":
 			return "è sotto shock"
 		"folle":

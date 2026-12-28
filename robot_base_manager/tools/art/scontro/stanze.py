@@ -76,7 +76,7 @@ def console(s,x,z,w,mat='acc2',sch='gC',t=0.0,h=9.0):
     n=max(int(w/4),1)
     for i in range(n): s.box(x+1.6+i*(w-3)/n,h+0.9,z+1.0,1.7,0.8,1.6,('gR','gY','gG','gC')[(i+int(t*4))%4],r=0.2)
     schermo(s,x+w*0.12,h+2.6,z+5,w*0.76,8.4,sch,onda(t))
-# ============================================================ le sedici stanze
+# ============================================================ le diciassette stanze
 def generatore(t,tesi=0):
     s=St(2); guscio(s,'muro','pav','trave',lampade=(20,)); c=('gG','gM','gT','gY','gV','gR')[tesi]; a=2*np.pi*t; pul=0.5+0.5*np.sin(a)
     for y in(28,33): s.hcyl(0,y,36,1.7,62,'ram' if y<30 else 'acc'); 
@@ -311,12 +311,34 @@ def hangar(t,tipo='titano',robot=False):
     s.box(98,0,10,14,8,9,'ros',r=1.0); s.box(99,8,11,12,4,7,'ros',r=1.0); s.box(4,0,24,14,10,9,'acc2',r=1.0,pat=pannelli(7,5)); schermo(s,5,11,28,12,8,'gC',onda(t))
     for x in(38,74): s.box(x-7,(s.top)/C14-3.4,8,14,2.2,8,'gW',r=0.6); s.luce(x,s.top-4,44,'#fff0d0','lampada')
     return s
-COL=dict(GENERATORE='#8a6a2c',LABORATORIO='#3a6494',HANGAR='#586474',ALLOGGI='#6a527e',OFFICINA='#86583a',BAR='#743a4c',INFERMERIA='#5c9a92',ACCUMULATORE='#7c7230',DEPOSITO_SCORIE='#586c34',SERRA='#4c7044',STABILIZZATORE='#57427c',BIBLIOTECA='#74553a',SALA_GIOCHI='#4c3c78',GIARDINO_ZEN='#8c7a58',RADAR='#2c5a68',FONDERIA='#6e4034')
-TRV=dict(GENERATORE='#c8942a',LABORATORIO='#3a7cc4',HANGAR='#7c8898',ALLOGGI='#8a62b4',OFFICINA='#b86a34',BAR='#c44a70',INFERMERIA='#3ea292',ACCUMULATORE='#c4b434',DEPOSITO_SCORIE='#74a02c',SERRA='#46903e',STABILIZZATORE='#7a4cc8',BIBLIOTECA='#8a6038',SALA_GIOCHI='#d07a34',GIARDINO_ZEN='#5ea268',RADAR='#2e9ab6',FONDERIA='#cc5024')
+def guardiola(t):
+    """i monitor che guardano i corridoi, la rastrelliera, gli armadietti coi baschi e lo scudo"""
+    s=St(2); guscio(s,'muro','pav','trave',wp=pannelli(16,11),lampade=(96,),fascia=(3.4,1.2,'oro')); a=2*np.pi*t
+    # la parete dei monitor: sei corridoi, in uno passa una ronda
+    s.box(28,8.4,33,52,22.6,4,'scu',r=1.0); k=0
+    for y in(20.2,10.0):
+        for x in(29.6,46.4,63.2):
+            q=k; d=((t+q*0.17)%1)*18-9
+            def vista(px,py,q=q,d=d): return [('gT' if q%2 else 'gC',(np.abs(py+3.2)<0.5)|(np.abs(py-2.8)<0.4)|((np.abs(px-5)<0.4)&(py>-3))),('gW',(q in(1,3))&(np.abs(px-d)<0.9)&(py<0.6)&(py>-3.0)),('gR',(q==4)&(np.hypot(px+5.4,py-2.2)<0.9)&(np.sin(a)>0))]
+            schermo(s,x,y,31.4,15.2,9.4,'scuV',vista,d=1.8); k+=1
+    s.luce(54,24,40,'#58e8d0','pulsa')
+    # la scrivania con i comandi e la radio
+    s.box(29,0,17,50,7.4,10,'acc2',r=1.0,pat=pannelli(12.5,8)); s.box(28,7.2,16,52,1.7,12,'scu',r=0.5); [s.box(33+i*4.4,8.6,18,2.4,0.9,2.2,('gR','gY','gC','gG','gY')[(i+int(t*8))%5],r=0.2) for i in range(5)]
+    s.box(62,8.8,19,9,4.6,5,'nero',r=0.8); s.box(63.4,10,18.4,4.2,1.8,1,'gO',r=0.2); s.limb((70,13,21),(71.6,18,21),0.4,0.3,'acc')
+    # la rastrelliera
+    s.box(4,9,36,20,22,2,'leg2',r=0.6); s.box(4,12,34.4,20,1.8,2,'acc2',r=0.4); s.box(4,24,34.4,20,1.8,2,'acc2',r=0.4)
+    for i in range(4): x=6.6+i*4.8; s.box(x-0.8,10.4,33.6,1.9,7.0,1.8,'leg',r=0.6); s.box(x-0.5,17.0,33.6,1.3,11.6,1.5,'nero',r=0.4); s.box(x-0.9,17.8,33.2,2.1,2.8,1.8,'acc',r=0.4)
+    s.box(3,0,24,20,8.6,11,'ver',r=0.6,pat=pannelli(10,9)); s.box(10,4,23.4,6,1.2,1,'oro',r=0.3)
+    # gli armadietti, coi baschi sopra, e lo scudo appoggiato
+    for i in range(3): x=84+i*8.6; s.box(x,0,29,8,23,10,'blu',r=0.5); s.box(x+1.6,18,28.4,4.8,0.8,1,'scu',r=0.1); s.box(x+1.6,16,28.4,4.8,0.8,1,'scu',r=0.1); s.box(x+5.6,10,28.2,0.9,2.6,0.8,'oro',r=0.2); s.ell(x+4,24.4,32,3.6,1.7,3.0,'ros'); s.ell(x+5.8,24.6,29.2,0.9,0.9,0.5,'oro')
+    s.box(97,0.4,19,11,19,2.2,'bia',r=2.4,pat=dipinto(lambda x,y:[('blu',(np.abs(y-3.5)<1.6)|(np.abs(x)<1.1)&(y<2.0)),('ve',(np.abs(y-6.6)<1.2)&(np.abs(x)<3.2))]))
+    return s
+COL=dict(GUARDIOLA='#46536e',GENERATORE='#8a6a2c',LABORATORIO='#3a6494',HANGAR='#586474',ALLOGGI='#6a527e',OFFICINA='#86583a',BAR='#743a4c',INFERMERIA='#5c9a92',ACCUMULATORE='#7c7230',DEPOSITO_SCORIE='#586c34',SERRA='#4c7044',STABILIZZATORE='#57427c',BIBLIOTECA='#74553a',SALA_GIOCHI='#4c3c78',GIARDINO_ZEN='#8c7a58',RADAR='#2c5a68',FONDERIA='#6e4034')
+TRV=dict(GUARDIOLA='#4a6690',GENERATORE='#c8942a',LABORATORIO='#3a7cc4',HANGAR='#7c8898',ALLOGGI='#8a62b4',OFFICINA='#b86a34',BAR='#c44a70',INFERMERIA='#3ea292',ACCUMULATORE='#c4b434',DEPOSITO_SCORIE='#74a02c',SERRA='#46903e',STABILIZZATORE='#7a4cc8',BIBLIOTECA='#8a6038',SALA_GIOCHI='#d07a34',GIARDINO_ZEN='#5ea268',RADAR='#2e9ab6',FONDERIA='#cc5024')
 PV=dict(ALLOGGI='#5a4a5c',BAR='#6a3440',INFERMERIA='#a8c4c0',LABORATORIO='#8aa2b4',BIBLIOTECA='#7c5232',SALA_GIOCHI='#5a3f7c',GIARDINO_ZEN='#d6c492',SERRA='#64785c')
 def mats(k):
     M=dict(COM); M['muro']=T(COL[k],0.0,0.85,lo=0.34,hi=1.18); M['pav']=T(PV.get(k,'#5c646c'),0.2,0.8,lo=0.34,hi=1.2); M['trave']=T(TRV[k],0.8); M['na']=T('#245079',1.0); M['mat']=T('#8c4a34',0.3); M['scuV']=Mat(['#06281e','#083226','#0b4030','#0e4a38','#125a44','#186a50'],glow=True); M['carta']=Mat(['#6a5638','#a08a5c','#d8c08a','#f2dfae','#fbeec8','#fff8e0'],glow=False,spec=0); return M
-FUN=dict(GENERATORE=generatore,LABORATORIO=laboratorio,HANGAR=hangar,ALLOGGI=alloggi,OFFICINA=officina,BAR=bar,INFERMERIA=infermeria,ACCUMULATORE=accumulatore,DEPOSITO_SCORIE=deposito,SERRA=serra,STABILIZZATORE=stabilizzatore,BIBLIOTECA=biblioteca,SALA_GIOCHI=giochi,GIARDINO_ZEN=zen,RADAR=radar,FONDERIA=fonderia)
+FUN=dict(GUARDIOLA=guardiola,GENERATORE=generatore,LABORATORIO=laboratorio,HANGAR=hangar,ALLOGGI=alloggi,OFFICINA=officina,BAR=bar,INFERMERIA=infermeria,ACCUMULATORE=accumulatore,DEPOSITO_SCORIE=deposito,SERRA=serra,STABILIZZATORE=stabilizzatore,BIBLIOTECA=biblioteca,SALA_GIOCHI=giochi,GIARDINO_ZEN=zen,RADAR=radar,FONDERIA=fonderia)
 def disegna(k,t,ss=4,**o):
     s=FUN[k](t,**o); im=render(s.m,mats(k),s.W,s.H,(0,s.H-FONDO),0,pitch=PIT,ss=ss,rim=0.62,key=KEY,sun=SUN,outline=False); R=mats(k)['trave'].ramp; W=s.W
     im[:TRAVE,:,:3]=R[2]; im[0,:,:3]=R[4]; im[1,:,:3]=R[3]; im[TRAVE-2,:,:3]=R[1]; im[TRAVE-1,:,:3]=R[0]; im[:TRAVE,0,:3]=R[1]; im[:TRAVE,W-1,:3]=R[1]; im[...,3]=255

@@ -165,5 +165,30 @@ func sees(a: Vector2i, b: Vector2i, through := false) -> bool:
 	return through or a == b or not _graph.is_sealed(b)
 
 
+## Il pavimento di una stanza: lì si lavora, e lì si torna.
+static func floor_cells(id: int) -> Array:
+	var room: RoomData = GameState.base_graph.nodes.get(id)
+	if room == null:
+		return []
+	var floor_y := room.position.y + room.get_height() - 1
+	return range(room.get_width()).map(func(x): return Vector2i(room.position.x + x, floor_y))
+
+
+## Un tratto di strada da cell verso next (caselle vicine). Ritorna false se la strada non c'è più.
+static func advance(actor: Dictionary, speed: float, dt: float, map: RaidMap) -> bool:
+	if actor["next"] != actor["cell"] and actor["next"] not in map.links.get(actor["cell"], []):
+		actor["next"] = actor["cell"]
+		actor["t"] = 0.0
+		return false
+	actor["doing"] = "cammina"
+	if actor["next"].x != actor["cell"].x:
+		actor["face"] = signi(actor["next"].x - actor["cell"].x)
+	actor["t"] += speed * dt / (1.0 if actor["next"].y == actor["cell"].y else UP_COST)
+	if actor["t"] >= 1.0:
+		actor["cell"] = actor["next"]
+		actor["t"] = 0.0
+	return true
+
+
 func room_at(cell: Vector2i) -> int:
 	return rooms.get(cell, -1)

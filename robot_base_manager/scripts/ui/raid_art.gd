@@ -89,6 +89,13 @@ static func _aside(id: int, actor: Dictionary) -> float:
 	return 0.0 if _on_stairs(actor) else [0.0, -9.0, 8.0, -16.0, 15.0, -4.0, 12.0, -12.0][id % 8]
 
 
+## Le guardie ferme nella stessa casella si mettono in fila, una accanto all'altra.
+static func _in_line(guards: Dictionary, id: int) -> float:
+	var here := guards.keys().filter(func(g): return guards[g]["cell"] == guards[id]["cell"] and guards[g]["next"] == guards[g]["cell"])
+	here.sort()
+	return (here.find(id) - (here.size() - 1) / 2.0) * minf(13.0, 44.0 / here.size())
+
+
 static func info(key: String) -> Dictionary:
 	return PixelArt.spec().get("raids", {}).get(key, {})
 
@@ -148,22 +155,26 @@ func draw_drill(ci: CanvasItem, now: float) -> void:
 
 # --- Chi si muove ---
 
-## Gli Addetti Sicurezza fuori dalla loro stanza. Ritorna i riquadri [Rect2, persona].
+## Gli Addetti Sicurezza fuori dalla loro stanza, di ronda o contro gli intrusi. Ritorna i riquadri [Rect2, persona].
 func draw_guards(ci: CanvasItem, now: float) -> Array:
 	var boxes := []
 	var guards: Dictionary = GameState.raid.get("guards", {})
 	for s: StaffData in GameState.staff:
-		if not guards.has(s.id):
+		var patrol := GameState.patrols.has(s.id)
+		if not patrol and not guards.has(s.id):
 			continue
-		var guard: Dictionary = guards[s.id]
+		var guard: Dictionary = GameState.patrols[s.id] if patrol else guards[s.id]
 		var at := feet(guard) + Vector2(_aside(s.id, guard) * 0.6, 0)
+		if not patrol and guard["cell"] == guard["next"]:
+			at.x = feet(guard).x + _in_line(guards, s.id)
 		var pose := { "cammina": "cammina", "spara": "mira" }.get(guard["doing"], "guardia") as String
-		var frame := int(now * (10.0 if pose == "cammina" else 5.0) + s.id)
+		var frame := int(now * (6.0 if patrol else 10.0 if pose == "cammina" else 5.0) + s.id)
 		if pose == "mira":
 			frame = 1 if guard["cool"] > RaidManager.GUARD_EVERY - 0.12 else 0
 		StaffVisuals.draw_person(ci, s, pose, frame, at.round(), _facing(guard))
 		var box := Rect2(at + Vector2(-8, -32), Vector2(16, 33))
-		_bar(ci, Vector2(at.x, at.y - 37), s.salute / 100.0, Color("#6fe08a") if s.salute > 50 else Color("#ffb347"))
+		if not patrol:
+			_bar(ci, Vector2(at.x, at.y - 37), s.salute / 100.0, Color("#6fe08a") if s.salute > 50 else Color("#ffb347"))
 		boxes.append([box, s])
 	return boxes
 

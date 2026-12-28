@@ -868,6 +868,73 @@
     48
    ]
   },
+  "GUARDIOLA": {
+   "frames": 8,
+   "fps": 8,
+   "image": "base/stanze/guardiola.png",
+   "varianti": 1,
+   "lights": [
+    [
+     [
+      96,
+      14,
+      34,
+      "#ffe2b0",
+      "lampada"
+     ],
+     [
+      54,
+      25,
+      40,
+      "#58e8d0",
+      "pulsa"
+     ]
+    ]
+   ],
+   "spots": [
+    {
+     "x": 42,
+     "y": 47,
+     "face": -1,
+     "pose": "pc"
+    },
+    {
+     "x": 66,
+     "y": 47,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 12,
+     "y": 48,
+     "face": 1,
+     "pose": "chiave"
+    },
+    {
+     "x": 84,
+     "y": 48,
+     "face": -1,
+     "pose": "guardia"
+    },
+    {
+     "x": 54,
+     "y": 48,
+     "face": 1,
+     "pose": "cartella"
+    },
+    {
+     "x": 26,
+     "y": 48,
+     "face": 1,
+     "pose": "guardia"
+    }
+   ],
+   "walk": [
+    10,
+    101,
+    48
+   ]
+  },
   "HANGAR": {
    "frames": 8,
    "fps": 8,

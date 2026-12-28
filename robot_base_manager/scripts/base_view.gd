@@ -14,6 +14,7 @@ const BUILD_TYPES := {
 	"workshop": RoomData.RoomType.OFFICINA,
 	"foundry": RoomData.RoomType.FONDERIA,
 	"radar": RoomData.RoomType.RADAR,
+	"guardhouse": RoomData.RoomType.GUARDIOLA,
 	"bar": RoomData.RoomType.BAR,
 	"infirmary": RoomData.RoomType.INFERMERIA,
 	"battery": RoomData.RoomType.ACCUMULATORE,
@@ -51,6 +52,7 @@ var world_manager: WorldManager
 var _checking_structure := false
 var damage_manager: DamageManager
 var raid_manager: RaidManager
+var patrol_manager: PatrolManager
 var save_manager: SaveManager
 var tutorial_manager: TutorialManager
 var advisor: AdvisorManager
@@ -174,6 +176,7 @@ func _ready() -> void:
 	%BuildPanel/Grid/BuildWorkshop.pressed.connect(func(): _build_room("workshop"))
 	%BuildPanel/Grid/BuildFoundry.pressed.connect(func(): _build_room("foundry"))
 	%BuildPanel/Grid/BuildRadar.pressed.connect(func(): _build_room("radar"))
+	%BuildPanel/Grid/BuildGuardhouse.pressed.connect(func(): _build_room("guardhouse"))
 	%BuildPanel/Grid/BuildBar.pressed.connect(func(): _build_room("bar"))
 	%BuildPanel/Grid/BuildInfirmary.pressed.connect(func(): _build_room("infirmary"))
 	%BuildPanel/Grid/BuildBattery.pressed.connect(func(): _build_room("battery"))
@@ -450,6 +453,11 @@ func _init_managers() -> void:
 	raid_manager.hold = func(): return _combat_view != null or _closing_view != null
 	add_child(raid_manager)
 
+	patrol_manager = PatrolManager.new()
+	patrol_manager.name = "PatrolManager"
+	patrol_manager.hold = raid_manager.hold
+	add_child(patrol_manager)
+
 	save_manager = SaveManager.new()
 	save_manager.name = "SaveManager"
 	add_child(save_manager)
@@ -576,7 +584,7 @@ func _connect_signals() -> void:
 ## Pulsanti di costruzione nel pannello → chiave di BUILD_TYPES
 const _BUILD_BUTTONS := {
 	"BuildLab": "lab", "BuildGenerator": "generator", "BuildHangar": "hangar",
-	"BuildQuarters": "quarters", "BuildWorkshop": "workshop", "BuildFoundry": "foundry", "BuildRadar": "radar", "BuildBar": "bar",
+	"BuildQuarters": "quarters", "BuildWorkshop": "workshop", "BuildFoundry": "foundry", "BuildRadar": "radar", "BuildGuardhouse": "guardhouse", "BuildBar": "bar",
 	"BuildInfirmary": "infirmary", "BuildLibrary": "library", "BuildGameRoom": "game_room",
 	"BuildZenGarden": "zen_garden", "BuildBattery": "battery", "BuildWaste": "waste",
 	"BuildGreenhouse": "greenhouse", "BuildStabilizer": "stabilizer"
@@ -2293,6 +2301,8 @@ func _update_info_panel() -> void:
 	if _ROOM_EFFECTS.has(room.type):
 		power_text += "\n" + _ROOM_EFFECTS[room.type]
 	# Personale minimo e massimo (o posti, nelle stanze di cura)
+	if room.type == RoomData.RoomType.GUARDIOLA:
+		power_text += "\n" + PatrolManager.describe(room)
 	if StaffRules.describe(room) != "":
 		power_text += "\n" + StaffRules.describe(room)
 	if not StaffRules.is_staffed(room):
@@ -2393,6 +2403,7 @@ func set_time_paused(paused: bool) -> void:
 	resource_manager.set_process(not paused)
 	damage_manager.set_process(not paused)
 	raid_manager.set_process(not paused)
+	patrol_manager.set_process(not paused)
 	hud.show_paused(paused)
 
 

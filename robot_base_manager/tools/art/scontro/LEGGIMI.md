@@ -36,7 +36,7 @@ Per la base (tre minuti in tutto):
                               # export_base.py BAR SERRA, export_base.py personale
     python3 installa_base.py  # copia in assets/art/base e aggiorna art.json
 
-* `stanze.py` — le 16 stanze: una funzione per stanza, che disegna i mobili nel tempo `t` (da 0 a 1,
+* `stanze.py` — le 17 stanze: una funzione per stanza, che disegna i mobili nel tempo `t` (da 0 a 1,
   un giro dell'animazione) e dice dove sono le luci (`s.luce`). Il colore di pareti e trave è in
   `COL` e `TRV`. `python3 stanze.py BAR` fa solo un'anteprima.
 * `posti.py` — dove stanno le persone in ogni stanza, i letti e dove passeggia chi aspetta.

@@ -61,6 +61,8 @@ var base_travel: Dictionary = {}
 # Incursioni nella base, vedi RaidManager: quella in corso e tra quanti attacchi arriva la prossima
 var raid: Dictionary = {}
 var raid_in: int = 0
+## Guardie di ronda, vedi PatrolManager (non salvato: ripartono dalla Guardiola)
+var patrols: Dictionary = {}
 
 # Trama (GDD §6.4) e statistiche della partita, vedi StoryManager
 var story: Dictionary = {}
@@ -164,6 +166,7 @@ func start_new_game(prof_name: String, energy: GameData.EnergyType, base: GameDa
 	}
 
 	raid = {}
+	patrols = {}
 	raid_in = RaidManager.FIRST_AFTER
 	EnemyManager.plan_next()
 	WorldManager.init_world()

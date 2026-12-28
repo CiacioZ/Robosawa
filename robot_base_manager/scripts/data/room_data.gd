@@ -3,7 +3,7 @@ class_name RoomData
 extends Resource
 
 # Nuovi tipi sempre in coda: i salvataggi memorizzano il tipo come intero
-enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA }
+enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA, GUARDIOLA }
 
 @export var id: int
 @export var type: RoomType
@@ -59,7 +59,8 @@ const BASE_COSTS := {
 	RoomType.SALA_GIOCHI: 10,
 	RoomType.GIARDINO_ZEN: 15,
 	RoomType.RADAR: 20,
-	RoomType.FONDERIA: 15
+	RoomType.FONDERIA: 15,
+	RoomType.GUARDIOLA: 15
 }
 const FUNDS_COSTS := {
 	RoomType.GENERATORE: 15,
@@ -77,7 +78,8 @@ const FUNDS_COSTS := {
 	RoomType.SALA_GIOCHI: 40,
 	RoomType.GIARDINO_ZEN: 45,
 	RoomType.RADAR: 30,
-	RoomType.FONDERIA: 20
+	RoomType.FONDERIA: 20,
+	RoomType.GUARDIOLA: 25
 }
 
 ## Larghezza in caselle nella vista in sezione (GDD §2, da 1 a 4)
@@ -97,11 +99,13 @@ const WIDTH := {
 	RoomType.SALA_GIOCHI: 3,
 	RoomType.GIARDINO_ZEN: 4,
 	RoomType.RADAR: 2,
-	RoomType.FONDERIA: 3
+	RoomType.FONDERIA: 3,
+	RoomType.GUARDIOLA: 2
 }
 ## Livello massimo delle stanze che non arrivano a 5 (GDD §2.3: Radar Lv1-3)
 const MAX_LEVELS := {
-	RoomType.RADAR: 3
+	RoomType.RADAR: 3,
+	RoomType.GUARDIOLA: 3
 }
 const DEFAULT_MAX_LEVEL := 5
 ## Altezza in piani: l'Hangar Verticale è la spina dorsale della base, le altre stanze stanno su un piano
@@ -137,7 +141,8 @@ const LOAD_KW := {
 	RoomType.SALA_GIOCHI: 3.0,
 	RoomType.GIARDINO_ZEN: 1.0,
 	RoomType.RADAR: 3.0,
-	RoomType.FONDERIA: 4.0
+	RoomType.FONDERIA: 4.0,
+	RoomType.GUARDIOLA: 1.0
 }
 ## Energia (⚡) che ogni stanza consuma a ciclo per kW di carico: le stanze più potenti
 ## costano di più. Generatori e Accumulatori non consumano.

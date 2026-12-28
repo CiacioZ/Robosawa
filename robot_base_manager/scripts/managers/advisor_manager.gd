@@ -48,7 +48,7 @@ func _advice() -> Array:
 			"text": "Lì non passa più nessuno, e le canaline che ci correvano sono tranciate. Lo riapre un Manutentore che non ha altro da riparare, da qualunque stanza: ci mette un po'. Con un secondo percorso, la prossima volta l'ala resta raggiungibile." },
 		{ "id": "difese", "title": "La base è indifesa", "page": "difese",
 			"when": func(): return GameState.raid_in <= 2 and FightPlan.fights_fought() >= 2 and not RaidManager.is_active() and _defenceless(),
-			"text": "Prima o poi una trivella aliena bucherà una parete della base, per sabotare o per rubare. Assegna un Addetto Sicurezza o due a stanze da cui si raggiungono i corridoi: accorreranno da soli. Una 🎯 torretta in un corridoio illuminato aiuta parecchio." },
+			"text": "Prima o poi una trivella aliena bucherà una parete della base, per sabotare o per rubare. Costruisci una Guardiola e assumi un paio di Addetti Sicurezza: faranno la ronda nei corridoi e accorreranno da soli. Una 🎯 torretta in un corridoio illuminato aiuta parecchio." },
 		{ "id": "leghe_finite", "title": "Poche Leghe, molti Fondi", "page": "leghe",
 			"when": func(): return res["leghe"] < 40 and res["fondi"] >= 120,
 			"text": "Puoi comprare Leghe in «⚡ Rete e mercato»: %d 💰 l'una. A lungo andare conviene potenziare la Fonderia o metterci un secondo Manutentore." % BaseManager.MARKET_RATE },

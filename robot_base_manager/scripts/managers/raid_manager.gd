@@ -4,7 +4,8 @@
 # cammina nei corridoi e nelle stanze fino al suo obiettivo:
 #   - sabotaggio: rovina una stanza importante;
 #   - furto: porta via Leghe o Dati, e per tenerseli deve tornare all'uscita.
-# Li fermano gli Addetti Sicurezza (accorrono da soli), le torrette e le porte blindate (Defenses).
+# Li fermano gli Addetti Sicurezza (accorrono da soli; quelli della Guardiola si appostano prima,
+# vedi PatrolManager), le torrette e le porte blindate (Defenses).
 # Le stanze che attraversano smettono di lavorare e chi ci sta dentro si fa male.
 # Guardie e torrette sparano anche oltre le porte blindate, dalle feritoie; gli intrusi no.
 # La simulazione va a passi di STEP secondi; lo stato sta tutto in GameState.raid, che si salva:
@@ -45,11 +46,11 @@ const KINDS := {
 	"incursore": { "name": "Incursore", "hp": 32.0, "speed": 0.6, "dps": 4.0, "points": 1.0, "from": 1, "breach": 1.0 },
 	"ariete": { "name": "Ariete", "hp": 90.0, "speed": 0.4, "dps": 7.0, "points": 2.5, "from": 6, "breach": 2.5 },
 }
-const HP_PER_LEVEL := 0.05
+const HP_PER_LEVEL := 0.07
 const FIRST_LEVEL := 2           # la prima squadra, e quanto cresce ogni volta (al più, il livello dei nemici)
 const LEVEL_STEP := 3
 const SQUAD_BASE := 2.2
-const SQUAD_PER_LEVEL := 0.28
+const SQUAD_PER_LEVEL := 0.33
 const SQUAD_MAX := 8
 const SPAWN_EVERY := 1.4
 const ALIEN_RANGE := 2.3
@@ -85,6 +86,8 @@ const GUARD_READY := 40          # Salute minima per accorrere
 const GUARD_RETREAT := 30        # sotto questa si ritira
 const GUARD_TIRED := 10
 const GUARD_STRESS := 5
+const MUSTER_FAR := 3            # caselle dalla trivella a cui si appostano
+const MUSTER_DOOR := 6           # entro quante caselle cercano una porta blindata dietro cui stare
 
 # --- Com'è finita ---
 const KILL_DATA := 4
@@ -221,7 +224,7 @@ func _plan(goal: String, target: int) -> Dictionary:
 ## Da dove entrano: un punto della rete che tocca la roccia, tra i più lontani dall'obiettivo.
 ## Solo se non ce n'è nessuno bucano la parete di una stanza.
 func _pick_entry(target: int) -> Dictionary:
-	var way := _map.field(_target_cells(target), DOOR_DETOUR)
+	var way := _map.field(RaidMap.floor_cells(target), DOOR_DETOUR)
 	for from_rooms: bool in [false, true]:
 		var gates := entry_points(_map, from_rooms).filter(func(g): return way.has(g["cell"]) and _map.room_at(g["cell"]) != target)
 		if gates.is_empty():
@@ -249,15 +252,6 @@ static func entry_points(map: RaidMap, from_rooms := false) -> Array:
 	return result
 
 
-## Dove si mettono a lavorare: il pavimento della stanza.
-func _target_cells(id: int) -> Array:
-	var room: RoomData = GameState.base_graph.nodes.get(id)
-	if room == null:
-		return []
-	var floor_y := room.position.y + room.get_height() - 1
-	return range(room.get_width()).map(func(x): return Vector2i(room.position.x + x, floor_y))
-
-
 ## La strada che faranno, per disegnarla (solo se il Radar dice dove vanno).
 func route() -> Array[Vector2i]:
 	var raid: Dictionary = GameState.raid
@@ -281,6 +275,11 @@ func step(dt: float) -> void:
 	match raid["phase"]:
 		"scavo":
 			raid["left"] -= dt
+			_look -= dt
+			if _look <= 0.0:
+				_look = 0.5
+				_call_guards()
+			_move_guards(dt)
 			if raid["left"] <= 0.0:
 				_break_in()
 		"dentro":
@@ -291,6 +290,7 @@ func step(dt: float) -> void:
 				_lit = GameState.base_graph.lit_cells()
 				_fields.erase("caccia")
 				_call_guards()
+				_keep_posted()
 			_spawn(dt)
 			_move_guards(dt)
 			_fire_turrets(dt)
@@ -314,6 +314,8 @@ func _refresh_map() -> void:
 	if _map == null or _map._graph != GameState.base_graph or _map.stamp != RaidMap.stamp_of(GameState.base_graph):
 		_map = RaidMap.new(GameState.base_graph)
 		_fields.clear()
+		if coming():
+			GameState.raid.erase("muster")      # una porta in più: forse ci si apposta altrove
 
 
 ## Un campo di distanze, calcolato una volta sola: "meta", "uscita", "caccia" o "casa <stanza>".
@@ -322,16 +324,18 @@ func _field(name: String) -> Dictionary:
 		var goals: Array = []
 		var shut := 0.0
 		if name == "meta":
-			goals = _target_cells(GameState.raid["target"])
+			goals = RaidMap.floor_cells(GameState.raid["target"])
 			shut = DOOR_DETOUR
 		elif name == "uscita":
 			goals = [GameState.raid["entry"]]
 			shut = DOOR_DETOUR
+		elif name == "posto":
+			goals = _muster()
 		elif name == "caccia":
 			var prey: Array = alive().filter(func(u): return u["id"] == GameState.raid["focus"])
 			goals = (prey if not prey.is_empty() else alive()).map(func(u): return u["cell"])
 		else:
-			goals = _target_cells(int(name.get_slice(" ", 1)))
+			goals = RaidMap.floor_cells(int(name.get_slice(" ", 1)))
 		_fields[name] = _map.field(goals, shut)
 	return _fields[name]
 
@@ -346,6 +350,7 @@ func _break_in() -> void:
 			GameState.raid = {}
 			return
 		raid.merge(plan, true)
+		raid.erase("muster")
 		_fields.clear()
 	raid["phase"] = "dentro"
 	raid["left"] = 0.0
@@ -425,18 +430,9 @@ func _walk(actor: Dictionary, goal: String, speed: float, dt: float, shut: bool)
 				_hit_defense(next, KINDS[actor["kind"]]["dps"] * KINDS[actor["kind"]]["breach"] * ALIEN_EVERY)
 			return false
 		actor["next"] = next
-	elif actor["next"] not in _map.links.get(actor["cell"], []):
-		actor["next"] = actor["cell"]        # la strada non c'è più
-		actor["t"] = 0.0
+	if not RaidMap.advance(actor, speed, dt, _map):
 		return false
-	actor["doing"] = "cammina"
 	actor["stuck"] = 0.0
-	if actor["next"].x != actor["cell"].x:
-		actor["face"] = signi(actor["next"].x - actor["cell"].x)
-	actor["t"] += speed * dt / (1.0 if actor["next"].y == actor["cell"].y else RaidMap.UP_COST)
-	if actor["t"] >= 1.0:
-		actor["cell"] = actor["next"]
-		actor["t"] = 0.0
 	return true
 
 
@@ -563,45 +559,100 @@ func _hit_defense(cell: Vector2i, amount: float) -> void:
 ## Chi può accorrere: è in servizio, sta in piedi e non è già in Infermeria.
 static func ready_guards() -> Array:
 	return GameState.staff.filter(func(s: StaffData): return s.role == StaffData.Role.ADDETTO_SICUREZZA \
-		and GameState.base_graph.nodes.has(s.assigned_room_id) and s.salute >= GUARD_READY and s.catatonic_cycles == 0 \
-		and not s.mad and not s.is_on_strike() and s.on_break != ShiftManager.Break.CURE)
+		and GameState.base_graph.nodes.has(s.assigned_room_id) and is_fit(s) and s.on_break != ShiftManager.Break.CURE)
 
 
-## Danni al secondo di un Addetto Sicurezza.
+## Sta in piedi e ascolta gli ordini.
+static func is_fit(s: StaffData) -> bool:
+	return s.salute >= GUARD_READY and s.catatonic_cycles == 0 and not s.mad and not s.is_on_strike()
+
+
+## Danni al secondo di un Addetto Sicurezza, con l'equipaggiamento della sua Guardiola.
 static func guard_dps(s: StaffData) -> float:
-	return (GUARD_DPS + GUARD_DPS_PER_STAT * (s.stats.get("vigilanza", 5) + s.stats.get("reattivita", 5))) * s.get_efficiency()
+	return (GUARD_DPS + GUARD_DPS_PER_STAT * (s.stats.get("vigilanza", 5) + s.stats.get("reattivita", 5))) \
+		* s.get_efficiency() * (1.0 + PatrolManager.DAMAGE_PER_LEVEL * PatrolManager.gear(s))
 
 
+## Chi va incontro agli intrusi, da dove si trova. Mentre la trivella si avvicina escono solo le
+## guardie di una Guardiola che funziona, e si appostano; le altre accorrono quando sono entrati.
 func _call_guards() -> void:
 	var guards: Dictionary = GameState.raid["guards"]
 	for s: StaffData in ready_guards():
-		if guards.has(s.id):
+		if guards.has(s.id) or (coming() and PatrolManager.gear(s) == 0):
 			continue
-		var home: Array = _target_cells(s.assigned_room_id)
-		var cell: Vector2i = home[s.id % home.size()]
-		guards[s.id] = { "cell": cell, "next": cell, "t": 0.0, "state": "corre", "doing": "fermo", "cool": 0.0, "wound": 0.0, "face": 1 }
+		var home: Array = RaidMap.floor_cells(s.assigned_room_id)
+		var from: Vector2i = home[s.id % home.size()]
+		var guard := { "cell": from, "next": from, "t": 0.0, "state": "corre", "doing": "fermo", "cool": 0.0, "wound": 0.0, "face": 1 }
+		if GameState.patrols.has(s.id):      # era di ronda: parte da lì
+			for key in ["cell", "next", "t", "face"]:
+				guard[key] = GameState.patrols[s.id][key]
+		if PatrolManager.gear(s) > 0:
+			guard["state"] = "apposta"
+		guards[s.id] = guard
 	for id: int in guards.keys():
-		if _staff(id) == null:
+		if staff_by_id(id) == null:
 			guards.erase(id)
+	# Le ronde rimaste (chi non può combattere) tornano nella loro stanza
+	GameState.patrols.clear()
+
+
+## Dove si appostano: sulla strada tra la trivella e la Guardiola, tre caselle prima, oppure subito
+## dietro la prima porta blindata che trovano.
+func _muster() -> Array:
+	var raid: Dictionary = GameState.raid
+	if not raid.has("muster"):
+		raid["muster"] = []
+		for room: RoomData in PatrolManager.guardhouses():
+			var way: Array[Vector2i] = _map.path(raid["entry"], _map.field(RaidMap.floor_cells(room.id)))
+			if way.is_empty():
+				continue
+			var spot := way[mini(MUSTER_FAR, way.size()) - 1]
+			for i in mini(way.size() - 1, MUSTER_DOOR):
+				if GameState.base_graph.is_sealed(way[i]):
+					spot = way[i + 1]
+					break
+			raid["muster"].append(spot)
+	return raid["muster"]
+
+
+## Chi è appostato resta lì finché gli intrusi devono ancora passarci davanti.
+func _keep_posted() -> void:
+	var raid: Dictionary = GameState.raid
+	if raid["units"].is_empty() and not raid["queue"].is_empty():
+		return
+	var expected := {}
+	for unit: Dictionary in raid["units"]:
+		expected[unit["cell"]] = true
+		for cell in _map.path(unit["cell"], _field("uscita" if unit["state"] == "torna" else "meta"), DOOR_DETOUR):
+			expected[cell] = true
+	for guard: Dictionary in raid["guards"].values():
+		if guard["state"] == "apposta" and not _muster().any(func(c): return expected.has(c)):
+			guard["state"] = "corre"
 
 
 func _move_guards(dt: float) -> void:
 	var raid: Dictionary = GameState.raid
 	for id: int in raid["guards"].keys():
 		var guard: Dictionary = raid["guards"][id]
-		var s := _staff(id)
+		var s := staff_by_id(id)
 		if s == null:
 			raid["guards"].erase(id)
 			continue
 		guard["cool"] -= dt
-		if guard["state"] == "torna" or raid["units"].is_empty():
+		var over: bool = raid["phase"] == "rientro" or (inside() and raid["units"].is_empty() and raid["queue"].is_empty())
+		if guard["state"] == "apposta" and not over and _unit_in_sight(guard).is_empty():
+			if not _walk(guard, "posto", GUARD_SPEED, dt, false):
+				guard["doing"] = "fermo"
+				_face(guard, raid["entry"].x + 0.5)
+			continue
+		if guard["state"] == "torna" or over:
 			var home := "casa %d" % s.assigned_room_id
 			if not _walk(guard, home, GUARD_SPEED, dt, false) and guard["cell"] == guard["next"] \
 					and (raid["phase"] == "rientro" or guard["state"] == "torna"):
-				if guard["state"] == "corre":
+				if guard["state"] != "torna":
 					s.stanchezza = mini(s.stanchezza + GUARD_TIRED, 100)
 					s.stress = mini(s.stress + GUARD_STRESS, 100)
-				if guard["state"] == "corre" or raid["phase"] == "rientro":
+				if guard["state"] != "torna" or raid["phase"] == "rientro":
 					raid["guards"].erase(id)
 			continue
 		var prey := _unit_in_sight(guard)
@@ -637,7 +688,7 @@ func _guard_in_sight(unit: Dictionary) -> int:
 	for id: int in GameState.raid["guards"]:
 		var guard: Dictionary = GameState.raid["guards"][id]
 		var far := absf(place_of(unit).x - place_of(guard).x)
-		if guard["state"] == "corre" and far < best_far and _map.sees(unit["cell"], guard["cell"]):
+		if guard["state"] != "torna" and far < best_far and _map.sees(unit["cell"], guard["cell"]):
 			best = id
 			best_far = far
 	return best
@@ -645,8 +696,8 @@ func _guard_in_sight(unit: Dictionary) -> int:
 
 func _hurt_guard(id: int, amount: float) -> void:
 	var guard: Dictionary = GameState.raid["guards"][id]
-	var s := _staff(id)
-	guard["wound"] += amount * (1.0 - GUARD_ARMOR * s.stats.get("resistenza", 5))
+	var s := staff_by_id(id)
+	guard["wound"] += amount * (1.0 - GUARD_ARMOR * s.stats.get("resistenza", 5)) * (1.0 - PatrolManager.ARMOR_PER_LEVEL * PatrolManager.gear(s))
 	s.salute = maxi(s.salute - int(guard["wound"]), 0)
 	guard["wound"] -= int(guard["wound"])
 	if s.salute < GUARD_RETREAT:
@@ -654,7 +705,7 @@ func _hurt_guard(id: int, amount: float) -> void:
 		guard_down.emit(s)
 
 
-static func _staff(id: int) -> StaffData:
+static func staff_by_id(id: int) -> StaffData:
 	for s: StaffData in GameState.staff:
 		if s.id == id:
 			return s
