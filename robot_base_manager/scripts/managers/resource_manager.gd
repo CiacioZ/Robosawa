@@ -64,6 +64,8 @@ func _process(delta: float) -> void:
 		unpaid_rooms = []
 		for resource in flow:
 			flow[resource] = {}
+		if GameState.base_graph != null:
+			GameState.base_graph.clear_rubble()
 		cycle_started.emit()
 		_produce_all_rooms()
 		payroll_processed.emit(process_payroll())

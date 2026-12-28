@@ -109,7 +109,11 @@ func on_cycle(rolls: Array = []) -> Dictionary:
 			continue
 		var clean: Array = graph.get_neighbors(id, "corridoio", BaseGraph.TUBO).filter(func(n): return not graph.nodes[n].infested)
 		if not clean.is_empty():
-			var target: RoomData = graph.nodes[clean[randi() % clean.size()]]
+			var next: int = clean[randi() % clean.size()]
+			var factor := graph.spread_factor(id, next)
+			if factor < 1.0 and _roll(rolls) >= factor:
+				continue         # il corridoio li ha fermati
+			var target: RoomData = graph.nodes[next]
 			target.infested = true
 			report["infested"].append(_name(target))
 

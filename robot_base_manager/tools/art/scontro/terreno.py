@@ -8,7 +8,7 @@ from stanze import T,G,COM,CW,CH,TRAVE,FONDO,hz,St,pannelli,mattonelle
 from robot import grooves,vents
 BAY=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16-0.47
 def bay(h,w): return np.tile(BAY,(h//4+1,w//4+1))[:h,:w]
-SUPH=48; BIO=['montagna','sottomarino','geofront','stazione','fortezza']; DIM=[(16,8)]*4+[(12,4)]
+SUPH=48; BIO=['montagna','sottomarino','geofront','stazione','fortezza']; DIM=[(16,8)]*4+[(14,5)]
 def cellule(w,h,passo,seed,sx=1.0):
     """massi: per ogni pixel, il centro più vicino e quanto manca al bordo"""
     r=np.random.default_rng(seed); gx,gy=int(w/passo)+3,int(h/passo*sx)+3; px=(np.arange(gx)[None,:]-1+r.random((gy,gx)))*passo; py=(np.arange(gy)[:,None]-1+r.random((gy,gx)))*passo/sx; Y,X=np.mgrid[0:h,0:w]
@@ -125,8 +125,8 @@ def superficie(b):
         put(330,26,460,48,'#8a98a8'); put(330,26,460,28,'#e0e8ec'); put(350,14,440,27,'#a8b4c0'); put(350,14,440,16,'#f0f4f6'); [put(358+i*13,19,365+i*13,23,'#ffd27a') for i in range(6)]; put(394,2,396,14,'#a8b4c0'); put(388,2,402,4,'#e8542c')
     else:
         a[...,:3]=q([(0,'#5a7c9c'),(0.55,'#d8b48c'),(1,'#f0d4a0')]); top=crinale(5,70,10,16); k=Y>=top[None,:]; a[k,:3]=hx('#b8845c'); a[k&(Y<top[None,:]+1),:3]=hx('#f0c890'); top=crinale(9,50,3,9); k=Y>=top[None,:]; a[k,:3]=hx('#8c5c40')
-        put(40,30,W-40,H,'#3a4654'); put(40,30,W-40,32,'#98a8b4'); [put(x,36,x+16,44,'#28323e') for x in range(52,W-60,26)]; [put(x+2,38,x+14,40,'#ffd27a') for x in range(52,W-60,78)]; put(250,8,430,31,'#4a5868'); put(250,8,430,10,'#b0c0cc'); [put(262+i*20,14,276+i*20,20,'#8fe0f0') for i in range(8)]; put(330,-2,334,9,'#98a8b4'); put(326,0,338,2,'#ff4a30')
-        for x,d in((110,-1),(560,1)): put(x-18,16,x+18,31,'#56687a'); put(x-18,16,x+18,18,'#b0c0cc'); put(min(x,x+d*70),20,max(x,x+d*70),25,'#6c8090'); put(min(x+d*64,x+d*74),18,max(x+d*64,x+d*74),27,'#3a4654')
+        put(40,30,W-40,H,'#3a4654'); put(40,30,W-40,32,'#98a8b4'); [put(x,36,x+16,44,'#28323e') for x in range(52,W-60,26)]; [put(x+2,38,x+14,40,'#ffd27a') for x in range(52,W-60,78)]; m=W//2-90; put(m,8,m+180,31,'#4a5868'); put(m,8,m+180,10,'#b0c0cc'); [put(m+12+i*20,14,m+26+i*20,20,'#8fe0f0') for i in range(8)]; put(m+80,-2,m+84,9,'#98a8b4'); put(m+76,0,m+88,2,'#ff4a30')
+        for x,d in((110,-1),(W-110,1)): put(x-18,16,x+18,31,'#56687a'); put(x-18,16,x+18,18,'#b0c0cc'); put(min(x,x+d*70),20,max(x,x+d*70),25,'#6c8090'); put(min(x+d*64,x+d*74),18,max(x+d*64,x+d*74),27,'#3a4654')
     return a
 def scavo(b,v):
     """una casella scavata e vuota"""

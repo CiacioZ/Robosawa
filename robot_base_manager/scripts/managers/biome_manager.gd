@@ -124,7 +124,11 @@ func _update_floods(report: Dictionary, rolls: Array) -> void:
 			continue
 		var dry: Array = graph.get_neighbors(id, "corridoio", BaseGraph.TUBO).filter(func(n): return not graph.nodes[n].flooded)
 		if not dry.is_empty():
-			var target: RoomData = graph.nodes[dry[randi() % dry.size()]]
+			var next: int = dry[randi() % dry.size()]
+			var factor := graph.spread_factor(id, next)
+			if factor < 1.0 and _roll(rolls) >= factor:
+				continue         # il corridoio l'ha fermata
+			var target: RoomData = graph.nodes[next]
 			target.flooded = true
 			report["flooded"].append(_name(target))
 	if not report["drained"].is_empty() or not report["flooded"].is_empty():

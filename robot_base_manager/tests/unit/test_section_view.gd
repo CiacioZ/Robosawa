@@ -1,6 +1,6 @@
 # test_section_view.gd - Unit test della base in sezione (GDD §2)
-# Posto delle stanze, scavo, porte tra stanze affiancate, corridoi, scale e ascensori,
-# percorsi più rapidi per lo Scramble Time e salvataggio della geometria.
+# Posto delle stanze, scavo, porte tra stanze affiancate. La rete di corridoi, scale e
+# ascensori è in test_network.gd.
 extends GutTest
 
 var _bm: BaseManager
@@ -24,11 +24,6 @@ func _new_game(base: GameData.BaseType) -> void:
 
 func _room(id: int) -> RoomData:
 	return GameState.base_graph.nodes[id]
-
-
-func _walk_links(a: int, b: int) -> Array:
-	return GameState.base_graph.edges.filter(func(e): return e["type"] == "corridoio" \
-		and ((e["from"] == a and e["to"] == b) or (e["from"] == b and e["to"] == a)))
 
 
 # --- Dimensioni e posto ---
@@ -92,7 +87,7 @@ func test_fortress_has_a_small_ready_grid():
 	assert_eq(BaseLayout.grid_size(), BaseLayout.FORTEZZA_GRID_SIZE)
 	assert_eq(BaseLayout.placement_cost(RoomData.RoomType.ALLOGGI, Vector2i(10, 3)),
 		RoomData.BASE_COSTS[RoomData.RoomType.ALLOGGI], "Nothing to dig")
-	assert_ne(BaseLayout.placement_error(RoomData.RoomType.ALLOGGI, Vector2i(0, 4)), "", "Only four floors")
+	assert_ne(BaseLayout.placement_error(RoomData.RoomType.ALLOGGI, Vector2i(0, BaseLayout.FORTEZZA_GRID_SIZE.y)), "", "Nothing below the last floor")
 
 
 func test_suggested_cell_is_next_to_the_room():
@@ -111,7 +106,7 @@ func test_side_by_side_rooms_connect_by_themselves():
 	var graph := GameState.base_graph
 	assert_true(lab in graph.get_neighbors(gen, "corridoio"))
 	assert_true(lab in graph.get_neighbors(gen, "cavo_energia"), "Energy flows by adjacency")
-	assert_eq(_walk_links(gen, lab)[0]["kind"], BaseGraph.PORTA)
+	assert_eq(graph.edges.filter(func(e): return e["type"] == "corridoio")[0]["kind"], BaseGraph.PORTA)
 	assert_false(far in graph.get_neighbors(lab, "corridoio"), "A gap means no door")
 	var below := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 1))
 	assert_false(below in graph.get_neighbors(gen, "corridoio"), "No door through the floor")
@@ -144,106 +139,3 @@ func test_destroyed_room_frees_its_cells():
 	var lab := _bm.place_room(RoomData.RoomType.LABORATORIO, Vector2i(0, 0))
 	GameState.base_graph.remove_room(lab)
 	assert_eq(BaseLayout.placement_error(RoomData.RoomType.LABORATORIO, Vector2i(0, 0)), "")
-
-
-# --- Corridoi, scale e ascensori ---
-
-func test_corridor_joins_rooms_on_the_same_floor():
-	var a := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 0))
-	var b := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(5, 0))   # caselle 2, 3, 4 in mezzo
-	var plan := BaseLayout.plan_passage(a, b, BaseGraph.CORRIDOIO)
-	assert_eq(plan["cost"], BaseLayout.CORRIDOR_BASE_COST + 3 * BaseLayout.CORRIDOR_CELL_COST)
-	var leghe: int = GameState.resources["leghe"]
-	assert_eq(_bm.build_passage(a, b, BaseGraph.CORRIDOIO), "")
-	assert_eq(GameState.resources["leghe"], leghe - plan["cost"])
-	var link: Dictionary = _walk_links(a, b)[0]
-	assert_eq(link["kind"], BaseGraph.CORRIDOIO)
-	assert_eq(link["length"], 3)
-	assert_true(b in GameState.base_graph.get_neighbors(a, "cavo_energia"), "The cable runs in the corridor")
-	assert_ne(BaseLayout.placement_error(RoomData.RoomType.ACCUMULATORE, Vector2i(3, 0)), "", "The corridor takes the cells")
-
-
-func test_corridor_rules():
-	var a := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 0))
-	var b := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(2, 0))
-	var c := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(5, 0))
-	var d := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 1))
-	assert_ne(_bm.build_passage(a, b, BaseGraph.CORRIDOIO), "", "Already side by side")
-	assert_ne(_bm.build_passage(a, c, BaseGraph.CORRIDOIO), "", "A room is in the way")
-	assert_ne(_bm.build_passage(a, d, BaseGraph.CORRIDOIO), "", "Different floors")
-	assert_eq(_bm.build_passage(b, c, BaseGraph.CORRIDOIO), "")
-
-
-func test_stairs_climb_a_shared_column_and_stop_on_the_way():
-	var top := _bm.place_room(RoomData.RoomType.LABORATORIO, Vector2i(0, 0))
-	var middle := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(2, 1))
-	var bottom := _bm.place_room(RoomData.RoomType.OFFICINA, Vector2i(1, 3))
-	assert_eq(BaseLayout.plan_passage(top, bottom, BaseGraph.SCALA)["cost"],
-		BaseLayout.STAIRS_FLOOR_COST * 3 + BaseLayout.dig_cost([Vector2i(1, 2)] as Array[Vector2i]))
-	assert_eq(_bm.build_passage(top, bottom, BaseGraph.SCALA), "")
-	# Colonna 1: tra il Laboratorio e l'Officina non ci sono stanze (gli Alloggi partono da 2)
-	assert_eq(_walk_links(top, bottom)[0]["length"], 3)
-	var far := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(6, 3))
-	assert_ne(_bm.build_passage(top, far, BaseGraph.SCALA), "", "No shared column")
-	assert_true(middle in GameState.base_graph.nodes)
-
-
-func test_stairs_through_a_room_stop_there():
-	var top := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 0))
-	var middle := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 1))
-	var bottom := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 2))
-	assert_eq(_bm.build_passage(top, bottom, BaseGraph.SCALA), "")
-	assert_eq(_walk_links(top, middle)[0]["kind"], BaseGraph.SCALA)
-	assert_eq(_walk_links(middle, bottom)[0]["kind"], BaseGraph.SCALA)
-	assert_eq(_walk_links(top, bottom), [], "Two flights, one per floor")
-
-
-func test_shortcuts_make_the_scramble_faster():
-	# Hangar nelle colonne 0-1 (piani 0-2), Laboratorio affiancato al piano 2,
-	# Alloggi due piani più sotto
-	var hangar := _bm.place_room(RoomData.RoomType.HANGAR, Vector2i(0, 0))
-	var lab := _bm.place_room(RoomData.RoomType.LABORATORIO, Vector2i(2, 2))
-	_bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(2, 3))
-	var quarters := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(2, 4))
-	assert_eq(ScrambleTime.travel_time(quarters, hangar), ScrambleTime.UNREACHABLE, "No way up yet")
-	# Scala nella colonna 2, con fermata negli Alloggi del piano 3:
-	# 4 + 8 (Alloggi → Alloggi) + 5 + 8 (→ Laboratorio) + 5 (→ Hangar) + 10 in cabina
-	assert_eq(_bm.build_passage(lab, quarters, BaseGraph.SCALA), "")
-	var by_stairs := ScrambleTime.travel_time(quarters, hangar)
-	assert_eq(by_stairs, 40.0)
-	# Ascensore nella colonna 1, dall'Hangar a un Accumulatore accanto agli Alloggi:
-	# 3 (→ Accumulatore) + 3 + 4 + 2×2 (ascensore) + 10 in cabina
-	GameState.techs.append(BaseLayout.ELEVATOR_TECH)
-	var stop := _bm.place_room(RoomData.RoomType.ACCUMULATORE, Vector2i(1, 4))
-	assert_eq(_bm.build_passage(hangar, stop, BaseGraph.ASCENSORE), "")
-	assert_eq(ScrambleTime.travel_time(quarters, hangar), 24.0, "The elevator is the faster route")
-
-
-func test_elevator_needs_the_tech():
-	var top := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 0))
-	var bottom := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 2))
-	assert_ne(_bm.build_passage(top, bottom, BaseGraph.ASCENSORE), "")
-	GameState.techs.append(BaseLayout.ELEVATOR_TECH)
-	assert_eq(_bm.build_passage(top, bottom, BaseGraph.ASCENSORE), "")
-	assert_eq(_bm.build_passage(top, bottom, BaseGraph.SCALA), "", "Stairs next to the elevator, another column")
-	assert_ne(_bm.build_passage(top, bottom, BaseGraph.SCALA), "", "Both columns taken")
-
-
-# --- Salvataggio ---
-
-func test_layout_survives_save_and_load():
-	var a := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 0))
-	var b := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(5, 0))
-	_bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 3))
-	_bm.build_passage(a, b, BaseGraph.CORRIDOIO)
-	var sm := SaveManager.new()
-	add_child_autofree(sm)
-	var data := sm.serialize_state()
-	assert_eq(int(data["version"]), 3)
-	var json = JSON.parse_string(JSON.stringify(data))
-	assert_true(sm.deserialize_state(json))
-	var link: Dictionary = _walk_links(a, b)[0]
-	assert_eq(link["kind"], BaseGraph.CORRIDOIO)
-	assert_eq(link["cells"], [Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0)] as Array[Vector2i])
-	assert_true(BaseLayout.is_excavated(Vector2i(1, 3)))
-	assert_eq(_room(b).position, Vector2i(5, 0))

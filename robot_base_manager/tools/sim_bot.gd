@@ -28,6 +28,7 @@ var trace_fights := false       # stampa turno per turno gli scontri dell'Atto I
 # (BossDuel), con la difesa giusta o a caso; quelli rapidi col Pilota automatico
 var boss_moves := "ordini"
 var sala_giochi := false        # usa la Sala Giochi per l'Armonia
+var network := false            # la base si apre su una scala centrale invece che tutta a stanze attaccate
 
 var view: Control
 var tree: SceneTree
@@ -189,14 +190,18 @@ func _count_new_quarrels(before: Array) -> void:
 ## Laboratorio accanto, Alloggi e stanza della Tesi ai piani sotto, tutti affiancati.
 func _build_starting_base() -> void:
 	_hangar = _place(RoomData.RoomType.HANGAR, Vector2i(0, 0))
-	_place(RoomData.RoomType.GENERATORE, Vector2i(2, 0))
-	_place(RoomData.RoomType.LABORATORIO, Vector2i(4, 0))
-	_place(RoomData.RoomType.GENERATORE, Vector2i(8, 1))
+	# Con la rete la colonna 2 è della scala, e tutto il resto si sposta di una casella
+	var side := 1 if network else 0
+	if network:
+		view.base_manager.build_line(BaseGraph.SCALA, Vector2i(2, 0), Vector2i(2, 2))
+	_place(RoomData.RoomType.GENERATORE, Vector2i(2 + side, 0))
+	_place(RoomData.RoomType.LABORATORIO, Vector2i(4 + side, 0))
+	_place(RoomData.RoomType.GENERATORE, Vector2i(8 + side, 1))
 	for i in ceili(float(GameState.starting_staff(GameState.robot, GameState.energy_type)) / StaffManager.BEDS_PER_LEVEL):
-		_place(RoomData.RoomType.ALLOGGI, Vector2i(2 + 2 * i, 1) if i < 3 else BaseLayout.NO_CELL)
+		_place(RoomData.RoomType.ALLOGGI, Vector2i(2 + side + 2 * i, 1) if i < 3 else BaseLayout.NO_CELL)
 	# Al terzo piano, attaccate all'Hangar: la stanza della Tesi e subito dopo la Fonderia
 	# (fino al 2026-12-27 con alcune Tesi la Fonderia restava isolata, al buio per sempre)
-	var next := Vector2i(2, 2)
+	var next := Vector2i(2 + side, 2)
 	if GameData.THESIS_ROOMS.has(GameState.energy_type):
 		_place(GameData.THESIS_ROOMS[GameState.energy_type], next)
 		next.x += RoomData.WIDTH[GameData.THESIS_ROOMS[GameState.energy_type]]
@@ -255,8 +260,45 @@ func _place(type: int, cell: Vector2i = BaseLayout.NO_CELL) -> int:
 		return -1
 	var id: int = view.base_manager.place_room(type, cell)
 	if id != -1:
+		if network and GameState.base_graph.get_neighbors(id, "corridoio").is_empty():
+			_link(id)
 		view._refresh_ui()
 	return id
+
+
+## Collega una stanza rimasta isolata alla rete o alla stanza più vicina: cerca la strada più
+## corta tra le caselle libere e la costruisce, corridoi in orizzontale e scale in verticale.
+func _link(id: int) -> bool:
+	var graph: BaseGraph = GameState.base_graph
+	var rooms := BaseLayout.room_cells()
+	var shafts := BaseLayout.old_shafts()
+	var from := {}
+	var queue: Array[Vector2i] = []
+	for c: Vector2i in rooms:
+		if rooms[c] == id:
+			for side in [Vector2i.LEFT, Vector2i.RIGHT]:
+				if not rooms.has(c + side) and not from.has(c + side):
+					from[c + side] = c + side
+					queue.append(c + side)
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		if not BaseLayout.in_grid(c) or rooms.has(c) or shafts.has(c):
+			continue
+		if graph.is_open(c) or [Vector2i.LEFT, Vector2i.RIGHT].any(func(d): return rooms.get(c + d, id) != id):
+			var way: Array[Vector2i] = [c]
+			while from[way.back()] != way.back():
+				way.append(from[way.back()])
+			for i in range(1, way.size()):
+				if way[i].x == way[i - 1].x:
+					view.base_manager.build_line(BaseGraph.SCALA, way[i - 1], way[i])
+			for cell in way:
+				view.base_manager.build_line(BaseGraph.CORRIDOIO, cell, cell)
+			return true
+		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if not from.has(c + d):
+				from[c + d] = c
+				queue.append(c + d)
+	return false
 
 
 ## Fortezza Itinerante: se l'Hangar distrutto non ci sta più, demolisce le stanze che
@@ -618,6 +660,11 @@ func _emergencies() -> bool:
 			return _place(RoomData.RoomType.ALLOGGI) != -1
 		if GameState.resources["fondi"] >= StaffData.RECRUIT_COSTS[StaffData.Role.PILOTA]:
 			return _recruit_pilot()
+	# Una stanza tagliata fuori da un crollo: si apre un'altra strada
+	if network and _metal() >= METAL_RESERVE:
+		for id: int in graph.nodes:
+			if graph.nodes[id].is_active and not graph.is_connected_to_energy(id) and graph.get_neighbors(id, "corridoio").is_empty() and _link(id):
+				return true
 	for room in graph.nodes.values():
 		if room.fuse_blown and view.base_manager.reset_fuse(room.id):
 			return true
@@ -637,7 +684,8 @@ func _emergencies() -> bool:
 	# Hangar distrutto: senza non si lancia, viene prima di tutto il resto
 	if _rooms(RoomData.RoomType.HANGAR).is_empty():
 		_hangar = _place(RoomData.RoomType.HANGAR)
-		if _hangar == -1 and _metal() >= RoomData.BASE_COSTS[RoomData.RoomType.HANGAR]:
+		# Finché ci sono macerie da sgombrare si aspetta, invece di demolire altre stanze
+		if _hangar == -1 and graph.rubble.is_empty() and _metal() >= RoomData.BASE_COSTS[RoomData.RoomType.HANGAR]:
 			_make_room_for_hangar()
 		return true
 	# Piloti feriti o traumatizzati e nessuna Infermeria: senza cure crollano in combattimento

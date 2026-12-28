@@ -107,14 +107,14 @@
     "ground": {
      "image": "base/terreno/sotto_fortezza.png",
      "size": [
-      672,
-      208
+      784,
+      260
      ]
     },
     "surface": {
      "image": "base/terreno/sopra_fortezza.png",
      "size": [
-      672,
+      784,
       48
      ]
     },
@@ -224,6 +224,38 @@
     56,
     52
    ]
+  },
+  "stairs": {
+   "image": "base/terreno/rampa.png",
+   "size": [
+    56,
+    52
+   ]
+  },
+  "stairs_top": {
+   "image": "base/terreno/rampa_arrivo.png",
+   "size": [
+    56,
+    52
+   ]
+  },
+  "corridor_end": {
+   "image": "base/terreno/testata.png",
+   "size": [
+    8,
+    52
+   ],
+   "frames": 2,
+   "note": "sinistra, destra"
+  },
+  "rubble": {
+   "image": "base/terreno/macerie.png",
+   "size": [
+    56,
+    52
+   ],
+   "frames": 3,
+   "note": "due mucchi bassi, poi una casella crollata"
   }
  },
  "rooms": {

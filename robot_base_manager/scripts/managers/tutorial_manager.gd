@@ -48,8 +48,8 @@ const TITLES := {
 const INSTRUCTIONS := {
 	TutorialStep.WELCOME: "Guarda i numeri in alto a sinistra: sono le tue scorte.",
 	TutorialStep.BUILD_POWER: "Apri «🏗 Costruisci», scegli il Generatore e poi il posto nella sezione.",
-	TutorialStep.BUILD_ROOMS: "Costruisci Laboratorio, Fonderia e Hangar, affiancati al Generatore.",
-	TutorialStep.GRID: "Costruisci un secondo Generatore, affiancato alle altre stanze.",
+	TutorialStep.BUILD_ROOMS: "Costruisci Laboratorio, Fonderia e Hangar: affiancati al Generatore, o uniti da un corridoio.",
+	TutorialStep.GRID: "Costruisci un secondo Generatore, collegato alle altre stanze.",
 	TutorialStep.BUILD_QUARTERS: "Costruisci gli Alloggi che servono all'equipaggio.",
 	TutorialStep.RECRUIT_PILOTS: "Apri «👥 Personale», scegli Pilota e premi Recluta.",
 	TutorialStep.ASSIGN_PILOTS: "Nel Personale premi «→ Robot» accanto a ogni Pilota.",
@@ -73,7 +73,7 @@ static func explain(step: TutorialStep) -> String:
 			return "Il Generatore fa due cose: produce %d ⚡ al minuto, che si accumulano, e porta %d kW, cioè quante stanze puoi tenere accese insieme. Ogni stanza costa Leghe (la struttura) e Fondi (le attrezzature)." % [
 				2.0 * m, PowerManager.GENERATOR_KW_PER_LEVEL]
 		TutorialStep.BUILD_ROOMS:
-			return "Il Laboratorio produce Dati. La Fonderia trasforma Energia in Leghe, ed è l'unica stanza che le fa: senza, finiscono in fretta. L'Hangar tiene il Robot. Le stanze affiancate si collegano da sole, con porta e cavo; l'Hangar, alto tre piani, unisce quelle che tocca."
+			return "Il Laboratorio produce Dati. La Fonderia trasforma Energia in Leghe, ed è l'unica stanza che le fa: senza, finiscono in fretta. L'Hangar tiene il Robot. Le stanze affiancate si collegano da sole; le altre si uniscono con corridoi e scale, che disegni trascinando sulla mappa. Costano poco, si tolgono quando vuoi, e fermano i danni meglio di una porta."
 		TutorialStep.GRID:
 			return "Ogni stanza accesa occupa kW e consuma un po' di ⚡. Se chiedono più kW di quanti ne porti, qualcuna va in blackout. La situazione è in «⚡ Rete e mercato»."
 		TutorialStep.BUILD_QUARTERS:

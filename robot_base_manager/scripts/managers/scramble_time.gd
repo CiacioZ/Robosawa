@@ -17,7 +17,8 @@ const ELEVATOR_SECONDS := 2.0    # per piano di ascensore
 const TUBE_SECONDS := 1.0        # viaggio in tubo pneumatico, qualunque sia la distanza
 const TUBE_QUEUE_SECONDS := 4.0  # attesa per ogni compagno passato prima nello stesso tubo
 const BOARDING_SECONDS := 10.0   # salire in cabina dall'Hangar
-const OBSTACLE_SECONDS := 5.0    # passaggio danneggiato o stanza al buio lungo il percorso
+const OBSTACLE_SECONDS := 5.0    # porta danneggiata o stanza al buio lungo il percorso
+const WRECK_SECONDS := 2.0       # casella di corridoio o scala danneggiata
 const GREEN_LIMIT := 30.0
 const YELLOW_LIMIT := 60.0
 const UNREACHABLE := -1.0        # nessun percorso fino all'Hangar
@@ -83,27 +84,100 @@ static func travel_time(from_id: int, hangar_id: int) -> float:
 	return route(from_id, hangar_id)["seconds"]
 
 
-## Percorso più rapido fino alla cabina: { seconds, tubes: tubi pneumatici usati }.
+## Percorso più rapido fino alla cabina: { seconds, tubes: tubi pneumatici usati,
+## rooms: stanze attraversate, cells: caselle della rete percorse }.
+## Si cammina da centro stanza a centro stanza, per le porte o lungo la rete. L'ascensore si
+## aspetta una volta sola, quando si sale: poi conta i piani.
 static func route(from_id: int, hangar_id: int) -> Dictionary:
-	var result := { "seconds": UNREACHABLE, "tubes": [] }
+	var result := { "seconds": UNREACHABLE, "tubes": [], "rooms": [], "cells": [] }
 	var graph: BaseGraph = GameState.base_graph
-	if from_id == -1 or hangar_id == -1:
+	if from_id == -1 or hangar_id == -1 or not graph.nodes.has(from_id) or not graph.nodes.has(hangar_id):
 		return result
-	# Ogni stanza attraversata al buio (non l'Hangar d'arrivo) rallenta di 5 s
-	var step := func(edge: Dictionary, into: int) -> float:
-		var dark: bool = into != hangar_id and not graph.nodes[into].powered
-		return edge_seconds(edge) + (OBSTACLE_SECONDS if dark else 0.0)
-	var path := graph.fastest_path(from_id, hangar_id, step)
-	if path.is_empty():
+	# Tappe: una stanza (int), una casella della rete (x, y, 0) o la cabina dell'ascensore (x, y, 1)
+	var rooms_at := {}
+	for id: int in graph.nodes:
+		for cell in graph.doors_of(id):
+			rooms_at.get_or_add(cell, []).append(id)
+	var dist := { from_id: 0.0 }
+	var prev := {}
+	var by := {}                 # tappa → tubo preso per arrivarci
+	var open := [from_id]
+	var done := {}
+	while not open.is_empty():
+		var best := 0
+		for i in range(1, open.size()):
+			if dist[open[i]] < dist[open[best]]:
+				best = i
+		var here: Variant = open.pop_at(best)
+		if done.has(here):
+			continue
+		done[here] = true
+		if here is int and here == hangar_id:
+			break
+		for step: Array in _steps(graph, here, hangar_id, rooms_at):
+			var d: float = dist[here] + step[1]
+			if not dist.has(step[0]) or d < dist[step[0]]:
+				dist[step[0]] = d
+				prev[step[0]] = here
+				by[step[0]] = step[2]
+				open.append(step[0])
+	if not dist.has(hangar_id):
 		return result
-	var seconds := BOARDING_SECONDS
-	for i in range(path.size() - 1):
-		var edge := _fastest_edge(path[i], path[i + 1])
-		seconds += step.call(edge, path[i + 1])
-		if edge.get("kind", "") == BaseGraph.TUBO:
-			result["tubes"].append(edge)
-	result["seconds"] = seconds
+	result["seconds"] = dist[hangar_id] + BOARDING_SECONDS
+	var at: Variant = hangar_id
+	while true:
+		if at is int:
+			result["rooms"].push_front(at)
+		elif at.z == 0:
+			result["cells"].push_front(Vector2i(at.x, at.y))
+		if by.get(at) != null:
+			result["tubes"].push_front(by[at])
+		if not prev.has(at):
+			break
+		at = prev[at]
 	return result
+
+
+## I passi possibili da una tappa: [tappa dopo, secondi, tubo usato o null].
+static func _steps(graph: BaseGraph, here: Variant, hangar_id: int, rooms_at: Dictionary) -> Array:
+	var steps := []
+	if here is int:
+		for edge in graph.edges:
+			if edge["type"] != "corridoio" or (edge["from"] != here and edge["to"] != here):
+				continue
+			var next: int = edge["to"] if edge["from"] == here else edge["from"]
+			steps.append([next, edge_seconds(edge) + _darkness(graph, next, hangar_id),
+				edge if edge.get("kind", BaseGraph.PORTA) == BaseGraph.TUBO else null])
+		for cell in graph.doors_of(here):
+			steps.append([Vector3i(cell.x, cell.y, 0), WALK_SECONDS * (graph.nodes[here].get_width() + 1) / 2.0 + _wreck(graph, cell), null])
+		return steps
+	var cell := Vector2i(here.x, here.y)
+	if here.z == 1:              # in cabina: si scende o si va di piano in piano
+		steps.append([Vector3i(cell.x, cell.y, 0), 0.0, null])
+		for side: Vector2i in [Vector2i.UP, Vector2i.DOWN]:
+			if graph.climbs(cell, side):
+				steps.append([Vector3i(cell.x, cell.y + side.y, 1), ELEVATOR_SECONDS, null])
+		return steps
+	for id: int in rooms_at.get(cell, []):
+		steps.append([id, WALK_SECONDS * (graph.nodes[id].get_width() + 1) / 2.0 + _darkness(graph, id, hangar_id), null])
+	for next in graph.passage_neighbors(cell):
+		if next.y == cell.y:
+			steps.append([Vector3i(next.x, next.y, 0), WALK_SECONDS + _wreck(graph, next), null])
+		elif graph.passages[cell]["kind"] == BaseGraph.SCALA:
+			steps.append([Vector3i(next.x, next.y, 0), STAIRS_SECONDS + _wreck(graph, next), null])
+	if graph.passages[cell]["kind"] == BaseGraph.ASCENSORE:
+		steps.append([Vector3i(cell.x, cell.y, 1), ELEVATOR_WAIT, null])
+	return steps
+
+
+## Ogni stanza attraversata al buio (non l'Hangar d'arrivo) rallenta.
+static func _darkness(graph: BaseGraph, id: int, hangar_id: int) -> float:
+	return OBSTACLE_SECONDS if id != hangar_id and not graph.nodes[id].powered else 0.0
+
+
+## I detriti di una casella danneggiata.
+static func _wreck(graph: BaseGraph, cell: Vector2i) -> float:
+	return WRECK_SECONDS if graph.passages[cell]["hp"] < graph.passages[cell]["max_hp"] else 0.0
 
 
 static func zone_for(seconds: float) -> Zone:
@@ -158,13 +232,3 @@ static func describe(seconds: float) -> String:
 	var zone := zone_for(seconds)
 	var time_text := "irraggiungibile" if seconds == UNREACHABLE else "%d s" % int(seconds)
 	return "%s %s (%s)" % [ZONE_ICONS[zone], time_text, ZONE_NAMES[zone]]
-
-
-## Il passaggio più rapido tra due stanze collegate (possono averne più di uno).
-static func _fastest_edge(a: int, b: int) -> Dictionary:
-	var best := {}
-	for edge in GameState.base_graph.edges:
-		if edge["type"] == "corridoio" and ((edge["from"] == a and edge["to"] == b) or (edge["from"] == b and edge["to"] == a)):
-			if best.is_empty() or edge_seconds(edge) < edge_seconds(best):
-				best = edge
-	return best

@@ -74,7 +74,7 @@ size_flags_horizontal = 3
 
 [node name="ZoomLabel" type="Label" parent="Toolbar" unique_id=512057316]
 layout_mode = 2
-text = "Sezione — zoom:"
+text = "Zoom:"
 
 [node name="ZoomOutButton" type="Button" parent="Toolbar" unique_id=988588651]
 unique_name_in_owner = true
@@ -209,27 +209,6 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "⬆ Potenzia stanza"
 
-[node name="CorridorButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=121582458]
-unique_name_in_owner = true
-layout_mode = 2
-tooltip_text = "Collega la stanza a un'altra dello stesso piano: 4⚙️ + 2⚙️ per casella, 2 s per casella"
-toggle_mode = true
-text = "↔ Corridoio"
-
-[node name="StairsButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1577660910]
-unique_name_in_owner = true
-layout_mode = 2
-tooltip_text = "Collega la stanza a un'altra su un altro piano, lungo una colonna in comune: 10⚙️ e 8 s per piano"
-toggle_mode = true
-text = "🪜 Scala"
-
-[node name="ElevatorButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1512080082]
-unique_name_in_owner = true
-layout_mode = 2
-tooltip_text = "Come la scala ma veloce: 25⚙️ + 10⚙️ per piano, 4 s di attesa + 2 s per piano. Serve la tecnologia Ascensori"
-toggle_mode = true
-text = "🛗 Ascensore"
-
 [node name="TubeButton" type="Button" parent="MapArea/MapStage/RoomBox/RoomVBox/InfoScroll/InfoVBox/Actions" unique_id=1565915768]
 unique_name_in_owner = true
 layout_mode = 2
@@ -357,10 +336,45 @@ layout_mode = 2
 [node name="BuildTitle" type="Label" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel" unique_id=1128642638]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
-tooltip_text = "Scegli una stanza, poi clicca il posto sulla mappa"
+tooltip_text = "Corridoi, scale e ascensori formano una rete: si disegnano trascinando sulla mappa"
 mouse_filter = 0
-text = "COSTRUISCI"
+text = "CORRIDOI E SCALE"
 autowrap_mode = 3
+
+[node name="Links" type="GridContainer" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="CorridorButton" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Links"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Trascina sulla mappa: dove tocca un altro tratto ci si unisce, e le stanze accanto ci si aprono. Porta persone e corrente. Rallenta danni, acqua e parassiti: più è lungo, meno ne arriva in fondo. 2 s per casella"
+text = "↔ Corridoio"
+
+[node name="StairsButton" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Links"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Trascina in verticale, su una colonna libera: a ogni piano c'è un pianerottolo da cui partono corridoi e stanze, da tutti e due i lati. Sopra un corridoio diventa la sua biforcazione. 8 s per piano"
+text = "🪜 Scala"
+
+[node name="ElevatorButton" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Links"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Come la scala ma veloce: 4 s di attesa + 2 s per piano. Serve la tecnologia Ascensori"
+text = "🛗 Ascensore"
+
+[node name="RemoveLinkButton" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Links"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Toglie corridoi, scale e ascensori trascinandoci sopra: subito, e recuperi tre quarti delle Leghe"
+text = "🧨 Togli"
+
+[node name="RoomsTitle" type="Label" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "STANZE"
 
 [node name="Grid" type="GridContainer" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel"]
 layout_mode = 2

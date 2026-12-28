@@ -157,11 +157,9 @@ func test_passive_effects():
 	assert_almost_eq(res.calculate_room_production(gen)["energia"], energy * 1.15, 0.001)
 
 	# Ascensori: sbloccano la costruzione degli ascensori tra i piani
-	var top := _bm.place_room(RoomData.RoomType.HANGAR, Vector2i(4, 0))
-	var bottom := _bm.place_room(RoomData.RoomType.ALLOGGI, Vector2i(4, 3))
-	assert_ne(_bm.build_passage(top, bottom, BaseGraph.ASCENSORE), "", "Locked without the tech")
+	assert_ne(_bm.build_line(BaseGraph.ASCENSORE, Vector2i(7, 0), Vector2i(7, 3)), "", "Locked without the tech")
 	GameState.techs.append("ascensori")
-	assert_eq(_bm.build_passage(top, bottom, BaseGraph.ASCENSORE), "")
+	assert_eq(_bm.build_line(BaseGraph.ASCENSORE, Vector2i(7, 0), Vector2i(7, 3)), "")
 
 
 func test_called_weapon_once_per_combat():

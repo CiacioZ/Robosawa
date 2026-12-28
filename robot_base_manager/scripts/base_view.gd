@@ -99,6 +99,7 @@ var _log_unread := 0
 @onready var corridor_button := %CorridorButton
 @onready var stairs_button := %StairsButton
 @onready var elevator_button := %ElevatorButton
+@onready var remove_link_button := %RemoveLinkButton
 @onready var tube_button := %TubeButton
 @onready var restore_button := %RestoreButton
 @onready var power_toggle_button := %PowerToggleButton
@@ -153,7 +154,7 @@ var _alarm_opened := false
 
 
 func _ready() -> void:
-	%Toolbar.theme = RobosawaTheme.on_background()   # «Sezione — zoom» sta sullo sfondo
+	%Toolbar.theme = RobosawaTheme.on_background()   # «Zoom» sta sullo sfondo
 	save_path = GameState.save_slot
 	_init_managers()
 	_connect_signals()
@@ -207,16 +208,21 @@ func _ready() -> void:
 	%BuildPanel/Grid/BuildZenGarden.pressed.connect(func(): _build_room("zen_garden"))
 	%BuildPanel/Grid/BuildStabilizer.visible = QuantumManager.is_active()
 	upgrade_button.pressed.connect(_on_upgrade_room)
-	# Collegamenti a mano: si sceglie il tipo, poi si clicca la stanza da collegare
-	var passage_group := ButtonGroup.new()
-	passage_group.allow_unpress = true
-	for kind in _PASSAGE_BUTTONS:
-		var button: Button = get(_PASSAGE_BUTTONS[kind])
-		button.button_group = passage_group
-		button.toggled.connect(func(on):
-			if on:
-				section_view.stop_placing()
-				_show_error("Clicca la stanza da collegare con %s" % BaseLayout.PASSAGE_NAMES[kind].to_lower()))
+	# La rete: si sceglie che cosa disegnare, poi si trascina sulla mappa
+	for kind in _LINK_BUTTONS:
+		var button: Button = get(_LINK_BUTTONS[kind])
+		button.pressed.connect(_start_drawing.bind(kind))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if BaseLayout.PASSAGE_COST.has(kind):
+			button.text += "\n%d⚙️ a casella" % BaseLayout.PASSAGE_COST[kind]
+		else:
+			button.text += "\nrende il %d%%" % roundi(BaseLayout.PASSAGE_REFUND * 100)
+	_make_link_bar()
+	# Il tubo pneumatico invece unisce due stanze: si preme e si clicca l'altra
+	tube_button.toggled.connect(func(on):
+		if on:
+			_stop_building()
+			_show_error("Clicca la stanza da collegare con il tubo pneumatico"))
 	restore_button.pressed.connect(_on_restore_links)
 	%ZoomOutButton.pressed.connect(section_view.zoom_out)
 	%ZoomInButton.pressed.connect(section_view.zoom_in)
@@ -224,7 +230,11 @@ func _ready() -> void:
 	%ZoomFitButton.pressed.connect(func(): section_view.fit_to(%RoomScroll.size))
 	section_view.room_clicked.connect(_on_room_selected)
 	section_view.cell_clicked.connect(func(cell): _place_room(section_view.placing_type, cell))
-	section_view.placing_cancelled.connect(func(): _show_error("Costruzione annullata"))
+	section_view.placing_cancelled.connect(func():
+		var had_bar := link_bar.visible
+		_stop_building()
+		_show_error("" if had_bar else "Costruzione annullata"))
+	section_view.line_drawn.connect(_on_line_drawn)
 	for button_name in _BUILD_BUTTONS:
 		_dress_build_card(%BuildPanel.get_node("Grid/" + button_name), BUILD_TYPES[_BUILD_BUTTONS[button_name]])
 	power_toggle_button.pressed.connect(_on_power_toggle)
@@ -414,6 +424,10 @@ func _init_managers() -> void:
 	damage_manager = DamageManager.new()
 	damage_manager.name = "DamageManager"
 	add_child(damage_manager)
+	damage_manager.passage_collapsed.connect(func(cell):
+		_log_event("💥 Crollato un tratto di rete al piano %d: non ci si passa finché un Manutentore non lo riapre" % -cell.y))
+	damage_manager.passage_reopened.connect(func(cell):
+		_log_event("🔧 Riaperto il tratto di rete al piano %d" % -cell.y))
 
 	save_manager = SaveManager.new()
 	save_manager.name = "SaveManager"
@@ -543,13 +557,90 @@ const _BUILD_BUTTONS := {
 	"BuildZenGarden": "zen_garden", "BuildBattery": "battery", "BuildWaste": "waste",
 	"BuildGreenhouse": "greenhouse", "BuildStabilizer": "stabilizer"
 }
-## Tipo di collegamento → pulsante che lo costruisce
-const _PASSAGE_BUTTONS := {
+## Che cosa si disegna sulla mappa → pulsante nel pannello Costruisci
+const _LINK_BUTTONS := {
 	BaseGraph.CORRIDOIO: "corridor_button",
 	BaseGraph.SCALA: "stairs_button",
 	BaseGraph.ASCENSORE: "elevator_button",
-	BaseGraph.TUBO: "tube_button"
+	SectionView.REMOVE: "remove_link_button"
 }
+const _LINK_HINTS := {
+	BaseGraph.CORRIDOIO: "Corridoio: premi e trascina in orizzontale · clic destro o Esc per finire",
+	BaseGraph.SCALA: "Scala: premi e trascina in verticale, su una colonna libera · clic destro o Esc per finire",
+	BaseGraph.ASCENSORE: "Ascensore: premi e trascina in verticale, su una colonna libera · clic destro o Esc per finire",
+	SectionView.REMOVE: "Togli: premi e trascina sui tratti da togliere · clic destro o Esc per finire",
+}
+## Mentre si disegna gli attrezzi prendono il posto dei pulsanti sopra la mappa, così non la coprono
+var link_bar: HBoxContainer
+var _link_tools := {}            # attrezzo → pulsante della barretta
+
+
+func _make_link_bar() -> void:
+	link_bar = HBoxContainer.new()
+	link_bar.visible = false
+	link_bar.add_theme_constant_override("separation", %Toolbar.get_theme_constant("separation"))
+	for kind in _LINK_BUTTONS:
+		var button := Button.new()
+		button.toggle_mode = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.text = String(get(_LINK_BUTTONS[kind]).text).get_slice("\n", 0)
+		button.tooltip_text = get(_LINK_BUTTONS[kind]).tooltip_text
+		button.pressed.connect(_start_drawing.bind(kind))
+		link_bar.add_child(button)
+		_link_tools[kind] = button
+	var done := Button.new()
+	done.text = "Fatto"
+	done.focus_mode = Control.FOCUS_NONE
+	done.theme_type_variation = RobosawaTheme.PRIMARY_BUTTON
+	done.pressed.connect(_stop_building)
+	link_bar.add_child(done)
+	%Toolbar.add_child(link_bar)
+	%Toolbar.move_child(link_bar, 0)
+
+
+func _show_link_bar(on: bool) -> void:
+	link_bar.visible = on
+	for toggle: Button in [build_toggle, robot_toggle, power_toggle, staff_toggle]:
+		toggle.visible = not on
+
+
+## Da adesso trascinare sulla mappa disegna: si va avanti finché non si preme «Fatto».
+func _start_drawing(kind: String) -> void:
+	_stop_assigning()
+	close_room_box()
+	show_right_panel("")
+	section_view.start_drawing(kind)
+	_show_link_bar(true)
+	for tool: String in _link_tools:
+		_link_tools[tool].set_pressed_no_signal(tool == kind)
+	_link_tools[BaseGraph.ASCENSORE].disabled = not ResearchManager.has(BaseLayout.ELEVATOR_TECH)
+	_show_error(_LINK_HINTS[kind])
+
+
+## Smette di costruire (stanze o rete).
+func _stop_building() -> void:
+	section_view.stop_placing()
+	_show_link_bar(false)
+
+
+func _on_line_drawn(kind: String, from: Vector2i, to: Vector2i) -> void:
+	if kind == SectionView.REMOVE:
+		var refund := base_manager.remove_line(from, to)
+		if refund < 0:
+			_refuse("Qui non c'è niente da togliere")
+			return
+		Audio.play("demolisci")
+		_show_error("Tolto: +%d⚙️" % refund)
+		return
+	var plan := BaseLayout.plan_line(kind, from, to)
+	if plan["error"] != "":
+		_refuse(plan["error"])
+		return
+	if not error_handler.check_build_resources(plan["cost"]):
+		return
+	if base_manager.build_line(kind, from, to) == "":
+		Audio.play("scava")
+		_show_error("%s: −%d⚙️" % [BaseLayout.PASSAGE_NAMES[kind], plan["cost"]])
 
 
 ## Pulsante di costruzione: entra in modalità costruzione, poi si sceglie il posto nella sezione.
@@ -559,8 +650,9 @@ func _build_room(type: String) -> void:
 		return
 	if not error_handler.check_room_resources(room_type):
 		return
-	_unpress_passage_buttons()
+	tube_button.set_pressed_no_signal(false)
 	_stop_assigning()
+	_stop_building()
 	section_view.start_placing(room_type)
 	show_right_panel("")
 	_show_error("Scegli dove costruire %s: clic sinistro per costruire, destro per annullare" % SectionView._room_name(room_type))
@@ -579,13 +671,13 @@ func _place_room(room_type: RoomData.RoomType, cell: Vector2i) -> void:
 	var room_id := base_manager.place_room(room_type, cell)
 	if room_id < 0:
 		return
-	section_view.stop_placing()
+	_stop_building()
 	Audio.play("costruisci")
 	_selected_room_id = room_id
 	_refresh_ui()
 	var graph: BaseGraph = GameState.base_graph
 	if graph.nodes.size() > 1 and graph.get_neighbors(room_id, "corridoio").is_empty():
-		_show_error("Stanza isolata: affiancala a un'altra o collegala con corridoio, scala, ascensore o tubo pneumatico")
+		_show_error("Stanza isolata: portale accanto un corridoio o una scala, da «🏗 Costruisci»")
 
 
 func _on_upgrade_room() -> void:
@@ -610,8 +702,10 @@ func _on_demolish() -> void:
 		_refuse(error)
 		return
 	var room: RoomData = GameState.base_graph.nodes[_selected_room_id]
-	var lines: Array[String] = ["%s Lv%d: recuperi %d⚙️ e liberi lo spazio." % [
-		SectionView._room_name(room.type), room.level, room.demolition_refund()]]
+	var lines: Array[String] = ["%s Lv%d: costa %d💰 e recuperi %d⚙️." % [
+		SectionView._room_name(room.type), room.level, room.demolition_cost(), room.demolition_refund()],
+		"Restano macerie: per %d minuti qui non si costruiscono altre stanze (un corridoio sì)." %
+			roundi(RoomData.RUBBLE_CYCLES * ResourceManager.BASE_PRODUCTION_INTERVAL / 60.0)]
 	var workers: int = GameState.staff.filter(func(s): return s.post_room_id == room.id or s.assigned_room_id == room.id).size()
 	if workers > 0:
 		lines.append("%s senza posto." % ("1 persona resta" if workers == 1 else "%d persone restano" % workers))
@@ -636,50 +730,35 @@ func _on_demolish_confirmed() -> void:
 		_refuse(error)
 		return
 	var room_name := SectionView._room_name(GameState.base_graph.nodes[room_id].type)
+	var price: int = GameState.base_graph.nodes[room_id].demolition_cost()
 	var refund := base_manager.demolish_room(room_id)
 	Audio.play("demolisci")
-	_log_event("🧨 Demolizione: %s, +%d⚙️" % [room_name, refund])
+	_log_event("🧨 Demolizione: %s, −%d💰 +%d⚙️" % [room_name, price, refund])
 
 
 func _on_room_selected(room_id: int) -> void:
 	if _assigning != null:
 		_assign_picked_room(room_id)
 		return
-	var kind := _pressed_passage()
-	if kind != "" and room_id != _selected_room_id:
-		_unpress_passage_buttons()
-		_connect_rooms(_selected_room_id, room_id, kind)
+	if tube_button.button_pressed and room_id != _selected_room_id:
+		tube_button.set_pressed_no_signal(false)
+		_connect_tube(_selected_room_id, room_id)
 	_selected_room_id = room_id
 	Audio.play("seleziona")
 	_refresh_ui()
 
 
-func _pressed_passage() -> String:
-	for kind in _PASSAGE_BUTTONS:
-		if get(_PASSAGE_BUTTONS[kind]).button_pressed:
-			return kind
-	return ""
-
-
-func _unpress_passage_buttons() -> void:
-	for kind in _PASSAGE_BUTTONS:
-		get(_PASSAGE_BUTTONS[kind]).set_pressed_no_signal(false)
-
-
-## Costruisce un corridoio, una scala o un ascensore (con il cavo) tra due stanze.
-func _connect_rooms(a: int, b: int, kind: String) -> void:
-	var plan := BaseLayout.plan_passage(a, b, kind)
+## Tubo pneumatico tra la stanza selezionata e quella cliccata.
+func _connect_tube(a: int, b: int) -> void:
+	var plan := BaseLayout.plan_tube(a, b)
 	if plan["error"] != "":
 		_refuse(plan["error"])
 		return
 	if not error_handler.check_build_resources(plan["cost"]):
 		return
-	var error := base_manager.build_passage(a, b, kind)
-	if error != "":
-		_refuse(error)
-		return
-	Audio.play("scava")
-	_show_error("%s costruito (%d⚙️)" % [BaseLayout.PASSAGE_NAMES[kind], plan["cost"]])
+	if base_manager.build_tube(a, b) == "":
+		Audio.play("scava")
+		_show_error("Tubo pneumatico costruito (%d⚙️)" % plan["cost"])
 
 
 ## Ricostruisce porte e cavi distrutti della stanza selezionata.
@@ -743,8 +822,7 @@ func _assign_to(staff: StaffData, room_id: int) -> bool:
 
 ## Si sceglie sulla mappa la stanza per staff: quelle dove può andare si illuminano.
 func _start_assigning(staff: StaffData) -> void:
-	if section_view.placing_type != -1:
-		section_view.stop_placing()
+	_stop_building()
 	_assigning = staff
 	_update_assign_targets()
 	staff_panel.set_assigning(staff)
@@ -1753,7 +1831,7 @@ func _open_manual(page: String = "") -> void:
 
 ## Che cosa indicare sullo schermo per il passo del tutorial (null se niente).
 func _guide_target() -> Control:
-	if tutorial_manager.is_complete() or not tutorial_panel.visible or section_view.placing_type != -1 or _assigning != null \
+	if tutorial_manager.is_complete() or not tutorial_panel.visible or section_view.is_building() or _assigning != null \
 			or manual.visible or _combat_view != null or story_overlay.visible:
 		return null
 	var step := tutorial_manager.current_step
@@ -1864,6 +1942,7 @@ func _refresh_ui(update_grid: bool = true) -> void:
 	for id in graph.nodes:
 		signs[id] = _room_signs(id)
 	section_view.refresh(signs, _selected_room_id)
+	elevator_button.disabled = not ResearchManager.has(BaseLayout.ELEVATOR_TECH)
 
 	_update_info_panel()
 
@@ -1902,8 +1981,7 @@ func _update_info_panel() -> void:
 		staff_panel.set_target_room("")
 		info_label.text = "Seleziona una stanza"
 		upgrade_button.disabled = true
-		for kind in _PASSAGE_BUTTONS:
-			get(_PASSAGE_BUTTONS[kind]).disabled = true
+		tube_button.disabled = true
 		restore_button.disabled = true
 		power_toggle_button.disabled = true
 		fuse_button.disabled = true
@@ -1914,9 +1992,6 @@ func _update_info_panel() -> void:
 		demolish_button.disabled = true
 		return
 
-	corridor_button.disabled = false
-	stairs_button.disabled = false
-	elevator_button.disabled = not ResearchManager.has(BaseLayout.ELEVATOR_TECH)
 	tube_button.disabled = not ResearchManager.has(BaseLayout.TUBE_TECH) or BaseLayout.has_tube(_selected_room_id)
 	var missing := base_manager.missing_links(_selected_room_id)
 	restore_button.disabled = missing["corridors"] + missing["cables"] == 0
@@ -1945,6 +2020,11 @@ func _update_info_panel() -> void:
 	for kind in BaseLayout.PASSAGE_NAMES:
 		if passages.has(kind):
 			passage_parts.append("%d %s" % [passages[kind], BaseLayout.PASSAGE_NAMES[kind].to_lower()])
+	var doors := graph.doors_of(_selected_room_id).size()
+	if doors > 0:
+		var reached := graph.network_links(_selected_room_id).size()
+		passage_parts.append("%d %s sui corridoi (%s)" % [doors, "uscita" if doors == 1 else "uscite",
+			"nessun'altra stanza in fondo" if reached == 0 else "verso 1 stanza" if reached == 1 else "verso %d stanze" % reached])
 	var passage_text := ", ".join(passage_parts) if not passage_parts.is_empty() else "nessuno"
 
 	var production := resource_manager.calculate_room_production(_selected_room_id)
@@ -2066,7 +2146,7 @@ func _update_power_buttons(room: RoomData) -> void:
 	pest_control_button.visible = room.infested
 	var no_demolition := base_manager.demolish_error(_selected_room_id)
 	demolish_button.disabled = no_demolition != ""
-	demolish_button.text = "🧨 Demolisci (+%d⚙️)" % room.demolition_refund()
+	demolish_button.text = "🧨 Demolisci (−%d💰 +%d⚙️)" % [room.demolition_cost(), room.demolition_refund()]
 	demolish_button.tooltip_text = no_demolition if no_demolition != "" else \
 		"Toglie la stanza e libera lo spazio: rende metà delle Leghe spese, meno se è danneggiata"
 	pump_button.visible = room.flooded
@@ -2198,7 +2278,7 @@ func _on_empty_clicked() -> void:
 
 ## Chiude il riquadro della stanza e la deseleziona.
 func close_room_box() -> void:
-	_unpress_passage_buttons()
+	tube_button.set_pressed_no_signal(false)
 	_selected_room_id = -1
 	_refresh_ui(false)
 
@@ -2234,6 +2314,8 @@ func _update_alarm() -> void:
 	robot_toggle.theme_type_variation = RobosawaTheme.PRIMARY_BUTTON if alarm else &""
 	if alarm and not _alarm_opened and _combat_view == null:
 		_alarm_opened = true
+		if link_bar.visible:
+			_stop_building()
 		show_right_panel("robot")
 	elif not alarm and _alarm_opened:
 		_alarm_opened = false
@@ -2251,9 +2333,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		# Un passo alla volta: manuale, costruzione, riquadro della stanza, cassetti
 		if manual.visible:
 			_close_manual()
-		elif section_view.placing_type != -1:
-			section_view.stop_placing()
-			_show_error("Costruzione annullata")
+		elif section_view.is_building():
+			var had_bar := link_bar.visible
+			_stop_building()
+			_show_error("" if had_bar else "Costruzione annullata")
 		elif _assigning != null:
 			_cancel_assigning()
 		elif room_box.visible:

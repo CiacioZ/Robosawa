@@ -11,6 +11,7 @@
 #   rival=auto|race|let            scelta col Black Robot
 #   out=res://../balance.csv       file CSV con una riga per partita
 #   sala_giochi=si                 manda il personale libero in Sala Giochi per l'Armonia
+#   rete=si                        costruisce attorno a una scala, con corridoi per le stanze lontane
 #   trace=60                       stampa lo stato della partita ogni 60 cicli
 #   boss=pilota                    contro il Boss le mosse le sceglie il Pilota (default: ordini del bot)
 #   boss=attento|casuale           negli scontri che contano si gioca il duello a decisioni, difendendosi
@@ -49,6 +50,7 @@ func _initialize() -> void:
 					_bot.trace_fights = opts.get("fights", "no") == "si"
 					_bot.boss_moves = opts.get("boss", "ordini")
 					_bot.sala_giochi = opts.get("sala_giochi", "no") == "si"
+					_bot.network = opts.get("rete", "no") == "si"
 					var row: Dictionary = await _bot.play(self, energy, base, archetype)
 					row["seed"] = game_seed - 1
 					rows.append(row)

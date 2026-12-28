@@ -17,6 +17,7 @@ static func all() -> Array:
 		{ "id": "fondi", "title": "💰 Fondi", "text": _funds() },
 		{ "id": "dati", "title": "💾 Dati", "text": _data() },
 		{ "id": "rete", "title": "🔌 Rete e guasti", "text": _grid() },
+		{ "id": "corridoi", "title": "🪜 Corridoi e scale", "text": _links() },
 		{ "id": "personale", "title": "👥 Personale", "text": _staff() },
 		{ "id": "morale", "title": "🙂 Morale", "text": _morale() },
 		{ "id": "allarmi", "title": "🌍 Allarmi e mappa", "text": _alarms() },
@@ -153,9 +154,9 @@ static func _data() -> String:
 
 static func _grid() -> String:
 	return "\n".join([
-		"La corrente passa nei cavi, e i cavi passano nei corridoi: una stanza lavora solo se è collegata a un Generatore.",
+		"La corrente passa da una stanza all'altra attraverso porte, corridoi e scale: una stanza lavora solo se è collegata a un Generatore.",
 		"",
-		"• Le stanze affiancate si collegano da sole. L'Hangar, alto tre piani, collega quelle che tocca. Per le altre: corridoio, scala o ascensore in «🏗 Costruisci».",
+		"• Le stanze affiancate si collegano da sole. L'Hangar, alto tre piani, collega quelle che tocca. Per le altre disegna corridoi e scale da «🏗 Costruisci».",
 		"• Ogni Generatore porta %d kW per livello. Ogni stanza ne occupa qualcuno: Alloggi %d, Laboratorio %d, Fonderia %d, Hangar %d." % [
 			PowerManager.GENERATOR_KW_PER_LEVEL, RoomData.LOAD_KW[RoomData.RoomType.ALLOGGI], RoomData.LOAD_KW[RoomData.RoomType.LABORATORIO],
 			RoomData.LOAD_KW[RoomData.RoomType.FONDERIA], RoomData.LOAD_KW[RoomData.RoomType.HANGAR]],
@@ -165,6 +166,26 @@ static func _grid() -> String:
 		"",
 		"Per proteggere una stanza: 🧯 Fusibile (salta lui, non la stanza) e 🔋 UPS (la tiene accesa per un po'). «Priorità all'Hangar» gli dà la corrente per primo.",
 		"Le stanze danneggiate le ripara un Manutentore assegnato lì."])
+
+
+static func _links() -> String:
+	return "\n".join([
+		"Corridoi, scale e ascensori sono una rete sola: li disegni trascinando sulla mappa, da «🏗 Costruisci», e dove due tratti si toccano si uniscono.",
+		"",
+		"• Corridoio, %d ⚙️ a casella: corre su un piano, e tutte le stanze che tocca ci si aprono." % BaseLayout.PASSAGE_COST[BaseGraph.CORRIDOIO],
+		"• Scala, %d ⚙️ a piano: a ogni piano ha un pianerottolo, da cui partono stanze e corridoi da tutti e due i lati. Sopra un corridoio ne diventa la biforcazione. Si sale in %d secondi a piano." % [
+			BaseLayout.PASSAGE_COST[BaseGraph.SCALA], ScrambleTime.STAIRS_SECONDS],
+		"• Ascensore, %d ⚙️ a piano: come la scala, ma dopo %d secondi di attesa fa un piano ogni %d. Va prima ricercato." % [
+			BaseLayout.PASSAGE_COST[BaseGraph.ASCENSORE], ScrambleTime.ELEVATOR_WAIT, ScrambleTime.ELEVATOR_SECONDS],
+		"• Nella roccia si paga anche lo scavo.",
+		"",
+		"Perché non attaccare tutte le stanze? La porta tra due stanze lascia passare metà di un danno. Un corridoio lo dimezza ancora a ogni casella, e rallenta acqua, vapori e parassiti.",
+		"",
+		"Una casella può crollare: chi sta oltre resta al buio, a meno che ci sia un altro percorso. La riapre un Manutentore, quando nella sua stanza non c'è niente da riparare.",
+		"",
+		"Togliere un tratto è immediato e rende il %d%% delle Leghe; ci puoi costruire sopra una stanza senza toglierlo prima. Demolire una stanza costa Fondi, rende il %d%% e lascia macerie per %d minuti." % [
+			roundi(BaseLayout.PASSAGE_REFUND * 100), roundi(RoomData.DEMOLITION_REFUND * 100),
+			roundi(RoomData.RUBBLE_CYCLES * ResourceManager.BASE_PRODUCTION_INTERVAL / 60.0)]])
 
 
 static func _staff() -> String:

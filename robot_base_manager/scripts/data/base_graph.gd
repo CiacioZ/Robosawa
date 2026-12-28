@@ -1,7 +1,15 @@
-# base_graph.gd - Grafo della base: nodi (stanze) e archi (corridoi/cavi energia)
+# base_graph.gd - La base: stanze (nodi), rete di corridoi e scale (caselle), collegamenti diretti (archi)
 class_name BaseGraph
 extends RefCounted
 
+# La rete (2026-12-28): corridoi, scale e ascensori sono caselle della sezione (passages), e si
+# uniscono da soli dove si toccano: di fianco sempre, in verticale solo scala con scala e
+# ascensore con ascensore. Una stanza si apre sulle caselle che ha accanto, a sinistra e a
+# destra. Ogni casella ha i suoi HP: a zero crolla e non ci si passa finché un Manutentore non
+# la riapre. Per ora la rete porta anche la corrente.
+# Gli archi restano per le porte tra stanze affiancate, i tubi pneumatici e, nelle partite
+# salvate prima della rete, le scale costruite da stanza a stanza.
+#
 # Nodo: { id: int, room: RoomData }
 # Arco: { from: int, to: int, type: "corridoio"|"cavo_energia", hp: int, max_hp: int,
 #         kind: String, length: int, cells: Array[Vector2i], column: int }
@@ -23,6 +31,17 @@ var edges: Array[Dictionary] = []
 var next_id: int = 0
 ## Caselle scavate della sezione (Vector2i → true): solo lì si costruisce senza costo di scavo
 var excavated: Dictionary = {}
+## La rete: Vector2i → { kind, hp, max_hp } (kind: CORRIDOIO, SCALA o ASCENSORE)
+var passages: Dictionary = {}
+## Macerie di una stanza demolita: Vector2i → cicli che mancano perché ci si possa costruire
+var rubble: Dictionary = {}
+
+const PASSAGE_HP := 30
+## Quello che si propaga (danni, acqua, parassiti) si dimezza a ogni casella di corridoio
+const ISOLATION := 0.5
+
+var _links := {}                 # stanza → { stanza raggiunta: caselle in mezzo }
+var _links_stamp := -1
 
 const EDGE_HP := {
 	"corridoio": 30,
@@ -48,6 +67,120 @@ func remove_room(id: int) -> void:
 			remaining.append(edge)
 	edges = remaining
 	nodes.erase(id)
+
+
+# --- La rete ---
+
+func add_passage(cell: Vector2i, kind: String) -> void:
+	var max_hp := PASSAGE_HP
+	if ResearchManager.has("cavi_schermati"):
+		max_hp += max_hp / 2
+	passages[cell] = { "kind": kind, "hp": max_hp, "max_hp": max_hp }
+
+
+## Ci si passa: c'è una casella della rete e non è crollata.
+func is_open(cell: Vector2i) -> bool:
+	return passages.has(cell) and passages[cell]["hp"] > 0
+
+
+## Le caselle della rete unite a cell (tutte aperte).
+func passage_neighbors(cell: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if not is_open(cell):
+		return result
+	for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT]:
+		if is_open(cell + side):
+			result.append(cell + side)
+	for side: Vector2i in [Vector2i.UP, Vector2i.DOWN]:
+		if climbs(cell, side):
+			result.append(cell + side)
+	return result
+
+
+## Da cell si sale (UP) o si scende (DOWN) di un piano: scala con scala, ascensore con ascensore.
+func climbs(cell: Vector2i, side: Vector2i) -> bool:
+	return is_open(cell) and is_open(cell + side) and passages[cell]["kind"] != CORRIDOIO \
+		and passages[cell]["kind"] == passages[cell + side]["kind"]
+
+
+## Le caselle della rete su cui la stanza si apre (una porta ciascuna).
+func doors_of(id: int) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if not nodes.has(id) or passages.is_empty():
+		return result
+	var room: RoomData = nodes[id]
+	for y in range(room.position.y, room.position.y + room.get_height()):
+		for x: int in [room.position.x - 1, room.position.x + room.get_width()]:
+			if is_open(Vector2i(x, y)):
+				result.append(Vector2i(x, y))
+	return result
+
+
+## Le stanze a cui la rete porta senza attraversarne altre: { id: caselle in mezzo }.
+func network_links(id: int) -> Dictionary:
+	if passages.is_empty():
+		return {}
+	var stamp := _stamp()
+	if stamp != _links_stamp:
+		_links_stamp = stamp
+		_links = {}
+	if not _links.has(id):
+		_links[id] = _find_links(id)
+	return _links[id]
+
+
+## Un numero che cambia quando cambia la forma della base (stanze spostate, caselle nuove o crollate).
+func _stamp() -> int:
+	var stamp := passages.size() * 7919 + nodes.size()
+	for cell: Vector2i in passages:
+		var p: Dictionary = passages[cell]
+		stamp = (stamp * 31 + cell.x * 64 + cell.y * 2 + (1 if p["hp"] > 0 else 0) + p["kind"].length() * 4096) & 0xffffffffffff
+	for id: int in nodes:
+		var room: RoomData = nodes[id]
+		stamp = (stamp * 31 + id * 8192 + room.position.x * 64 + room.position.y * 8 + room.type) & 0xffffffffffff
+	return stamp
+
+
+func _find_links(id: int) -> Dictionary:
+	var at_door := {}            # casella → stanze che ci si aprono
+	for other: int in nodes:
+		if other != id:
+			for cell in doors_of(other):
+				at_door.get_or_add(cell, []).append(other)
+	var result := {}
+	var steps := {}
+	var queue := doors_of(id)
+	for cell in queue:
+		steps[cell] = 1
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_front()
+		for other: int in at_door.get(cell, []):
+			if not result.has(other):
+				result[other] = steps[cell]
+		for next in passage_neighbors(cell):
+			if not steps.has(next):
+				steps[next] = steps[cell] + 1
+				queue.append(next)
+	return result
+
+
+## Quanto arriva da una stanza all'altra di quello che si propaga: 1 da una porta, metà per
+## ogni casella di corridoio in mezzo, 0 se non sono collegate.
+func spread_factor(from: int, to: int) -> float:
+	for edge in edges:
+		if edge["type"] == "corridoio" and edge.get("kind", PORTA) != TUBO \
+				and ((edge["from"] == from and edge["to"] == to) or (edge["from"] == to and edge["to"] == from)):
+			return 1.0
+	var links := network_links(from)
+	return pow(ISOLATION, links[to]) if links.has(to) else 0.0
+
+
+## Un ciclo in più per sgomberare le macerie.
+func clear_rubble() -> void:
+	for cell in rubble.keys():
+		rubble[cell] -= 1
+		if rubble[cell] <= 0:
+			rubble.erase(cell)
 
 
 ## column: per scale e ascensori, la colonna in cui salgono (-1 per gli altri).
@@ -89,6 +222,7 @@ func remove_edge(from: int, to: int, type: String) -> void:
 	edges = remaining
 
 
+## Le stanze collegate a questa, da un arco o dalla rete.
 ## skip_kind: collegamenti da ignorare (es. TUBO per ciò che si propaga solo a piedi).
 func get_neighbors(id: int, edge_type: String = "", skip_kind: String = "") -> Array[int]:
 	var result: Array[int] = []
@@ -105,6 +239,25 @@ func get_neighbors(id: int, edge_type: String = "", skip_kind: String = "") -> A
 				var neighbor: int = edge["from"]
 				if neighbor not in result:
 					result.append(neighbor)
+	for neighbor: int in network_links(id):
+		if neighbor not in result:
+			result.append(neighbor)
+	return result
+
+
+## C'è un arco (porta, vecchia scala, tubo o cavo) proprio tra queste due stanze.
+func has_edge(a: int, b: int, type: String) -> bool:
+	return edges.any(func(e): return e["type"] == type and ((e["from"] == a and e["to"] == b) or (e["from"] == b and e["to"] == a)))
+
+
+## Stanze unite a questa da una porta o da una vecchia scala (non dalla rete né da un tubo).
+func linked_rooms(id: int) -> Array[int]:
+	var result: Array[int] = []
+	for edge in edges:
+		if edge["type"] == "corridoio" and edge.get("kind", PORTA) != TUBO and id in [edge["from"], edge["to"]]:
+			var other: int = edge["to"] if edge["from"] == id else edge["from"]
+			if other not in result:
+				result.append(other)
 	return result
 
 
@@ -169,46 +322,6 @@ func shortest_path(from: int, to: int, edge_type: String = "corridoio") -> Array
 				queue.append(neighbor)
 
 	return []  # Nessun percorso trovato
-
-
-## Percorso più rapido a piedi (passaggi "corridoio"): cost(edge, arrivo) dà i secondi
-## per percorrere un arco entrando nella stanza d'arrivo. Ritorna le stanze dalla partenza all'arrivo, vuoto se non c'è percorso.
-func fastest_path(from: int, to: int, cost: Callable) -> Array[int]:
-	if not nodes.has(from) or not nodes.has(to):
-		return []
-	var dist := { from: 0.0 }
-	var prev := { from: -1 }
-	var open: Array[int] = [from]
-	var done := {}
-	while not open.is_empty():
-		var best := 0
-		for i in range(1, open.size()):
-			if dist[open[i]] < dist[open[best]]:
-				best = i
-		var current: int = open[best]
-		open.remove_at(best)
-		if current == to:
-			break
-		if done.has(current):
-			continue
-		done[current] = true
-		for edge in edges:
-			if edge["type"] != "corridoio" or (edge["from"] != current and edge["to"] != current):
-				continue
-			var next: int = edge["to"] if edge["from"] == current else edge["from"]
-			var d: float = dist[current] + cost.call(edge, next)
-			if not dist.has(next) or d < dist[next]:
-				dist[next] = d
-				prev[next] = current
-				open.append(next)
-	if not prev.has(to):
-		return []
-	var path: Array[int] = []
-	var node: int = to
-	while node != -1:
-		path.insert(0, node)
-		node = prev[node]
-	return path
 
 
 func is_connected_to_energy(room_id: int) -> bool:

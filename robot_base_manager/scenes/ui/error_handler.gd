@@ -121,7 +121,7 @@ func check_launch_path(graph: BaseGraph) -> bool:
 	# Verifica che esista almeno un percorso di corridoi dall'Hangar
 	var neighbors := graph.get_neighbors(hangar_id, "corridoio")
 	if neighbors.size() == 0:
-		error_message.emit("L'Hangar è isolato: costruisci corridoi verso l'uscita")
+		error_message.emit("L'Hangar è isolato: portagli accanto un corridoio o una scala")
 		return false
 
 	return true

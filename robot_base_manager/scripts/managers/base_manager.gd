@@ -24,8 +24,10 @@ func place_room(type: RoomData.RoomType, cell: Vector2i) -> int:
 	if not can_pay(BaseLayout.placement_cost(type, cell), RoomData.FUNDS_COSTS[type]):
 		return -1
 	var cells := RoomData.footprint(type, cell)
-	GameState.resources["leghe"] -= BaseLayout.dig_cost(cells)
+	GameState.resources["leghe"] += BaseLayout.passage_refund(cells) - BaseLayout.dig_cost(cells)
 	BaseLayout.excavate(cells)
+	for c in cells:              # la stanza prende il posto dei corridoi
+		GameState.base_graph.passages.erase(c)
 	return build_room(type, cell)
 
 
@@ -79,16 +81,23 @@ func demolish_error(room_id: int) -> String:
 		return "È l'ultimo Generatore: senza, la base si spegne per sempre"
 	if room.type == RoomData.RoomType.HANGAR and WorldManager.is_alarm():
 		return "C'è un attacco in corso: l'Hangar serve adesso"
+	if GameState.resources["fondi"] < room.demolition_cost():
+		return "Servono %d💰 per demolire: chi la smonta va pagato" % room.demolition_cost()
 	return ""
 
 
-## Demolisce la stanza: libera le sue caselle (lo scavo resta) e toglie i collegamenti.
+## Demolisce la stanza: costa Fondi, rende una parte delle Leghe e per un po' lascia macerie, dove
+## non si costruiscono stanze (un corridoio sì, facendosi strada). Lo scavo resta.
 ## Ritorna le Leghe recuperate, o -1 se non si può.
 func demolish_room(room_id: int) -> int:
 	if demolish_error(room_id) != "":
 		return -1
 	var graph: BaseGraph = GameState.base_graph
-	var refund: int = graph.nodes[room_id].demolition_refund()
+	var room: RoomData = graph.nodes[room_id]
+	var refund := room.demolition_refund()
+	GameState.resources["fondi"] -= room.demolition_cost()
+	for c in room.cells():
+		graph.rubble[c] = RoomData.RUBBLE_CYCLES
 	StaffManager.release_room(room_id)
 	graph.remove_room(room_id)
 	GameState.resources["leghe"] += refund
@@ -102,22 +111,52 @@ func _count_rooms(type: RoomData.RoomType) -> int:
 	return GameState.base_graph.nodes.values().filter(func(r): return r.type == type).size()
 
 
-## Costruisce a mano un corridoio, una scala o un ascensore tra due stanze, con il
-## suo cavo (GDD §2.2: i cavi passano nei corridoi), oppure un tubo pneumatico (senza cavo). Ritorna "" se costruito,
-## altrimenti il motivo per cui non si può.
-func build_passage(from_id: int, to_id: int, kind: String) -> String:
-	var plan: Dictionary = BaseLayout.plan_passage(from_id, to_id, kind)
+## Costruisce un tratto di rete da una casella all'altra: corridoio (in orizzontale), scala o
+## ascensore (in verticale). Ritorna "" se costruito, altrimenti il motivo per cui non si può.
+func build_line(kind: String, from: Vector2i, to: Vector2i) -> String:
+	var plan := BaseLayout.plan_line(kind, from, to)
 	if plan["error"] != "":
 		return plan["error"]
 	if GameState.resources["leghe"] < plan["cost"]:
 		return "Servono %d⚙️" % plan["cost"]
 	GameState.resources["leghe"] -= plan["cost"]
-	BaseLayout.excavate(plan["dig"])
-	var graph: BaseGraph = GameState.base_graph
-	for link in plan["links"]:
-		graph.add_edge(link["from"], link["to"], "corridoio", kind, link["length"], link["cells"], link["column"])
-		if kind != BaseGraph.TUBO:   # il tubo porta solo persone
-			graph.add_edge(link["from"], link["to"], "cavo_energia", kind, link["length"], [], link["column"])
+	BaseLayout.excavate(plan["cells"])
+	for c: Vector2i in plan["cells"]:
+		GameState.base_graph.rubble.erase(c)
+		GameState.base_graph.add_passage(c, kind)
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return ""
+
+
+## Toglie le caselle della rete tra from e to, subito e recuperando quasi tutto.
+## Ritorna le Leghe recuperate, o -1 se non c'era niente da togliere.
+func remove_line(from: Vector2i, to: Vector2i) -> int:
+	var cells := BaseLayout.removable(from, to)
+	if cells.is_empty():
+		return -1
+	var refund := BaseLayout.passage_refund(cells)
+	for c in cells:
+		# Un tratto crollato lascia i suoi detriti
+		if not GameState.base_graph.is_open(c):
+			GameState.base_graph.rubble[c] = RoomData.RUBBLE_CYCLES
+		GameState.base_graph.passages.erase(c)
+	GameState.resources["leghe"] += refund
+	GameState.resources_changed.emit()
+	GameState.room_changed.emit()
+	return refund
+
+
+## Tubo pneumatico tra due stanze: solo persone, niente corrente e niente caselle occupate.
+## Ritorna "" se costruito, altrimenti il motivo per cui non si può.
+func build_tube(from_id: int, to_id: int) -> String:
+	var plan := BaseLayout.plan_tube(from_id, to_id)
+	if plan["error"] != "":
+		return plan["error"]
+	if GameState.resources["leghe"] < plan["cost"]:
+		return "Servono %d⚙️" % plan["cost"]
+	GameState.resources["leghe"] -= plan["cost"]
+	GameState.base_graph.add_edge(from_id, to_id, "corridoio", BaseGraph.TUBO, plan["length"])
 	GameState.resources_changed.emit()
 	GameState.room_changed.emit()
 	return ""
@@ -132,12 +171,12 @@ func restore_links(room_id: int) -> int:
 		return 0
 	var restored := 0
 	for other in BaseLayout.adjacent_rooms(room_id):
-		if other not in graph.get_neighbors(room_id, "corridoio"):
+		if not graph.has_edge(room_id, other, "corridoio"):
 			if not build_corridor(room_id, other):
 				return restored
 			restored += 1
-	for other in graph.get_neighbors(room_id, "corridoio", BaseGraph.TUBO):
-		if other not in graph.get_neighbors(room_id, "cavo_energia"):
+	for other in graph.linked_rooms(room_id):
+		if not graph.has_edge(room_id, other, "cavo_energia"):
 			if not build_cable(room_id, other):
 				return restored
 			restored += 1
@@ -150,19 +189,18 @@ func missing_links(room_id: int) -> Dictionary:
 	var result := { "corridors": 0, "cables": 0 }
 	if not graph.nodes.has(room_id):
 		return result
-	var walkable := graph.get_neighbors(room_id, "corridoio", BaseGraph.TUBO)
+	var linked := graph.linked_rooms(room_id)
 	for other in BaseLayout.adjacent_rooms(room_id):
-		if other not in walkable:
+		if other not in linked:
 			result["corridors"] += 1
-			walkable.append(other)
-	var cabled := graph.get_neighbors(room_id, "cavo_energia")
-	for other in walkable:
-		if other not in cabled:
+			linked.append(other)
+	for other in linked:
+		if not graph.has_edge(room_id, other, "cavo_energia"):
 			result["cables"] += 1
 	return result
 
 
-## Costruisce un corridoio tra due stanze. Costo: 5 Leghe. HP: 30.
+## Rifà la porta tra due stanze affiancate. Costo: 5 Leghe. HP: 30.
 func build_corridor(from_id: int, to_id: int) -> bool:
 	if GameState.resources["leghe"] < 5:
 		return false

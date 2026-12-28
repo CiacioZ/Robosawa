@@ -103,7 +103,11 @@ const MAX_LEVELS := {
 const DEFAULT_MAX_LEVEL := 5
 ## Altezza in piani: l'Hangar Verticale è la spina dorsale della base, le altre stanze stanno su un piano
 const HANGAR_HEIGHT := 3
-const DEMOLITION_REFUND := 0.5  # frazione delle Leghe spese che si recupera demolendo
+## Demolire una stanza costa più che togliere un corridoio (2026-12-28): Fondi per chi la smonta,
+## poche Leghe indietro e un paio di minuti di macerie
+const DEMOLITION_REFUND := 0.3   # frazione delle Leghe spese che si recupera
+const DEMOLITION_FUNDS := 0.4    # Fondi da pagare, in proporzione a quelli della costruzione
+const RUBBLE_CYCLES := 24        # 2 minuti
 
 ## Stanze di cura del personale (GDD §2.3, Vitali e Sociali): chiunque può andarci
 ## e, se alimentate, recuperano Stanchezza (Alloggi), Stress (Bar) o Salute (Infermeria)
@@ -197,6 +201,10 @@ func invested_metal() -> int:
 ## Leghe recuperate demolendola: metà della spesa, in proporzione agli HP rimasti.
 func demolition_refund() -> int:
 	return int(invested_metal() * DEMOLITION_REFUND * clampf(float(hp) / max_hp, 0.0, 1.0))
+
+
+func demolition_cost() -> int:
+	return roundi(FUNDS_COSTS[type] * DEMOLITION_FUNDS)
 
 
 func get_upgrade_metal_cost() -> int:

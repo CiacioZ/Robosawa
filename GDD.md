@@ -32,7 +32,7 @@ Influenza i costi di espansione e i pericoli ambientali.
 2.  **Sottomarino:** Bonus raffreddamento (+Efficienza Energia). Malus corrosione (Costi riparazione base alti). Possibilità di allagamento.
 3.  **Geo-Front (Sotterraneo):** Bilanciato. Rischio terremoti (danni strutturali random).
 4.  **Stazione Spaziale:** Energia solare +20%. Malus: Se un muro si rompe, decompressione immediata (Morte staff nella stanza).
-5.  **Fortezza Itinerante:** Griglia di costruzione fissa e piccola (Tetris gestionale; 12 × 4 caselle, al massimo 15 stanze). Bonus: Può spostarsi sulla World Map per evitare zone ad alto rischio.
+5.  **Fortezza Itinerante:** Griglia di costruzione fissa e piccola (Tetris gestionale; 14 × 5 caselle, al massimo 15 stanze più corridoi e scale). Bonus: Può spostarsi sulla World Map per evitare zone ad alto rischio.
 
 ---
 
@@ -52,6 +52,8 @@ Il posizionamento delle stanze non è estetico, è funzionale.
 
 *   **Rete Energetica (Power Grid):**
     *   L'energia viaggia per **Adiacenza** o tramite **Cavi** costruiti nei corridoi.
+    *   **Corridoi, Scale e Ascensori** sono una rete a caselle: si biforcano e si incrociano liberamente, le scale hanno un pianerottolo a ogni piano. Un corridoio smorza danni, acqua e parassiti; se crolla taglia fuori quello che c'è oltre, salvo un secondo percorso.
+    *   Togliere un corridoio è gratis e immediato, demolire una stanza costa e lascia macerie.
     *   Ogni stanza ha un **Carico (kW)**.
     *   *Blackout Dinamico:* Se il consumo > produzione, saltano le stanze periferiche. Il giocatore può installare **Fusibili** (saltano loro invece della stanza) e **Batterie UPS** (tengono accesa l'Infermeria per 2 minuti extra).
     *   *Pannello Controllo:* UI dedicata per spegnere settori interi e dirottare energia all'Hangar.

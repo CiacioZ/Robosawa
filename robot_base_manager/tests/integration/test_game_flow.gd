@@ -37,6 +37,16 @@ func _skip_intro_fights() -> void:
 	GameState.stats["victories"] = 3
 
 
+## Trascina sulla mappa da una casella all'altra, con il mouse.
+func _drag(map: SectionView, from: Vector2i, to: Vector2i) -> void:
+	for step in [[from, true], [to, false]]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = step[1]
+		e.position = map.cell_rect(step[0]).get_center()
+		map._gui_input(e)
+
+
 ## Allarme sulla regione della base, poi lancio come dal pulsante (il Robot parte
 ## solo durante un attacco, GDD §6.3).
 func _launch() -> void:
@@ -490,11 +500,21 @@ func test_build_in_the_section_and_connect_floors():
 	_view._place_room(RoomData.RoomType.ALLOGGI, Vector2i(0, 1))
 	var quarters: int = _view._selected_room_id
 	assert_string_contains(_view.error_label.text, "isolata")
-	_view.stairs_button.button_pressed = true
-	_view._on_room_selected(gen)
-	assert_false(_view.stairs_button.button_pressed, "Connect mode turned off")
+	_view.stairs_button.pressed.emit()
+	assert_eq(_view.section_view.drawing, BaseGraph.SCALA)
+	assert_true(_view.link_bar.visible, "The tools stay at hand")
+	var map: SectionView = _view.section_view
+	_drag(map, Vector2i(2, 0), Vector2i(2, 1))
 	assert_true(gen in GameState.base_graph.get_neighbors(quarters, "corridoio"))
-	assert_true(GameState.base_graph.is_connected_to_energy(quarters), "The cable runs along the stairs")
+	assert_true(GameState.base_graph.is_connected_to_energy(quarters), "The power runs along the stairs")
+	assert_eq(map.drawing, BaseGraph.SCALA, "You can go on drawing")
+	_view._link_tools[SectionView.REMOVE].pressed.emit()
+	_drag(map, Vector2i(2, 0), Vector2i(2, 1))
+	assert_true(GameState.base_graph.passages.is_empty(), "And take it away")
+	assert_false(_view.build_toggle.visible, "The tools take the place of the panel buttons")
+	_view._stop_building()
+	assert_false(map.is_building() or _view.link_bar.visible)
+	assert_true(_view.build_toggle.visible)
 	assert_true(_view.elevator_button.disabled, "Elevators need the tech")
 
 
@@ -830,8 +850,7 @@ func test_launch_applies_scramble_zone():
 	_place("quarters", Vector2i(2, 0))
 	var gen_id := _place("generator", Vector2i(4, 0))
 	var lab_id := _place("lab", Vector2i(10, 0))
-	_view.corridor_button.button_pressed = true
-	_view._on_room_selected(gen_id)
+	_view._on_line_drawn(BaseGraph.CORRIDOIO, Vector2i(6, 0), Vector2i(9, 0))
 	assert_true(gen_id in GameState.base_graph.get_neighbors(lab_id, "corridoio"), "Corridor built")
 	_view._on_recruit("PILOTA")
 	var pilot: StaffData = GameState.staff[0]
@@ -867,16 +886,14 @@ func test_yellow_scramble_at_home_hits_the_base():
 	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
 	GameState.resources["leghe"] = 2000
 	_setup_base_and_robot()
-	# Pilota lontano: Laboratorio tre piani sotto l'Hangar, con una scala che si ferma
-	# in due Accumulatori: 12 + 10 + 11 + 10 = 43 s × 0,8 in casa = 34 s
+	# Pilota lontano: Laboratorio al piano 3, dall'Hangar ci si arriva dalla scala nella colonna 12:
+	# 4 (Laboratorio) + 8 (un piano) + 3 (Hangar) + 10 in cabina = 25 s, più un corridoio lungo
 	var hangar := _place("hangar", Vector2i(10, 0))
 	_place("generator", Vector2i(12, 0))
-	var acc := _place("battery", Vector2i(11, 3))
-	_place("battery", Vector2i(11, 4))
-	var lab := _place("lab", Vector2i(11, 5))
-	_view.stairs_button.button_pressed = true
-	_view._on_room_selected(hangar)
-	assert_true(acc in GameState.base_graph.get_neighbors(hangar, "corridoio"), "Stairs built")
+	_view._on_line_drawn(BaseGraph.SCALA, Vector2i(12, 2), Vector2i(12, 5))
+	_view._on_line_drawn(BaseGraph.CORRIDOIO, Vector2i(11, 5), Vector2i(12, 5))
+	var lab := _place("lab", Vector2i(8, 5))
+	assert_true(lab in GameState.base_graph.get_neighbors(hangar, "corridoio"), "Stairs built")
 	_view._selected_room_id = lab
 	_view._on_assign_room(GameState.staff[0])
 	# Lancia dall'Hangar appena costruito: spegne quelli del tutorial

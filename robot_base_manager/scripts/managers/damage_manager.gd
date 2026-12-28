@@ -5,6 +5,10 @@ extends Node
 const MAX_PROPAGATION_DEPTH := 2
 const REPAIR_INTERVAL := 5.0
 
+## Una casella della rete è crollata: non ci si passa finché non è riparata del tutto
+signal passage_collapsed(cell: Vector2i)
+signal passage_reopened(cell: Vector2i)
+
 var repair_timer: float = 0.0
 
 
@@ -89,6 +93,64 @@ func _propagate_damage(room_id: int, damage: float, depth: int) -> void:
 				else:
 					_propagate_damage(neighbor_id, room_damage, depth + 1)
 
+	_spread_in_network(room_id, damage, propagation_reduction, depth)
+
+
+## Il colpo entra nella rete dalle porte della stanza e si dimezza a ogni casella: più è lungo il
+## corridoio, meno ne arriva alle stanze in fondo. Dove una casella crolla si ferma.
+func _spread_in_network(room_id: int, damage: float, reduction: float, depth: int) -> void:
+	var graph: BaseGraph = GameState.base_graph
+	if graph == null or not graph.nodes.has(room_id):
+		return
+	var steps := {}
+	var queue := graph.doors_of(room_id)
+	for cell in queue:
+		steps[cell] = 1
+	var at_door := {}
+	for id: int in graph.nodes:
+		if id != room_id:
+			for cell in graph.doors_of(id):
+				at_door.get_or_add(cell, []).append(id)
+	var reached := {}
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_front()
+		var force := damage * pow(BaseGraph.ISOLATION, steps[cell] - 1)
+		if force < 2.0:
+			continue
+		var next := graph.passage_neighbors(cell)
+		if damage_passage(cell, int(force * 0.30)):
+			continue
+		for id: int in at_door.get(cell, []):
+			if not reached.has(id):
+				reached[id] = force * BaseGraph.ISOLATION * 0.50 * reduction
+		for other in next:
+			if not steps.has(other):
+				steps[other] = steps[cell] + 1
+				queue.append(other)
+	for id: int in reached:
+		if not graph.nodes.has(id):
+			continue
+		var neighbor: RoomData = graph.nodes[id]
+		neighbor.hp -= int(reached[id])
+		if neighbor.hp <= 0:
+			_destroy_room(id)
+		else:
+			_propagate_damage(id, reached[id], depth + 1)
+
+
+## Danneggia una casella della rete. Ritorna true se è crollata.
+func damage_passage(cell: Vector2i, amount: int) -> bool:
+	var graph: BaseGraph = GameState.base_graph
+	if amount <= 0 or not graph.is_open(cell):
+		return false
+	var p: Dictionary = graph.passages[cell]
+	p["hp"] = maxi(p["hp"] - amount, 0)
+	if p["hp"] > 0:
+		return false
+	passage_collapsed.emit(cell)
+	GameState.room_changed.emit()
+	return true
+
 
 ## Riduzione danno da Addetti_Sicurezza: -20% per addetto (Req 9.12).
 func _apply_security_reduction(room_id: int, damage: float) -> float:
@@ -167,8 +229,29 @@ func _tick_repairs() -> void:
 					staff.assigned_room_id = -1
 					staff.post_room_id = -1
 					GameState.staff_changed.emit()
+			else:
+				_repair_network(int(repair_stat * 2.0))
 
-	# Ripara anche corridoi/cavi (Req 9.16)
-	# I manutentori possono essere assegnati a strutture danneggiate
-	# Per corridoi/cavi: (riparazione × 2) HP
-	# Nota: la logica di assegnazione a corridoi/cavi è gestita dal StaffManager
+
+## Un Manutentore che non ha da fare nella sua stanza rimette a posto la rete: (riparazione × 2) HP
+## alla casella messa peggio (Req 9.16). Una casella crollata va prima sgomberata (metà velocità)
+## e si riapre tutta insieme.
+func _repair_network(points: int) -> void:
+	var graph: BaseGraph = GameState.base_graph
+	var worst := BaseLayout.NO_CELL
+	for cell: Vector2i in graph.passages:
+		var p: Dictionary = graph.passages[cell]
+		if p["hp"] < p["max_hp"] and (worst == BaseLayout.NO_CELL or p["hp"] < graph.passages[worst]["hp"]):
+			worst = cell
+	if worst == BaseLayout.NO_CELL or points <= 0:
+		return
+	var p: Dictionary = graph.passages[worst]
+	if p["hp"] > 0:
+		p["hp"] = mini(p["hp"] + points, p["max_hp"])
+		return
+	p["mend"] = p.get("mend", 0) + ceili(points / 2.0)
+	if p["mend"] >= p["max_hp"]:
+		p.erase("mend")
+		p["hp"] = p["max_hp"]
+		passage_reopened.emit(worst)
+		GameState.room_changed.emit()

@@ -20,18 +20,18 @@ func _place(type: RoomData.RoomType, cell: Vector2i) -> int:
 	return _bm.place_room(type, cell)
 
 
-func test_refund_is_half_of_what_was_spent():
+func test_refund_is_a_part_of_what_was_spent():
 	var id := _place(RoomData.RoomType.LABORATORIO, Vector2i(0, 0))
 	var room: RoomData = GameState.base_graph.nodes[id]
-	assert_eq(room.demolition_refund(), RoomData.BASE_COSTS[room.type] / 2, "Half of the alloys")
+	assert_eq(room.demolition_refund(), int(RoomData.BASE_COSTS[room.type] * RoomData.DEMOLITION_REFUND))
 	var spent: int = RoomData.BASE_COSTS[room.type]
 	for i in 2:
 		spent += room.get_upgrade_metal_cost()
 		room.level += 1
 	assert_eq(room.invested_metal(), spent, "Build plus upgrades")
-	assert_eq(room.demolition_refund(), spent / 2)
+	assert_eq(room.demolition_refund(), int(spent * RoomData.DEMOLITION_REFUND))
 	room.hp = 50
-	assert_eq(room.demolition_refund(), spent / 4, "A damaged room gives back less")
+	assert_eq(room.demolition_refund(), int(spent * RoomData.DEMOLITION_REFUND / 2.0), "A damaged room gives back less")
 
 
 func test_demolition_frees_cells_links_and_staff():
@@ -44,12 +44,15 @@ func test_demolition_frees_cells_links_and_staff():
 	worker.post_room_id = lab
 	GameState.staff.append(worker)
 	var before: float = GameState.resources["leghe"]
-	var refund: int = RoomData.BASE_COSTS[RoomData.RoomType.LABORATORIO] / 2
+	var refund := int(RoomData.BASE_COSTS[RoomData.RoomType.LABORATORIO] * RoomData.DEMOLITION_REFUND)
+	var funds: int = GameState.resources["fondi"]
 	assert_eq(_bm.demolish_room(lab), refund)
 	assert_eq(GameState.resources["leghe"], before + refund)
+	assert_eq(GameState.resources["fondi"], funds - roundi(RoomData.FUNDS_COSTS[RoomData.RoomType.LABORATORIO] * RoomData.DEMOLITION_FUNDS), "Who takes it apart is paid")
 	assert_false(GameState.base_graph.nodes.has(lab))
 	assert_true(GameState.base_graph.get_edges_for_node(lab).is_empty(), "Doors and cables gone")
-	assert_eq(BaseLayout.placement_error(RoomData.RoomType.LABORATORIO, Vector2i(2, 0)), "", "Space free again")
+	GameState.base_graph.rubble.clear()
+	assert_eq(BaseLayout.placement_error(RoomData.RoomType.LABORATORIO, Vector2i(2, 0)), "", "Space free again, once the rubble is gone")
 	assert_eq([worker.assigned_room_id, worker.post_room_id], [-1, -1], "Staff without a post")
 
 
@@ -79,4 +82,16 @@ func test_full_fortress_can_rebuild_a_lost_hangar():
 	_place(RoomData.RoomType.ALLOGGI, Vector2i(0, 3))
 	assert_eq(BaseLayout.suggest_cell(RoomData.RoomType.HANGAR), BaseLayout.NO_CELL, "No space left")
 	_bm.demolish_room(taken)
+	assert_eq(BaseLayout.suggest_cell(RoomData.RoomType.HANGAR), BaseLayout.NO_CELL, "Rubble in the way")
+	assert_string_contains(BaseLayout.placement_error(RoomData.RoomType.HANGAR, Vector2i(0, 0)), "Macerie")
+	for i in RoomData.RUBBLE_CYCLES:
+		GameState.base_graph.clear_rubble()
 	assert_eq(BaseLayout.suggest_cell(RoomData.RoomType.HANGAR), Vector2i(0, 0), "Space for the Hangar again")
+
+
+func test_no_funds_no_demolition():
+	_place(RoomData.RoomType.GENERATORE, Vector2i(0, 0))
+	var bar := _place(RoomData.RoomType.BAR, Vector2i(2, 0))
+	GameState.resources["fondi"] = 0
+	assert_string_contains(_bm.demolish_error(bar), "💰")
+	assert_eq(_bm.demolish_room(bar), -1)

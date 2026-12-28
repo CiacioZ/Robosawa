@@ -5,6 +5,8 @@
 # Un clic su una stanza la seleziona;
 # in modalità costruzione mostra la sagoma della nuova stanza (verde se si può costruire,
 # rossa se no) con il costo, e un clic sulla casella la costruisce.
+# Corridoi, scale e ascensori si disegnano: si preme su una casella e si trascina fino a un'altra
+# (un clic solo fa una casella); mentre si trascina si vedono le caselle e il costo.
 # Quando si sceglie la stanza per una persona, quelle dove può andare hanno il bordo
 # verde e le altre sono scurite.
 # La rotella del mouse ingrandisce e rimpicciolisce attorno al puntatore
@@ -17,6 +19,8 @@ signal cell_clicked(cell: Vector2i)
 ## Clic su una casella vuota (o fuori dalla griglia) senza costruire: chiude il riquadro
 signal empty_clicked
 signal placing_cancelled
+## Un tratto di rete disegnato da una casella all'altra (kind: BaseGraph.CORRIDOIO… oppure REMOVE)
+signal line_drawn(kind: String, from: Vector2i, to: Vector2i)
 ## Clic destro mentre si sceglie la stanza per una persona
 signal assign_cancelled
 
@@ -80,6 +84,13 @@ const URGENT_SIGNS := ["aria", "acqua", "parassiti", "fusibile", "fame", "danno"
 var selected_id := -1
 ## Tipo di stanza da costruire (RoomData.RoomType), -1 fuori dalla modalità costruzione
 var placing_type := -1
+## Che cosa si sta disegnando: BaseGraph.CORRIDOIO, SCALA, ASCENSORE, REMOVE per togliere, "" se niente
+var drawing := ""
+const REMOVE := "togli"
+## Casella da cui si trascina (NO_CELL se non si sta trascinando)
+var _from := BaseLayout.NO_CELL
+## Caselle della rete con la corrente
+var _lit := {}
 ## Persona di cui si sceglie la stanza (null fuori da questa modalità)
 var assigning: StaffData = null
 ## Per ogni stanza (id → motivo) perché la persona non può andarci; "" se può
@@ -159,6 +170,8 @@ func _redraw_moving() -> void:
 func refresh(room_signs: Dictionary = signs, selected: int = selected_id) -> void:
 	signs = room_signs
 	selected_id = selected
+	if GameState.base_graph != null:
+		_lit = SectionArt.lit_cells(GameState.base_graph)
 	_arrange()
 
 
@@ -265,13 +278,29 @@ func fit_to(view_size: Vector2) -> void:
 
 
 func start_placing(type: RoomData.RoomType) -> void:
+	drawing = ""
 	placing_type = type
 	_redraw_all()
 
 
+## Smette di costruire: stanze e rete.
 func stop_placing() -> void:
 	placing_type = -1
+	drawing = ""
+	_from = BaseLayout.NO_CELL
 	_redraw_all()
+
+
+## Da adesso trascinare sulla mappa disegna un tratto di rete (finché non si smette).
+func start_drawing(kind: String) -> void:
+	placing_type = -1
+	drawing = kind
+	_from = BaseLayout.NO_CELL
+	_redraw_all()
+
+
+func is_building() -> bool:
+	return placing_type != -1 or drawing != ""
 
 
 ## Scelta della stanza per una persona: errors dice per ogni stanza perché non può andarci.
@@ -315,7 +344,7 @@ func _gui_input(event: InputEvent) -> void:
 		var cell := cell_at(event.position)
 		if cell != _hover:
 			_hover = cell
-			if placing_type != -1:
+			if is_building():
 				_redraw_moving()
 			if assigning != null:
 				var room_id: int = BaseLayout.room_cells().get(cell, -1)
@@ -329,11 +358,29 @@ func _gui_input(event: InputEvent) -> void:
 		else:
 			zoom_out(event.position)
 		accept_event()
+	elif event is InputEventMouseButton and not event.pressed:
+		# Lasciato il tasto, il tratto è finito
+		if event.button_index == MOUSE_BUTTON_LEFT and _from != BaseLayout.NO_CELL:
+			var from := _from
+			_from = BaseLayout.NO_CELL
+			_redraw_moving()
+			line_drawn.emit(drawing, from, _clamped(cell_at(event.position)))
+			accept_event()
 	elif event is InputEventMouseButton and event.pressed:
 		var cell := cell_at(event.position)
-		if event.button_index == MOUSE_BUTTON_RIGHT and placing_type != -1:
+		if event.button_index == MOUSE_BUTTON_RIGHT and _from != BaseLayout.NO_CELL:
+			_from = BaseLayout.NO_CELL       # si annulla solo il tratto
+			_redraw_moving()
+			accept_event()
+		elif event.button_index == MOUSE_BUTTON_RIGHT and is_building():
 			stop_placing()
 			placing_cancelled.emit()
+			accept_event()
+		elif event.button_index == MOUSE_BUTTON_LEFT and drawing != "":
+			if BaseLayout.in_grid(cell):
+				_from = cell
+				_hover = cell
+				_redraw_moving()
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_RIGHT and assigning != null:
 			assign_cancelled.emit()
@@ -352,8 +399,12 @@ func _gui_input(event: InputEvent) -> void:
 			empty_clicked.emit()
 
 
+static func _clamped(cell: Vector2i) -> Vector2i:
+	return cell.clamp(Vector2i.ZERO, BaseLayout.grid_size() - Vector2i.ONE)
+
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_MOUSE_EXIT and _hover != BaseLayout.NO_CELL:
+	if what == NOTIFICATION_MOUSE_EXIT and _hover != BaseLayout.NO_CELL and _from == BaseLayout.NO_CELL:
 		_hover = BaseLayout.NO_CELL
 		_hover_room = -1
 		_redraw_moving()
@@ -377,12 +428,29 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var id: int = BaseLayout.room_cells().get(cell, -1)
 	if id != -1:
 		return _room_tooltip(GameState.base_graph.nodes[id])
+	var graph: BaseGraph = GameState.base_graph
+	if graph.passages.has(cell):
+		return _passage_tooltip(graph.passages[cell], cell)
 	var passage: String = BaseLayout.passage_cells().get(cell, "")
 	if passage != "":
 		return BaseLayout.PASSAGE_NAMES[passage]
+	if graph.rubble.has(cell):
+		return "Macerie: tra %d s ci si può costruire una stanza. Un corridoio può passarci subito (+%d⚙️)" % [
+			BaseLayout.rubble_seconds([cell] as Array[Vector2i]), BaseLayout.RUBBLE_PASSAGE_COST]
 	if BaseLayout.is_excavated(cell):
 		return "Zona scavata (piano %d)" % -cell.y
 	return "Roccia: scavare costa %d⚙️ (piano %d)" % [BaseLayout.dig_cost([cell] as Array[Vector2i]), -cell.y]
+
+
+func _passage_tooltip(p: Dictionary, cell: Vector2i) -> String:
+	var text: String = BaseLayout.PASSAGE_NAMES[p["kind"]]
+	if p["hp"] <= 0:
+		return "%s crollato: non ci si passa finché un Manutentore non lo riapre (%d%%). Se hai fretta, toglilo e rifallo" % [text, 100 * p.get("mend", 0) / p["max_hp"]]
+	if p["hp"] < p["max_hp"]:
+		text += " · danneggiato (HP %d/%d)" % [p["hp"], p["max_hp"]]
+	if not _lit.has(cell):
+		text += " · senza corrente"
+	return text
 
 
 func _room_tooltip(room: RoomData) -> String:
@@ -397,7 +465,7 @@ func _room_tooltip(room: RoomData) -> String:
 
 func _paint_ground(layer: SectionLayer) -> void:
 	SectionArt.draw_ground(layer, Rect2(-_origin / zoom, size.max(custom_minimum_size) / zoom))
-	if placing_type == -1:
+	if not is_building():
 		return
 	# Le caselle, solo mentre si sceglie dove costruire
 	var grid := BaseLayout.grid_size()
@@ -412,11 +480,13 @@ func _paint_rooms(layer: SectionLayer) -> void:
 	var graph: BaseGraph = GameState.base_graph
 	if graph == null:
 		return
-	SectionArt.draw_corridors(layer, graph)
+	SectionArt.draw_network(layer, graph, _lit)
+	SectionArt.draw_lifts(layer, graph, _anim_time)
 	for id in graph.nodes:
 		SectionArt.draw_room(layer, graph.nodes[id], _anim_time)
 	SectionArt.draw_shafts(layer, graph, _anim_time)
 	SectionArt.draw_doors(layer, graph, _anim_time)
+	SectionArt.draw_network_doors(layer, graph)
 	SectionArt.draw_tubes(layer, graph, _anim_time)
 
 
@@ -488,6 +558,7 @@ func _paint_lights(layer: SectionLayer) -> void:
 	var graph: BaseGraph = GameState.base_graph
 	if graph == null:
 		return
+	SectionArt.draw_network_lights(layer, graph, _lit)
 	for id in graph.nodes:
 		SectionArt.draw_lights(layer, graph.nodes[id], _anim_time)
 
@@ -507,6 +578,7 @@ func _paint_notes(layer: SectionLayer) -> void:
 		_note_room(layer, font, graph.nodes[id])
 	_draw_assign_targets(layer, graph)
 	_draw_ghost(layer, font)
+	_draw_line_ghost(layer, font)
 
 
 func _note_room(layer: SectionLayer, font: Font, room: RoomData) -> void:
@@ -604,7 +676,57 @@ func _draw_ghost(layer: SectionLayer, font: Font) -> void:
 	layer.draw_rect(rect, color, false, 2.0)
 	var text := "%s: %s" % [_room_name(placing_type), RoomData.cost_text(placing_type,
 		BaseLayout.placement_cost(placing_type, _hover) - RoomData.BASE_COSTS[placing_type])] if ok else error
-	_text(layer, font, rect.position + Vector2(4, NOTE_FONT_SIZE + BEAM * zoom + 4), text, Color.WHITE, NOTE_FONT_SIZE, maxf(rect.size.x - 8, 160.0))
+	_tag(layer, font, rect, text, color)
+
+
+## Il tratto che si sta disegnando: verdi le caselle da costruire, gialle quelle che ci sono già,
+## rosse se non si può. Prima di premere, solo la casella sotto il puntatore.
+func _draw_line_ghost(layer: SectionLayer, font: Font) -> void:
+	if drawing == "" or not (BaseLayout.in_grid(_hover) or _from != BaseLayout.NO_CELL):
+		return
+	var to := _clamped(_hover)
+	var from := _from if _from != BaseLayout.NO_CELL else to
+	var good := Color(0.3, 0.9, 0.4)
+	var bad := Color(0.95, 0.25, 0.25)
+	var cells: Array[Vector2i] = []
+	var text := ""
+	var tint := Color(1.0, 0.55, 0.2)
+	if drawing == REMOVE:
+		cells = BaseLayout.removable(from, to)
+		text = "Togli: +%d⚙️" % BaseLayout.passage_refund(cells) if not cells.is_empty() else "Niente da togliere"
+		for c in cells:
+			_mark(layer, c, tint)
+		if cells.is_empty():
+			tint = bad
+			_mark(layer, to, bad)
+	else:
+		var plan := BaseLayout.plan_line(drawing, from, to)
+		cells = plan["line"]
+		var ok: bool = plan["error"] == ""
+		for c in cells:
+			_mark(layer, c, bad if not ok else good if c in plan["cells"] else UiPalette.YELLOW)
+		if cells.is_empty():
+			_mark(layer, to, bad)
+		text = "%s: %d⚙️" % [BaseLayout.PASSAGE_NAMES[drawing], plan["cost"]] if ok else plan["error"]
+		tint = good if ok else bad
+	_tag(layer, font, cell_rect(to), text, tint)
+
+
+## Il cartellino con costo o motivo, in mezzo a quello che si sta per costruire.
+func _tag(layer: SectionLayer, font: Font, rect: Rect2, text: String, color: Color) -> void:
+	var box := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FONT_SIZE) + Vector2(16, 6)
+	var pos := rect.get_center() - box / 2.0
+	pos.x = clampf(pos.x, 4.0, maxf(size.x - box.x - 4.0, 4.0))
+	var back := Rect2(pos.round(), box.round())
+	layer.draw_rect(back, Color(UiPalette.INK, 0.92))
+	layer.draw_rect(back, color, false, 2.0)
+	layer.draw_string(font, back.position + Vector2(8, 3 + font.get_ascent(NOTE_FONT_SIZE)), text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FONT_SIZE, Color.WHITE)
+
+
+func _mark(layer: SectionLayer, cell: Vector2i, color: Color) -> void:
+	layer.draw_rect(cell_rect(cell), Color(color, 0.28))
+	layer.draw_rect(cell_rect(cell).grow(-1), color, false, 2.0)
 
 
 # --- Utilità ---

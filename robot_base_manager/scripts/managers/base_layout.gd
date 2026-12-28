@@ -4,24 +4,24 @@
 # è alto tre piani e collega le stanze che tocca su ognuno.
 # Costruire su caselle non scavate costa uno scavo: poco su un piano già aperto,
 # molto per aprire un piano nuovo (la Montagna accentua la differenza).
-# Due stanze affiancate sullo stesso piano sono collegate da una porta (passaggio e cavo);
-# corridoi, scale e ascensori collegano stanze lontane e creano percorsi alternativi;
-# i Tubi Pneumatici (GDD §2.3) portano una persona alla volta tra due stanze qualsiasi.
+# Due stanze affiancate sullo stesso piano sono collegate da una porta (passaggio e cavo).
+# Corridoi, scale e ascensori sono caselle che si disegnano sulla mappa e formano una rete
+# (BaseGraph.passages): si uniscono da soli dove si toccano, e le stanze si aprono sui lati.
+# I Tubi Pneumatici (GDD §2.3) portano una persona alla volta tra due stanze qualsiasi.
 class_name BaseLayout
 extends RefCounted
 
 const GRID_SIZE := Vector2i(16, 8)
 ## Fortezza Itinerante: griglia fissa e piccola, già tutta disponibile
-const FORTEZZA_GRID_SIZE := Vector2i(12, 4)
+const FORTEZZA_GRID_SIZE := Vector2i(14, 5)
 ## Caverna già scavata a inizio partita: basta per la base minima
 const START_CAVERN := Rect2i(0, 0, 8, 3)
 const DIG_HORIZONTAL := 2        # Leghe per casella su un piano già aperto
 const DIG_VERTICAL := 8          # Leghe per casella su un piano nuovo
-const CORRIDOR_BASE_COST := 4
-const CORRIDOR_CELL_COST := 2
-const STAIRS_FLOOR_COST := 10
-const ELEVATOR_BASE_COST := 25
-const ELEVATOR_FLOOR_COST := 10
+## Leghe per casella della rete. Una scala tra due piani sono due caselle: un pianerottolo per piano
+const PASSAGE_COST := { BaseGraph.CORRIDOIO: 2, BaseGraph.SCALA: 5, BaseGraph.ASCENSORE: 15 }
+const PASSAGE_REFUND := 0.75     # quanto si recupera togliendo una casella della rete
+const RUBBLE_PASSAGE_COST := 4   # Leghe in più per farsi strada tra le macerie
 ## Tecnologia che sblocca gli ascensori
 const ELEVATOR_TECH := "ascensori"
 ## Tecnologia che sblocca i tubi pneumatici
@@ -68,8 +68,16 @@ static func room_cells() -> Dictionary:
 	return result
 
 
-## Mappa casella → tipo di collegamento (corridoio, scala, ascensore) che la attraversa.
+## Mappa casella → tipo di collegamento (corridoio, scala, ascensore) che la occupa.
 static func passage_cells() -> Dictionary:
+	var result := old_shafts()
+	for c: Vector2i in GameState.base_graph.passages:
+		result[c] = GameState.base_graph.passages[c]["kind"]
+	return result
+
+
+## Le caselle delle scale da stanza a stanza, che restano solo nelle partite salvate prima della rete.
+static func old_shafts() -> Dictionary:
 	var result := {}
 	for edge in GameState.base_graph.edges:
 		if edge["type"] == "corridoio":
@@ -120,25 +128,53 @@ static func touches_excavation(cells: Array[Vector2i]) -> bool:
 
 ## Perché non si può costruire una stanza del tipo dato in cell ("" se si può).
 ## Su un piano già aperto si costruisce ovunque (poi un corridoio la collega);
-## un piano nuovo si apre solo scavando accanto a uno scavo.
+## un piano nuovo si apre solo scavando accanto a uno scavo. Un corridoio non blocca: la
+## stanza prende il suo posto.
 static func placement_error(type: RoomData.RoomType, cell: Vector2i) -> String:
 	var cells := RoomData.footprint(type, cell)
 	var rooms := room_cells()
-	var passages := passage_cells()
+	var shafts := old_shafts()
+	var graph: BaseGraph = GameState.base_graph
 	for c in cells:
 		if not in_grid(c):
 			return "La stanza non entra nella base"
-		if rooms.has(c) or passages.has(c):
+		if rooms.has(c) or shafts.has(c):
 			return "Lo spazio è occupato"
+		if graph.passages.has(c) and graph.passages[c]["kind"] != BaseGraph.CORRIDOIO:
+			return "C'è %s di mezzo: prima si toglie, poi si costruisce" % ("una scala" if graph.passages[c]["kind"] == BaseGraph.SCALA else "un ascensore")
+		if graph.passages.has(c) and not graph.is_open(c):
+			return "Il corridoio qui è crollato: aspetta un Manutentore, oppure toglilo"
+		if graph.rubble.has(c):
+			return "Macerie: si costruisce tra %d s" % rubble_seconds(cells)
 	var open := open_floors()
 	if not touches_excavation(cells) and not cells.any(func(c): return open.has(c.y)):
 		return "Piano non ancora scavato: per aprirlo costruisci accanto a uno scavo"
 	return ""
 
 
-## Leghe totali per costruire la stanza in cell: stanza più scavo.
+## Secondi perché tutte le caselle date siano libere dalle macerie.
+static func rubble_seconds(cells: Array[Vector2i]) -> int:
+	var cycles := 0
+	for c in cells:
+		cycles = maxi(cycles, GameState.base_graph.rubble.get(c, 0))
+	return int(cycles * ResourceManager.BASE_PRODUCTION_INTERVAL)
+
+
+## Leghe totali per costruire la stanza in cell: stanza più scavo, meno quello che si
+## recupera dai corridoi che toglie di mezzo.
 static func placement_cost(type: RoomData.RoomType, cell: Vector2i) -> int:
-	return RoomData.BASE_COSTS[type] + dig_cost(RoomData.footprint(type, cell))
+	var cells := RoomData.footprint(type, cell)
+	return RoomData.BASE_COSTS[type] + dig_cost(cells) - passage_refund(cells)
+
+
+## Leghe che si recuperano togliendo le caselle della rete tra quelle date (danneggiate valgono meno).
+static func passage_refund(cells: Array[Vector2i]) -> int:
+	var total := 0.0
+	for c in cells:
+		var p: Dictionary = GameState.base_graph.passages.get(c, {})
+		if not p.is_empty():
+			total += PASSAGE_COST[p["kind"]] * PASSAGE_REFUND * p["hp"] / p["max_hp"]
+	return int(total)
 
 
 static func _right(room: RoomData) -> int:
@@ -169,8 +205,16 @@ static func adjacent_rooms(room_id: int) -> Array[int]:
 	return result
 
 
-## Casella più economica dove costruire una stanza del tipo dato, preferendo quelle
-## affiancate a near_id, poi quelle affiancate a una stanza qualsiasi. NO_CELL se non c'è posto.
+## Vero se una stanza del tipo dato, messa in cell, si aprirebbe su un corridoio o una scala.
+static func touches_network(type: RoomData.RoomType, cell: Vector2i) -> bool:
+	for y in RoomData.height_of(type):
+		if GameState.base_graph.is_open(cell + Vector2i(-1, y)) or GameState.base_graph.is_open(cell + Vector2i(RoomData.width_of(type), y)):
+			return true
+	return false
+
+
+## Casella più economica dove costruire una stanza del tipo dato, preferendo quelle affiancate
+## a near_id, poi quelle collegate a una stanza o alla rete. NO_CELL se non c'è posto.
 static func suggest_cell(type: RoomData.RoomType, near_id: int = -1) -> Vector2i:
 	var graph: BaseGraph = GameState.base_graph
 	var near: RoomData = graph.nodes.get(near_id)
@@ -183,12 +227,17 @@ static func suggest_cell(type: RoomData.RoomType, near_id: int = -1) -> Vector2i
 			if placement_error(type, cell) != "":
 				continue
 			var score := float(placement_cost(type, cell))
+			# Meglio non mangiarsi un corridoio che serve a qualcuno
+			for c in RoomData.footprint(type, cell):
+				if graph.passages.has(c):
+					score += 15000.0
 			var probe := RoomData.new()
 			probe.type = type
 			probe.position = cell
 			if near != null and not are_adjacent(probe, near):
 				score += 10000.0
-			if not graph.nodes.is_empty() and not graph.nodes.values().any(func(r): return are_adjacent(probe, r)):
+			if not graph.nodes.is_empty() and not touches_network(type, cell) \
+					and not graph.nodes.values().any(func(r): return are_adjacent(probe, r)):
 				score += 20000.0
 			if score < best_score:
 				best = cell
@@ -196,53 +245,96 @@ static func suggest_cell(type: RoomData.RoomType, near_id: int = -1) -> Vector2i
 	return best
 
 
-## Progetto di un collegamento costruito a mano tra due stanze.
-## Ritorna { error, links: [{ from, to, length, cells, column }], dig: caselle da scavare, cost }:
-## scale e ascensori si fermano anche nelle stanze che incontrano lungo la colonna.
-static func plan_passage(a_id: int, b_id: int, kind: String) -> Dictionary:
-	var plan := { "error": "", "links": [], "dig": [] as Array[Vector2i], "cost": 0 }
+## Le caselle dritte da una all'altra: in orizzontale per il corridoio, in verticale per scale e
+## ascensori. Conta solo la direzione giusta, così il disegno a mano può sbandare un po'.
+static func line(kind: String, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var end := Vector2i(to.x, from.y) if kind == BaseGraph.CORRIDOIO else Vector2i(from.x, to.y)
+	var step := (end - from).sign()
+	var cells: Array[Vector2i] = [from]
+	while cells.back() != end:
+		cells.append(cells.back() + step)
+	return cells
+
+
+## Progetto di un tratto di rete. Ritorna { error, line: tutte le caselle, cells: quelle da
+## costruire, cost }. Un corridoio che comincia o finisce dentro una stanza parte dalla sua porta;
+## una scala sopra un corridoio ne diventa la biforcazione.
+static func plan_line(kind: String, from: Vector2i, to: Vector2i) -> Dictionary:
+	var plan := { "error": "", "line": [] as Array[Vector2i], "cells": [] as Array[Vector2i], "cost": 0 }
+	if kind == BaseGraph.ASCENSORE and not ResearchManager.has(ELEVATOR_TECH):
+		plan["error"] = "Gli ascensori si sbloccano con la tecnologia Ascensori"
+		return plan
+	var graph: BaseGraph = GameState.base_graph
+	var rooms := room_cells()
+	var shafts := old_shafts()
+	var cells := line(kind, from, to)
+	if kind == BaseGraph.CORRIDOIO:
+		while not cells.is_empty() and rooms.has(cells.front()):
+			cells.pop_front()
+		while not cells.is_empty() and rooms.has(cells.back()):
+			cells.pop_back()
+	plan["line"] = cells
+	if cells.is_empty():
+		plan["error"] = "Qui c'è una stanza: il corridoio parte da una casella accanto"
+		return plan
+	var build: Array[Vector2i] = []
+	for c in cells:
+		if not in_grid(c):
+			plan["error"] = "Fuori dalla base"
+		elif rooms.has(c):
+			plan["error"] = "In mezzo c'è una stanza" if kind == BaseGraph.CORRIDOIO \
+				else "Le scale passano accanto alle stanze, non dentro: scegli una colonna libera"
+		elif shafts.has(c):
+			plan["error"] = "Qui passa già una vecchia scala"
+		if plan["error"] != "":
+			return plan
+		var there: String = graph.passages.get(c, {}).get("kind", "")
+		if there == kind or (kind == BaseGraph.CORRIDOIO and there != ""):
+			continue             # c'è già: il tratto nuovo ci si attacca
+		build.append(c)
+	if build.is_empty():
+		plan["error"] = "Qui c'è già"
+		return plan
+	var open := open_floors()
+	if not touches_excavation(cells) and not cells.any(func(c): return open.has(c.y)):
+		plan["error"] = "Piano non ancora scavato: parti da una casella accanto a uno scavo"
+		return plan
+	plan["cells"] = build
+	plan["cost"] = PASSAGE_COST[kind] * build.size() + dig_cost(build) - passage_refund(build)
+	for c in build:
+		if graph.rubble.has(c) or (graph.passages.has(c) and not graph.is_open(c)):
+			plan["cost"] += RUBBLE_PASSAGE_COST
+	return plan
+
+
+## Le caselle della rete tra from e to che si possono togliere, in linea retta.
+static func removable(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var kind := BaseGraph.CORRIDOIO if absi(to.x - from.x) >= absi(to.y - from.y) else BaseGraph.SCALA
+	var result: Array[Vector2i] = []
+	for c in line(kind, from, to):
+		if GameState.base_graph.passages.has(c):
+			result.append(c)
+	return result
+
+
+## Progetto di un tubo pneumatico tra due stanze: { error, length, cost }.
+static func plan_tube(a_id: int, b_id: int) -> Dictionary:
+	var plan := { "error": "", "length": 0, "cost": 0 }
 	var graph: BaseGraph = GameState.base_graph
 	if not graph.nodes.has(a_id) or not graph.nodes.has(b_id) or a_id == b_id:
 		plan["error"] = "Scegli due stanze diverse"
 		return plan
-	var a: RoomData = graph.nodes[a_id]
-	var b: RoomData = graph.nodes[b_id]
-	if kind == BaseGraph.CORRIDOIO:
-		_plan_corridor(plan, a, b)
-	elif kind == BaseGraph.TUBO:
-		_plan_tube(plan, a, b)
-	else:
-		_plan_vertical(plan, a, b, kind)
+	if not ResearchManager.has(TUBE_TECH):
+		plan["error"] = "I tubi pneumatici si sbloccano con la tecnologia Tubi pneumatici"
+		return plan
+	for id in [a_id, b_id]:
+		if has_tube(id):
+			plan["error"] = "Ogni stanza ha una sola bocca: %s ha già un tubo pneumatico" % \
+				RoomData.RoomType.keys()[graph.nodes[id].type].capitalize()
+			return plan
+	plan["length"] = room_distance(graph.nodes[a_id], graph.nodes[b_id])
+	plan["cost"] = TUBE_BASE_COST + TUBE_CELL_COST * plan["length"]
 	return plan
-
-
-static func _plan_corridor(plan: Dictionary, a: RoomData, b: RoomData) -> void:
-	if are_adjacent(a, b):
-		plan["error"] = "Le stanze sono già affiancate"
-		return
-	if not _share_floor(a, b):
-		plan["error"] = "Il corridoio unisce stanze sullo stesso piano: per cambiare piano usa scale o ascensori"
-		return
-	var left := a if a.position.x < b.position.x else b
-	var right := b if left == a else a
-	var rooms := room_cells()
-	var passages := passage_cells()
-	for y in range(maxi(a.position.y, b.position.y), mini(_bottom(a), _bottom(b)) + 1):
-		var cells: Array[Vector2i] = []
-		var blocked := false
-		for x in range(_right(left) + 1, right.position.x):
-			var c := Vector2i(x, y)
-			if rooms.has(c) or passages.get(c, "") == BaseGraph.CORRIDOIO:
-				blocked = true
-				break
-			cells.append(c)
-		if blocked:
-			continue
-		plan["links"] = [{ "from": a.id, "to": b.id, "length": cells.size(), "cells": cells, "column": -1 }]
-		plan["dig"] = cells.filter(func(c): return not is_excavated(c))
-		plan["cost"] = CORRIDOR_BASE_COST + CORRIDOR_CELL_COST * cells.size() + dig_cost(cells)
-		return
-	plan["error"] = "Tra le due stanze c'è un'altra stanza o un corridoio"
 
 
 ## Caselle che separano due stanze: colonne più piani tra i loro bordi più vicini.
@@ -256,75 +348,3 @@ static func room_distance(a: RoomData, b: RoomData) -> int:
 static func has_tube(room_id: int) -> bool:
 	return GameState.base_graph.edges.any(func(e): return e.get("kind", "") == BaseGraph.TUBO \
 		and (e["from"] == room_id or e["to"] == room_id))
-
-
-## Tubo pneumatico: unisce due stanze qualsiasi passando nella roccia (niente scavo,
-## niente caselle occupate). Ogni stanza ha posto per una sola bocca.
-static func _plan_tube(plan: Dictionary, a: RoomData, b: RoomData) -> void:
-	if not ResearchManager.has(TUBE_TECH):
-		plan["error"] = "I tubi pneumatici si sbloccano con la tecnologia Tubi pneumatici"
-		return
-	for room in [a, b]:
-		if has_tube(room.id):
-			plan["error"] = "Ogni stanza ha una sola bocca: %s ha già un tubo pneumatico" % \
-				RoomData.RoomType.keys()[room.type].capitalize()
-			return
-	var distance := room_distance(a, b)
-	plan["links"] = [{ "from": a.id, "to": b.id, "length": distance, "cells": [] as Array[Vector2i], "column": -1 }]
-	plan["cost"] = TUBE_BASE_COST + TUBE_CELL_COST * distance
-
-
-static func _plan_vertical(plan: Dictionary, a: RoomData, b: RoomData, kind: String) -> void:
-	if kind == BaseGraph.ASCENSORE and not ResearchManager.has(ELEVATOR_TECH):
-		plan["error"] = "Gli ascensori si sbloccano con la tecnologia Ascensori"
-		return
-	if _share_floor(a, b):
-		plan["error"] = "Le stanze sono sullo stesso piano: usa un corridoio"
-		return
-	var upper := a if a.position.y < b.position.y else b
-	var lower := b if upper == a else a
-	var from_x := maxi(upper.position.x, lower.position.x)
-	var to_x := mini(_right(upper), _right(lower))
-	if from_x > to_x:
-		plan["error"] = "Scale e ascensori salgono in verticale: le stanze devono avere almeno una colonna in comune"
-		return
-	var graph: BaseGraph = GameState.base_graph
-	var rooms := room_cells()
-	var passages := passage_cells()
-	var floors := lower.position.y - _bottom(upper)
-	for x in range(from_x, to_x + 1):
-		# Fermate lungo la colonna, dall'alto: ogni stanza attraversata è una fermata
-		var stops: Array[RoomData] = [upper]
-		var shaft: Array[Vector2i] = []
-		var blocked := false
-		for y in range(_bottom(upper) + 1, lower.position.y):
-			var c := Vector2i(x, y)
-			if rooms.has(c):
-				var stop: RoomData = graph.nodes[rooms[c]]
-				if stop != stops.back():
-					stops.append(stop)
-			elif passages.get(c, BaseGraph.CORRIDOIO) != BaseGraph.CORRIDOIO:
-				blocked = true   # c'è già una scala o un ascensore
-				break
-			else:
-				shaft.append(c)
-		if blocked:
-			continue
-		stops.append(lower)
-		var links := []
-		for i in range(stops.size() - 1):
-			var top := stops[i]
-			var bottom := stops[i + 1]
-			var cells: Array[Vector2i] = []
-			for c in shaft:
-				if c.y > _bottom(top) and c.y < bottom.position.y:
-					cells.append(c)
-			links.append({ "from": top.id, "to": bottom.id, "length": bottom.position.y - _bottom(top),
-				"cells": cells, "column": x })
-		plan["links"] = links
-		plan["dig"] = shaft.filter(func(c): return not is_excavated(c))
-		var build_cost := STAIRS_FLOOR_COST * floors if kind == BaseGraph.SCALA \
-			else ELEVATOR_BASE_COST + ELEVATOR_FLOOR_COST * floors
-		plan["cost"] = build_cost + dig_cost(shaft)
-		return
-	plan["error"] = "La colonna è già occupata da un'altra scala o un ascensore"

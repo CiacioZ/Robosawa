@@ -500,11 +500,21 @@ func _serialize_graph(graph: BaseGraph) -> Dictionary:
 	for c in graph.excavated:
 		excavated_data.append([c.x, c.y])
 
+	var passages_data := []
+	for c: Vector2i in graph.passages:
+		var p: Dictionary = graph.passages[c]
+		passages_data.append([c.x, c.y, p["kind"], p["hp"], p["max_hp"], p.get("mend", 0)])
+	var rubble_data := []
+	for c: Vector2i in graph.rubble:
+		rubble_data.append([c.x, c.y, graph.rubble[c]])
+
 	return {
 		"nodes": nodes_data,
 		"edges": edges_data,
 		"next_id": graph.next_id,
-		"excavated": excavated_data
+		"excavated": excavated_data,
+		"passages": passages_data,
+		"rubble": rubble_data
 	}
 
 
@@ -559,7 +569,19 @@ func _deserialize_graph(data: Dictionary) -> BaseGraph:
 			"cells": cells,
 			"column": int(edge_data.get("column", -1))
 		}
+		# Prima della rete (2026-12-28) un corridoio era un arco tra due stanze: ora sono caselle
+		if edge["kind"] == BaseGraph.CORRIDOIO:
+			for c in cells:
+				graph.passages[c] = { "kind": BaseGraph.CORRIDOIO, "hp": edge["hp"], "max_hp": edge["max_hp"] }
+			continue
 		graph.edges.append(edge)
+	for p in data.get("passages", []):
+		var cell := Vector2i(int(p[0]), int(p[1]))
+		graph.passages[cell] = { "kind": str(p[2]), "hp": int(p[3]), "max_hp": int(p[4]) }
+		if int(p[5]) > 0:
+			graph.passages[cell]["mend"] = int(p[5])
+	for c in data.get("rubble", []):
+		graph.rubble[Vector2i(int(c[0]), int(c[1]))] = int(c[2])
 
 	for c in data.get("excavated", []):
 		graph.excavated[Vector2i(int(c[0]), int(c[1]))] = true

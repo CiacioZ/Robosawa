@@ -103,7 +103,8 @@ func _collect_network(start: int, visited: Dictionary) -> Dictionary:
 				visited[n] = true
 				members.append(n)
 		i += 1
-	# Poi la distanza da tutti i Generatori accesi (BFS multi-sorgente)
+	# Poi la distanza da tutti i Generatori accesi: 1 per ogni collegamento, più le caselle di
+	# corridoio in mezzo
 	var dist := {}
 	var queue: Array[int] = []
 	for id in members:
@@ -113,9 +114,11 @@ func _collect_network(start: int, visited: Dictionary) -> Dictionary:
 			queue.append(id)
 	while not queue.is_empty():
 		var cur: int = queue.pop_front()
+		var far := graph.network_links(cur)
 		for n in graph.get_neighbors(cur, "cavo_energia"):
-			if not dist.has(n):
-				dist[n] = dist[cur] + 1
+			var d: int = dist[cur] + 1 + (far[n] if far.has(n) and not graph.has_edge(cur, n, "cavo_energia") else 0)
+			if not dist.has(n) or d < dist[n]:
+				dist[n] = d
 				queue.append(n)
 	return dist
 

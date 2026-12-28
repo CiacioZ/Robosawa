@@ -29,6 +29,7 @@ Per l'Aggancio (un minuto in tutto):
 Per la base (tre minuti in tutto):
 
     python3 terreno.py        # sottosuolo e paesaggio dei cinque Biomi, scavi, porte, scale, ascensori
+    python3 rete.py ../../../assets/art    # rampe e testate della rete, macerie e crolli (scrive già al suo posto)
     python3 export_base.py    # stanze, personale, ritratti e segnali; oppure solo alcune cose:
                               # export_base.py BAR SERRA, export_base.py personale
     python3 installa_base.py  # copia in assets/art/base e aggiorna art.json

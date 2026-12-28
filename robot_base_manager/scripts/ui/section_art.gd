@@ -215,19 +215,97 @@ static func _glow(radius: int) -> Texture2D:
 
 # --- Passaggi ---
 
-static func draw_corridors(ci: CanvasItem, graph: BaseGraph) -> void:
-	for edge in graph.edges:
-		if edge["type"] != "corridoio" or edge.get("kind", BaseGraph.PORTA) != BaseGraph.CORRIDOIO:
+## La rete di corridoi, scale e ascensori, casella per casella, e le macerie. lit: le caselle
+## con la corrente (lit_cells): le altre sono al buio.
+static func draw_network(ci: CanvasItem, graph: BaseGraph, lit: Dictionary) -> void:
+	for cell: Vector2i in graph.rubble:
+		PixelArt.draw_piece(ci, PixelArt.terrain("rubble"), Vector2(cell) * CELL, (cell.x + cell.y) % 2)
+	var rooms := BaseLayout.room_cells()
+	for cell: Vector2i in graph.passages:
+		var p: Dictionary = graph.passages[cell]
+		var at := Vector2(cell) * CELL
+		var tint := Color.WHITE if lit.has(cell) else DARK
+		if p["hp"] < p["max_hp"]:
+			tint *= DAMAGED
+		PixelArt.draw_piece(ci, PixelArt.terrain("corridor"), at, 0, tint)
+		if p["hp"] <= 0:
+			PixelArt.draw_piece(ci, PixelArt.terrain("rubble"), at, 2, tint)
 			continue
-		var broken: bool = edge["hp"] < edge["max_hp"]
-		var cabled := not graph_link(graph, edge["from"], edge["to"], "cavo_energia").is_empty()
-		for c in edge["cells"]:
-			var at := Vector2(c) * CELL
-			PixelArt.draw_piece(ci, PixelArt.terrain("corridor"), at, 0, DAMAGED if broken else Color.WHITE)
-			if broken:
-				PixelArt.draw_piece(ci, PixelArt.terrain("cracks"), at, 0)
-			if cabled:
-				_draw_cable(ci, at + Vector2(0, 13), Vector2(CELL.x, 1))
+		if p["kind"] == BaseGraph.SCALA:
+			if graph.climbs(cell, Vector2i.DOWN):
+				PixelArt.draw_piece(ci, PixelArt.terrain("stairs_top"), at, 0, tint)
+			if graph.climbs(cell, Vector2i.UP):
+				PixelArt.draw_piece(ci, PixelArt.terrain("stairs"), at, 0, tint)
+		if p["hp"] < p["max_hp"]:
+			PixelArt.draw_piece(ci, PixelArt.terrain("cracks"), at, 0)
+		_draw_cable(ci, at + Vector2(0, 13), Vector2(CELL.x, 1))
+		# Dove il corridoio finisce c'è una parete
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT]:
+			if not graph.passages.has(cell + side) and not rooms.has(cell + side):
+				PixelArt.draw_piece(ci, PixelArt.terrain("corridor_end"), at + Vector2(0.0 if side.x < 0 else CELL.x - 8.0, 0),
+					0 if side.x < 0 else 1, tint)
+
+
+## Le caselle della rete dove arriva la corrente: quelle unite a una stanza accesa.
+static func lit_cells(graph: BaseGraph) -> Dictionary:
+	var lit := {}
+	var queue: Array[Vector2i] = []
+	for id: int in graph.nodes:
+		if graph.nodes[id].powered:
+			for cell in graph.doors_of(id):
+				if not lit.has(cell):
+					lit[cell] = true
+					queue.append(cell)
+	while not queue.is_empty():
+		for next in graph.passage_neighbors(queue.pop_back()):
+			if not lit.has(next):
+				lit[next] = true
+				queue.append(next)
+	return lit
+
+
+## Una lampada ogni due caselle di corridoio (sommata al disegno).
+static func draw_network_lights(ci: CanvasItem, graph: BaseGraph, lit: Dictionary) -> void:
+	for cell: Vector2i in lit:
+		if (cell.x + cell.y) % 2 == 0 and graph.is_open(cell):
+			var bounds := Rect2(Vector2(cell) * CELL - Vector2(14, 0), CELL + Vector2(28, 0))
+			_draw_glow(ci, bounds, Vector2(14.0 + CELL.x / 2.0, 20), 34, Color("#ffdf9e") * GLOW * 0.8)
+
+
+## Gli ascensori della rete: una porta per piano, il pozzo in mezzo e una cabina che va e viene.
+static func draw_lifts(ci: CanvasItem, graph: BaseGraph, now: float) -> void:
+	for cell: Vector2i in graph.passages:
+		if graph.passages[cell]["kind"] != BaseGraph.ASCENSORE or not graph.is_open(cell) or graph.climbs(cell, Vector2i.UP):
+			continue
+		var floors := 1
+		while graph.climbs(cell + Vector2i(0, floors - 1), Vector2i.DOWN):
+			floors += 1
+		var x := (cell.x + 0.5) * CELL.x
+		var first := cell.y * CELL.y + FLOOR_ROW
+		var last := first + (floors - 1) * CELL.y
+		if floors > 1:
+			var shaft := PixelArt.terrain("lift_shaft")
+			for i in floors - 1:
+				PixelArt.draw_piece(ci, shaft, Vector2(x - 12, first + i * CELL.y))
+		for i in floors:
+			PixelArt.draw_piece(ci, PixelArt.terrain("lift_door"), Vector2(x, first + i * CELL.y))
+		var trip := (last - first) / LIFT_SPEED
+		var phase := fposmod(now + cell.x * 2.1, 2.0 * (LIFT_REST + trip))
+		var way := 0.0
+		if trip > 0.0:
+			way = clampf((phase - LIFT_REST) / trip, 0.0, 1.0) if phase < LIFT_REST + trip \
+				else 1.0 - clampf((phase - 2.0 * LIFT_REST - trip) / trip, 0.0, 1.0)
+		var feet := roundf(lerpf(first, last, smoothstep(0.0, 1.0, way)))
+		_draw_cabin(ci, x, feet, first - 31.0, last, Color.WHITE)
+
+
+## Le porte delle stanze che si aprono sulla rete.
+static func draw_network_doors(ci: CanvasItem, graph: BaseGraph) -> void:
+	for id: int in graph.nodes:
+		var room: RoomData = graph.nodes[id]
+		for cell in graph.doors_of(id):
+			var x := (cell.x + (1 if cell.x < room.position.x else 0)) * CELL.x
+			PixelArt.draw_piece(ci, PixelArt.terrain("door"), Vector2(x, cell.y * CELL.y + FLOOR_ROW), 0)
 
 
 ## Porte tra stanze affiancate (integre, danneggiate, distrutte) col cavo dell'energia in alto.
