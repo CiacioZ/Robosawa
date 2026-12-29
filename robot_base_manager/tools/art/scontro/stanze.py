@@ -356,12 +356,30 @@ def addestramento(t):
     dx=2.4*np.sin(a); s.limb((154,38,20),(154+dx*0.4,30,20),0.4,0.4,'acc'); s.limb((154+dx*0.45,27,20),(154+dx,13,20),4.6,4.9,'ros'); s.limb((154+dx*0.62,21.6,20),(154+dx*0.72,19.4,20),4.95,4.95,'nero')
     [s.disc(x,1.9+0.1*k,30-k*4,1.9,2,'scu') or s.hcyl(x,1.9,31-k*4,0.6,6,'acc') or s.disc(x+6,1.9,30-k*4,1.9,2,'scu') for k,x in enumerate((148,152))]
     return s
-COL=dict(ADDESTRAMENTO='#5e6a4e',GUARDIOLA='#46536e',GENERATORE='#8a6a2c',LABORATORIO='#3a6494',HANGAR='#586474',ALLOGGI='#6a527e',OFFICINA='#86583a',BAR='#743a4c',INFERMERIA='#5c9a92',ACCUMULATORE='#7c7230',DEPOSITO_SCORIE='#586c34',SERRA='#4c7044',STABILIZZATORE='#57427c',BIBLIOTECA='#74553a',SALA_GIOCHI='#4c3c78',GIARDINO_ZEN='#8c7a58',RADAR='#2c5a68',FONDERIA='#6e4034')
-TRV=dict(ADDESTRAMENTO='#d08a28',GUARDIOLA='#4a6690',GENERATORE='#c8942a',LABORATORIO='#3a7cc4',HANGAR='#7c8898',ALLOGGI='#8a62b4',OFFICINA='#b86a34',BAR='#c44a70',INFERMERIA='#3ea292',ACCUMULATORE='#c4b434',DEPOSITO_SCORIE='#74a02c',SERRA='#46903e',STABILIZZATORE='#7a4cc8',BIBLIOTECA='#8a6038',SALA_GIOCHI='#d07a34',GIARDINO_ZEN='#5ea268',RADAR='#2e9ab6',FONDERIA='#cc5024')
+def hangar_navicella(t):
+    """la rampa con lo scarico delle fiamme, il braccio dei tubi, il banco dei comandi, i serbatoi e il casco del Pilota"""
+    s=St(2); guscio(s,'muro','pav','trave',wp=pannelli(20,12),fp=mattonelle(10,0.12),lampade=(88,),fascia=(3.4,1.2,'oro')); a=2*np.pi*t
+    # il fondo della rampa: una nicchia scura con due file di luci che salgono, e il binario
+    s.box(5,3,36,46,46,3,'nero',r=1.0); [s.box(x,3,34,2.6,44,3,'acc2',r=0.5,pat=grooves([(1,k*7) for k in range(-4,5)],0.6,-0.3)) for x in(4,49.4)]
+    [s.box(x,7+k*7.4,33,1.6,3.0,1,'gC' if (k-int(t*8))%4==0 else 'scuV',r=0.3) for k in range(5) for x in(8.4,46)]
+    s.box(26.6,3,34.6,2.8,44,1.4,'scu',r=0.3,pat=grooves([(1,k*5) for k in range(-5,6)],0.5,-0.3))
+    # la piattaforma, col deflettore sotto e il bordo a strisce
+    s.box(6,0,9,44,2.6,25,'acc2',r=0.7); s.box(6,0.4,8,44,1.9,1.2,'oro',r=0.3,pat=hz(3)); s.box(17,2.4,14,22,1.2,14,'nero',r=0.5,pat=grooves([(0,k*3.6) for k in range(-3,4)],0.7,-0.4)); [s.box(x,2.0,18,4,3.4,8,'scu',r=0.6) for x in(11,41)]
+    # il braccio dei tubi, che si stacca al lancio
+    s.box(53,0,26,4.4,33,6,'acc',r=0.7,pat=grooves([(1,k*8) for k in range(-2,3)],0.6,-0.3)); s.box(43,24,26,13,3,4,'ara',r=0.7,pat=hz(3)); [s.limb((44,24,25),(40+1.2*np.sin(a+k),12+k*3,24),0.8,0.8,c) for k,c in enumerate(('ros','azz'))]; s.box(54,33,25,2.4,2.0,2,'gR' if int(t*4)%2 else 'gO',r=0.5)
+    # il banco dei comandi, con la traiettoria sullo schermo
+    def rotta(x,y): return [('gT',np.abs(y+5-0.10*(x+9)**1.7*(x>-9))<0.5) if 0 else ('gC',(np.abs(x-(-6+0.30*(y+5)**1.35*(y>-5)))<0.7)&(y>-5)),('gW',np.hypot(x-(-6+0.30*(5+5*np.sin(a)+0.01)**1.35),y-5*np.sin(a))<1.2),('gT',(np.abs((x+20)%6)<0.4)|(np.abs((y+20)%5)<0.4))][::-1]
+    s.box(62,0,20,24,8.2,9,'acc2',r=0.9,pat=pannelli(12,8)); s.box(61,8.0,19,26,1.6,10,'scu',r=0.5); schermo(s,64,11,30,20,12.4,'scuV',rotta); [s.box(64+i*4.2,9.4,20.4,2.2,0.9,2,('gR','gY','gG','gC','gY')[(i+int(t*8))%5],r=0.2) for i in range(5)]
+    # i serbatoi, l'attrezzeria e il casco appeso accanto alla tuta
+    [(s.cyl(x,0,30,5.2,20,'cre' if k else 'ara'),s.ell(x,20,30,5.2,2.6,5.2,'cre' if k else 'ara'),s.cyl(x,9,30,5.5,1.8,'nero')) for k,x in enumerate((94,105))]; s.limb((94,22.4,29),(105,22.4,29),0.8,0.8,'acc'); s.disc(99.6,24,28,1.8,1,'gW')
+    s.ell(87,11.8,22,2.9,2.8,2.9,'bia'); s.box(85.2,10.9,18.6,3.6,1.8,1,'ve',r=0.6); s.box(84,9.2,20,6,0.9,5,'scu',r=0.3)
+    return s
+COL=dict(HANGAR_NAVICELLA='#4c5c72',ADDESTRAMENTO='#5e6a4e',GUARDIOLA='#46536e',GENERATORE='#8a6a2c',LABORATORIO='#3a6494',HANGAR='#586474',ALLOGGI='#6a527e',OFFICINA='#86583a',BAR='#743a4c',INFERMERIA='#5c9a92',ACCUMULATORE='#7c7230',DEPOSITO_SCORIE='#586c34',SERRA='#4c7044',STABILIZZATORE='#57427c',BIBLIOTECA='#74553a',SALA_GIOCHI='#4c3c78',GIARDINO_ZEN='#8c7a58',RADAR='#2c5a68',FONDERIA='#6e4034')
+TRV=dict(HANGAR_NAVICELLA='#5c7ca0',ADDESTRAMENTO='#d08a28',GUARDIOLA='#4a6690',GENERATORE='#c8942a',LABORATORIO='#3a7cc4',HANGAR='#7c8898',ALLOGGI='#8a62b4',OFFICINA='#b86a34',BAR='#c44a70',INFERMERIA='#3ea292',ACCUMULATORE='#c4b434',DEPOSITO_SCORIE='#74a02c',SERRA='#46903e',STABILIZZATORE='#7a4cc8',BIBLIOTECA='#8a6038',SALA_GIOCHI='#d07a34',GIARDINO_ZEN='#5ea268',RADAR='#2e9ab6',FONDERIA='#cc5024')
 PV=dict(ALLOGGI='#5a4a5c',BAR='#6a3440',INFERMERIA='#a8c4c0',LABORATORIO='#8aa2b4',BIBLIOTECA='#7c5232',SALA_GIOCHI='#5a3f7c',GIARDINO_ZEN='#d6c492',SERRA='#64785c')
 def mats(k):
     M=dict(COM); M['muro']=T(COL[k],0.0,0.85,lo=0.34,hi=1.18); M['pav']=T(PV.get(k,'#5c646c'),0.2,0.8,lo=0.34,hi=1.2); M['trave']=T(TRV[k],0.8); M['na']=T('#245079',1.0); M['mat']=T('#8c4a34',0.3); M['scuV']=Mat(['#06281e','#083226','#0b4030','#0e4a38','#125a44','#186a50'],glow=True); M['carta']=Mat(['#6a5638','#a08a5c','#d8c08a','#f2dfae','#fbeec8','#fff8e0'],glow=False,spec=0); return M
-FUN=dict(ADDESTRAMENTO=addestramento,GUARDIOLA=guardiola,GENERATORE=generatore,LABORATORIO=laboratorio,HANGAR=hangar,ALLOGGI=alloggi,OFFICINA=officina,BAR=bar,INFERMERIA=infermeria,ACCUMULATORE=accumulatore,DEPOSITO_SCORIE=deposito,SERRA=serra,STABILIZZATORE=stabilizzatore,BIBLIOTECA=biblioteca,SALA_GIOCHI=giochi,GIARDINO_ZEN=zen,RADAR=radar,FONDERIA=fonderia)
+FUN=dict(HANGAR_NAVICELLA=hangar_navicella,ADDESTRAMENTO=addestramento,GUARDIOLA=guardiola,GENERATORE=generatore,LABORATORIO=laboratorio,HANGAR=hangar,ALLOGGI=alloggi,OFFICINA=officina,BAR=bar,INFERMERIA=infermeria,ACCUMULATORE=accumulatore,DEPOSITO_SCORIE=deposito,SERRA=serra,STABILIZZATORE=stabilizzatore,BIBLIOTECA=biblioteca,SALA_GIOCHI=giochi,GIARDINO_ZEN=zen,RADAR=radar,FONDERIA=fonderia)
 def disegna(k,t,ss=4,**o):
     s=FUN[k](t,**o); im=render(s.m,mats(k),s.W,s.H,(0,s.H-FONDO),0,pitch=PIT,ss=ss,rim=0.62,key=KEY,sun=SUN,outline=False); R=mats(k)['trave'].ramp; W=s.W
     im[:TRAVE,:,:3]=R[2]; im[0,:,:3]=R[4]; im[1,:,:3]=R[3]; im[TRAVE-2,:,:3]=R[1]; im[TRAVE-1,:,:3]=R[0]; im[:TRAVE,0,:3]=R[1]; im[:TRAVE,W-1,:3]=R[1]; im[...,3]=255

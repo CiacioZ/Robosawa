@@ -71,7 +71,7 @@ const HARM := 4                  # Salute persa a ciclo da chi è in una stanza 
 const FRIGHT := 6                # Stress
 const HIDE_AT := 40              # sotto questa Salute gli intrusi non fanno più male a chi lavora
 const SABOTAGE_ROOMS := [RoomData.RoomType.GENERATORE, RoomData.RoomType.HANGAR, RoomData.RoomType.OFFICINA,
-	RoomData.RoomType.RADAR, RoomData.RoomType.ACCUMULATORE]
+	RoomData.RoomType.RADAR, RoomData.RoomType.ACCUMULATORE, RoomData.RoomType.HANGAR_NAVICELLA]
 const LOOT_ROOMS := { RoomData.RoomType.FONDERIA: "leghe", RoomData.RoomType.OFFICINA: "leghe",
 	RoomData.RoomType.LABORATORIO: "dati", RoomData.RoomType.BIBLIOTECA: "dati" }
 

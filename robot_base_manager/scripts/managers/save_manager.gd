@@ -338,6 +338,12 @@ func deserialize_state(data: Dictionary) -> bool:
 		if Wiring.required and not graph_data.has("wires"):
 			Wiring.convert_old_base()
 		_refund_room_protections(graph_data)
+		# Prima dei pozzi di lancio c'era un Hangar solo per tutti
+		if LaunchBays.required:
+			var added := LaunchBays.convert_old_base()
+			if added > 0:
+				GameState.log_event("Ogni navicella ora ha il suo hangar, con un pozzo di lancio che sale in superficie. %s gratis: %s." % [
+					"Costruito" if added == 1 else "Costruiti", "1 hangar" if added == 1 else "%d hangar" % added])
 	else:
 		GameState.base_graph = BaseGraph.new()
 	# Prima degli orari lavoravano tutti insieme
@@ -501,7 +507,8 @@ func _serialize_robot(robot: RobotData) -> Dictionary:
 		"hp": robot.hp,
 		"max_hp": robot.max_hp,
 		"assigned_pilots": robot.assigned_pilots.duplicate(),
-		"pilot_slots": robot.pilot_slots
+		"pilot_slots": robot.pilot_slots,
+		"parts": robot.elements().duplicate(true)
 	}
 
 
@@ -515,6 +522,8 @@ func _deserialize_robot(data: Dictionary) -> RobotData:
 	r.hp = int(data.get("hp", 100))
 	r.max_hp = int(data.get("max_hp", 100))
 	r.pilot_slots = int(data.get("pilot_slots", 0))
+	for p: Dictionary in data.get("parts", []):
+		r.parts.append({ "name": str(p["name"]), "hp": int(p["hp"]), "max_hp": int(p["max_hp"]) })
 	var pilots_data = data.get("assigned_pilots", [])
 	r.assigned_pilots = []
 	for p in pilots_data:
@@ -546,6 +555,9 @@ func _serialize_graph(graph: BaseGraph) -> Dictionary:
 			"flooded": room.flooded,
 			"breached": room.breached
 		}
+		if not room.shaft.is_empty():
+			nodes_data[str(id)]["shaft"] = { "cells": room.shaft["cells"].map(func(c): return [c.x, c.y]),
+				"dir": [room.shaft["dir"].x, room.shaft["dir"].y], "length": room.shaft["length"], "hp": room.shaft["hp"], "max_hp": room.shaft["max_hp"], "among": room.shaft["among"], "mend": room.shaft.get("mend", 0) }
 
 	var edges_data := []
 	for edge in graph.edges:
@@ -629,6 +641,15 @@ func _deserialize_graph(data: Dictionary) -> BaseGraph:
 		room.infested = room_data.get("infested", false)
 		room.flooded = room_data.get("flooded", false)
 		room.breached = room_data.get("breached", false)
+		var shaft: Dictionary = room_data.get("shaft", {})
+		if not shaft.is_empty():
+			var path: Array[Vector2i] = []
+			for c: Array in shaft["cells"]:
+				path.append(Vector2i(int(c[0]), int(c[1])))
+			room.shaft = { "cells": path, "dir": Vector2i(int(shaft["dir"][0]), int(shaft["dir"][1])),
+				"length": int(shaft["length"]), "hp": int(shaft["hp"]), "max_hp": int(shaft["max_hp"]), "among": int(shaft["among"]) }
+			if int(shaft.get("mend", 0)) > 0:
+				room.shaft["mend"] = int(shaft["mend"])
 		graph.nodes[int(id_str)] = room
 
 	var edges_data = data.get("edges", [])

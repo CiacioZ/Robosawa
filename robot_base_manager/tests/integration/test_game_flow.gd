@@ -673,7 +673,7 @@ func test_save_and_load_resume_game_mid_tutorial():
 	assert_eq(GameState.resources["leghe"], metal, "Metal restored")
 	assert_eq(GameState.resources["energia"], 12.5, "Fractional resources kept")
 	assert_true(_view.tutorial_panel.visible, "Tutorial resumes after load")
-	assert_string_contains(_view.tutorial_label.text, "Hangar", "Tutorial asks for the missing room")
+	assert_string_contains(_view.tutorial_label.text, "Fonderia", "Tutorial asks for the missing room")
 
 	# La partita caricata prosegue normalmente fino al combattimento
 	_build("hangar")

@@ -66,6 +66,7 @@ const SHORT_NAMES := {
 	RoomData.RoomType.DEPOSITO_SCORIE: "Scorie",
 	RoomData.RoomType.STABILIZZATORE: "Stabil.",
 	RoomData.RoomType.SALA_GIOCHI: "Giochi",
+	RoomData.RoomType.HANGAR_NAVICELLA: "Navicella",
 	RoomData.RoomType.GIARDINO_ZEN: "Zen",
 	RoomData.RoomType.ADDESTRAMENTO: "Addestr.",
 }
@@ -82,6 +83,7 @@ const SIGN_NAMES := {
 	"fame": "il nucleo ha fame",
 	"senza_personale": "manca il personale",
 	"fuori_turno": "ferma: a quest'ora non c'è nessuno di turno",
+	"pozzo": "il pozzo di lancio è crollato: di qui non si parte finché un Manutentore non lo sgombera",
 	"interferenza": "interferenza magnetica",
 	"polo_n": "polo Nord",
 	"polo_s": "polo Sud",
@@ -93,7 +95,10 @@ const HIT_SECONDS := 6.0
 const HIT_FLASH := 0.45
 const HIT_FONT_SIZE := 17
 const HIT_COLOR := Color(1.0, 0.36, 0.28)
-const URGENT_SIGNS := ["aria", "acqua", "parassiti", "fusibile", "fame", "danno"]
+const URGENT_SIGNS := ["aria", "pozzo", "acqua", "parassiti", "fusibile", "fame", "danno"]
+
+## Un attimo di silenzio prima che si aprano i portelli
+const LAUNCH_PAUSE := 0.3
 
 ## Stanza selezionata (bordo giallo)
 var selected_id := -1
@@ -328,6 +333,37 @@ func center_on(spot: Vector2) -> void:
 	var target := _origin + (spot + Vector2(0, 0.5)) * _cell - scroll.size / 2.0
 	scroll.scroll_horizontal = int(target.x)
 	scroll.scroll_vertical = int(target.y)
+
+
+## Il lancio: porta in vista gli hangar che partono (bays: vedi LaunchArt.play) e il loro portello.
+## Ritorna quanti secondi dura.
+func play_launch(bays: Dictionary) -> float:
+	show_electric(false)
+	LaunchArt.play(bays, _anim_time + LAUNCH_PAUSE)
+	var area := Rect2()
+	for id: int in bays:
+		var room: RoomData = GameState.base_graph.nodes.get(id)
+		if room == null:
+			continue
+		var box := Rect2(Vector2(room.position), Vector2(room.get_width(), room.get_height())).expand(
+			(LaunchArt.mouth(room) + Vector2(room.shaft["dir"]) * 30.0) / BASE_CELL)
+		area = area.merge(box) if area.has_area() else box
+	_frame(area)
+	return LAUNCH_PAUSE + LaunchArt.seconds(GameState.base_graph)
+
+
+## Inquadra una zona della base (in caselle), rimpicciolendo la mappa se non ci sta.
+func _frame(area: Rect2) -> void:
+	var scroll := get_parent() as ScrollContainer
+	if scroll == null:
+		return
+	var level := zoom
+	for candidate: float in ZOOM_LEVELS:
+		if candidate <= zoom + 0.001 and area.size.x * BASE_CELL.x * candidate <= scroll.size.x and area.size.y * BASE_CELL.y * candidate <= scroll.size.y:
+			level = candidate
+	if not is_equal_approx(level, zoom):
+		await set_zoom(level)
+	center_on(area.get_center() - Vector2(0, 0.5))
 
 
 ## Lo scatto di zoom più vicino a value.
@@ -587,8 +623,11 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if id != -1:
 		return _room_tooltip(GameState.base_graph.nodes[id])
 	var graph: BaseGraph = GameState.base_graph
+	var well: int = LaunchBays.shaft_cells().get(cell, -1)
 	if graph.passages.has(cell):
-		return _passage_tooltip(graph.passages[cell], cell)
+		return _passage_tooltip(graph.passages[cell], cell) + ("\nCi passa in mezzo un pozzo di lancio" if well != -1 else "")
+	if well != -1:
+		return _shaft_tooltip(graph.nodes[well])
 	var passage: String = BaseLayout.passage_cells().get(cell, "")
 	if passage != "":
 		return BaseLayout.PASSAGE_NAMES[passage]
@@ -598,6 +637,17 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if BaseLayout.is_excavated(cell):
 		return "Zona scavata (piano %d)" % -cell.y
 	return "Roccia: scavare costa %d⚙️ (piano %d)" % [BaseLayout.dig_cost([cell] as Array[Vector2i]), -cell.y]
+
+
+func _shaft_tooltip(room: RoomData) -> String:
+	var pilot := LaunchBays.pilot_of(room.id)
+	var text := "Pozzo di lancio %s · HP %d/%d" % ["dell'Hangar" if room.type == RoomData.RoomType.HANGAR else
+		"di %s" % pilot.name if pilot != null else "di un hangar", room.shaft["hp"], room.shaft["max_hp"]]
+	if room.shaft["hp"] <= 0:
+		return text + "\nCROLLATO: di qui non si parte finché un Manutentore non lo sgombera"
+	if LaunchBays.delay(room) > 0.0:
+		text += "\nRovinato: si parte con %d s di ritardo" % int(LaunchBays.delay(room))
+	return text + "\nLo si può attraversare solo con un corridoio"
 
 
 func _passage_tooltip(p: Dictionary, cell: Vector2i) -> String:
@@ -710,11 +760,14 @@ func _paint_rooms(layer: SectionLayer) -> void:
 	var graph: BaseGraph = GameState.base_graph
 	if graph == null:
 		return
+	LaunchArt.draw_shafts(layer, graph, _anim_time)
 	SectionArt.draw_network(layer, graph, _lit)
+	LaunchArt.draw_crossings(layer, graph)
 	raid_art.draw_drill(layer, _anim_time)
 	SectionArt.draw_lifts(layer, graph, _anim_time, WalkManager.riders())
 	for id in graph.nodes:
 		SectionArt.draw_room(layer, graph.nodes[id], _anim_time)
+		LaunchArt.draw_parked(layer, graph.nodes[id], _anim_time)
 	SectionArt.draw_shafts(layer, graph, _anim_time)
 	SectionArt.draw_doors(layer, graph, _anim_time)
 	SectionArt.draw_network_doors(layer, graph)
@@ -732,7 +785,7 @@ func _paint_people(layer: SectionLayer) -> void:
 		walks.sync()
 	var by_room := {}
 	for s in GameState.staff:
-		if graph.nodes.has(s.assigned_room_id) and not WalkManager.is_guard(s.id):
+		if graph.nodes.has(s.assigned_room_id) and not WalkManager.is_guard(s.id) and not LaunchArt.is_aboard(s.id):
 			by_room.get_or_add(s.assigned_room_id, []).append(s)
 	for id in by_room:
 		var room: RoomData = graph.nodes[id]
@@ -763,7 +816,7 @@ func _paint_people(layer: SectionLayer) -> void:
 ## Chi sta andando a piedi in un'altra stanza. In ascensore non si vede: si muove la cabina.
 func _paint_walkers(layer: SectionLayer) -> void:
 	for s: StaffData in GameState.staff:
-		if not GameState.walks.has(s.id):
+		if not GameState.walks.has(s.id) or LaunchArt.is_aboard(s.id):
 			continue
 		var walk: Dictionary = GameState.walks[s.id]
 		var by := WalkManager.moving_by(walk)
@@ -844,6 +897,7 @@ func _paint_lights(layer: SectionLayer) -> void:
 	SectionArt.draw_network_lights(layer, graph, _lit)
 	for id in graph.nodes:
 		SectionArt.draw_lights(layer, graph.nodes[id], _anim_time)
+	LaunchArt.draw_lights(layer, graph, _anim_time)
 	raid_art.draw_shots(layer, _anim_time)
 
 
@@ -1143,6 +1197,11 @@ func _draw_ghost(layer: SectionLayer, font: Font) -> void:
 		Vector2(RoomData.width_of(placing_type), RoomData.height_of(placing_type)) * _cell)
 	var ok := error == ""
 	var color := Color(0.3, 0.9, 0.4) if ok else Color(0.95, 0.25, 0.25)
+	# Un hangar si porta dietro il suo pozzo di lancio: si vede dove passerebbe
+	if placing_type in RoomData.HANGARS and (ok or BaseLayout.space_error(placing_type, _hover) == ""):
+		var shaft := LaunchBays.plan_shaft(placing_type, _hover, true)
+		for c: Vector2i in shaft["cells"]:
+			_mark(layer, c, color)
 	# L'anteprima della stanza, colorata di verde o di rosso
 	var info := PixelArt.room_info(placing_type)
 	var tex := PixelArt.texture(info.get("image", ""))

@@ -89,7 +89,7 @@ static func create_game(cm: CombatManager, rng: RandomNumberGenerator) -> RefCou
 			var technicians := []
 			for s in GameState.staff:
 				var room: RoomData = GameState.base_graph.nodes.get(s.assigned_room_id)
-				if s.role == StaffData.Role.TECNICO_HANGAR and room != null and room.type == RoomData.RoomType.HANGAR:
+				if s.role == StaffData.Role.TECNICO_HANGAR and LaunchBays.is_hangar(room):
 					technicians.append(s)
 			var build := BuildUpGame.new()
 			build.setup(technicians, rng)

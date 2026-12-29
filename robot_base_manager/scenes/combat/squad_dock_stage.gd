@@ -172,7 +172,7 @@ func _draw_ships() -> void:
 				var f := k / 9.0
 				_ships.draw_rect(Rect2((p + Vector2(s * (33.0 + f * 26.0), 6.0 + f * f * 46.0)).round(), Vector2.ONE * (1.0 + roundf(f * 2.0))), Color(1, 1, 1, 0.55 * (1.0 - f)))
 		var tilt := clampi(2 - int(roundf(g.velocities[i] * 2.6)), 0, 4) if not is_over() else 3
-		_piece(_ships, "squadra", tilt * 2 + int(_clock * 18.0 + i) % 2, i % 5, p - Vector2(48, 38))
+		_piece(_ships, "squadra", tilt * 2 + int(_clock * 18.0 + i) % 2, _livery(i), p - Vector2(48, 38))
 
 
 func _draw_glory() -> void:
@@ -243,3 +243,9 @@ func draw_hud(arena: DockingArena) -> void:
 	arena.canvas().draw_rect(bar.grow(3.0), Color("#0b0916", 0.8))
 	arena.canvas().draw_rect(Rect2(bar.position, Vector2(w * left, 8.0)), UiPalette.YELLOW)
 	arena.canvas().draw_rect(Rect2(bar.position, Vector2(w * left, 3.0)), UiPalette.YELLOW.lightened(0.5))
+
+
+## Quale navicella è: chi è rimasto a terra lascia un buco, e i colori non si spostano.
+func _livery(i: int) -> int:
+	var slot: int = GameState.robot.assigned_pilots.find(pilots[i].id) if i < pilots.size() and GameState.robot != null else i
+	return maxi(slot, 0) % 5

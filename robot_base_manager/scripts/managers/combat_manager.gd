@@ -72,6 +72,7 @@ const NAVICELLE_HP_POOL := 150
 const SORTIE_DEFEAT_DAMAGE := 0.20       # HP massimi persi dal Robot battuto nella Sortita
 ## HP del Robot al lancio (i danni non riparati restano)
 var _launch_hp := 0
+var _departures := {}            # Pilota → secondi di ritardo, -1 se resta a terra
 # Sortita in tempo reale: le regole dei turni diventano raffiche a tempo
 const VOLLEY_SECONDS := 2.0    # ogni raffica: le navicelle sparano, poi rispondono i nemici in prima fila
 const BARRAGE_COOLDOWN := 6.0  # Fuoco di sbarramento: ricarica in secondi
@@ -143,7 +144,8 @@ func set_harmony_manager(hm: HarmonyManager) -> void:
 
 ## Verifica piloti e avvia il combattimento (Req 5.1, 5.2).
 ## scramble_zone: zona dello Scramble Time (ScrambleTime.Zone), -1 = nessun effetto.
-func start_combat(scramble_zone: int = -1) -> bool:
+## pilots: chi parte e chi no (ScrambleTime.compute()["pilots"]), vuoto = partono tutti insieme.
+func start_combat(scramble_zone: int = -1, pilots: Array = []) -> bool:
 	var robot: RobotData = GameState.robot
 	if robot == null:
 		return false
@@ -157,6 +159,11 @@ func start_combat(scramble_zone: int = -1) -> bool:
 		var pilot := _get_staff_by_id(pilot_id)
 		if pilot != null and not pilot.can_pilot():
 			return false
+	_departures = {}
+	for p: Dictionary in pilots:
+		_departures[p["id"]] = -1.0 if p["grounded"] != "" else p["late"]
+	if not _departures.is_empty() and _departures.values().all(func(t): return t < 0.0):
+		return false
 
 	# Il Robot parte con i danni che ha: contano contro il Boss e a fine scontro
 	_launch_hp = robot.hp
@@ -215,7 +222,7 @@ static func count_launch_technicians() -> int:
 		if s.role != StaffData.Role.TECNICO_HANGAR or s.assigned_room_id == -1:
 			continue
 		var room: RoomData = GameState.base_graph.nodes.get(s.assigned_room_id)
-		if room != null and room.type == RoomData.RoomType.HANGAR:
+		if LaunchBays.is_hangar(room):
 			count += 1
 	return count
 
@@ -335,10 +342,13 @@ func _start_shooter_phase() -> void:
 	var nav_hp := NAVICELLE_HP_POOL / maxi(robot.get_required_pilots(), 1)
 	for pilot_id in robot.assigned_pilots:
 		var pilot: StaffData = _get_staff_by_id(pilot_id)
-		if pilot == null:
+		# Chi ha il pozzo di lancio crollato, o l'hangar al buio, resta a terra: il Robot si forma senza
+		if pilot == null or _departures.get(pilot_id, 0.0) < 0.0:
 			continue
 		navicelle.append({
 			"pilot": pilot,
+			"slot": robot.assigned_pilots.find(pilot_id),      # quale navicella è: livrea e arma
+			"late": _departures.get(pilot_id, 0.0),
 			"hp": int(nav_hp * COLD_SHIELDS) if _cold_turns > 0 else nav_hp,
 			"max_hp": nav_hp,
 			"stats": pilot.stats.duplicate(),
@@ -636,6 +646,11 @@ func resolve_shooter_turn(command: String) -> Dictionary:
 	return _volley()
 
 
+## È in volo con gli altri: non abbattuta, e già arrivata (LaunchBays: il pozzo rovinato fa ritardare).
+func _in_field(nav: Dictionary) -> bool:
+	return nav["hp"] > 0 and nav.get("late", 0.0) <= sortie_time
+
+
 ## Una raffica della Sortita con l'assetto corrente: sparano le navicelle, poi i
 ## primi WAVE_SIZE nemici. Ritorna lo stesso risultato di resolve_shooter_turn.
 func _volley() -> Dictionary:
@@ -647,9 +662,11 @@ func _volley() -> Dictionary:
 	if hit_mult < 1.0 and EnemyManager.has_adaptation("perforanti"):
 		hit_mult = 1.0 - (1.0 - hit_mult) * PIERCING
 	var dodge: float = EnemyManager.family_mods(encounter)["dodge"]
-	var alive := navicelle.filter(func(n): return n["hp"] > 0)
-	# La potenza di fuoco totale non dipende dal numero di navicelle dell'archetipo
-	var fleet_share := 3.0 / maxf(alive.size(), 1.0)
+	var alive := navicelle.filter(_in_field)
+	# La potenza di fuoco totale non dipende dal numero di navicelle dell'archetipo, ma chi è rimasto
+	# a terra o deve ancora arrivare manca
+	var away := GameState.robot.get_required_pilots() - navicelle.filter(func(n): return n["hp"] <= 0 or _in_field(n)).size()
+	var fleet_share := 3.0 / maxf(alive.size() + maxi(away, 0), 1.0)
 	# Le navicelle sono parti del Robot: ne ereditano attacco e difesa,
 	# così i potenziamenti del Robot contano anche in questa fase
 	var dealt := 0
@@ -705,7 +722,7 @@ func _volley() -> Dictionary:
 		if attackers >= WAVE_SIZE:
 			break
 		attackers += 1
-		var targets := navicelle.filter(func(n): return n["hp"] > 0)
+		var targets := navicelle.filter(_in_field)
 		if targets.is_empty():
 			break
 		var nav: Dictionary = targets[randi() % targets.size()]
@@ -1111,7 +1128,7 @@ func sortie_forces() -> Dictionary:
 		var skill: float = (0.32 + pilot.stats.get("tecnica", 0) * 0.055) * pilot.get_efficiency()
 		ships.append({ "nav": alive[i], "power": clampf(powers[i] / power, 0.7, 1.4) * arms, "armor": clampf(armors[i] / armor, 0.75, 1.4),
 			"skill": clampf(skill, 0.2, 0.92), "speed": clampf(148.0 + get_combat_stat("velocita") * 2.0 + pilot.stats.get("tecnica", 0) * 2.5, 150.0, 215.0),
-			"bubble": 1 if GameState.energy_type == GameData.EnergyType.FOTONICA else 0 })
+			"bubble": 1 if GameState.energy_type == GameData.EnergyType.FOTONICA else 0, "late": alive[i].get("late", 0.0) })
 	if encounter.get("ability", "") == "spettri":
 		armor *= SPECTER_ARMOR
 	var mods := EnemyManager.family_mods(encounter)

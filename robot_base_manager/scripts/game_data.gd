@@ -62,9 +62,9 @@ const ARCHETYPE_NAMES := {
 }
 
 const ARCHETYPE_DESCRIPTIONS := {
-	RobotArchetype.TITANO_SOLITARIO: "1 Pilota Asso. Robot pesante e resistente.",
-	RobotArchetype.SQUADRA_COMBINATA: "3-5 Piloti. Robot bilanciato: più piloti, più navicelle nella Sortita.",
-	RobotArchetype.MODULARE_MAGNETICO: "1 Pilota + 2 Tecnici Hangar (assegnati all'Hangar) per il lancio dei componenti. Robot fragile ma veloce."
+	RobotArchetype.TITANO_SOLITARIO: "1 Pilota Asso. Robot pesante e resistente. Vuole un Hangar grande e uno per la navicella.",
+	RobotArchetype.SQUADRA_COMBINATA: "3-5 Piloti. Robot bilanciato: più piloti, più navicelle nella Sortita. Un hangar piccolo per ogni navicella, nessuno per il Robot.",
+	RobotArchetype.MODULARE_MAGNETICO: "1 Pilota + 2 Tecnici Hangar per il lancio dei componenti. Robot fragile ma veloce. Gli basta un hangar piccolo."
 }
 
 ## Piloti richiesti. Per la Squadra Combinata è il valore predefinito: il giocatore

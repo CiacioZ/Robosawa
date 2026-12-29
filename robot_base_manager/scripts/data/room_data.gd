@@ -3,7 +3,7 @@ class_name RoomData
 extends Resource
 
 # Nuovi tipi sempre in coda: i salvataggi memorizzano il tipo come intero
-enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA, GUARDIOLA, ADDESTRAMENTO }
+enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA, GUARDIOLA, ADDESTRAMENTO, HANGAR_NAVICELLA }
 
 @export var id: int
 @export var type: RoomType
@@ -37,6 +37,8 @@ var fed: bool = true
 var powered: bool = true
 ## Ci sono intrusi dentro: finché restano non lavora (RaidManager, non salvato)
 var invaded: bool = false
+## Solo gli hangar: il pozzo di lancio, { cells, dir, length, hp, max_hp, among } (vedi LaunchBays)
+@export var shaft: Dictionary = {}
 ## Staccata dai Generatori: la tiene accesa solo un Accumulatore (non salvato)
 var on_battery: bool = false
 
@@ -61,7 +63,8 @@ const BASE_COSTS := {
 	RoomType.RADAR: 20,
 	RoomType.FONDERIA: 15,
 	RoomType.GUARDIOLA: 15,
-	RoomType.ADDESTRAMENTO: 20
+	RoomType.ADDESTRAMENTO: 20,
+	RoomType.HANGAR_NAVICELLA: 15
 }
 const FUNDS_COSTS := {
 	RoomType.GENERATORE: 15,
@@ -81,7 +84,8 @@ const FUNDS_COSTS := {
 	RoomType.RADAR: 30,
 	RoomType.FONDERIA: 20,
 	RoomType.GUARDIOLA: 25,
-	RoomType.ADDESTRAMENTO: 40
+	RoomType.ADDESTRAMENTO: 40,
+	RoomType.HANGAR_NAVICELLA: 10
 }
 
 ## Larghezza in caselle nella vista in sezione (GDD §2, da 1 a 4)
@@ -103,7 +107,8 @@ const WIDTH := {
 	RoomType.RADAR: 2,
 	RoomType.FONDERIA: 3,
 	RoomType.GUARDIOLA: 2,
-	RoomType.ADDESTRAMENTO: 3
+	RoomType.ADDESTRAMENTO: 3,
+	RoomType.HANGAR_NAVICELLA: 2
 }
 ## Livello massimo delle stanze che non arrivano a 5 (GDD §2.3: Radar Lv1-3)
 const MAX_LEVELS := {
@@ -113,6 +118,8 @@ const MAX_LEVELS := {
 const DEFAULT_MAX_LEVEL := 5
 ## Altezza in piani: l'Hangar Verticale è la spina dorsale della base, le altre stanze stanno su un piano
 const HANGAR_HEIGHT := 3
+## Quello grande, del Robot, e quelli piccoli, uno per navicella
+const HANGARS := [RoomType.HANGAR, RoomType.HANGAR_NAVICELLA]
 ## Demolire una stanza costa più che togliere un corridoio (2026-12-28): Fondi per chi la smonta,
 ## poche Leghe indietro e un paio di minuti di macerie
 const DEMOLITION_REFUND := 0.3   # frazione delle Leghe spese che si recupera
@@ -147,7 +154,8 @@ const LOAD_KW := {
 	RoomType.RADAR: 3.0,
 	RoomType.FONDERIA: 4.0,
 	RoomType.GUARDIOLA: 1.0,
-	RoomType.ADDESTRAMENTO: 2.0
+	RoomType.ADDESTRAMENTO: 2.0,
+	RoomType.HANGAR_NAVICELLA: 1.0
 }
 ## Energia (⚡) che ogni stanza consuma a ciclo per kW di carico: le stanze più potenti
 ## costano di più. Generatori e Accumulatori non consumano.
@@ -204,7 +212,7 @@ func get_energy_upkeep() -> float:
 
 ## Leghe spese per portare la stanza al livello attuale (costruzione e potenziamenti).
 func invested_metal() -> int:
-	return BASE_COSTS[type] * (1 + level * (level - 1) / 2)
+	return BASE_COSTS[type] + roundi(_upgrade_base(BASE_COSTS) * level * (level - 1) / 2.0)
 
 
 ## Leghe recuperate demolendola: metà della spesa, in proporzione agli HP rimasti.
@@ -241,16 +249,27 @@ func demolition_cost() -> int:
 	return roundi(FUNDS_COSTS[type] * DEMOLITION_FUNDS)
 
 
+## Su che costo si calcola il potenziamento: quello di costruzione. Dove il Robot non ha un hangar
+## suo sono quelli delle navicelle ad alzarne il limite, e tutti insieme costano come quello grande.
+func _upgrade_base(costs: Dictionary) -> float:
+	var share := _share()
+	return costs[RoomType.HANGAR] * share if share > 0.0 else float(costs[type])
+
+
+func _share() -> float:
+	return 1.0 / shaft["among"] if shaft.get("among", 0) > 0 else 0.0
+
+
 func get_upgrade_metal_cost() -> int:
-	return BASE_COSTS[type] * level
+	return roundi(_upgrade_base(BASE_COSTS) * level)
 
 
 func get_upgrade_funds_cost() -> int:
-	return FUNDS_COSTS[type] * level
+	return roundi(_upgrade_base(FUNDS_COSTS) * level)
 
 
 func get_upgrade_research_cost() -> int:
-	return 20 * level
+	return roundi(20.0 * level * (_share() if _share() > 0.0 else 1.0))
 
 
 func can_upgrade() -> bool:

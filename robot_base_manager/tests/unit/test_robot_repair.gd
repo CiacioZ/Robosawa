@@ -229,7 +229,7 @@ func test_view_reports_damage_and_the_finished_repair():
 	_robot().hp = _robot().max_hp - 2
 	GameState.resources_changed.emit()
 	assert_string_contains(view.robot_panel.stats_label.text, "Danneggiato (98%)")
-	assert_string_contains(view.robot_panel.stats_label.text, "pronto tra 5 s")
+	assert_string_contains(view.robot_panel.stats_label.text, "pronto tra circa 5 s")
 	assert_string_contains(view._robot_damage_text(), "l'Officina lo sta riparando")
 	view._on_work_cycle()
 	view.resource_manager._produce_all_rooms()

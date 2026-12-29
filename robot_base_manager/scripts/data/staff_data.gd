@@ -111,7 +111,7 @@ const DISCOVERY_THRESHOLDS := { "primary": 3, "secondary": 6 }
 
 const TRAIT_COMPATIBILITY := {
 	Trait.ANALITICO: { "bonus_rooms": [RoomData.RoomType.LABORATORIO], "bonus_roles": [Role.TECNICO_LABORATORIO] },
-	Trait.IMPULSIVO: { "bonus_rooms": [RoomData.RoomType.HANGAR], "bonus_roles": [Role.TECNICO_HANGAR] },
+	Trait.IMPULSIVO: { "bonus_rooms": [RoomData.RoomType.HANGAR, RoomData.RoomType.HANGAR_NAVICELLA], "bonus_roles": [Role.TECNICO_HANGAR] },
 	Trait.COOPERATIVO: { "bonus_condition": "multi_staff" },
 	Trait.SOLITARIO: { "malus_condition": "multi_staff" },
 	Trait.PRUDENTE: { "bonus_roles": [Role.MANUTENTORE_BASE, Role.ADDETTO_SICUREZZA] },

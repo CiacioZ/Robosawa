@@ -314,7 +314,7 @@ func _is_role_allowed_in_room(staff: StaffData, room: RoomData) -> bool:
 	match staff.role:
 		StaffData.Role.TECNICO_HANGAR:
 			# In Hangar lanciano il Robot, in Officina lo riparano più in fretta
-			return room.type in [RoomData.RoomType.HANGAR, RoomData.RoomType.OFFICINA]
+			return LaunchBays.is_hangar(room) or room.type == RoomData.RoomType.OFFICINA
 		StaffData.Role.TECNICO_LABORATORIO:
 			# Laboratorio, Serra, Stabilizzatore e Radar: le stanze che fa funzionare
 			return StaffRules.is_worker(staff, room)

@@ -81,10 +81,10 @@ func on_cycle(rolls: Array = []) -> Dictionary:
 
 
 ## Coppie di stanze che il teletrasporto può scambiare: della stessa larghezza, perché
-## ognuna deve entrare nel posto dell'altra, e mai l'Hangar, alto tre piani.
+## ognuna deve entrare nel posto dell'altra, e mai gli hangar, che hanno il pozzo di lancio.
 static func swappable_pairs() -> Array:
 	var graph: BaseGraph = GameState.base_graph
-	var ids: Array = graph.nodes.keys().filter(func(id): return graph.nodes[id].type != RoomData.RoomType.HANGAR)
+	var ids: Array = graph.nodes.keys().filter(func(id): return not LaunchBays.is_hangar(graph.nodes[id]))
 	var pairs := []
 	for i in ids.size():
 		for j in range(i + 1, ids.size()):

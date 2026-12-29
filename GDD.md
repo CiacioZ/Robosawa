@@ -38,7 +38,11 @@ Influenza i costi di espansione e i pericoli ambientali.
 
 ## 2. SISTEMA GESTIONALE: LA BASE
 
-La visuale è laterale (Sezione). La struttura è dominata dall'**Hangar Verticale** (Spina dorsale 3xAltezza) che connette i livelli.
+La visuale è laterale (Sezione). La struttura è dominata dagli **hangar** e dai loro **pozzi di lancio**, che salgono fino in superficie.
+
+*   **Un hangar per ogni navicella** (2 caselle, economico), più l'**Hangar Verticale** (3xAltezza) per il solo Robot che non si forma in volo, il Titano. *Titano:* due hangar, il suo e quello del Pilota. *Squadra:* da tre a cinque piccoli. *Modulare:* uno piccolo, da cui i Tecnici lanciano anche i pezzi.
+*   **Pozzo di lancio:** la colonna sopra la rampa, fino in superficie (largo quanto l'Hangar per il Titano). Lo attraversano i corridoi, non le stanze né le scale: dove si mettono gli hangar decide la forma della base. Nella Stazione Spaziale e nella Fortezza si esce anche dai lati.
+*   **Danni:** pozzo rovinato, la navicella parte in ritardo e raggiunge le altre in volo; pozzo crollato, resta a terra e il Robot si forma senza di lei.
 
 ### 2.1 Economia e Risorse
 *   **Energia Omega (⚡):** "Benzina" per la base e "Mana" per le mosse speciali.
@@ -61,14 +65,14 @@ Il posizionamento delle stanze non è estetico, è funzionale.
 
 *   **Logistica del Personale (Scramble Time):**
     *   All'allarme, il gioco calcola il tempo (in secondi) che il Pilota impiega per andare dalla sua posizione attuale (es. Bagno) alla cabina di pilotaggio.
-    *   *Variabili:* Distanza + Velocità Ascensori + Ostacoli.
+    *   *Variabili:* Distanza + Velocità Ascensori + Ostacoli + Pozzo di lancio da risalire (ogni Pilota ha il suo hangar).
     *   *Conseguenza:*
         *   **Zona Verde (<30s):** Robot parte al 100%. Bonus Iniziativa.
         *   **Zona Gialla (30-60s):** Robot parte, ma la base subisce danni esterni.
         *   **Zona Rossa (>60s):** Robot parte "Freddo" (Scudi al 50%, Armi non cariche).
 
 ### 2.3 Catalogo Stanze (Categorie)
-*   **Operative:** Reattore, Officina, Laboratorio, Radar (Livelli 1-3 per previsione nemici).
+*   **Operative:** Reattore, Officina (ogni addetto ripara un elemento del Robot per volta), Laboratorio, Radar (Livelli 1-3 per previsione nemici).
 *   **Logistiche:** Ascensori, Tubi Pneumatici (viaggio istantaneo), Magazzini.
 *   **Addestramento:** una stanza sola per tutti i ruoli, con un programma diverso per ciascuno (simulatore, poligono, banco di prova, lavagna); il livello dice fin dove si può migliorare.
 *   **Vitali:** Dormitori, Mensa (Cibo), Infermeria.

@@ -186,7 +186,8 @@ func start_new_game(prof_name: String, energy: GameData.EnergyType, base: GameDa
 ## equipaggio e personale minimo, la stanza indispensabile della Tesi.
 static func starting_rooms(r: RobotData, energy: int = -1) -> Array:
 	var rooms: Array = [RoomData.RoomType.GENERATORE, RoomData.RoomType.GENERATORE, RoomData.RoomType.LABORATORIO,
-		RoomData.RoomType.FONDERIA, RoomData.RoomType.HANGAR]
+		RoomData.RoomType.FONDERIA]
+	rooms.append_array(LaunchBays.needed_rooms(r))
 	for i in ceili(float(starting_staff(r, energy)) / StaffManager.BEDS_PER_LEVEL):
 		rooms.append(RoomData.RoomType.ALLOGGI)
 	if GameData.THESIS_ROOMS.has(energy):

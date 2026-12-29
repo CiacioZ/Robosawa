@@ -149,9 +149,9 @@ func _make_ship(i: int, data: Dictionary) -> Dictionary:
 	var n: int = forces["ships"].size()
 	var home := Vector2((i + 0.5) / n, HEIGHT)
 	return { "nav": data["nav"], "power": data["power"], "armor": data["armor"], "skill": data["skill"], "speed": data["speed"],
-		"weapon": i % WEAPONS.size(), "pos": home * field, "vel": Vector2.ZERO, "home": home, "cool": 0.3 + i * 0.1,
+		"weapon": data["nav"].get("slot", i) % WEAPONS.size(), "pos": home * field, "vel": Vector2.ZERO, "home": home, "cool": 0.3 + i * 0.1,
 		"dash": 0.0, "dash_cool": 0.0, "dash_dir": Vector2.RIGHT, "grace": 0.0, "bubble": data.get("bubble", 0), "flash": -9.0,
-		"away": 0.0, "think": rng.randf() * 0.3, "goal": home * field, "off": 0.0, "tilt": 0.0 }
+		"away": 0.0, "late": float(data.get("late", 0.0)), "arrived": -9.0, "think": rng.randf() * 0.3, "goal": home * field, "off": 0.0, "tilt": 0.0 }
 
 
 # --- Il piano delle ondate ---
@@ -213,6 +213,7 @@ func _tick(dt: float) -> void:
 	_move_aliens(dt)
 	if stage == Stage.MOTHER:
 		_run_mother(dt)
+	_arrivals(dt)
 	_form_up()
 	for i in ships.size():
 		if _alive(i):
@@ -243,8 +244,29 @@ func _finish(outcome: String) -> void:
 	events.append(["fine", field / 2.0, outcome])
 
 
+## In volo: non abbattuta e già arrivata.
 func _alive(i: int) -> bool:
-	return i >= 0 and i < ships.size() and ships[i]["nav"]["hp"] > 0
+	return i >= 0 and i < ships.size() and ships[i]["nav"]["hp"] > 0 and ships[i]["late"] <= 0.0
+
+
+func is_flying(i: int) -> bool:
+	return _alive(i)
+
+
+## Le navicelle in ritardo (il loro pozzo di lancio era rovinato) raggiungono le altre.
+func _arrivals(dt: float) -> void:
+	for i in ships.size():
+		var s: Dictionary = ships[i]
+		if s["late"] <= 0.0:
+			continue
+		s["late"] -= dt
+		if s["late"] <= 0.0:
+			s["pos"] = Vector2(s["home"].x * field.x, field.y - SHIP_LOW)
+			s["arrived"] = time
+			s["grace"] = 1.6
+			events.append(["arrivo", s["pos"], i])
+			if not _alive(lead):
+				lead = i
 
 
 func _first_alive() -> int:

@@ -24,6 +24,7 @@ static func all() -> Array:
 		{ "id": "orari", "title": "🌙 Orari e addestramento", "text": _schedule() },
 		{ "id": "morale", "title": "🙂 Morale", "text": _morale() },
 		{ "id": "allarmi", "title": "🌍 Allarmi e mappa", "text": _alarms() },
+		{ "id": "hangar", "title": "🚀 Hangar e lanci", "text": _hangars() },
 		{ "id": "robot", "title": "🤖 Robot", "text": _robot() },
 		{ "id": "scontri", "title": "🎯 Gli scontri", "text": _fights() },
 	]
@@ -64,6 +65,14 @@ static func live(id: String, resources: ResourceManager, grid: Dictionary) -> St
 				"Ferme fino al prossimo turno: %s." % ", ".join(idle.map(func(r): return StaffRules.room_name(r.type)))]
 		"morale":
 			return "Adesso: Sanità Mentale %d, Armonia %d." % [GameState.sanita, GameState.armonia]
+		"hangar":
+			var scramble := ScrambleTime.compute()
+			if scramble["pilots"].is_empty() or not LaunchBays.required:
+				return ""
+			return "Adesso: %s\n%s" % [ScrambleTime.describe(scramble["seconds"]), "\n".join(scramble["pilots"].map(func(p):
+				return "   %s: %s" % [p["name"], "resta a terra, " + p["grounded"] if p["grounded"] != "" else
+					"non può raggiungere il suo hangar" if p["seconds"] == ScrambleTime.UNREACHABLE else
+					"pronto in %d s%s" % [int(p["seconds"]), ", poi %d s di ritardo" % int(p["late"]) if p["late"] > 0.0 else ""]]))]
 		"robot":
 			var robot: RobotData = GameState.robot
 			return "" if robot == null else "Adesso: HP %d su %d — Attacco %d, Difesa %d, Velocità %d." % [
@@ -181,7 +190,7 @@ static func _grid() -> String:
 		"",
 		"I kW e l'Energia ⚡ sono due cose diverse: i kW dicono quante stanze puoi tenere accese insieme, l'Energia è la scorta che si consuma.",
 		"",
-		"«Priorità all'Hangar» gli dà la corrente per primo. Il fusibile si monta sulle scatole dell'impianto, e protegge un ramo intero. Un Accumulatore copre i momenti in cui i kW non bastano.",
+		"«Priorità all'Hangar» dà la corrente agli hangar per primi. Il fusibile si monta sulle scatole dell'impianto, e protegge un ramo intero. Un Accumulatore copre i momenti in cui i kW non bastano.",
 		"",
 		"Perché una stanza si rovina:",
 		"• va in blackout: la sovratensione le toglie %d HP;" % PowerManager.SURGE_DAMAGE,
@@ -266,7 +275,7 @@ static func _staff() -> String:
 		"",
 		"• Manutentore: Generatore, Fonderia, Deposito Scorie; ripara le stanze.",
 		"• Tecnico di Laboratorio: Laboratorio, Radar, Serra, Stabilizzatore.",
-		"• Tecnico Hangar: Hangar (senza, il Robot non parte) e Officina.",
+		"• Tecnico Hangar: l'Hangar del Titano (senza, il Robot non parte), l'Officina, e gli hangar delle navicelle, dove è facoltativo: tiene pronta la navicella.",
 		"• Medico: Infermeria.",
 		"• Addetto Sicurezza: sta in Guardiola, fa le ronde e accorre contro gli intrusi. Mandato in un'altra stanza elimina i parassiti, e lì un colpo fa il 20% di danni in meno.",
 		"• Pilota: guida il Robot. Si assegna con «→ Robot».",
@@ -300,7 +309,7 @@ static func _schedule() -> String:
 		"L'Addestramento va bene per tutti: simulatore per i Piloti, poligono per le guardie, banco di prova per i tecnici, lavagna per chi studia. Al livello 1 porta un'abilità fino a %d, e ogni livello una più su. Per un punto servono da %d a %d ore: più uno è bravo, più ce ne vuole. Quale abilità allenare si sceglie persona per persona. Chi non ha un lavoro ed è assegnato alla stanza ci passa tutto il giorno." % [
 			Schedule.cap_of(1), Schedule.hours_needed(1), Schedule.hours_needed(StaffData.MAX_STAT - 1)],
 		"",
-		"Quando suona l'allarme i Tecnici Hangar si svegliano e corrono al loro posto. I Piloti partono da dove si trovano: di turno aspettano accanto al Robot, di notte dormono, quindi tieni gli Alloggi vicini all'Hangar. Le guardie si alzano se arriva una trivella, e un Manutentore mandato a riparare una stanza non stacca finché non ha finito. Gli altri dormono: ne hanno bisogno."])
+		"Quando suona l'allarme i Tecnici Hangar si svegliano e corrono al loro posto. I Piloti partono da dove si trovano: di turno aspettano accanto alla loro navicella, di notte dormono, quindi tieni gli Alloggi vicini agli hangar. Le guardie si alzano se arriva una trivella, e un Manutentore mandato a riparare una stanza non stacca finché non ha finito. Gli altri dormono: ne hanno bisogno."])
 
 
 static func _morale() -> String:
@@ -319,24 +328,39 @@ static func _alarms() -> String:
 		"Circa ogni %d minuti gli invasori attaccano una regione. Suona l'allarme e hai %d secondi per lanciare il Robot dal pannello «🤖 Robot»." % [
 			WorldManager.ATTACK_INTERVAL / PER_MINUTE, WorldManager.ATTACK_COUNTDOWN * ResourceManager.BASE_PRODUCTION_INTERVAL],
 		"",
-		"Per partire servono: un Hangar acceso e con corrente, un Tecnico Hangar, tutti i Piloti al loro posto e in salute.",
+		"Per partire servono: gli hangar accesi e con corrente, coi pozzi di lancio liberi, e tutti i Piloti al loro posto e in salute. Il Titano vuole anche un Tecnico nell'Hangar grande.",
 		"",
 		"• Vinci: nella regione il Panico scende, e la regione ti ricompensa con la sua specialità (in Europa Leghe, in Giappone Dati…).",
 		"• Perdi: il Panico sale e il Robot torna malconcio.",
 		"• Non parti: il Panico sale ancora di più.",
 		"",
 		"Il Panico taglia i Fondi della regione. Nella 🌍 Mappa vedi come sta ogni regione e che cosa offre.",
-		"Il tempo che i Piloti impiegano a raggiungere la cabina conta: tienili vicini all'Hangar. Il Radar ti dice in anticipo chi arriva e qual è il suo punto debole."])
+		"Il tempo che i Piloti impiegano a raggiungere la cabina conta: tieni gli hangar vicini agli Alloggi e alla superficie. Il Radar ti dice in anticipo chi arriva e qual è il suo punto debole."])
+
+
+static func _hangars() -> String:
+	return "\n".join([
+		TutorialManager.hangars_text(),
+		"",
+		"Sopra la rampa, nella metà di sinistra dell'hangar, sale il pozzo di lancio, fino in superficie; quello del Titano è largo quanto il suo Hangar. Il pozzo occupa la sua colonna: lo attraversano i corridoi, non le stanze né le scale. Scavarlo costa, quindi gli hangar stanno bene in alto; ma in alto lo spazio è poco, e ogni casella in più di pozzo sono %d s." % int(LaunchBays.RISE_SECONDS),
+		"Nella Stazione Spaziale e nella Fortezza fuori è da ogni parte: si può uscire anche dai lati.",
+		"",
+		"Il pozzo ha i suoi HP, di più se potenzi l'hangar. Si rovina quando è colpito l'hangar, o una stanza accanto al pozzo. E se l'attacco è nella regione della base, spesso i primi caccia nemici sparano a un portello prima ancora che tu parta.",
+		"• Rovinato: la navicella parte fino a %d s dopo le altre, e le raggiunge in volo." % int(LaunchBays.DELAY_SECONDS),
+		"• Crollato: resta a terra. Il Robot si forma senza di lei e colpisce meno; se era l'unica, non si parte.",
+		"Lo ripara un Manutentore di turno che non ha altro da fare: di solito basta meno di un minuto. Con l'allarme che suona puoi aspettarlo, o partire com'è.",
+		"",
+		"Ogni Pilota ha il suo hangar: quando è di turno e non ha altro da fare aspetta lì. Con un hangar in più, chi ha il suo fuori uso parte da quello. Un Tecnico Hangar tiene pronta la navicella: si parte %d s prima." % int(LaunchBays.CREW_SECONDS)])
 
 
 static func _robot() -> String:
 	return "\n".join([
 		"I danni restano: il Robot non torna nuovo da solo.",
 		"",
-		"• L'Officina lo ripara tra uno scontro e l'altro: %d HP al minuto per livello, al costo di 1 ⚙️ ogni %d HP." % [
+		"• Lo ripara l'Officina, tra uno scontro e l'altro. Ogni Tecnico Hangar lavora a un elemento per volta (una navicella, un braccio, il corpo del Titano): circa %d HP al minuto per livello della stanza, di più se è bravo in Meccanica, al costo di 1 ⚙️ ogni %d HP. Con due Tecnici di turno si riparano due elementi insieme." % [
 			ResourceManager.REPAIR_HP_PER_LEVEL * PER_MINUTE, int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
 		"• Si potenzia nel pannello «🤖 Robot»: Attacco (danni), Difesa (danni subiti), Velocità (armi rapide e precisione). Ogni passo costa Leghe, Fondi e Dati.",
-		"• Il limite è 5 per ogni livello dell'Hangar.",
+		"• Il limite è 5 per ogni livello dell'Hangar. Se il Robot si forma in volo conta la media degli hangar delle navicelle: ognuno che potenzi lo alza un po'.",
 		"• I nemici crescono a ogni scontro: se resti fermo, ti superano.",
 		"",
 		"Conta anche chi lo guida: Attacco e Tecnica dei Piloti, quanto sono riposati e quanto vanno d'accordo."])

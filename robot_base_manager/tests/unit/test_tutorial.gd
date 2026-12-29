@@ -209,8 +209,8 @@ func test_tutorial_waits_until_step_is_done():
 	_bm.build_room(RoomData.RoomType.LABORATORIO, Vector2i(0, 0), gen_id)
 
 	assert_eq(_tm.current_step, TutorialManager.TutorialStep.BUILD_ROOMS)
-	assert_eq(_tm.get_missing_rooms(), [RoomData.RoomType.FONDERIA, RoomData.RoomType.HANGAR])
-	assert_string_contains(_tm.get_current_instruction(), "Hangar")
+	assert_eq(_tm.get_missing_rooms(), [RoomData.RoomType.FONDERIA])
+	assert_string_contains(_tm.get_current_instruction(), "Fonderia")
 
 
 func test_tutorial_does_not_change_game_state():

@@ -11,6 +11,10 @@ const RATE := 8.0
 const HANGAR_AT := Vector2i(1, 0)
 const GENERATOR_AT := Vector2i(3, 0)
 const LAB_AT := Vector2i(3, 1)
+const SHIP_AT := Vector2i(5, 0)
+## Il Robot che si forma in volo non ha un hangar suo: qui se ne vede il progetto
+const PLAN := Color(0.62, 0.92, 1.15, 0.86)
+const PLAN_LINE := Color(0.42, 0.88, 1.0, 0.32)
 const HIDDEN_ROWS := 48.0
 ## Più stretta di così non si capisce niente: meglio non mostrarla
 const MIN_WIDTH := 220.0
@@ -71,11 +75,31 @@ func _paint(layer: SectionLayer) -> void:
 		for y in 3:
 			if x < 6 or y < 1:
 				PixelArt.draw_piece(layer, dug, _at(Vector2i(x, y)), (x * 7 + y * 13) % 4)
-	_room(layer, RoomData.RoomType.HANGAR, HANGAR_AT)
+	if archetype == GameData.RobotArchetype.TITANO_SOLITARIO:
+		_room(layer, RoomData.RoomType.HANGAR, HANGAR_AT)
+	else:
+		_robot_plan(layer)
+	_room(layer, RoomData.RoomType.HANGAR_NAVICELLA, SHIP_AT)
+	var ships := PixelArt.terrain("hangar_ships")
+	var ship := PixelArt.vec(ships["size"])
+	layer.draw_texture_rect_region(PixelArt.texture(ships["image"]), Rect2(_at(SHIP_AT) + LaunchArt.PAD - ship / 2.0, ship), Rect2(Vector2.ZERO, ship))
 	_room(layer, RoomData.RoomType.GENERATORE, GENERATOR_AT, energy)
 	_room(layer, RoomData.RoomType.LABORATORIO, LAB_AT)
 	for cell: Vector2i in [GENERATOR_AT, LAB_AT]:
 		PixelArt.draw_piece(layer, PixelArt.terrain("door"), _at(cell) + Vector2(0, SectionArt.FLOOR_ROW))
+
+
+## Il Robot disegnato in azzurro su una griglia, come in un progetto.
+func _robot_plan(layer: SectionLayer) -> void:
+	var size := Vector2(2, 3) * SectionArt.CELL
+	var at := _at(HANGAR_AT)
+	for x in range(1, 8):
+		layer.draw_rect(Rect2(at + Vector2(x * 14, 6), Vector2(1, size.y - 12)), PLAN_LINE)
+	for y in range(1, 11):
+		layer.draw_rect(Rect2(at + Vector2(4, y * 14), Vector2(size.x - 8, 1)), PLAN_LINE)
+	var glow := 0.94 + 0.06 * sin(_time * 3.0)
+	layer.draw_texture_rect_region(PixelArt.texture(PixelArt.room_info(RoomData.RoomType.HANGAR)["robot"]), Rect2(at, size),
+		Rect2(Vector2(archetype * size.x, 0), size), Color(PLAN, PLAN.a * glow))
 
 
 static func _at(cell: Vector2i) -> Vector2:

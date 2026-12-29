@@ -83,7 +83,7 @@ func _build_console() -> void:
 	fleet.add_theme_constant_override("separation", 6)
 	row.add_child(fleet)
 	for i in game.ships.size():
-		var card := ShipCard.create(i, game.ships[i]["nav"]["pilot"])
+		var card := ShipCard.create(game.ships[i]["nav"].get("slot", i), game.ships[i]["nav"]["pilot"])
 		card.tooltip_text = "%s — %s: %s.\nPremi per prendere i comandi della sua navicella (o Tab)." % [
 			game.ships[i]["nav"]["pilot"].name, _weapon_of(i)["name"], _weapon_of(i)["hint"]] if game.ships.size() > 1 \
 			else "%s, da solo contro tutti: con Tab cambi arma." % game.ships[i]["nav"]["pilot"].name
@@ -165,7 +165,9 @@ func _refresh() -> void:
 	_fit_console()
 	for i in _cards.size():
 		_cards[i].refresh(game.ships[i]["nav"], game.ships[i]["nav"]["hp"])
-		_cards[i].set_pressed_no_signal(i == game.lead and game.ships[i]["nav"]["hp"] > 0)
+		_cards[i].set_pressed_no_signal(i == game.lead and game.is_flying(i))
+		if game.ships[i]["late"] > 0.0:
+			_cards[i].show_late(game.ships[i]["late"])
 	var w := _weapon_of(game.lead)
 	_weapon.text = "%s %s" % [w["name"], "★".repeat(game.power)]
 	_scraps.text = ("%d⚙️ · %d abbattuti" if _tight else "Rottami: %d⚙️ · abbattuti %d") % [game.scraps, game.count["abbattuti"]]
@@ -264,6 +266,8 @@ func _announce(news: Array) -> void:
 				for g in game.waves[e[2] - 1]:
 					kinds.append(ALIEN_HINTS[g[0]])
 				_say("ONDATA %d DI %d" % [e[2], game.waves.size()], kinds[0])
+			"arrivo":
+				_say("%s È QUI" % game.ships[e[2]]["nav"]["pilot"].name.to_upper(), "Il suo pozzo di lancio era rovinato: è partito dopo gli altri")
 			"nave_madre":
 				_say("LA NAVE MADRE", "Distruggi le quattro torrette, poi il nucleo: il mostro arriverà ferito")
 			"abbattuta":

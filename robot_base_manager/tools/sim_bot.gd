@@ -28,6 +28,7 @@ var trace_fights := false       # stampa turno per turno gli scontri dell'Atto I
 # (BossDuel), con la difesa giusta o a caso; quelli rapidi col Pilota automatico
 var boss_moves := "ordini"
 var sala_giochi := false        # usa la Sala Giochi per l'Armonia
+var launches := { "partenze": 0, "avanguardia": 0, "in ritardo": 0, "a terra": 0 }      # come sono andati i pozzi di lancio
 var wires_laid := 0              # quante volte ha premuto «Collega»
 var network := false            # la base si apre su una scala centrale invece che tutta a stanze attaccate
 
@@ -231,26 +232,41 @@ func _count_new_quarrels(before: Array) -> void:
 
 # --- Base iniziale ---
 
-## La base minima nella caverna già scavata: Hangar a sinistra, Generatore e
-## Laboratorio accanto, Alloggi e stanza della Tesi ai piani sotto, tutti affiancati.
+## La base minima nella caverna già scavata. Nella prima riga, in superficie, gli hangar: quello del
+## Titano (o la prima navicella) a sinistra della scala, le altre navicelle a destra; poi il
+## Generatore e il Laboratorio, se ci stanno. Sotto gli Alloggi, la stanza della Tesi e la Fonderia.
 func _build_starting_base() -> void:
-	_hangar = _place(RoomData.RoomType.HANGAR, Vector2i(0, 0))
 	# Con la rete la colonna 2 è della scala, e tutto il resto si sposta di una casella
 	var side := 1 if network else 0
+	var titan := LaunchBays.needs_robot_hangar()
+	var ships := GameState.robot.get_required_pilots() if LaunchBays.required else 0
+	if titan:
+		_hangar = _place(RoomData.RoomType.HANGAR, Vector2i(0, 0))
+	else:
+		_hangar = _place(RoomData.RoomType.HANGAR_NAVICELLA, Vector2i(0, 0))
+		ships -= 1
 	if network:
 		view.base_manager.build_line(BaseGraph.SCALA, Vector2i(2, 0), Vector2i(2, 2))
-	_place(RoomData.RoomType.GENERATORE, Vector2i(2 + side, 0))
-	_place(RoomData.RoomType.LABORATORIO, Vector2i(4 + side, 0))
+	var x := 2 + side
+	for i in ships:
+		_place(RoomData.RoomType.HANGAR_NAVICELLA, Vector2i(x, 0))
+		x += 2
+	var crowded := x > 5 + side
+	_place(RoomData.RoomType.GENERATORE, Vector2i(0, 1) if crowded else Vector2i(x, 0))
+	if not crowded:
+		_place(RoomData.RoomType.LABORATORIO, Vector2i(x + 2, 0))
 	_place(RoomData.RoomType.GENERATORE, Vector2i(8 + side, 1))
 	for i in ceili(float(GameState.starting_staff(GameState.robot, GameState.energy_type)) / StaffManager.BEDS_PER_LEVEL):
 		_place(RoomData.RoomType.ALLOGGI, Vector2i(2 + side + 2 * i, 1) if i < 3 else BaseLayout.NO_CELL)
-	# Al terzo piano, attaccate all'Hangar: la stanza della Tesi e subito dopo la Fonderia
+	# Al terzo piano, attaccate alla scala: la stanza della Tesi e subito dopo la Fonderia
 	# (fino al 2026-12-27 con alcune Tesi la Fonderia restava isolata, al buio per sempre)
 	var next := Vector2i(2 + side, 2)
 	if GameData.THESIS_ROOMS.has(GameState.energy_type):
 		_place(GameData.THESIS_ROOMS[GameState.energy_type], next)
 		next.x += RoomData.WIDTH[GameData.THESIS_ROOMS[GameState.energy_type]]
 	_place(RoomData.RoomType.FONDERIA, next)
+	if crowded:
+		_place(RoomData.RoomType.LABORATORIO, next + Vector2i(3, 0))
 	for i in GameState.robot.get_required_pilots():
 		_recruit_pilot()
 	for i in GameState.robot.get_required_support():
@@ -301,7 +317,8 @@ func _place(type: int, cell: Vector2i = BaseLayout.NO_CELL) -> int:
 		cell = BaseLayout.suggest_cell(type, -1)
 	if cell == BaseLayout.NO_CELL:
 		return -1
-	if GameData.max_rooms(GameState.base_type) != -1 and GameState.base_graph.nodes.size() >= GameData.max_rooms(GameState.base_type):
+	if type != RoomData.RoomType.HANGAR_NAVICELLA and GameData.max_rooms(GameState.base_type) != -1 \
+			and LaunchBays.counted_rooms() >= GameData.max_rooms(GameState.base_type):
 		return -1
 	var id: int = view.base_manager.place_room(type, cell)
 	if id != -1:
@@ -336,6 +353,7 @@ func _link(id: int) -> bool:
 	var graph: BaseGraph = GameState.base_graph
 	var rooms := BaseLayout.room_cells()
 	var shafts := BaseLayout.old_shafts()
+	var wells := LaunchBays.shaft_cells()
 	var from := {}
 	var queue: Array[Vector2i] = []
 	for c: Vector2i in rooms:
@@ -359,7 +377,8 @@ func _link(id: int) -> bool:
 				view.base_manager.build_line(BaseGraph.CORRIDOIO, cell, cell)
 			return true
 		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			if not from.has(c + d):
+			var kind := BaseGraph.CORRIDOIO if d.y == 0 else BaseGraph.SCALA
+			if not from.has(c + d) and [c, c + d].all(func(p): return LaunchBays.passage_error(p, kind, wells) == ""):
 				from[c + d] = c
 				queue.append(c + d)
 	return false
@@ -472,6 +491,10 @@ func _defend() -> void:
 	if view._combat_view != null:
 		_play_combat()
 		return
+	# Un pozzo crollato: finché c'è tempo si aspettano i Manutentori, come farebbe un giocatore
+	if WorldManager.is_alarm() and GameState.attack["countdown"] > 6 \
+			and ScrambleTime.compute()["pilots"].any(func(p): return "crollato" in p["grounded"]):
+		return
 	if WorldManager.is_alarm() or StoryManager.can_launch_final():
 		view._on_launch()
 		_handle_overlays()
@@ -489,6 +512,10 @@ func _play_combat() -> void:
 	# Sortita in tempo reale col Pilota automatico (sbarramento e scudi), a passi di 0,1 s;
 	# l'assetto alterna Attacca e Concentra fuoco a ogni raffica
 	cm.sortie_auto = true
+	if cm.current_phase == CombatManager.CombatPhase.SHOOTER:
+		launches["partenze"] += 1
+		launches["in ritardo"] += int(cm._departures.values().any(func(t): return t > 0.0))
+		launches["a terra"] += int(cm._departures.values().any(func(t): return t < 0.0))
 	if boss_moves in ["attento", "casuale"] and not (cm.plan != null and cm.plan.quick):
 		_play_sortie(cm)
 	var steps := 0
@@ -676,7 +703,7 @@ func _defences() -> bool:
 	var guards := GameState.staff.filter(func(s): return s.role == StaffData.Role.ADDETTO_SICUREZZA)
 	var houses := _rooms(RoomData.RoomType.GUARDIOLA)
 	var limit := GameData.max_rooms(GameState.base_type)
-	if houses.is_empty() and (limit == -1 or graph.nodes.size() < limit):
+	if houses.is_empty() and (limit == -1 or LaunchBays.counted_rooms() < limit):
 		return _build_or_upgrade(RoomData.RoomType.GUARDIOLA)
 	# Senza posto per una Guardiola (Fortezza) stanno nella stanza con più uscite sui corridoi
 	var posts: Array = houses if not houses.is_empty() else graph.nodes.values().filter(func(r): return r.type not in RoomData.CARE_ROOMS and not r.breached)
@@ -796,7 +823,11 @@ func _emergencies() -> bool:
 				and view.base_manager.flip_polarity(room.id):
 			return true
 	# Hangar distrutto: senza non si lancia, viene prima di tutto il resto
-	if _rooms(RoomData.RoomType.HANGAR).is_empty():
+	if LaunchBays.required and LaunchBays.ship_hangars().size() < GameState.robot.get_required_pilots() \
+			and _metal() >= RoomData.BASE_COSTS[RoomData.RoomType.HANGAR_NAVICELLA]:
+		if _place(RoomData.RoomType.HANGAR_NAVICELLA) != -1:
+			return true
+	if LaunchBays.needs_robot_hangar() and _rooms(RoomData.RoomType.HANGAR).is_empty():
 		_hangar = _place(RoomData.RoomType.HANGAR)
 		# Finché ci sono macerie da sgombrare si aspetta, invece di demolire altre stanze
 		if _hangar == -1 and graph.rubble.is_empty() and _metal() >= RoomData.BASE_COSTS[RoomData.RoomType.HANGAR]:
@@ -848,14 +879,14 @@ func _emergencies() -> bool:
 ## reclutati, e durante un allarme la priorità d'energia all'Hangar.
 func _ensure_launch_crew() -> void:
 	GameState.hangar_priority = WorldManager.is_alarm()
-	var hangars := _rooms(RoomData.RoomType.HANGAR)
+	var hangars := _rooms(RoomData.RoomType.HANGAR) + _rooms(RoomData.RoomType.HANGAR_NAVICELLA)
 	if hangars.is_empty():
 		return
 	# Contano i Tecnici che hanno il posto in un Hangar, anche se in pausa: all'allarme
 	# rientrano da soli. Si spostano solo quelli senza incarico.
 	var posted: int = GameState.staff.filter(func(st): return st.role == StaffData.Role.TECNICO_HANGAR \
 		and GameState.base_graph.nodes.has(st.post_room_id) \
-		and GameState.base_graph.nodes[st.post_room_id].type == RoomData.RoomType.HANGAR).size()
+		and LaunchBays.is_hangar(GameState.base_graph.nodes[st.post_room_id])).size()
 	var needed: int = GameState.robot.get_required_support() - posted
 	for s in GameState.staff:
 		if needed <= 0:
@@ -983,6 +1014,9 @@ func _can_hire(role: int) -> bool:
 		and income - salaries >= 2
 
 
+const MAX_BATTERIES := 8
+
+
 ## Blackout o Energia in calo: più Generatori. Con la Fotonica di notte i Generatori
 ## non producono: lì servono Accumulatori, e si misura la rete solo di giorno.
 func _power() -> bool:
@@ -993,7 +1027,13 @@ func _power() -> bool:
 		if _rooms(RoomData.RoomType.ACCUMULATORE).size() < 2:
 			return _build_or_upgrade(RoomData.RoomType.ACCUMULATORE, true)
 		if dark and not GameState.is_daytime():
-			return _build_or_upgrade(RoomData.RoomType.ACCUMULATORE)
+			# Oltre un certo numero la linea è già piena e un'altra batteria non dà niente: si potenziano
+			# quelle che ci sono, se no qualche stanza aspetta l'alba (una partita ne aveva messe 80)
+			var batteries := _rooms(RoomData.RoomType.ACCUMULATORE)
+			if batteries.size() < MAX_BATTERIES:
+				return _build_or_upgrade(RoomData.RoomType.ACCUMULATORE)
+			batteries.sort_custom(func(a, b): return a.level < b.level)
+			return _upgrade(batteries[0])
 		dark = dark or (GameState.is_daytime() and grid.get("load", 0.0) > grid.get("capacity", 0.0) * 0.5)
 	elif grid.get("load", 0.0) > grid.get("capacity", 0.0) * 0.9:
 		dark = true
@@ -1078,7 +1118,7 @@ func _grow() -> bool:
 	if _metal() >= 2 * METAL_RESERVE and FightPlan.fights_fought() >= 3:
 		var gyms := _rooms(RoomData.RoomType.ADDESTRAMENTO)
 		var limit := GameData.max_rooms(GameState.base_type)
-		if gyms.is_empty() and (limit == -1 or GameState.base_graph.nodes.size() < limit - 1):
+		if gyms.is_empty() and (limit == -1 or LaunchBays.counted_rooms() < limit - 1):
 			return _build_or_upgrade(RoomData.RoomType.ADDESTRAMENTO)
 		# Più in alto quando i Piloti hanno imparato tutto quello che si può
 		if not gyms.is_empty() and gyms[0].can_upgrade() \
@@ -1136,7 +1176,12 @@ func _upgrade_robot() -> bool:
 		if view.base_manager.upgrade_robot_stat(best):
 			return true
 		var hangar: RoomData = GameState.base_graph.nodes.get(_hangar)
-		if hangar == null and not _rooms(RoomData.RoomType.HANGAR).is_empty():
+		if not LaunchBays.needs_robot_hangar():
+			# Conta la media: si alza sempre il più indietro
+			var bays := LaunchBays.ship_hangars()
+			bays.sort_custom(func(a, b): return a.level < b.level)
+			hangar = bays[0] if not bays.is_empty() else null
+		elif hangar == null and not _rooms(RoomData.RoomType.HANGAR).is_empty():
 			hangar = _rooms(RoomData.RoomType.HANGAR)[0]
 		if hangar != null and _upgrade(hangar):
 			return true
@@ -1266,7 +1311,7 @@ func _report(outcome: String) -> Dictionary:
 		"fight_log": fights,
 		"panic_flow": panic_flow,
 		"missions": _mission_stats(),
-		"launch_refusals": launch_refusals,
+		"launch_refusals": launch_refusals, "launches": launches.merged({ "avanguardia": GameState.stats.get("vanguards", 0) }, true),
 		"plant": plant.merged({ "linee": wires_laid, "tratti": GameState.base_graph.wires.size(),
 			"dorsali": GameState.base_graph.wires.values().filter(func(w): return w["kind"] == Wiring.DORSALE).size(),
 			"scatole": GameState.base_graph.boxes.size() }),

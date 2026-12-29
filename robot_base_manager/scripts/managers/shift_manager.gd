@@ -154,7 +154,7 @@ static func _is_repairing(s: StaffData) -> bool:
 
 static func _is_hangar_crew(s: StaffData) -> bool:
 	var post: RoomData = GameState.base_graph.nodes.get(s.post_room_id)
-	return post != null and post.type == RoomData.RoomType.HANGAR and s.role == StaffData.Role.TECNICO_HANGAR
+	return LaunchBays.is_hangar(post) and s.role == StaffData.Role.TECNICO_HANGAR
 
 
 # --- Dove si va ---
@@ -168,11 +168,14 @@ func _in_the_right_place(s: StaffData) -> bool:
 	return room_helps(room, s.on_break as Break)
 
 
-## Il posto di lavoro; per un Pilota senza posto l'Hangar, accanto al Robot.
+## Il posto di lavoro; per un Pilota senza posto il suo hangar, accanto alla navicella.
 static func _work_place(s: StaffData) -> int:
 	if GameState.base_graph.nodes.has(s.post_room_id):
 		return s.post_room_id
 	if s.assigned_to_robot and Schedule.enforced:
+		var bay: RoomData = GameState.base_graph.nodes.get(LaunchBays.berths().get(s.id, -1)) if LaunchBays.required else null
+		if bay != null and not bay.breached:
+			return bay.id
 		for room: RoomData in GameState.base_graph.nodes.values():
 			if room.type == RoomData.RoomType.HANGAR and not room.breached:
 				return room.id

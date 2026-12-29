@@ -97,6 +97,15 @@ func _label(font_size: int, font: Font) -> Label:
 	return l
 
 
+## Non è ancora arrivata: il suo pozzo di lancio era rovinato.
+func show_late(seconds: float) -> void:
+	disabled = true
+	_ship.modulate = Color(0.3, 0.3, 0.36)
+	_shield.visible = false
+	_state.text = "tra %d s" % ceili(seconds)
+	_state.add_theme_color_override("font_color", Color("#ffcf5a"))
+
+
 ## Aggiorna la scheda. shown_hp sono gli HP già visti sullo schermo (il colpo è arrivato).
 func refresh(nav: Dictionary, shown_hp: int) -> void:
 	var down := shown_hp <= 0

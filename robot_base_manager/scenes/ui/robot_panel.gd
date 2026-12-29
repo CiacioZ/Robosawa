@@ -121,15 +121,25 @@ func _repair_text(robot: RobotData) -> String:
 	var workshops := resource_manager.repair_workshops()
 	if workshops.is_empty():
 		return text + "serve un'Officina accesa e alimentata"
+	var jobs := resource_manager.repair_jobs()
 	var rate := 0
-	for id in workshops:
-		rate += roundi(resource_manager.repair_rate(id))
+	for job: Dictionary in jobs:
+		rate += roundi(job["rate"])
 	if GameState.resources["leghe"] < ResourceManager.REPAIR_METAL_PER_HP:
 		return text + "mancano le Leghe per ripararlo"
-	var cycles := ceili(float(robot.max_hp - robot.hp) / maxi(rate, 1))
-	return text + "+%d HP a ciclo, pronto tra %d s (%d⚙️)" % [rate,
-		cycles * int(ResourceManager.BASE_PRODUCTION_INTERVAL),
-		ceili((robot.max_hp - robot.hp) * ResourceManager.REPAIR_METAL_PER_HP)]
+	if rate <= 0:
+		text += "in Officina a quest'ora non c'è nessuno di turno"
+	else:
+		var cycles := ceili(float(robot.max_hp - robot.hp) / rate)
+		text += "+%d HP a ciclo, pronto tra circa %d s (%d⚙️)" % [rate,
+			cycles * int(ResourceManager.BASE_PRODUCTION_INTERVAL),
+			ceili((robot.max_hp - robot.hp) * ResourceManager.REPAIR_METAL_PER_HP)]
+	# Un elemento per volta: chi ci sta lavorando, e quelli che aspettano
+	for part: Dictionary in robot.damaged_elements():
+		var on_it := jobs.filter(func(j): return j["element"]["name"] == part["name"])
+		text += "\n   %s %d%% — %s" % [part["name"], 100 * part["hp"] / part["max_hp"], "in attesa" if on_it.is_empty() \
+			else "ci lavora %s" % on_it[0]["staff"].name if on_it[0]["staff"] != null else "in riparazione"]
+	return text
 
 
 ## Scramble Time dell'equipaggio, con il dettaglio per Pilota nel tooltip.
@@ -138,9 +148,19 @@ func _refresh_scramble() -> void:
 	if scramble["pilots"].is_empty():
 		pilots_label.tooltip_text = ""
 		return
-	pilots_label.text += "\nScramble: %s" % ScrambleTime.describe(scramble["seconds"])
-	var lines: Array[String] = ["Tempo per raggiungere la cabina (conta il più lento):"]
+	pilots_label.text += "\nScramble: %s" % (ScrambleTime.describe(scramble["seconds"]) \
+		if scramble["pilots"].any(func(p): return p["grounded"] == "") else "🔴 nessuno può partire")
+	for p: Dictionary in scramble["pilots"]:
+		if p["grounded"] != "":
+			pilots_label.text += "\n⚠ %s resta a terra: %s" % [p["name"], p["grounded"]]
+		elif p["late"] > 0.0:
+			pilots_label.text += "\n⚠ %s arriva %d s dopo: il suo pozzo è rovinato" % [p["name"], int(p["late"])]
+	if scramble["robot_late"] > 0.0:
+		pilots_label.text += "\n⚠ Il pozzo del Titano è rovinato: +%d s" % int(scramble["robot_late"])
+	var lines: Array[String] = ["Tempo per salire a bordo e uscire dal pozzo (conta il più lento):"]
 	for p in scramble["pilots"]:
+		if p["grounded"] != "":
+			continue
 		var from: String = "nessuna stanza"
 		if GameState.base_graph.nodes.has(p["from"]):
 			from = RoomData.RoomType.keys()[GameState.base_graph.nodes[p["from"]].type].capitalize()

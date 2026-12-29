@@ -105,7 +105,7 @@ def terran(i,a,wreck=False,flame=1.0,flat=False,B=None):
     ex=[0] if s0['eng']==1 else ([-4.2,4.2] if s0['eng']==2 else [-5,0,5])
     for x in ex:
         m.group().cyl(B@tr(x,0.2,-14)@rx(90),2.7,2.2,'dark',b=0.5)
-        if not wreck: L=8+4*np.sin(a*3+x)*flame; m.group().limb(at(B,x,0.2,-15.4),at(B,x,0.2,-15.4-L),2.1,0.4,'fire')
+        if not wreck and flame>0: L=(8+4*np.sin(a*3+x))*flame; m.group().limb(at(B,x,0.2,-15.4),at(B,x,0.2,-15.4-L),2.1,0.4,'fire')
     return m
 def mothership():
     """una mezzaluna corazzata a segmenti, con le corna in avanti; fra le corna, sospesa nei tentacoli, la capsula col Boss"""
@@ -151,7 +151,10 @@ def recolor(im,t):
     for f,g in zip(t['da'],t['a']): b[key==int(f[1:],16),:3]=[int(g[i:i+2],16) for i in(1,3,5)]
     return b
 SHIP=dict(rim=0.5,ss=4); SZ=(64,56); AN=(32,28)
-if __name__=='__main__':        # uno sguardo a tutte: anteprima_navi.png
-    R={k:render(f(0.7),ALIEN,*SZ,AN,zoom=AZ[k],**SHIP,**VIEWA) for k,f in ALIENS.items()}; ims=list(R.values())+[render(terran(i,0.6),TEAM[i],*SZ,AN,zoom=0.94,**SHIP,**VIEWT) for i in range(5)]
-    from PIL import Image
-    o=Image.new('RGBA',(SZ[0]*4,SZ[1]*4),(12,16,34,255)); [o.alpha_composite(Image.fromarray(im),((i%4)*SZ[0],(i//4)*SZ[1])) for i,im in enumerate(ims)]; o.resize((o.width*4,o.height*4),0).save('anteprima_navi.png')
+if __name__=='__main__':
+    from sheet import show; import sys
+    R={k:render(f(0.7),ALIEN,*SZ,AN,zoom=AZ[k],**SHIP,**VIEWA) for k,f in ALIENS.items()}
+    fam=dict(corazzati=['rocciodonte','karapax','talpadon','cristallon','scorpiakon'],veloci=['gelartiglio','squalarion','centurix','cometar','dunaraptor'],rigeneranti=['muskorr','idrakon','micelion','nebulon','kaktoro'])
+    ims=[recolor(R[f],dye(k)) for f in fam for k in fam[f]]+[recolor(R[k],dye(k)) for k in('divoratori','spettri','sciame','vampiri','viaggiatori','ferrofagi','invasori')]+[recolor(R['kurogane'],dye('robot_nero')),recolor(R['corazzati'],dye('imperatore')),recolor(R['veloci'],dye('imperatore'))]
+    ims+=[render(terran(i,0.6),TEAM[i],*SZ,AN,zoom=0.9,**SHIP,**VIEWT) for i in range(5)]
+    show(ims,'/tmp/n.png',z=5,cols=5,bg=(12,16,34))

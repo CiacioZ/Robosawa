@@ -166,11 +166,10 @@ func _produce_all_rooms() -> void:
 		last_upkeep += upkeep
 		_note("energia", "Consumo delle stanze", -upkeep)
 
+	# Le Officine riparano il Robot danneggiato, prima che le altre stanze spendano le Leghe
+	_repair_robot()
 	for room_id in order:
 		var room: RoomData = graph.nodes[room_id]
-		# Le Officine riparano il Robot danneggiato
-		if room.type == RoomData.RoomType.OFFICINA and _is_operational(room, room_id, energy_network):
-			_repair_robot(room_id)
 		if room.type == RoomData.RoomType.GENERATORE or not _is_working(room, room_id, energy_network):
 			continue
 
@@ -194,13 +193,42 @@ func _produce_all_rooms() -> void:
 	GameState.resources_changed.emit()
 
 
-## HP che un'Officina ripara in un ciclo: REPAIR_HP_PER_LEVEL per livello, più la
-## Meccanica dei Tecnici Hangar che ci lavorano, con i modificatori del lavoro nelle
-## stanze (stato del personale, Armonia, caratteri, Automazione).
+## HP che un'Officina ripara in un ciclo: la somma di quello che fanno i suoi addetti (repair_jobs),
+## o quello che farebbero, se il Robot è integro.
 func repair_rate(room_id: int) -> float:
-	var room: RoomData = GameState.base_graph.nodes[room_id]
-	return _apply_work_modifiers(REPAIR_HP_PER_LEVEL * room.level * (1.0 + repair_crew_bonus(room_id))
-		* StaffRules.shift_yield(room), room_id)
+	var total := 0.0
+	for job: Dictionary in repair_jobs([room_id]):
+		total += job["rate"]
+	return total
+
+
+## Chi ripara che cosa in quest'ora. Ogni addetto lavora a un elemento del Robot per volta, il più
+## malridotto che nessun altro ha già preso: due persone vanno il doppio più in fretta, se ci sono
+## due elementi da riparare. Ognuno fa REPAIR_HP_PER_LEVEL per livello della stanza, più la sua
+## Meccanica, con i modificatori del lavoro (stato del personale, Armonia, caratteri, Automazione).
+## Ritorna [{ room, staff, element, rate }], con staff null se la stanza lavora da sola.
+func repair_jobs(workshops: Array = repair_workshops()) -> Array:
+	var jobs := []
+	var robot: RobotData = GameState.robot
+	if robot == null:
+		return jobs
+	var crew := []
+	for id: int in workshops:
+		var room: RoomData = GameState.base_graph.nodes[id]
+		var rate := REPAIR_HP_PER_LEVEL * room.level * StaffRules.shift_yield(room)
+		var hands := StaffRules.workers(room)
+		if hands.is_empty():
+			hands = [null]
+		for s: StaffData in hands:
+			crew.append({ "room": id, "staff": s,
+				"rate": _apply_work_modifiers(rate * (1.0 + (s.stats.get("meccanica", 0) / REPAIR_MECHANICS_DIVISOR if s != null else 0.0)), id) })
+	crew = crew.filter(func(c): return c["rate"] > 0.0)
+	crew.sort_custom(func(x, y): return x["rate"] > y["rate"])
+	var work := robot.damaged_elements() if robot.is_damaged() else robot.elements()
+	for i in mini(crew.size(), work.size()):
+		crew[i]["element"] = work[i]
+		jobs.append(crew[i])
+	return jobs
 
 
 ## Bonus dei Tecnici Hangar assegnati all'Officina: somma della loro Meccanica / 10.
@@ -213,22 +241,36 @@ func repair_crew_bonus(room_id: int) -> float:
 	return bonus
 
 
-## Ripara il Robot nell'Officina data: consuma Leghe, si ferma agli HP massimi.
-## Ritorna gli HP riparati (0 se il Robot è integro, fuori, o mancano le Leghe).
-func _repair_robot(room_id: int) -> int:
+## Un'ora di lavoro delle Officine sul Robot: consuma Leghe, si ferma agli HP massimi. Chi finisce il
+## suo elemento passa al prossimo libero. Ritorna gli HP riparati.
+func _repair_robot() -> int:
 	var robot: RobotData = GameState.robot
 	if robot == null or robot_away or not robot.is_damaged():
 		return 0
 	var affordable := int(GameState.resources["leghe"] / REPAIR_METAL_PER_HP)
-	var hp := mini(mini(roundi(repair_rate(room_id)), robot.max_hp - robot.hp), affordable)
-	if hp <= 0:
+	var jobs := repair_jobs()
+	var taken := jobs.map(func(j): return j["element"]["name"])
+	var total := 0
+	for job: Dictionary in jobs:
+		var left := mini(roundi(job["rate"]), affordable - total)
+		var element: Dictionary = job["element"]
+		while left > 0 and not element.is_empty():
+			var done := robot.mend(element, left)
+			left -= done
+			total += done
+			element = {}
+			for other: Dictionary in robot.damaged_elements():
+				if other["name"] not in taken:
+					element = other
+					taken.append(other["name"])
+					break
+	if total <= 0:
 		return 0
-	robot.hp += hp
-	GameState.resources["leghe"] -= hp * REPAIR_METAL_PER_HP
-	_note("leghe", "Riparazione del Robot", -hp * REPAIR_METAL_PER_HP)
-	last_repair["hp"] += hp
-	last_repair["leghe"] += hp * REPAIR_METAL_PER_HP
-	return hp
+	GameState.resources["leghe"] -= total * REPAIR_METAL_PER_HP
+	_note("leghe", "Riparazione del Robot", -total * REPAIR_METAL_PER_HP)
+	last_repair["hp"] += total
+	last_repair["leghe"] += total * REPAIR_METAL_PER_HP
+	return total
 
 
 ## Xeno-Biologia: il Robot organico si rigenera da solo, lentamente e gratis.
@@ -271,9 +313,9 @@ func _is_working(room: RoomData, room_id: int, energy_network: Array[int]) -> bo
 	return _is_operational(room, room_id, energy_network) and PRODUCED_RESOURCE.has(room.type)
 
 
-## Ordine in cui le stanze pagano l'Energia: l'Hangar per primo se ha la priorità.
+## Ordine in cui le stanze pagano l'Energia: gli hangar per primi se hanno la priorità.
 func _upkeep_priority(room: RoomData) -> int:
-	if room.type == RoomData.RoomType.HANGAR and GameState.hangar_priority:
+	if LaunchBays.is_hangar(room) and GameState.hangar_priority:
 		return -1
 	return room.id
 

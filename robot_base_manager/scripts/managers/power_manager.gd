@@ -141,7 +141,7 @@ func _share_power(tick: bool, was_powered: Dictionary) -> Dictionary:
 	var branches := _branches(net)
 	var rank := {}
 	for room in consumers:
-		rank[room.id] = 2 if GameState.hangar_priority and room.type == RoomData.RoomType.HANGAR else _priority_of(room.id, branches)
+		rank[room.id] = 2 if GameState.hangar_priority and LaunchBays.is_hangar(room) else _priority_of(room.id, branches)
 	consumers.sort_custom(func(a: RoomData, b: RoomData) -> bool:
 		if rank[a.id] != rank[b.id]:
 			return rank[a.id] > rank[b.id]

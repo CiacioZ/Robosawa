@@ -142,9 +142,18 @@ static func touches_excavation(cells: Array[Vector2i]) -> bool:
 ## un piano nuovo si apre solo scavando accanto a uno scavo. Un corridoio non blocca: la
 ## stanza prende il suo posto.
 static func placement_error(type: RoomData.RoomType, cell: Vector2i) -> String:
+	var error := space_error(type, cell)
+	if error == "" and type in RoomData.HANGARS:
+		error = LaunchBays.plan_shaft(type, cell)["error"]
+	return error
+
+
+## Come placement_error, senza guardare dove passerebbe il pozzo di lancio.
+static func space_error(type: RoomData.RoomType, cell: Vector2i) -> String:
 	var cells := RoomData.footprint(type, cell)
 	var rooms := room_cells()
 	var shafts := old_shafts()
+	var wells := LaunchBays.shaft_cells()
 	var graph: BaseGraph = GameState.base_graph
 	if RaidManager.inside() and cells.any(func(c): return graph.passages.has(c)):
 		return RaidManager.NO_WORKS
@@ -153,6 +162,8 @@ static func placement_error(type: RoomData.RoomType, cell: Vector2i) -> String:
 			return "La stanza non entra nella base"
 		if rooms.has(c) or shafts.has(c):
 			return "Lo spazio è occupato"
+		if wells.has(c):
+			return "Qui passa il pozzo di lancio di un hangar: ci si può mettere solo un corridoio"
 		if graph.passages.has(c) and graph.passages[c]["kind"] != BaseGraph.CORRIDOIO:
 			return "C'è %s di mezzo: prima si toglie, poi si costruisce" % ("una scala" if graph.passages[c]["kind"] == BaseGraph.SCALA else "un ascensore")
 		if graph.passages.has(c) and not graph.is_open(c):
@@ -173,11 +184,18 @@ static func rubble_seconds(cells: Array[Vector2i]) -> int:
 	return int(cycles * ResourceManager.BASE_PRODUCTION_INTERVAL)
 
 
-## Leghe totali per costruire la stanza in cell: stanza più scavo, meno quello che si
-## recupera dai corridoi che toglie di mezzo.
+## Leghe totali per costruire la stanza in cell: stanza più scavo (anche del pozzo di lancio), meno
+## quello che si recupera dai corridoi che toglie di mezzo.
 static func placement_cost(type: RoomData.RoomType, cell: Vector2i) -> int:
+	return RoomData.BASE_COSTS[type] + dig_cost(site(type, cell)) - passage_refund(RoomData.footprint(type, cell))
+
+
+## Le caselle da scavare per costruirla: le sue e, per un hangar, quelle del pozzo di lancio.
+static func site(type: RoomData.RoomType, cell: Vector2i) -> Array[Vector2i]:
 	var cells := RoomData.footprint(type, cell)
-	return RoomData.BASE_COSTS[type] + dig_cost(cells) - passage_refund(cells)
+	if type in RoomData.HANGARS:
+		cells.append_array(LaunchBays.plan_shaft(type, cell)["cells"])
+	return cells
 
 
 ## Leghe che si recuperano togliendo le caselle della rete tra quelle date (danneggiate valgono meno).
@@ -283,6 +301,7 @@ static func plan_line(kind: String, from: Vector2i, to: Vector2i) -> Dictionary:
 	var graph: BaseGraph = GameState.base_graph
 	var rooms := room_cells()
 	var shafts := old_shafts()
+	var wells := LaunchBays.shaft_cells()
 	var cells := line(kind, from, to)
 	if kind == BaseGraph.CORRIDOIO:
 		while not cells.is_empty() and rooms.has(cells.front()):
@@ -302,6 +321,8 @@ static func plan_line(kind: String, from: Vector2i, to: Vector2i) -> Dictionary:
 				else "Le scale passano accanto alle stanze, non dentro: scegli una colonna libera"
 		elif shafts.has(c):
 			plan["error"] = "Qui passa già una vecchia scala"
+		else:
+			plan["error"] = LaunchBays.passage_error(c, kind, wells)
 		if plan["error"] != "":
 			return plan
 		var there: String = graph.passages.get(c, {}).get("kind", "")

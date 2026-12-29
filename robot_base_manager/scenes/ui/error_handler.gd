@@ -62,7 +62,8 @@ func check_combat_pilots(assigned: int, required: int) -> bool:
 ## Verifica Tecnici Hangar di lancio (Modulare Magnetico, GDD §3.3).
 func check_launch_crew(assigned: int, required: int) -> bool:
 	if assigned < required:
-		error_message.emit("Servono %d Tecnici Hangar assegnati all'Hangar per lanciare i componenti (ora %d)" % [required, assigned])
+		error_message.emit("Servono %d Tecnici Hangar assegnati %s per lanciare i componenti (ora %d)" % [required,
+			"all'Hangar" if LaunchBays.needs_robot_hangar() else "all'hangar della navicella", assigned])
 		return false
 	return true
 
@@ -83,13 +84,28 @@ func check_pilot_health(unfit: Array[StaffData]) -> bool:
 func check_hangar_power(graph: BaseGraph) -> bool:
 	for id in graph.nodes:
 		var room: RoomData = graph.nodes[id]
-		if room.type == RoomData.RoomType.HANGAR and room.is_active and room.powered:
+		if room.type == RoomData.RoomType.HANGAR and room.is_active and room.powered and not LaunchBays.is_broken(room):
 			if StaffRules.can_launch(room):
 				return true
 			error_message.emit("L'Hangar è senza personale: assegna un Tecnico Hangar per lanciare il Robot" if not StaffRules.is_staffed(room)
 				else "Il Tecnico dell'Hangar non può lavorare (è in Infermeria o fuori di sé): assegnane un altro per lanciare il Robot")
 			return false
+	if graph.nodes.values().any(func(r): return r.type == RoomData.RoomType.HANGAR and LaunchBays.is_broken(r)):
+		error_message.emit("Il pozzo di lancio dell'Hangar è crollato: un Manutentore libero lo sta sgomberando")
+		return false
 	error_message.emit("L'Hangar è senza energia: riduci il carico della rete o dagli la priorità")
+	return false
+
+
+## Verifica che almeno una navicella possa partire. pilots: ScrambleTime.compute()["pilots"].
+func check_ship_hangars(pilots: Array) -> bool:
+	if pilots.any(func(p): return p["grounded"] == ""):
+		return true
+	var bays := LaunchBays.ship_hangars().size()
+	if bays == 0:
+		error_message.emit("Manca l'hangar della navicella: costruiscine uno per ogni Pilota (🏗 Costruisci)")
+	else:
+		error_message.emit("Nessuna navicella può partire: %s" % "; ".join(pilots.map(func(p): return "%s, %s" % [p["name"], p["grounded"]])))
 	return false
 
 
@@ -97,7 +113,7 @@ func check_hangar_power(graph: BaseGraph) -> bool:
 func check_room_limit(room_count: int) -> bool:
 	var limit := GameData.max_rooms(GameState.base_type)
 	if limit >= 0 and room_count >= limit:
-		error_message.emit("La Fortezza Itinerante ha spazio per %d stanze al massimo: demoliscine una" % limit)
+		error_message.emit("La Fortezza Itinerante ha spazio per %d stanze al massimo (gli hangar delle navicelle non contano): demoliscine una" % limit)
 		return false
 	return true
 

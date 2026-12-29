@@ -269,6 +269,32 @@
     11
    ],
    "note": "accesa, spenta, fusibile saltato"
+  },
+  "launch_shaft": {
+   "image": "base/terreno/pozzo.png",
+   "size": [
+    56,
+    52
+   ],
+   "frames": 7,
+   "note": "in verticale: da solo, metà sinistra, metà destra; in orizzontale: da solo, alto, in mezzo, basso"
+  },
+  "launch_door": {
+   "image": "base/terreno/portello.png",
+   "size": [
+    28,
+    12
+   ],
+   "note": "l'anta di sinistra: l'altra è specchiata"
+  },
+  "hangar_ships": {
+   "image": "base/terreno/navicelle_hangar.png",
+   "size": [
+    48,
+    48
+   ],
+   "frames": 3,
+   "note": "righe: una navicella per posto (come nella Sortita); colonne: ferma, due fotogrammi di fiamma"
   }
  },
  "rooms": {
@@ -1544,6 +1570,60 @@
     45,
     48
    ]
+  },
+  "HANGAR_NAVICELLA": {
+   "frames": 8,
+   "fps": 8,
+   "image": "base/stanze/hangar_navicella.png",
+   "varianti": 1,
+   "lights": [
+    [
+     [
+      88,
+      14,
+      34,
+      "#ffe2b0",
+      "lampada"
+     ]
+    ]
+   ],
+   "spots": [
+    {
+     "x": 74,
+     "y": 47,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 60,
+     "y": 48,
+     "face": -1,
+     "pose": "chiave"
+    },
+    {
+     "x": 98,
+     "y": 48,
+     "face": 1,
+     "pose": "cartella"
+    },
+    {
+     "x": 84,
+     "y": 48,
+     "face": 1,
+     "pose": "chiave"
+    },
+    {
+     "x": 106,
+     "y": 48,
+     "face": -1,
+     "pose": "cartella"
+    }
+   ],
+   "walk": [
+    58,
+    102,
+    48
+   ]
   }
  },
  "signs": {
@@ -1567,7 +1647,8 @@
    "fame",
    "senza_personale",
    "danno",
-   "fuori_turno"
+   "fuori_turno",
+   "pozzo"
   ]
  },
  "sprite": {

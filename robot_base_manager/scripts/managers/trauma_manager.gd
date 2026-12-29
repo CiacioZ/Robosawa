@@ -116,10 +116,10 @@ func _rampage(berserk: StaffData, crew: Array) -> String:
 			continue
 		mate.salute = clampi(mate.salute - RAMPAGE_INJURY, 0, 100)
 		RelationsManager.modify(berserk.id, mate.id, -RAMPAGE_RELATION)
-	var hangar := ScrambleTime.launch_hangar()
+	var hangar: int = LaunchBays.berths().get(berserk.id, -1)
 	if hangar == -1:
 		for room in GameState.base_graph.nodes.values():
-			if room.type == RoomData.RoomType.HANGAR:
+			if LaunchBays.is_hangar(room):
 				hangar = room.id
 	if hangar != -1 and _damage_manager != null:
 		_damage_manager.apply_damage_to_room(hangar, RAMPAGE_DAMAGE, "furia di %s" % berserk.name)

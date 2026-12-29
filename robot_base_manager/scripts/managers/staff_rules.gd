@@ -33,6 +33,10 @@ const WORKERS := {
 	RoomData.RoomType.GUARDIOLA: StaffData.Role.ADDETTO_SICUREZZA,
 }
 
+## Stanza che funziona da sola, ma dove questo ruolo può lavorare: nell'hangar di una navicella un
+## Tecnico la tiene pronta (LaunchBays), e quelli del Modulare ci lanciano i componenti
+const HELPERS := { RoomData.RoomType.HANGAR_NAVICELLA: StaffData.Role.TECNICO_HANGAR }
+
 ## Posti per livello nelle stanze di cura (nell'Infermeria i Medici non occupano posti)
 const SEATS_PER_LEVEL := {
 	RoomData.RoomType.ALLOGGI: 4,
@@ -84,9 +88,9 @@ static func needs_staff(type: int) -> bool:
 	return WORKERS.has(type)
 
 
-## Ruolo che fa funzionare la stanza (-1 se funziona da sola).
+## Ruolo che lavora nella stanza (-1 se nessuno).
 static func worker_role(type: int) -> int:
-	return WORKERS.get(type, -1)
+	return WORKERS.get(type, HELPERS.get(type, -1))
 
 
 static func is_worker(staff: StaffData, room: RoomData) -> bool:
@@ -218,6 +222,11 @@ static func capacity_error(staff: StaffData, room: RoomData) -> String:
 
 ## Testo per la scheda della stanza, es. "Addetti: 1/3 Manutentore (minimo 1)".
 static func describe(room: RoomData) -> String:
+	if HELPERS.has(room.type):
+		return "Addetti: %d/%d %s (facoltativi)" % [posted_count(room), max_workers(room), ROLE_NAMES[worker_role(room.type)]] \
+			if GameState.robot == null or GameState.robot.get_required_support() == 0 or not LaunchBays.required \
+			else "Addetti: %d/%d %s (per lanciare i componenti ne servono %d)" % [posted_count(room), max_workers(room),
+				ROLE_NAMES[worker_role(room.type)], GameState.robot.get_required_support()]
 	if needs_staff(room.type):
 		var posted := posted_count(room)
 		var text := "Addetti: %d/%d %s (minimo %d)" % [posted, max_workers(room), ROLE_NAMES[worker_role(room.type)], MIN_WORKERS]
@@ -233,14 +242,14 @@ static func describe(room: RoomData) -> String:
 
 
 ## Personale minimo per far funzionare la base iniziale (due Generatori, Laboratorio,
-## Fonderia, Hangar, stanza della Tesi), oltre a Piloti e Tecnici di lancio: ruoli da reclutare.
+## Fonderia, hangar, stanza della Tesi), oltre a Piloti e Tecnici di lancio: ruoli da reclutare.
 static func base_crew(robot: RobotData, energy: int) -> Array:
 	if not enforced:
 		return []
 	var roles: Array = [StaffData.Role.MANUTENTORE_BASE, StaffData.Role.MANUTENTORE_BASE,
 		StaffData.Role.MANUTENTORE_BASE, StaffData.Role.TECNICO_LABORATORIO]
-	# I Tecnici di lancio del Modulare Magnetico stanno già nell'Hangar
-	if robot.get_required_support() < MIN_WORKERS:
+	# L'Hangar del Titano vuole un Tecnico; quelli delle navicelle funzionano da soli
+	if robot.get_required_support() < MIN_WORKERS and LaunchBays.needs_robot_hangar(robot):
 		roles.append(StaffData.Role.TECNICO_HANGAR)
 	if GameData.THESIS_ROOMS.has(energy) and needs_staff(GameData.THESIS_ROOMS[energy]):
 		roles.append(worker_role(GameData.THESIS_ROOMS[energy]))

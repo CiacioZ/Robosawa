@@ -18,6 +18,9 @@ signal wire_burned(wire: Vector3i)
 signal defense_broken(cell: Vector2i, kind: String)
 ## Una stanza è andata distrutta
 signal room_destroyed(room: RoomData)
+## Il pozzo di lancio di un hangar è crollato, o è di nuovo libero
+signal shaft_collapsed(room: RoomData)
+signal shaft_reopened(room: RoomData)
 
 var repair_timer: float = 0.0
 var _echo := ""
@@ -47,6 +50,7 @@ func apply_damage_to_room(room_id: int, damage: float, cause := "colpo") -> void
 	_echo = cause if cause.ends_with(ECHO) else cause + ECHO
 	_origin = room_id
 	_damage_wires(room.cells(), reduced_damage)
+	_damage_shafts(room, reduced_damage)
 	if room.hp <= 0:
 		_destroy_room(room_id)
 		return
@@ -186,6 +190,34 @@ func damage_defense(cell: Vector2i, amount: int) -> bool:
 	return true
 
 
+## Un colpo a una stanza arriva anche al suo pozzo di lancio, se è un hangar, e a quelli che le
+## passano accanto: più il pozzo è lungo, più è esposto.
+func _damage_shafts(hit: RoomData, damage: float) -> void:
+	var around := {}
+	for cell in hit.cells():
+		for side in Wiring.SIDES:
+			around[cell + side] = true
+	for room: RoomData in GameState.base_graph.nodes.values():
+		if room.shaft.is_empty():
+			continue
+		if room == hit:
+			damage_shaft(room, int(damage * LaunchBays.HIT_SHARE))
+		elif room.shaft["cells"].any(func(c): return around.has(c)):
+			damage_shaft(room, int(damage * LaunchBays.NEAR_SHARE))
+
+
+## Danneggia il pozzo di un hangar. Ritorna true se è crollato adesso.
+func damage_shaft(room: RoomData, amount: int) -> bool:
+	if room.shaft.is_empty() or room.shaft["hp"] <= 0 or amount <= 0:
+		return false
+	room.shaft["hp"] = maxi(room.shaft["hp"] - amount, 0)
+	if room.shaft["hp"] > 0:
+		return false
+	shaft_collapsed.emit(room)
+	GameState.room_changed.emit()
+	return true
+
+
 ## Le canaline che passano da quelle caselle prendono una parte del colpo.
 func _damage_wires(cells: Array, damage: float) -> void:
 	var graph: BaseGraph = GameState.base_graph
@@ -293,7 +325,8 @@ func _tick_repairs() -> void:
 ## poi il resto della rete. Le stanze allagate o squarciate vogliono qualcuno sul posto.
 func _repair_elsewhere(repair_stat: float) -> void:
 	var graph: BaseGraph = GameState.base_graph
-	var broken: bool = graph.passages.values().any(func(p): return p["hp"] <= 0) or graph.wires.values().any(func(w): return w["hp"] <= 0)
+	var broken: bool = graph.passages.values().any(func(p): return p["hp"] <= 0) or graph.wires.values().any(func(w): return w["hp"] <= 0) \
+		or graph.nodes.values().any(func(r): return LaunchBays.is_broken(r))
 	var worst: RoomData = null
 	for room: RoomData in graph.nodes.values():
 		if room.hp < room.max_hp and not room.flooded and not room.breached and (worst == null or room.hp < worst.hp):
@@ -312,7 +345,7 @@ func _repair_network(points: int) -> void:
 	var graph: BaseGraph = GameState.base_graph
 	var worst: Dictionary = {}
 	var where: Variant = null
-	var groups := [graph.passages, graph.wires]
+	var groups := [_shafts(), graph.passages, graph.wires]
 	if not RaidManager.inside():
 		groups.append(graph.defenses)
 	for group: Dictionary in groups:
@@ -323,7 +356,9 @@ func _repair_network(points: int) -> void:
 				where = spot
 	if worst.is_empty() or points <= 0:
 		return
-	if worst["hp"] > 0 or where is Vector3i or worst["kind"] in Defenses.NAMES:
+	if where is RoomData:            # un pozzo è lungo e scomodo: ci vuole il doppio
+		points = ceili(points / 2.0)
+	if worst["hp"] > 0 or where is Vector3i or (where is Vector2i and worst["kind"] in Defenses.NAMES):
 		var burned: bool = worst["hp"] <= 0
 		worst["hp"] = mini(worst["hp"] + points, worst["max_hp"])
 		if burned:
@@ -333,5 +368,18 @@ func _repair_network(points: int) -> void:
 	if worst["mend"] >= worst["max_hp"]:
 		worst.erase("mend")
 		worst["hp"] = worst["max_hp"]
-		passage_reopened.emit(where)
+		if where is RoomData:
+			shaft_reopened.emit(where)
+		else:
+			passage_reopened.emit(where)
 		GameState.room_changed.emit()
+
+
+## I pozzi di lancio da tenere in ordine: hangar → pozzo.
+func _shafts() -> Dictionary:
+	var result := {}
+	if LaunchBays.required:
+		for room: RoomData in GameState.base_graph.nodes.values():
+			if not room.shaft.is_empty():
+				result[room] = room.shaft
+	return result

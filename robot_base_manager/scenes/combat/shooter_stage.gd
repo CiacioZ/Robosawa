@@ -52,6 +52,9 @@ func ship_at(i: int) -> Vector2:
 	var p: Vector2 = game.ships[i]["pos"]
 	var late := clampf(1.1 - _clock * 1.1 + i * 0.08, 0.0, 1.0)
 	p += Vector2(0, sin(_clock * 2.4 + i * 1.7) * 1.0 + late * late * 120.0)
+	var fresh := clampf(1.0 - (game.time - game.ships[i]["arrived"]) * 1.1, 0.0, 1.0)      # arrivata dopo le altre
+	if game.ships[i]["arrived"] >= 0.0:
+		p.y += fresh * fresh * 120.0
 	if won():
 		var k := maxf(ending_time() - 0.75 - i * 0.07, 0.0)
 		p.y -= 260.0 * k * k
@@ -59,7 +62,7 @@ func ship_at(i: int) -> Vector2:
 
 
 func ship_alive(i: int) -> bool:
-	return i < game.ships.size() and game.ships[i]["nav"]["hp"] > 0
+	return game.is_flying(i)
 
 
 func ship_ratio(i: int) -> float:
@@ -169,7 +172,7 @@ func _play(what: String, at: Vector2, data: Variant) -> void:
 				_booms.append([at + Vector2.from_angle(k * TAU / 6.0 + randf()) * randf_range(26, 86), _now + k * 0.05, "piccola"])
 			Audio.play("sbarramento")
 			Audio.play("esplosione_grande", 0.0, 1.0, 0.12)
-		"cambio", "ordine":
+		"cambio", "ordine", "arrivo":
 			Audio.play("assetto")
 		"cancella", "mina":
 			_burst(at, 6, Vector2.ZERO, plasma)
@@ -238,7 +241,7 @@ func _draw_fleet() -> void:
 	for i in game.ships.size():
 		var s: Dictionary = game.ships[i]
 		var p := ship_at(i)
-		var row: int = i % 5
+		var row: int = s["nav"].get("slot", i) % 5
 		if not ship_alive(i):
 			var t: float = _now - _ship[i]["gone"]
 			if _ship[i]["gone"] >= 0.0 and t < 5.0 and t > 0.12:

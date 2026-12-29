@@ -24,8 +24,9 @@ func place_room(type: RoomData.RoomType, cell: Vector2i) -> int:
 	if not can_pay(BaseLayout.placement_cost(type, cell), RoomData.FUNDS_COSTS[type]):
 		return -1
 	var cells := RoomData.footprint(type, cell)
-	GameState.resources["leghe"] += BaseLayout.passage_refund(cells) - BaseLayout.dig_cost(cells)
-	BaseLayout.excavate(cells)
+	var site := BaseLayout.site(type, cell)
+	GameState.resources["leghe"] += BaseLayout.passage_refund(cells) - BaseLayout.dig_cost(site)
+	BaseLayout.excavate(site)
 	for c in cells:              # la stanza prende il posto dei corridoi
 		GameState.base_graph.passages.erase(c)
 		GameState.base_graph.defenses.erase(c)
@@ -54,6 +55,7 @@ func build_room(type: RoomData.RoomType, position: Vector2i, connect_to: int = -
 
 	var graph: BaseGraph = GameState.base_graph
 	var room_id: int = graph.add_room(room)
+	LaunchBays.open_shaft(room)
 	var linked: Array[int] = BaseLayout.adjacent_rooms(room_id)
 	if graph.nodes.has(connect_to) and connect_to not in linked:
 		linked.append(connect_to)
@@ -89,7 +91,7 @@ func demolish_error(room_id: int) -> String:
 	var room: RoomData = graph.nodes[room_id]
 	if room.type == RoomData.RoomType.GENERATORE and _count_rooms(room.type) == 1:
 		return "È l'ultimo Generatore: senza, la base si spegne per sempre"
-	if room.type == RoomData.RoomType.HANGAR and WorldManager.is_alarm():
+	if LaunchBays.is_hangar(room) and WorldManager.is_alarm():
 		return "C'è un attacco in corso: l'Hangar serve adesso"
 	if GameState.resources["fondi"] < room.demolition_cost():
 		return "Servono %d💰 per demolire: chi la smonta va pagato" % room.demolition_cost()
@@ -288,6 +290,7 @@ func upgrade_room(room_id: int) -> bool:
 		return false
 	_pay(cost[0], cost[1], cost[2])
 	room.level += 1
+	LaunchBays.reinforce(room)
 
 	GameState.resources_changed.emit()
 	GameState.room_changed.emit()
@@ -432,7 +435,7 @@ func sell(resource: String, amount: int) -> int:
 
 ## Potenzia una statistica del Robot.
 ## Costo in Leghe, Fondi e Dati: cresce con la statistica (RobotData).
-## Limite: (max_livello_Hangar × 5).
+## Limite: 5 per livello dell'Hangar, o per il livello medio di quelli delle navicelle.
 func upgrade_robot_stat(stat_name: String) -> bool:
 	if GameState.robot == null:
 		return false
@@ -448,15 +451,7 @@ func upgrade_robot_stat(stat_name: String) -> bool:
 		_:
 			return false
 
-	# Calcola il livello massimo dell'Hangar
-	var max_hangar_level := 0
-	for rid in GameState.base_graph.nodes:
-		var room: RoomData = GameState.base_graph.nodes[rid]
-		if room.type == RoomData.RoomType.HANGAR:
-			max_hangar_level = maxi(max_hangar_level, room.level)
-
-	var max_stat: int = GameState.robot.get_max_stat(max_hangar_level)
-	if current_level >= max_stat:
+	if current_level >= GameState.robot.get_max_stat(LaunchBays.robot_level()):
 		return false
 
 	var cost: Array = [GameState.robot.get_upgrade_metal_cost(current_level),

@@ -10,6 +10,7 @@ const BUILD_TYPES := {
 	"lab": RoomData.RoomType.LABORATORIO,
 	"generator": RoomData.RoomType.GENERATORE,
 	"hangar": RoomData.RoomType.HANGAR,
+	"ship_hangar": RoomData.RoomType.HANGAR_NAVICELLA,
 	"quarters": RoomData.RoomType.ALLOGGI,
 	"workshop": RoomData.RoomType.OFFICINA,
 	"foundry": RoomData.RoomType.FONDERIA,
@@ -175,6 +176,9 @@ func _ready() -> void:
 	%BuildPanel/Grid/BuildLab.pressed.connect(func(): _build_room("lab"))
 	%BuildPanel/Grid/BuildGenerator.pressed.connect(func(): _build_room("generator"))
 	%BuildPanel/Grid/BuildHangar.pressed.connect(func(): _build_room("hangar"))
+	# L'Hangar grande serve solo al Titano: gli altri Robot si formano in volo
+	%BuildPanel/Grid/BuildHangar.visible = LaunchBays.needs_robot_hangar()
+	%BuildPanel/Grid/BuildShipHangar.pressed.connect(func(): _build_room("ship_hangar"))
 	%BuildPanel/Grid/BuildQuarters.pressed.connect(func(): _build_room("quarters"))
 	%BuildPanel/Grid/BuildWorkshop.pressed.connect(func(): _build_room("workshop"))
 	%BuildPanel/Grid/BuildFoundry.pressed.connect(func(): _build_room("foundry"))
@@ -446,6 +450,11 @@ func _init_managers() -> void:
 		_log_event("🔧 Riaperto il tratto di rete al piano %d" % -cell.y))
 	damage_manager.room_destroyed.connect(func(room: RoomData):
 		_log_alert("💥 DISTRUTTA: %s Lv%d (%s)" % [SectionView._room_name(room.type), room.level, room.last_cause]))
+	damage_manager.shaft_collapsed.connect(func(room: RoomData):
+		if not _vanguard:            # l'avanguardia ha il suo messaggio
+			_log_alert("💥 CROLLATO %s: di lì non si parte finché un Manutentore non lo sgombera" % _shaft_name(room)))
+	damage_manager.shaft_reopened.connect(func(room: RoomData):
+		_log_event("🔧 Sgomberato %s: si può di nuovo partire" % _shaft_name(room)))
 	damage_manager.wire_burned.connect(func(_wire):
 		# Un colpo solo può bruciarne diverse: un messaggio per tutte
 		_burned_wires += 1
@@ -598,7 +607,7 @@ func _connect_signals() -> void:
 
 ## Pulsanti di costruzione nel pannello → chiave di BUILD_TYPES
 const _BUILD_BUTTONS := {
-	"BuildLab": "lab", "BuildGenerator": "generator", "BuildHangar": "hangar",
+	"BuildLab": "lab", "BuildGenerator": "generator", "BuildHangar": "hangar", "BuildShipHangar": "ship_hangar",
 	"BuildQuarters": "quarters", "BuildWorkshop": "workshop", "BuildFoundry": "foundry", "BuildRadar": "radar", "BuildGuardhouse": "guardhouse",
 	"BuildTraining": "training", "BuildBar": "bar",
 	"BuildInfirmary": "infirmary", "BuildLibrary": "library", "BuildGameRoom": "game_room",
@@ -799,7 +808,7 @@ func _build_defense(kind: String, cell: Vector2i) -> void:
 ## Pulsante di costruzione: entra in modalità costruzione, poi si sceglie il posto nella sezione.
 func _build_room(type: String) -> void:
 	var room_type: RoomData.RoomType = BUILD_TYPES[type]
-	if not error_handler.check_room_limit(GameState.base_graph.nodes.size()):
+	if room_type != RoomData.RoomType.HANGAR_NAVICELLA and not error_handler.check_room_limit(LaunchBays.counted_rooms()):
 		return
 	if not error_handler.check_room_resources(room_type):
 		return
@@ -813,7 +822,7 @@ func _build_room(type: String) -> void:
 
 ## Costruisce la stanza nella casella scelta (angolo in alto a sinistra).
 func _place_room(room_type: RoomData.RoomType, cell: Vector2i) -> void:
-	if not error_handler.check_room_limit(GameState.base_graph.nodes.size()):
+	if room_type != RoomData.RoomType.HANGAR_NAVICELLA and not error_handler.check_room_limit(LaunchBays.counted_rooms()):
 		return
 	var error := BaseLayout.placement_error(room_type, cell)
 	if error != "":
@@ -872,8 +881,10 @@ func _on_demolish() -> void:
 		var beds: int = staff_manager.get_max_capacity() - StaffManager.BEDS_PER_LEVEL * room.level
 		if beds < GameState.staff.size():
 			lines.append("Restano %d letti per %d persone." % [beds, GameState.staff.size()])
-	if room.type == RoomData.RoomType.HANGAR:
+	if room.type == RoomData.RoomType.HANGAR and LaunchBays.needs_robot_hangar():
 		lines.append("Senza un Hangar il Robot non può partire.")
+	elif LaunchBays.is_hangar(room) and LaunchBays.pilot_of(room.id) != null:
+		lines.append("La navicella di %s resta senza hangar: non potrà partire." % LaunchBays.pilot_of(room.id).name)
 	demolish_confirm.set_meta("room_id", room.id)
 	demolish_confirm.dialog_text = "\n".join(lines)
 	demolish_confirm.popup_centered()
@@ -1065,13 +1076,13 @@ func _on_work_cycle() -> void:
 
 func _on_upgrade_robot(stat_name: String) -> void:
 	if not base_manager.upgrade_robot_stat(stat_name):
-		_refuse("Potenziamento non possibile: risorse insufficienti o limite Hangar raggiunto")
+		_refuse("Potenziamento non possibile: risorse insufficienti o limite degli hangar raggiunto (si alza potenziandoli)")
 	else:
 		Audio.play("squillo_potenzia")
 
 
 func _on_launch() -> void:
-	if _combat_view != null or GameState.robot == null:
+	if _combat_view != null or GameState.robot == null or _launching:
 		return
 	# Chi serve al lancio accorre, anche se dormiva
 	shift_manager.recall_hangar_crew()
@@ -1091,9 +1102,12 @@ func _on_launch() -> void:
 		return
 	if not error_handler.check_launch_crew(CombatManager.count_launch_technicians(), GameState.robot.get_required_support()):
 		return
-	if not error_handler.check_launch_path(GameState.base_graph):
-		return
-	if not error_handler.check_hangar_power(GameState.base_graph):
+	if LaunchBays.needs_robot_hangar():
+		if not error_handler.check_launch_path(GameState.base_graph):
+			return
+		if not error_handler.check_hangar_power(GameState.base_graph):
+			return
+	if LaunchBays.required and not error_handler.check_ship_hangars(ScrambleTime.compute()["pilots"]):
 		return
 	if not error_handler.check_pilot_health(wellbeing_manager.unfit_pilots()):
 		return
@@ -1116,14 +1130,25 @@ func _on_launch() -> void:
 		elif GameState.attack.get("rival", false) and not GameState.attack.get("rival_choice", false):
 			_ask_rival_choice()
 			return
-	# PTSD: si può partire con piloti traumatizzati, ma solo dopo una conferma
+	# Chi resta a terra (pozzo crollato, hangar al buio) e, PTSD, chi è traumatizzato: si può partire
+	# lo stesso, ma solo dopo una conferma
+	var warnings: Array[String] = []
+	var grounded := _grounded_pilots()
+	if not grounded.is_empty():
+		warnings.append("%s: il Robot si forma con %d navicelle su %d, e colpisce meno." % [
+			"; ".join(grounded.map(func(p): return "%s resta a terra, %s" % [p["name"], p["grounded"]])),
+			GameState.robot.get_required_pilots() - grounded.size(), GameState.robot.get_required_pilots()])
 	var traumatized := _traumatized_pilots()
 	if not traumatized.is_empty():
-		trauma_confirm.dialog_text = "%s %s traumatizzat%s: in combattimento rischia%s il Berserk o la Catatonia.\nMandarl%s al fronte costa %d di Lealtà. Lanciare comunque?" % [
+		warnings.append("%s %s traumatizzat%s: in combattimento rischia%s il Berserk o la Catatonia.\nMandarl%s al fronte costa %d di Lealtà." % [
 			", ".join(traumatized.map(func(s): return s.name)),
 			"è" if traumatized.size() == 1 else "sono", "o" if traumatized.size() == 1 else "i",
 			"" if traumatized.size() == 1 else "no", "o" if traumatized.size() == 1 else "i",
-			TraumaManager.LAUNCH_LOYALTY]
+			TraumaManager.LAUNCH_LOYALTY])
+	if not warnings.is_empty():
+		warnings.append("Lanciare comunque?")
+		trauma_confirm.title = "Piloti traumatizzati" if grounded.is_empty() else "Non partono tutti"
+		trauma_confirm.dialog_text = "\n".join(warnings)
 		trauma_confirm.popup_centered()
 		return
 	_launch_with_scramble()
@@ -1154,7 +1179,13 @@ func _choose_defense(region_id: String) -> void:
 
 
 func _traumatized_pilots() -> Array:
-	return GameState.staff.filter(func(s): return s.id in GameState.robot.assigned_pilots and s.is_traumatized())
+	var grounded := _grounded_pilots().map(func(p): return p["id"])
+	return GameState.staff.filter(func(s): return s.id in GameState.robot.assigned_pilots and s.is_traumatized() and s.id not in grounded)
+
+
+## I Piloti che non possono partire dal loro hangar (ScrambleTime.compute).
+func _grounded_pilots() -> Array:
+	return ScrambleTime.compute()["pilots"].filter(func(p): return p["grounded"] != "")
 
 
 ## Lancio confermato con piloti traumatizzati: non dimenticano di esserci stati mandati.
@@ -1181,6 +1212,7 @@ func _launch_with_scramble() -> void:
 	var scramble := ScrambleTime.compute()
 	var zone: ScrambleTime.Zone = scramble["zone"]
 	var message := "Scramble %s: " % ScrambleTime.describe(scramble["seconds"])
+	var late: Array = scramble["pilots"].filter(func(p): return p["late"] > 0.0)
 	# Rifornimento: senza Energia il Robot parte a secco, freddo come in Zona Rossa
 	var refuel := CombatManager.refuel_cost()
 	if not CombatManager.pay_refuel():
@@ -1197,16 +1229,11 @@ func _launch_with_scramble() -> void:
 		ScrambleTime.Zone.GIALLA:
 			var damage := int((SCRAMBLE_YELLOW_DAMAGE + SCRAMBLE_YELLOW_DAMAGE_PER_LEVEL * EnemyManager.current_level())
 				* GameData.base_damage_multiplier(GameState.base_type))
-			var room_ids: Array = GameState.base_graph.nodes.keys()
-			var hit_id: int = room_ids[randi() % room_ids.size()]
-			var room_name := _room_name(hit_id)
-			# Feriti prima del danno: se la stanza crolla, il personale viene liberato
-			var hurt := wellbeing_manager.on_room_hit(hit_id)
-			damage_manager.apply_damage_to_room(hit_id, damage, "attacco nemico")
-			message += "il Robot parte, ma il nemico colpisce %s (%d danni%s)." % [
-				room_name, damage, _injury_text(hurt)]
+			message += "il Robot parte, ma il nemico colpisce %s." % _enemy_strike(damage)
 		ScrambleTime.Zone.ROSSA:
 			message += "Robot freddo: scudi al 50%%, armi scariche nei primi %d turni." % CombatManager.COLD_TURNS
+	if not late.is_empty():
+		message += " Pozzo di lancio rovinato: %s." % ", ".join(late.map(func(p): return "%s arriva %d s dopo" % [p["name"], int(p["late"])]))
 	combat_manager.scramble_message = message
 	_log_event(message)
 	# Ultimo salvataggio prima dello scontro (durante il combattimento non si salva)
@@ -1215,7 +1242,78 @@ func _launch_with_scramble() -> void:
 	combat_manager.sortie_auto = false
 	Audio.play("lancio")
 	Audio.say(_lead_pilot(), "urlo", 0.7)
-	combat_manager.start_combat(zone)
+	if UiSettings.farewells_enabled() and is_visible_in_tree() and LaunchBays.required:
+		await _play_launch(scramble["pilots"])
+		if not is_inside_tree():
+			return
+	combat_manager.start_combat(zone, scramble["pilots"])
+
+
+## Il nemico arriva alla base: colpisce una stanza a caso o, più in vista, il portello di un hangar.
+## Ritorna che cosa ha colpito, per i messaggi.
+func _enemy_strike(damage: int) -> String:
+	var graph: BaseGraph = GameState.base_graph
+	var bays := graph.nodes.values().filter(func(r): return LaunchBays.is_hangar(r) and not LaunchBays.is_broken(r)) if LaunchBays.required else []
+	if not bays.is_empty() and randf() < SHAFT_STRIKE:
+		var bay: RoomData = bays.pick_random()
+		damage_manager.damage_shaft(bay, damage)
+		return "%s (%d danni)" % [_shaft_name(bay), damage]
+	var room_ids: Array = graph.nodes.keys()
+	var hit_id: int = room_ids[randi() % room_ids.size()]
+	var room_name := _room_name(hit_id)
+	# Feriti prima del danno: se la stanza crolla, il personale viene liberato
+	var hurt := wellbeing_manager.on_room_hit(hit_id)
+	damage_manager.apply_damage_to_room(hit_id, damage, "attacco nemico")
+	return "%s (%d danni%s)" % [room_name, damage, _injury_text(hurt)]
+
+
+func _shaft_name(room: RoomData) -> String:
+	var pilot := LaunchBays.pilot_of(room.id)
+	return "il pozzo di lancio %s" % ("dell'Hangar" if room.type == RoomData.RoomType.HANGAR else
+		"di %s" % pilot.name if pilot != null else "di un hangar")
+
+
+# --- Il lancio visto dalla base ---
+
+var _vanguard := false
+const SHAFT_STRIKE := 0.35       # quante volte il nemico mira a un portello invece che a una stanza
+var _launching := false
+signal _launch_skipped
+
+
+## Le navicelle escono dai pozzi, una dopo l'altra; un clic o un tasto e si passa allo scontro.
+func _play_launch(pilots: Array) -> void:
+	var bays := {}
+	for p: Dictionary in pilots:
+		if p["grounded"] == "":
+			bays[p["hangar"]] = bays.size() * 0.22 + (0.8 if p["late"] > 0.0 else 0.0)
+	if LaunchBays.needs_robot_hangar():
+		bays[ScrambleTime.launch_hangar()] = 0.45
+	_launching = true
+	_stop_building()
+	_stop_assigning()
+	show_right_panel("")
+	show_staff_panel(false)
+	close_room_box()
+	var was_paused := time_paused
+	set_time_paused(true)
+	hud.show_paused(was_paused)
+	var shield := Control.new()
+	shield.name = "LaunchShield"
+	shield.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shield.mouse_filter = Control.MOUSE_FILTER_STOP
+	shield.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.pressed:
+			_launch_skipped.emit())
+	add_child(shield)
+	get_tree().create_timer(section_view.play_launch(bays)).timeout.connect(func():
+		if _launching:
+			_launch_skipped.emit())
+	await _launch_skipped
+	_launching = false
+	LaunchArt.stop()
+	shield.queue_free()
+	set_time_paused(was_paused)
 
 
 func _on_combat_phase_changed(phase: CombatManager.CombatPhase) -> void:
@@ -1356,18 +1454,13 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	# Sconfitta in casa: il nemico arriva alla base e colpisce una stanza a caso.
 	# Il Bioma attenua (Montagna) o aggrava (Stazione Spaziale) il colpo
 	var damage := int(rewards.get("repair_cost", 0) * GameData.base_damage_multiplier(GameState.base_type))
-	var room_ids: Array = GameState.base_graph.nodes.keys()
-	if room_ids.is_empty():
+	if GameState.base_graph.nodes.is_empty():
 		return
-	var hit_id: int = room_ids[randi() % room_ids.size()]
-	var room_name: String = RoomData.RoomType.keys()[GameState.base_graph.nodes[hit_id].type].capitalize()
-	var hurt := wellbeing_manager.on_room_hit(hit_id)
-	damage_manager.apply_damage_to_room(hit_id, damage, "attacco nemico")
-	_log_alert("Sconfitta! Recuperate %d Leghe dai rottami. Il nemico colpisce %s (%d danni%s): ripara con un Manutentore e usa 🔧 Ripristina collegamenti.%s" % [
-		rewards.get("leghe", 0), room_name, damage, _injury_text(hurt), injured_text])
+	var struck := _enemy_strike(damage)
+	_log_alert("Sconfitta! Recuperate %d Leghe dai rottami. Il nemico colpisce %s: ripara con un Manutentore e usa 🔧 Ripristina collegamenti.%s" % [
+		rewards.get("leghe", 0), struck, injured_text])
 	_show_fight_report(false, ["Recuperate %d⚙️ Leghe dai rottami." % rewards.get("leghe", 0),
-		"Il nemico arriva alla base e colpisce %s (%d danni%s): ripara con un Manutentore e usa 🔧 Ripristina collegamenti." % [
-			room_name, damage, _injury_text(hurt)]] + notes)
+		"Il nemico arriva alla base e colpisce %s: ripara con un Manutentore e usa 🔧 Ripristina collegamenti." % struck] + notes)
 	GameState.room_changed.emit()
 
 
@@ -1568,8 +1661,26 @@ func _on_world_cycle(report: Dictionary) -> void:
 		texts.append("La Fortezza è arrivata in %s." % report["arrived"])
 	if not texts.is_empty():
 		_log_event(" ".join(texts))
+	if report["attack_started"] and GameState.home_region in GameState.attack["targets"] and FightPlan.fights_fought() >= 2:
+		_vanguard_strike()
 	if map_overlay.visible:
 		map_panel.refresh()
+
+
+## Attacco in casa: i primi caccia nemici sparano a un portello prima che il Robot parta. Si può
+## aspettare che i Manutentori lo rimettano a posto, o partire com'è.
+func _vanguard_strike() -> void:
+	_vanguard = true
+	var bay := LaunchBays.vanguard(damage_manager)
+	_vanguard = false
+	if bay == null:
+		return
+	GameState.stats["vanguards"] = int(GameState.stats.get("vanguards", 0)) + 1
+	section_view.show_break(Vector2i(bay.position.x, 0))
+	Audio.play("danno")
+	_log_alert("💥 L'avanguardia nemica ha colpito %s: %s" % [_shaft_name(bay), "è CROLLATO. Aspetta che un Manutentore lo sgomberi, o parti senza quella navicella"
+		if LaunchBays.is_broken(bay) else "chi parte di lì farà %d s di ritardo, se un Manutentore non lo ripara prima" % int(LaunchBays.delay(bay))])
+	_refresh_ui()
 
 
 # --- Incursioni nella base ---
@@ -2103,7 +2214,10 @@ func _guide_target() -> Control:
 		TutorialManager.TutorialStep.BUILD_ROOMS:
 			var missing := tutorial_manager.get_missing_rooms()
 			return build.call({ RoomData.RoomType.LABORATORIO: "BuildLab", RoomData.RoomType.FONDERIA: "BuildFoundry",
-				RoomData.RoomType.HANGAR: "BuildHangar" }.get(missing[0] if not missing.is_empty() else -1, "BuildLab"))
+				}.get(missing[0] if not missing.is_empty() else -1, "BuildLab"))
+		TutorialManager.TutorialStep.BUILD_HANGARS:
+			var hangars := tutorial_manager.get_missing_hangars()
+			return build.call("BuildHangar" if RoomData.RoomType.HANGAR in hangars else "BuildShipHangar")
 		TutorialManager.TutorialStep.BUILD_QUARTERS:
 			return build.call("BuildQuarters")
 		TutorialManager.TutorialStep.BUILD_THESIS_ROOM:
@@ -2230,6 +2344,8 @@ func _room_signs(id: int) -> Array[String]:
 		found.append("senza_personale")
 	elif StaffRules.is_idle(room):
 		found.append("fuori_turno")
+	if LaunchBays.is_broken(room):
+		found.append("pozzo")
 	if MagneticManager.is_interfered(id):
 		found.append("interferenza")
 	if MagneticManager.is_active() and room.type == RoomData.RoomType.GENERATORE:
@@ -2335,6 +2451,8 @@ func _update_info_panel() -> void:
 
 	if _ROOM_EFFECTS.has(room.type):
 		power_text += "\n" + _ROOM_EFFECTS[room.type]
+	if LaunchBays.is_hangar(room) and LaunchBays.required:
+		power_text += "\n" + LaunchBays.describe(room)
 	# Personale minimo e massimo (o posti, nelle stanze di cura)
 	if room.type == RoomData.RoomType.GUARDIOLA:
 		power_text += "\n" + PatrolManager.describe(room)
@@ -2391,7 +2509,7 @@ const _ROOM_EFFECTS := {
 	RoomData.RoomType.BIBLIOTECA: "Ricreazione: −3 Stress e −1 Stanchezza all'ora, senza controindicazioni",
 	RoomData.RoomType.SALA_GIOCHI: "Ricreazione: −3 Stress all'ora, +1 Armonia con 2 o più persone · +1 Stanchezza, gli incompatibili litigano",
 	RoomData.RoomType.GIARDINO_ZEN: "Ricreazione: −2 Stress e −2 Stanchezza all'ora, attenua i traumi · solo 2 persone per livello",
-	RoomData.RoomType.OFFICINA: "Ripara il Robot danneggiato: %d HP per livello a ciclo, 1⚙️ ogni %d HP · ogni Tecnico Hangar assegnato la accelera (Meccanica 5 → +50%%), ma non conta per il lancio" % [
+	RoomData.RoomType.OFFICINA: "Ripara il Robot, un elemento per volta: ogni Tecnico Hangar di turno ne prende uno e gli ridà %d HP all'ora per livello (di più se è bravo in Meccanica), 1⚙️ ogni %d HP. Con più Tecnici si riparano più elementi insieme" % [
 		int(ResourceManager.REPAIR_HP_PER_LEVEL), int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
 	RoomData.RoomType.FONDERIA: "Trasforma l'Energia in Leghe",
 	RoomData.RoomType.RADAR: "Rapporto d'intelligence (nel pannello del Robot), solo se acceso e alimentato\n" + EnemyManager.RADAR_HELP,
@@ -2614,6 +2732,10 @@ func _update_alarm() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo) or _combat_view != null:
+		return
+	if _launching:
+		get_viewport().set_input_as_handled()
+		_launch_skipped.emit()
 		return
 	if event.keycode == KEY_P:
 		set_time_paused(not time_paused)

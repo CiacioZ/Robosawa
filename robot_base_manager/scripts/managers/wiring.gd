@@ -326,25 +326,35 @@ static func convert_old_base() -> void:
 	var rooms := before.filter(func(id): return not is_source(graph.nodes[id].type))
 	# Due giri per le stanze: una linea posata dopo può riempire quella di una stanza di prima
 	for id: int in before.filter(func(i): return is_source(graph.nodes[i].type)) + rooms + rooms:
-		var net := graph.power_net()
-		var spare := {}
-		for other: int in before:
-			var room: RoomData = graph.nodes[other]
-			if room.type == RoomData.RoomType.GENERATORE and room.is_active:
-				spare[net.room_node[other]] = PowerManager.GENERATOR_KW_PER_LEVEL * room.level * 1.5
-		net.clear_flow()
-		var fed := {}
-		for other: int in rooms:
+		plug_in(id, before)
+
+
+## Collega una stanza all'impianto senza pagare, se la corrente non le arriva già tutta. others: le
+## stanze che contano (tutte se è vuoto).
+static func plug_in(id: int, others := []) -> void:
+	var graph: BaseGraph = GameState.base_graph
+	if others.is_empty():
+		others = graph.nodes.keys()
+	var net := graph.power_net()
+	var spare := {}
+	for other: int in others:
+		var room: RoomData = graph.nodes[other]
+		if room.type == RoomData.RoomType.GENERATORE and room.is_active:
+			spare[net.room_node[other]] = PowerManager.GENERATOR_KW_PER_LEVEL * room.level * 1.5
+	net.clear_flow()
+	var fed := {}
+	for other: int in others:
+		if not is_source(graph.nodes[other].type):
 			var load: float = graph.nodes[other].get_load_kw()
 			fed[other] = net.bring(net.room_node[other], load, spare) >= load - PowerNet.EPS
-		var starts := net.generators()
-		starts.erase(net.room_node[id])
-		# Collegata non basta: la linea deve portarle tutto quello che chiede
-		if net.reach(starts).has(net.room_node[id]) and fed.get(id, true):
-			continue
-		var plan := plan_connection(id, net, spare)
-		if plan["error"] == "":
-			BaseManager.lay_wire(plan["kind"], plan["wires"], plan["boxes"])
+	var starts := net.generators()
+	starts.erase(net.room_node[id])
+	# Collegata non basta: la linea deve portarle tutto quello che chiede
+	if net.reach(starts).has(net.room_node[id]) and fed.get(id, true):
+		return
+	var plan := plan_connection(id, net, spare)
+	if plan["error"] == "":
+		BaseManager.lay_wire(plan["kind"], plan["wires"], plan["boxes"])
 
 
 ## Le stanze che ricevevano corrente con le regole di prima, dalle più vicine ai Generatori.

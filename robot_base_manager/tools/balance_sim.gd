@@ -327,6 +327,8 @@ func _mission_summary(rows: Array) -> void:
 	for r in rows:
 		var p: Dictionary = r["plant"]
 		var all: float = maxf(p["stanze"], 1) / 100.0
+		var bays: Dictionary = r["launches"]
+		print("    pozzi di lancio: %s" % "  ".join(bays.keys().map(func(k): return "%s %d" % [k, bays[k]])))
 		print("    impianto: %d linee posate, %d tratti (%d dorsali), %d scatole, %d canaline bruciate; stanze al buio: staccate %.1f%%, linea piena %.1f%%, mancano kW %.1f%%" % [
 			p["linee"], p["tratti"], p["dorsali"], p["scatole"], p["bruciate"], p["staccata"] / all, p["linea"] / all, p["kw"] / all])
 

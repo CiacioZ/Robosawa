@@ -141,7 +141,8 @@ static func draw_room(ci: CanvasItem, room: RoomData, now: float) -> void:
 	var size := Vector2(room.get_width(), room.get_height()) * CELL
 	var tint := DARK if not is_working(room) else IDLE if is_resting(room) else Color.WHITE
 	ci.draw_texture_rect_region(tex, Rect2(at, size), Rect2(Vector2(frame_of(room, now), variant(room)) * size, size), tint)
-	if info.has("robot"):
+	# Il Robot sta nell'Hangar solo se è il Titano (LaunchArt disegna chi parte)
+	if info.has("robot") and not LaunchBays.required:
 		var robots := PixelArt.texture(info["robot"])
 		if robots != null:
 			ci.draw_texture_rect_region(robots, Rect2(at, size), Rect2(Vector2(GameState.robot_archetype * size.x, 0), size), tint)
@@ -198,6 +199,11 @@ static func _strength(kind: String, t: float) -> float:
 		"lampada":
 			return GLOW * 0.75
 	return GLOW * 0.9
+
+
+## Un alone tondo, ovunque.
+static func glow_at(ci: CanvasItem, at: Vector2, radius: int, color: Color) -> void:
+	_draw_glow(ci, Rect2(at - Vector2(radius, radius), Vector2(radius, radius) * 2.0), Vector2(radius, radius), radius, color)
 
 
 ## Un alone tondo, che non esce dalla stanza.

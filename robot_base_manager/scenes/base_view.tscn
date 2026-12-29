@@ -424,7 +424,13 @@ text = "Generatore (20⚙️)"
 
 [node name="BuildHangar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1419443404]
 layout_mode = 2
+tooltip_text = "Dove sta il Titano. Vuole un Tecnico Hangar. Il pozzo di lancio, largo quanto l'Hangar, sale fino in superficie: ci passano solo i corridoi."
 text = "Hangar (50⚙️)"
+
+[node name="BuildShipHangar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
+layout_mode = 2
+tooltip_text = "Uno per ogni Pilota del Robot: ognuno parte dalla sua navicella. Sopra la rampa sale il pozzo di lancio, fino in superficie: ci passano solo i corridoi. Più è vicino alla superficie e agli Alloggi, prima si parte."
+text = "Hangar Navicella"
 
 [node name="BuildQuarters" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1287375002]
 layout_mode = 2

@@ -1,10 +1,11 @@
 # scramble_time.gd - Tempo dei Piloti per raggiungere la cabina (GDD §2.2, Scramble Time)
 # All'allarme ogni Pilota parte dalla stanza in cui si trova (quella assegnata,
-# altrimenti gli Alloggi più vicini all'Hangar) e segue il percorso più rapido fino
-# all'Hangar: attraversa le stanze a piedi e prende porte, corridoi, scale e ascensori.
+# altrimenti gli Alloggi più vicini al suo hangar) e segue il percorso più rapido fino
+# al suo hangar (LaunchBays): attraversa le stanze a piedi e prende porte, corridoi, scale e ascensori.
 # Un tubo pneumatico porta da una stanza all'altra quasi all'istante, ma una persona
 # alla volta: chi lo prende dopo un compagno aspetta la capsula.
-# Il Robot parte quando è a bordo l'ultimo Pilota.
+# Si parte quando è a bordo l'ultimo Pilota: poi le navicelle salgono dai pozzi di lancio. Quelle
+# col pozzo rovinato partono dopo e raggiungono le altre in volo; dove è crollato restano a terra.
 class_name ScrambleTime
 extends RefCounted
 
@@ -27,12 +28,13 @@ const ZONE_NAMES := { Zone.VERDE: "Verde", Zone.GIALLA: "Gialla", Zone.ROSSA: "R
 const ZONE_ICONS := { Zone.VERDE: "🟢", Zone.GIALLA: "🟡", Zone.ROSSA: "🔴" }
 
 
-## Hangar da cui parte il Robot: il primo acceso, alimentato e con un Tecnico Hangar (-1 se nessuno).
+## Hangar grande da cui parte il Robot: il primo acceso, alimentato, con un Tecnico Hangar e col
+## pozzo di lancio libero (-1 se nessuno).
 static func launch_hangar() -> int:
 	var graph: BaseGraph = GameState.base_graph
 	for id in graph.nodes:
 		var room: RoomData = graph.nodes[id]
-		if room.is_active and room.powered and StaffRules.can_launch(room):
+		if room.is_active and room.powered and StaffRules.can_launch(room) and not LaunchBays.is_broken(room):
 			return id
 	return -1
 
@@ -189,20 +191,29 @@ static func zone_for(seconds: float) -> Zone:
 
 
 ## Scramble Time dell'equipaggio del Robot.
-## Ritorna { seconds, zone, pilots: [{ name, from, seconds }] }:
-## seconds è quello del Pilota più lento (UNREACHABLE se uno non può arrivare).
+## Ritorna { seconds, zone, pilots: [{ name, id, hangar, from, seconds, late, grounded }], robot_late }:
+## seconds è quello del Pilota più lento (UNREACHABLE se uno non può arrivare), senza contare chi
+## resta a terra (grounded dice perché) e i secondi di ritardo (late) di chi ha il pozzo rovinato,
+## che raggiunge gli altri in volo. Se tutti sono in ritardo si aspetta il primo.
 static func compute() -> Dictionary:
-	var result := { "seconds": 0.0, "zone": Zone.VERDE, "pilots": [] }
+	var result := { "seconds": 0.0, "zone": Zone.VERDE, "pilots": [], "robot_late": 0.0 }
 	var robot: RobotData = GameState.robot
 	if robot == null or robot.assigned_pilots.is_empty():
 		return result
-	var hangar_id := launch_hangar()
+	var berths := LaunchBays.berths()
 	var slowest := 0.0
 	var tube_users := {}   # tubo (id d'istanza del dizionario) → Piloti già passati
 	for s in GameState.staff:
 		if s.id not in robot.assigned_pilots:
 			continue
+		var hangar_id: int = berths[s.id]
+		var hangar: RoomData = GameState.base_graph.nodes.get(hangar_id)
 		var from := start_room(s, hangar_id)
+		var entry := { "name": s.name, "id": s.id, "hangar": hangar_id, "from": from, "seconds": UNREACHABLE, "late": 0.0,
+			"grounded": LaunchBays.hangar_error(hangar) if LaunchBays.required else "" }
+		result["pilots"].append(entry)
+		if entry["grounded"] != "":
+			continue
 		var way := route(from, hangar_id)
 		var seconds: float = way["seconds"]
 		# Il tubo porta una persona alla volta: chi arriva dopo aspetta la capsula
@@ -210,6 +221,10 @@ static func compute() -> Dictionary:
 			var key := "%d-%d" % [tube["from"], tube["to"]]
 			seconds += TUBE_QUEUE_SECONDS * tube_users.get(key, 0)
 			tube_users[key] = tube_users.get(key, 0) + 1
+		# Il pozzo da risalire, e un Tecnico che tiene pronta la navicella
+		if seconds != UNREACHABLE and LaunchBays.required:
+			seconds += LaunchBays.RISE_SECONDS * hangar.shaft["length"] - (LaunchBays.CREW_SECONDS if LaunchBays.has_crew(hangar) else 0.0)
+			entry["late"] = LaunchBays.delay(hangar)
 		# Quantistica: con la gravità invertita si cammina sul soffitto
 		if seconds != UNREACHABLE and QuantumManager.is_gravity_inverted() \
 				and not ResearchManager.has("stivali_gravitazionali"):
@@ -217,11 +232,23 @@ static func compute() -> Dictionary:
 		# Attacco nella regione della base: il Robot è già vicino
 		if seconds != UNREACHABLE and WorldManager.is_alarm() and GameState.home_region in GameState.attack["targets"]:
 			seconds *= WorldManager.HOME_SCRAMBLE
-		result["pilots"].append({ "name": s.name, "from": from, "seconds": seconds })
+		entry["seconds"] = seconds
 		if seconds == UNREACHABLE or slowest == UNREACHABLE:
 			slowest = UNREACHABLE
 		else:
 			slowest = maxf(slowest, seconds)
+	var flying: Array = result["pilots"].filter(func(p): return p["grounded"] == "")
+	if slowest != UNREACHABLE and not flying.is_empty():
+		var wait: float = flying.map(func(p): return p["late"]).min()
+		for p: Dictionary in flying:
+			p["late"] -= wait
+		# Il Titano esce dal suo pozzo: se è rovinato lo si aspetta
+		if LaunchBays.required and LaunchBays.needs_robot_hangar():
+			var home: RoomData = GameState.base_graph.nodes.get(launch_hangar())
+			result["robot_late"] = LaunchBays.delay(home) if home != null else 0.0
+		slowest += maxf(wait, result["robot_late"])
+	elif flying.is_empty():
+		slowest = UNREACHABLE        # nessuno può partire
 	result["seconds"] = slowest
 	result["zone"] = zone_for(slowest)
 	return result
