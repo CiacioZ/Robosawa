@@ -51,6 +51,7 @@ var _seen_barrage := -1.0
 var _advance := 0.0                # le navicelle avanzano o arretrano secondo l'assetto
 var _scroll := 0.0                 # le stelle corrono quando le navicelle accelerano
 var _near := 0.0                   # quanto si è abbassata la nave madre (0-1)
+var _tender := {}                  # la navicella di supporto: { hp, gone, flash }, {} se non c'è
 
 
 static func available() -> bool:
@@ -83,6 +84,7 @@ func _reset() -> void:
 		_alien[i] = _state(combat_manager.enemies[i]["hp"])
 	for i in combat_manager.navicelle.size():
 		_ship[i] = _state(combat_manager.navicelle[i]["hp"])
+	_tender = _state(combat_manager.support["hp"]) if not combat_manager.support.is_empty() else {}
 	var coat := coat_of(combat_manager.encounter)
 	for node in [_mother, _mother_lights, _aliens]:
 		dress(node, coat)
@@ -189,6 +191,52 @@ func ship_alive(i: int) -> bool:
 	return _ship.has(i) and _ship[i]["gone"] < 0.0
 
 
+## La navicella di supporto: dietro alle altre, tra le prime due.
+func tender_at() -> Vector2:
+	var late := clampf(1.3 - _clock * 1.0, 0.0, 1.0)
+	var n := combat_manager.navicelle.size()
+	var p := Vector2(view.size.x * (1.0 / n if n > 1 else 0.3) + sin(_clock * 0.6) * 5.0, view.size.y - 26.0 + sin(_clock * 1.4) * 2.0 + late * late * 120.0)
+	return _leave(p, 0.35)
+
+
+## Via libera: accelerano verso il Boss.
+func _leave(p: Vector2, wait: float) -> Vector2:
+	if won():
+		var k := maxf(ending_time() - 0.75 - wait, 0.0)
+		p.y -= 260.0 * k * k
+	return p
+
+
+func tender_flying() -> bool:
+	return not _tender.is_empty() and _tender["gone"] < 0.0 and combat_manager.support["late"] <= combat_manager.sortie_time
+
+
+## Un colpo le è arrivato: la scritta, le scintille, e se cade lo scoppio.
+func _watch_tender() -> void:
+	if _tender.is_empty() or _tender["gone"] >= 0.0:
+		return
+	var hp: int = combat_manager.support["hp"]
+	if hp < _tender["hp"]:
+		_burst(tender_at(), 9, Vector2(0, 40), plasma)
+		_say("−%d" % (_tender["hp"] - hp), tender_at() + Vector2(0, -20), Color("#ff7a5a"))
+		_tender["flash"] = _clock
+	_settle(_tender, hp, tender_at(), true)
+
+
+func _draw_tender() -> void:
+	if _tender.is_empty():
+		return
+	var p := tender_at()
+	if not tender_flying():
+		var t: float = _now - _tender["gone"]
+		if _tender["gone"] >= 0.0 and t < 5.0 and t > 0.12:
+			var dim := clampf(1.0 - t / 5.0, 0.0, 1.0)
+			_cell(_fleet, "supporto", 8, 0, p + Vector2(t * 5.0, t * t * 3.0), Color(dim, dim, dim, minf(dim * 2.0, 1.0)))
+		return
+	var hit: bool = _tender["flash"] >= 0.0 and _clock - _tender["flash"] < FLASH_SECONDS
+	_cell(_fleet, "supporto", int(_clock * 10.0) % 8, 0, p, Color(6, 6, 6) if hit else Color(0.9, 0.92, 0.98))
+
+
 func alien_alive(i: int) -> bool:
 	return _alien.has(i) and _alien[i]["gone"] < 0.0
 
@@ -228,6 +276,7 @@ func _follow(delta: float) -> void:
 		_settle(_alien[i], cm.enemies[i]["hp"], alien_at(i), false)
 	for i in _ship:
 		_settle(_ship[i], cm.navicelle[i]["hp"], ship_at(i), true)
+	_watch_tender()
 	_bolts = _bolts.filter(func(b): return _now < b["end"])
 	_booms = _booms.filter(func(b): return _now < b[1] + BOOM_SECONDS)
 	_blasts = _blasts.filter(func(b): return _now < b[1] + BLAST_SECONDS)
@@ -456,6 +505,7 @@ func _draw_aliens() -> void:
 func _draw_fleet() -> void:
 	if combat_manager == null:
 		return
+	_draw_tender()
 	for i in _ship:
 		var p := ship_at(i)
 		var row: int = i % 5

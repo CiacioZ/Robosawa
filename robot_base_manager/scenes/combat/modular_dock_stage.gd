@@ -1,7 +1,8 @@
 # modular_dock_stage.gd - Aggancio del Modulare: la catapulta magnetica (2026-12-27)
 # Di notte, sotto l'aurora, il torso del Robot resta sospeso sul suo campo magnetico; dalla
 # catapulta dell'Hangar partono braccia e gambe, che ruotano in volo e scattano al loro posto.
-# I pezzi mancanti si vedono come ologrammi.
+# I pezzi mancanti si vedono come ologrammi. Se li porta la navicella di supporto (SupportShip), al
+# posto della catapulta c'è lei, che li lancia dalla calamita sotto la pancia.
 class_name ModularDockStage
 extends DockingStage
 
@@ -31,6 +32,8 @@ var _snap := {}                    # pezzo → [da dove, quando]
 var _booms := []                   # [punto, quando]
 var _angle := 0.8                  # alzo della catapulta
 var _recoil := 0.0
+var _rescued := 0                  # pezzi ripresi dalla navicella, già annunciati
+const MAGNET := Vector2(5, 21)     # la calamita, dal centro della navicella di supporto
 
 
 func _init() -> void:
@@ -51,7 +54,7 @@ func _field(p: Vector2) -> Vector2:
 
 
 func ground_y() -> float:
-	return roundf(view.size.y * BuildUpGame.LAUNCHER.y + 13.0)
+	return roundf(view.size.y * BuildUpGame.CATAPULT_AT.y + 13.0)
 
 
 func torso_at() -> Vector2:
@@ -60,7 +63,8 @@ func torso_at() -> Vector2:
 
 
 func pivot() -> Vector2:
-	return _field(BuildUpGame.LAUNCHER)
+	var g: BuildUpGame = game
+	return _field(g.launcher) + (Vector2(0, sin(_clock * 1.9) * 2.0) if g.from_ship else Vector2.ZERO)
 
 
 ## Vero se il pezzo i è montato (e ha finito di scattare al suo posto).
@@ -78,7 +82,7 @@ func _direct(delta: float) -> void:
 	_recoil = move_toward(_recoil, 0.0, delta * 40.0)
 	if g.projectile.is_empty():
 		if not is_over() and mouse.x >= 0.0:
-			_angle = lerp_angle(_angle, clampf(DockingArena.aim_from(mouse).x, 0.0, PI / 2.0), minf(delta * 14.0, 1.0))
+			_angle = lerp_angle(_angle, clampf(DockingArena.aim_from(mouse, g.launcher).x, -PI / 4.0 if g.from_ship else 0.0, PI / 2.0), minf(delta * 14.0, 1.0))
 	else:
 		if _trail.is_empty():
 			_recoil = 9.0
@@ -88,6 +92,12 @@ func _direct(delta: float) -> void:
 		_last = _field(g.projectile["pos"])
 		_trail.append([_last, _clock])
 	_trail = _trail.filter(func(t): return _clock - t[1] < 0.45)
+	while _rescued < g.rescued:
+		_rescued += 1
+		var there := Vector2(clampf(_last.x, 20.0, view.size.x - 20.0), minf(_last.y, ground_y() - 10.0))
+		Audio.play("aggancio_errore", -4.0, 1.3)
+		_burst(there, 14, Vector2(-60, -60), Color("#7ff0e0"))
+		_say("RIPRESO: RIPROVA!", pivot() + Vector2(40, -62), Color("#7ff0e0"))
 	while _seen < g.hit_log.size():
 		_resolve(_seen, g.hit_log[_seen])
 		_seen += 1
@@ -147,7 +157,8 @@ func _draw_base() -> void:
 	if game == null:
 		return
 	_backdrop(_base, "base", _corner())
-	_backdrop(_base, "hangar", Vector2(minf(pivot().x - 78.0, 0.0), ground_y() - 100.0))
+	if not (game as BuildUpGame).from_ship:
+		_backdrop(_base, "hangar", Vector2(minf(pivot().x - 78.0, 0.0), ground_y() - 100.0))
 
 
 func _draw_glory() -> void:
@@ -216,7 +227,7 @@ func _draw_holo() -> void:
 			_arc(_holo, torso_at(), torso_at() + SLOT_AT[randi() % 4], Color(FIELD, 0.9))
 		return
 	# il campo che cattura i pezzi: è largo quanto il bersaglio vero
-	var radius := Vector2(view.size) * BuildUpGame.HIT_RADIUS
+	var radius := Vector2(view.size) * g.hit_radius
 	_dashes(_holo, torso_at(), radius, Color(FIELD, 0.75), 18, 0.9)
 	for k in 2:
 		var f := fposmod(_clock * 0.7 + k * 0.5, 1.0)
@@ -227,7 +238,10 @@ func _draw_front() -> void:
 	if game == null:
 		return
 	var g: BuildUpGame = game
-	_draw_catapult(g)
+	if g.from_ship:
+		_draw_ship(g)
+	else:
+		_draw_catapult(g)
 	for i in _snap:         # il pezzo scatta dal campo al suo posto
 		var k: float = (_clock - _snap[i][1]) / SNAP_SECONDS
 		if k < 1.0:
@@ -236,7 +250,7 @@ func _draw_front() -> void:
 	if not g.projectile.is_empty():
 		_piece(_front, "pezzi", int(_clock * 17.0) % 16, 0 if g.current_piece() == "braccio" else 1, _last - Vector2(38, 38))
 	elif not is_over() and mouse.x >= 0.0:
-		var aim := DockingArena.aim_from(mouse)
+		var aim := DockingArena.aim_from(mouse, g.launcher)
 		var points := g.preview(aim.x, aim.y)
 		for i in range(1, points.size()):
 			var a := 1.0 - float(i) / points.size() * 0.6
@@ -257,11 +271,35 @@ func _draw_catapult(g: BuildUpGame) -> void:
 	_piece(_front, "catapulta", clampi(int(roundf(degrees / 7.5)), 0, 12), 0, pivot() - Vector2(34, 66) - dir * _recoil * 0.5)
 
 
+## La navicella di supporto, accanto al Robot, col prossimo pezzo attaccato alla calamita. Finiti i
+## pezzi se ne va.
+func _draw_ship(g: BuildUpGame) -> void:
+	var info := CombatArt.info("boss", "supporto")
+	var tex := PixelArt.texture(info.get("image", ""))
+	if tex == null:
+		return
+	var cell := PixelArt.vec(info["size"])
+	var at := ship_center()
+	_front.draw_texture_rect_region(tex, Rect2((at - PixelArt.vec(info["anchor"])).round(), cell), Rect2(cell.x * (int(_clock * 9.0) % 4), 0, cell.x, cell.y))
+	if not is_over() and g.projectile.is_empty():
+		var turn := posmod(int(roundf((rad_to_deg(_angle) - 90.0) / 22.5)), 16)
+		_piece(_front, "pezzi", turn, 0 if g.current_piece() == "braccio" else 1, pivot() + Vector2(0, 12) - Vector2(38, 38))
+
+
+func ship_center() -> Vector2:
+	var away := maxf(ending() - 0.6, 0.0) if is_over() else 0.0
+	return pivot() - MAGNET - Vector2(260.0 * away * away, 90.0 * away * away) + Vector2(-_recoil, 0)
+
+
 func _draw_light() -> void:
 	if game == null:
 		return
 	var g: BuildUpGame = game
-	_radial_at(_light, Vector2(maxf(pivot().x - 8.0, 40.0), ground_y() - 26.0), 74.0, Color(1.0, 0.6, 0.25, 0.30))
+	if g.from_ship:
+		for y: float in [-3.0, 8.0]:
+			_radial_at(_light, ship_center() + Vector2(-52, y), 26.0 + 3.0 * sin(_clock * 27.0 + y), Color(0.4, 0.7, 1.0, 0.5))
+	else:
+		_radial_at(_light, Vector2(maxf(pivot().x - 8.0, 40.0), ground_y() - 26.0), 74.0, Color(1.0, 0.6, 0.25, 0.30))
 	if not complete():
 		_radial_at(_light, torso_at() + Vector2(2, -9), 30.0 + 3.0 * sin(_clock * 4.0), Color(FIELD, 0.5))
 		for i in [2, 3]:
@@ -274,7 +312,7 @@ func _draw_light() -> void:
 		if _last.distance_to(torso_at()) < 110.0:
 			for k in 2:
 				_arc(_light, torso_at(), _last, Color(FIELD, 0.9))
-	else:
+	elif not (g.from_ship and is_over()):
 		_radial_at(_light, pivot() + Vector2.from_angle(-_angle) * 24.0, 26.0 + 5.0 * sin(_clock * 8.0), Color(FIELD, 0.4))
 	for b in _booms:
 		_radial_at(_light, b[0], 90.0 * (1.0 - (_clock - b[1]) / 0.6), Color(1.0, 0.5, 0.2, 0.6))

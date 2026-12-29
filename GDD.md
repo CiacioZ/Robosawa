@@ -41,6 +41,7 @@ Influenza i costi di espansione e i pericoli ambientali.
 La visuale è laterale (Sezione). La struttura è dominata dagli **hangar** e dai loro **pozzi di lancio**, che salgono fino in superficie.
 
 *   **Un hangar per ogni navicella** (2 caselle, economico), più l'**Hangar Verticale** (3xAltezza) per il solo Robot che non si forma in volo, il Titano. *Titano:* due hangar, il suo e quello del Pilota. *Squadra:* da tre a cinque piccoli. *Modulare:* uno piccolo, da cui i Tecnici lanciano anche i pezzi.
+*   **Navicella di supporto** (facoltativa per tutti): un hangar suo e un Pilota in più. Porta contro il Boss i carichi preparati in Officina: refrigerante, piastre di ricambio, caricatore e, una volta ricercata, l'Arma a Chiamata. Nella Sortita vola dietro alle altre e va protetta: se cade, il carico è perso.
 *   **Pozzo di lancio:** la colonna sopra la rampa, fino in superficie (largo quanto l'Hangar per il Titano). Lo attraversano i corridoi, non le stanze né le scale: dove si mettono gli hangar decide la forma della base. Nella Stazione Spaziale e nella Fortezza si esce anche dai lati.
 *   **Danni:** pozzo rovinato, la navicella parte in ritardo e raggiunge le altre in volo; pozzo crollato, resta a terra e il Robot si forma senza di lei.
 
@@ -90,7 +91,7 @@ Il giocatore sceglie un Archetipo. Questo definisce lo stile di gioco e la gesti
 *   **Struttura:** 1 Pilota Asso. Robot pesante e resistente.
 *   **Gestione:** Focalizzata su un singolo "Eroe". Se lui si ammala, sei fermo.
 *   **Meccanica Battaglia (Docking):** Minigioco iniziale di agganciamento (Pilder). Precisione = Bonus Statistiche. *(Implementato il 2026-11-09 come Aggancio tra Sortita e Boss: si allinea il Pilder all'aggancio che ondeggia; ±15% ad Attacco e Difesa. Dal 2026-12-27 ogni tipo di Robot ha la sua scena e il suo aspetto: vasca di lancio per il Titano, formazione sopra le nuvole per la Squadra, catapulta magnetica per il Modulare.)*
-*   **Tech Tree:** Sblocco armi "a chiamata" (dalla base sblocchi la Spada o il Raggio man mano che la battaglia avanza).
+*   **Tech Tree:** Sblocco armi "a chiamata" (dalla base sblocchi la Spada o il Raggio man mano che la battaglia avanza). *(Dal 2026-12-29 l'Arma a Chiamata la porta la navicella di supporto, per qualunque Robot.)*
 
 ### 3.2 Archetipo B: "SQUADRA COMBINATA" (Voltron / Getter)
 *   **Struttura:** 3-5 Piloti. Robot bilanciato.
@@ -102,6 +103,7 @@ Il giocatore sceglie un Archetipo. Questo definisce lo stile di gioco e la gesti
 *   **Struttura:** 1 Pilota (Testa) + Staff di Supporto (Lancio). Robot fragile ma versatile.
 *   **Gestione:** Focalizzata sulla **Produzione**. Il robot si consuma. Devi produrre braccia e gambe in massa.
 *   **Meccanica Battaglia (Build-Up):** Lancio fisico dei componenti (stile Angry Birds). Devi mirare al robot in movimento. Se sbagli, perdi il pezzo. *(Implementato il 2026-11-09: due braccia e due gambe; un pezzo mancato manca nello scontro col Boss e costa Leghe per ricostruirlo.)*
+*   **Catapulta o navicella** *(2026-12-29)*: a ogni attacco si sceglie da dove partono i pezzi. La catapulta della base non rischia niente, ma lontano dalla base i lanci sono lunghi e difficili; la navicella di supporto lancia da vicino ovunque e riprende il primo pezzo mancato, ma possono abbatterla. Con la Fortezza Itinerante ci si può anche avvicinare.
 *   **Tech Tree:** Componenti situazionali (Trivelle per nemici corazzati, Razzi per volanti).
 
 ---

@@ -15,8 +15,16 @@ var _initiative_turns := 0
 var grapple_used := false
 ## Tesi Quantistica: il Salto temporale si usa una volta per scontro e annulla l'ultimo colpo subito
 var time_jump_used := false
-## Tecnologia Arma a chiamata: una volta per scontro
-var called_weapon_used := false
+## L'Arma a Chiamata è arrivata con la navicella di supporto e non si è ancora usata
+var weapon_ready := false
+## La navicella di supporto in volo, o {} se non è partita: { pilot, hp, max_hp, late, loads: carichi
+## a bordo, breakdown, support: true }. Vedi SupportShip.
+var support := {}
+## Il Modulare: da dove partono i pezzi in questo scontro (SupportShip.CATAPULT, SHIP), "" se da
+## nessuna parte perché la navicella è caduta e non ci sono i Tecnici per la catapulta
+var launcher := ""
+## Pezzi del Modulare persi con la navicella di supporto abbattuta
+var pieces_sunk := 0
 ## Quanto si gioca di questo scontro (fasi e scontro rapido); null = tutto, come nei test
 var plan: FightPlan
 ## Nemico dello scontro in corso (famiglia o nemesi, livello), da GameState.next_enemy
@@ -69,6 +77,7 @@ const WAVE_SIZE := 3  # Nemici che attaccano contemporaneamente nella Fase Shoot
 # HP totali delle navicelle, divisi tra i piloti: più piloti danno più navicelle,
 # non più resistenza complessiva (la Squadra a 5 non deve dominare la Sortita)
 const NAVICELLE_HP_POOL := 150
+const SUPPORT_AIM := 0.08               # colpi nemici diretti alla navicella di supporto, negli scontri rapidi
 const SORTIE_DEFEAT_DAMAGE := 0.20       # HP massimi persi dal Robot battuto nella Sortita
 ## HP del Robot al lancio (i danni non riparati restano)
 var _launch_hp := 0
@@ -145,7 +154,8 @@ func set_harmony_manager(hm: HarmonyManager) -> void:
 ## Verifica piloti e avvia il combattimento (Req 5.1, 5.2).
 ## scramble_zone: zona dello Scramble Time (ScrambleTime.Zone), -1 = nessun effetto.
 ## pilots: chi parte e chi no (ScrambleTime.compute()["pilots"]), vuoto = partono tutti insieme.
-func start_combat(scramble_zone: int = -1, pilots: Array = []) -> bool:
+## support_entry: la navicella di supporto (ScrambleTime.compute()["support"]), vuoto = non c'è.
+func start_combat(scramble_zone: int = -1, pilots: Array = [], support_entry := {}) -> bool:
 	var robot: RobotData = GameState.robot
 	if robot == null:
 		return false
@@ -153,7 +163,8 @@ func start_combat(scramble_zone: int = -1, pilots: Array = []) -> bool:
 	var required := robot.get_required_pilots()
 	if robot.assigned_pilots.size() != required:
 		return false
-	if count_launch_technicians() < robot.get_required_support():
+	var with_support: bool = not support_entry.is_empty() and support_entry["grounded"] == "" and SupportShip.flies()
+	if count_launch_technicians() < robot.get_required_support() and not with_support:
 		return false
 	for pilot_id in robot.assigned_pilots:
 		var pilot := _get_staff_by_id(pilot_id)
@@ -175,7 +186,15 @@ func start_combat(scramble_zone: int = -1, pilots: Array = []) -> bool:
 	last_command = ""
 	grapple_used = false
 	time_jump_used = false
-	called_weapon_used = false
+	weapon_ready = false
+	pieces_sunk = 0
+	support = {}
+	launcher = SupportShip.CATAPULT if SupportShip.is_modular() else ""
+	if with_support:
+		support = { "pilot": SupportShip.pilot(), "hp": SupportShip.max_hp(), "max_hp": SupportShip.max_hp(),
+			"late": support_entry["late"], "loads": SupportShip.loaded(), "breakdown": TraumaManager.Breakdown.NONE, "support": true }
+		if SupportShip.is_modular():
+			launcher = SupportShip.SHIP
 	_last_taken = 0
 	# I nemici Veloci attaccano per primi: niente iniziativa
 	_initiative_turns = INITIATIVE_TURNS if scramble_zone == ScrambleTime.Zone.VERDE \
@@ -215,6 +234,53 @@ static func can_afford_command(command: String) -> bool:
 	return GameState.resources["energia"] >= COMMAND_ENERGY.get(command, 0)
 
 
+## La navicella di supporto è in volo?
+func support_flying() -> bool:
+	return not support.is_empty() and support["hp"] > 0
+
+
+## Tutte le navicelle partite, anche quella di supporto: per ferite, traumi ed esperienza.
+func all_ships() -> Array:
+	return navicelle + ([support] if not support.is_empty() else [])
+
+
+## Un colpo alla navicella di supporto. Se cade si perde quello che porta: i carichi, e i pezzi del
+## Modulare, che allora lancia la catapulta (se ci sono i Tecnici). Ritorna i danni.
+func hit_support(damage: int) -> int:
+	if not support_flying():
+		return 0
+	var taken := mini(damage, support["hp"])
+	support["hp"] -= taken
+	if support["hp"] > 0:
+		return taken
+	for id: String in support["loads"]:
+		SupportShip.spend(id)
+	support["lost_loads"] = support["loads"]
+	support["loads"] = []
+	if launcher == SupportShip.SHIP:
+		pieces_sunk = BuildUpGame.PIECES.size()
+		launcher = SupportShip.CATAPULT if SupportShip.has_catapult() else ""
+	return taken
+
+
+## La navicella porta un carico al Robot. Ritorna {} se non si può, se no { id, healed }. Il calore
+## e le ricariche delle armi li tiene BossDuel, che ci pensa da sé.
+func call_load(id: String) -> Dictionary:
+	if current_phase != CombatPhase.ROBOT or not support_flying() or id not in support["loads"]:
+		return {}
+	support["loads"].erase(id)
+	SupportShip.spend(id)
+	var result := { "id": id, "healed": 0 }
+	match id:
+		"piastre":
+			var robot: RobotData = GameState.robot
+			result["healed"] = mini(int(robot.max_hp * SupportShip.PLATES_HEAL), robot.max_hp - robot.hp)
+			robot.hp += result["healed"]
+		"arma":
+			weapon_ready = true
+	return result
+
+
 ## Tecnici Hangar assegnati a un Hangar: lanciano i componenti del Modulare Magnetico.
 static func count_launch_technicians() -> int:
 	var count := 0
@@ -222,7 +288,7 @@ static func count_launch_technicians() -> int:
 		if s.role != StaffData.Role.TECNICO_HANGAR or s.assigned_room_id == -1:
 			continue
 		var room: RoomData = GameState.base_graph.nodes.get(s.assigned_room_id)
-		if LaunchBays.is_hangar(room):
+		if LaunchBays.launches_pieces(room):
 			count += 1
 	return count
 
@@ -409,17 +475,24 @@ func _end_sortie() -> void:
 		_end_combat(true)
 		return
 	current_phase = CombatPhase.DOCKING
-	if docking_enabled:
+	if SupportShip.is_modular() and launcher == "":      # niente da lanciare, e nessuno che lanci
+		finish_docking({ "attacco": 0.0, "difesa": 0.0, "velocita": 0.0, "lost_pieces": 0 })
+	elif docking_enabled:
 		phase_changed.emit(CombatPhase.DOCKING)
 	else:
-		finish_docking(auto_docking_result())
+		finish_docking(auto_docking_result(launcher, SupportShip.is_far()))
 
 
 ## Risultato medio dell'Aggancio (risoluzione automatica): statistiche invariate; il
-## Modulare perde un braccio e una gamba su quattro pezzi.
-static func auto_docking_result() -> Dictionary:
-	var modular := GameState.robot_archetype == GameData.RobotArchetype.MODULARE_MAGNETICO
-	return { "attacco": 0.5, "difesa": 0.5, "velocita": 0.5, "lost_pieces": 2 if modular else 0, "auto": true }
+## Modulare perde un braccio e una gamba su quattro pezzi. Con la catapulta e un attacco lontano ne
+## perde tre; dalla navicella di supporto uno solo.
+static func auto_docking_result(from := SupportShip.CATAPULT, far := false) -> Dictionary:
+	if not SupportShip.is_modular():
+		return { "attacco": 0.5, "difesa": 0.5, "velocita": 0.5, "lost_pieces": 0, "auto": true }
+	if from == SupportShip.SHIP:
+		return { "attacco": 0.65, "difesa": 0.6, "velocita": 0.6, "lost_pieces": 1, "auto": true }
+	return { "attacco": 0.4, "difesa": 0.35, "velocita": 0.35, "lost_pieces": 3, "auto": true } if far \
+		else { "attacco": 0.5, "difesa": 0.5, "velocita": 0.5, "lost_pieces": 2, "auto": true }
 
 
 ## Chiude l'Aggancio: punteggi 0-1 per statistica → moltiplicatori per la fase Boss
@@ -428,7 +501,7 @@ func finish_docking(result: Dictionary) -> bool:
 	if current_phase != CombatPhase.DOCKING:
 		return false
 	docking = docking_multipliers(result)
-	var lost: int = result.get("lost_pieces", 0)
+	var lost: int = result.get("lost_pieces", 0) + pieces_sunk
 	var cost := mini(lost * piece_cost(), GameState.resources["leghe"])
 	GameState.resources["leghe"] -= cost
 	docking["lost_pieces"] = lost
@@ -457,6 +530,8 @@ func docking_text() -> String:
 		return ""
 	var text := "Aggancio%s: ATK ×%.2f · DEF ×%.2f · VEL ×%.2f" % [" automatico" if docking.get("auto", false) else "",
 		docking["attacco"], docking["difesa"], docking["velocita"]]
+	if launcher == "" and SupportShip.is_modular():
+		text = "Senza braccia né gambe: ATK ×%.2f · DEF ×%.2f · VEL ×%.2f" % [docking["attacco"], docking["difesa"], docking["velocita"]]
 	if docking.get("lost_pieces", 0) > 0:
 		text += " · %d pezzi persi (−%d Leghe)" % [docking["lost_pieces"], docking["cost"]]
 	return text
@@ -498,7 +573,7 @@ func issue_robot_command(command: String) -> Dictionary:
 		"lama_stellare":
 			damage = int(attacco * 1.3 + difesa * 0.8)
 		"arma_a_chiamata":
-			# Tecnologia Arma a chiamata: la base lancia l'arma al Robot
+			# L'arma gigante portata dalla navicella di supporto
 			damage = int((attacco + difesa) * 3)
 		"colpo_finale":
 			# Tesi Magnetica: il Colpo Finale è un Railgun, più forte con più coppie N–S
@@ -725,6 +800,11 @@ func _volley() -> Dictionary:
 		var targets := navicelle.filter(_in_field)
 		if targets.is_empty():
 			break
+		# Ogni tanto mirano alla navicella di supporto, che vola dietro e non spara
+		if support_flying() and _in_field(support) and randf() < SUPPORT_AIM:
+			var cover: float = support["pilot"].stats.get("difesa", 0) + get_combat_stat("difesa") / 2
+			taken += hit_support(maxi(1, int((enemy["attack"] - cover / 2.0) * hit_mult * _damage_taken_multiplier())))
+			continue
 		var nav: Dictionary = targets[randi() % targets.size()]
 		var pilot: StaffData = nav["pilot"]
 		var eff: float = maxf(nav.get("effectiveness", 1.0), 0.2)
@@ -816,9 +896,8 @@ func robot_strike(command: String, aim: float = 1.0) -> Dictionary:
 			_pay_command(command)
 		return jump
 	if command == "arma_a_chiamata":
-		if called_weapon_used or not ResearchManager.has("arma_chiamata"):
+		if not weapon_ready:
 			return { "command": command, "dealt": 0, "taken": 0, "outcome": "weapon_unavailable" }
-		called_weapon_used = true
 
 	# Disobbedienza: l'equipaggio poco leale può rifiutare l'attacco e difendersi
 	var refused := not berserk and command in OFFENSIVE_ROBOT and _refuses(_crew_disobedience())
@@ -827,6 +906,8 @@ func robot_strike(command: String, aim: float = 1.0) -> Dictionary:
 		command = "scudo_energetico"
 	# I comandi speciali si pagano solo se eseguiti (non quando l'equipaggio rifiuta)
 	_pay_command(command)
+	if command == "arma_a_chiamata":
+		weapon_ready = false
 	last_command = command
 	var cmd := issue_robot_command(command)
 	_strike = cmd
@@ -930,8 +1011,8 @@ func command_unavailable(command: String) -> String:
 		return "Aggancio magnetico non disponibile"
 	if command == "salto_temporale" and (time_jump_used or not QuantumManager.is_active()):
 		return "Salto temporale non disponibile"
-	if command == "arma_a_chiamata" and (called_weapon_used or not ResearchManager.has("arma_chiamata")):
-		return "Arma a chiamata non disponibile"
+	if command == "arma_a_chiamata" and not weapon_ready:
+		return "L'Arma a Chiamata la porta la navicella di supporto"
 	return ""
 
 
@@ -951,6 +1032,8 @@ func pilot_choice() -> String:
 	if command_unavailable("colpo_finale") == "" \
 			and GameState.mission.get("type", -1) != WorldManager.MissionType.CATTURA:
 		return "colpo_finale"
+	if weapon_ready and command_unavailable("arma_a_chiamata") == "":
+		return "arma_a_chiamata"
 	var pilot := lead_pilot()
 	var traits: Array = [pilot.primary_trait, pilot.secondary_trait] if pilot != null else []
 	var robot_ratio := float(GameState.robot.hp) / maxf(GameState.robot.max_hp, 1.0)
@@ -1151,7 +1234,12 @@ func sortie_forces() -> Dictionary:
 		"scrap": 1 + int(level * SCRAP_PER_LEVEL),
 		"cold_until": COLD_SECONDS if _cold_turns > 0 else 0.0, "cold_fire": COLD_FIRE,
 		"silent_until": INITIATIVE_SECONDS if _initiative_turns > 0 else 0.0,
+		"support": {},
 	}
+	if support_flying():
+		var tender: StaffData = support["pilot"]
+		forces["support"] = { "nav": support, "late": support["late"], "armor": clampf((tender.stats.get("difesa", 0) + get_combat_stat("difesa") / 2.0) / armor, 0.75, 1.4),
+			"skill": clampf((0.4 + tender.stats.get("tecnica", 0) * 0.055) * tender.get_efficiency(), 0.25, 0.95) }
 	_cold_turns = 0
 	_initiative_turns = 0
 	return forces
@@ -1196,6 +1284,8 @@ func finish_sortie(game: SortieGame) -> void:
 		return
 	sortie_time = game.time
 	sortie_scraps = game.scraps
+	if not support.is_empty():
+		support["late"] = 0.0         # dal Boss ci arriva comunque
 	if game.result != "vittoria":
 		_end_combat(false)
 		return

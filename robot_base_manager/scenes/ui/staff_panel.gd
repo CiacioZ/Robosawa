@@ -7,6 +7,7 @@ signal recruit_requested(role: String)
 signal schedule_requested(staff: StaffData)
 signal assign_room_requested(staff: StaffData)
 signal assign_robot_requested(staff: StaffData)
+signal assign_support_requested(staff: StaffData)
 signal unassign_requested(staff: StaffData)
 
 @onready var staff_list := $VBox/Scroll/StaffList
@@ -163,7 +164,7 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 	assign_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var places: Array[String] = []
 	if staff.assigned_to_robot:
-		places.append("Robot")
+		places.append("Navicella di supporto" if SupportShip.is_pilot(staff) else "Robot")
 	if staff.assigned_room_id >= 0 and GameState.base_graph.nodes.has(staff.assigned_room_id):
 		var room: RoomData = GameState.base_graph.nodes[staff.assigned_room_id]
 		places.append("%s (ID %d), da %d s" % [RoomData.RoomType.keys()[room.type].capitalize(), room.id,
@@ -198,6 +199,12 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 		to_robot.text = "→ Robot"
 		to_robot.pressed.connect(func(): assign_robot_requested.emit(staff))
 		actions.add_child(to_robot)
+	if staff.role == StaffData.Role.PILOTA and SupportShip.hangar() != null and not SupportShip.is_pilot(staff):
+		var to_support := Button.new()
+		to_support.text = "→ Supporto"
+		to_support.tooltip_text = "Gli affidi la navicella di supporto" + (", al posto di %s" % SupportShip.pilot().name if SupportShip.pilot() != null else "")
+		to_support.pressed.connect(func(): assign_support_requested.emit(staff))
+		actions.add_child(to_support)
 	if staff.assigned_to_robot or staff.assigned_room_id >= 0:
 		var free := Button.new()
 		free.text = "Libera"

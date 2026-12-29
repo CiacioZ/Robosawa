@@ -194,9 +194,10 @@ static func zone_for(seconds: float) -> Zone:
 ## Ritorna { seconds, zone, pilots: [{ name, id, hangar, from, seconds, late, grounded }], robot_late }:
 ## seconds è quello del Pilota più lento (UNREACHABLE se uno non può arrivare), senza contare chi
 ## resta a terra (grounded dice perché) e i secondi di ritardo (late) di chi ha il pozzo rovinato,
-## che raggiunge gli altri in volo. Se tutti sono in ritardo si aspetta il primo.
+## che raggiunge gli altri in volo. Se tutti sono in ritardo si aspetta il primo. support: la
+## navicella di supporto, se parte (support_entry).
 static func compute() -> Dictionary:
-	var result := { "seconds": 0.0, "zone": Zone.VERDE, "pilots": [], "robot_late": 0.0 }
+	var result := { "seconds": 0.0, "zone": Zone.VERDE, "pilots": [], "robot_late": 0.0, "support": {} }
 	var robot: RobotData = GameState.robot
 	if robot == null or robot.assigned_pilots.is_empty():
 		return result
@@ -214,24 +215,9 @@ static func compute() -> Dictionary:
 		result["pilots"].append(entry)
 		if entry["grounded"] != "":
 			continue
-		var way := route(from, hangar_id)
-		var seconds: float = way["seconds"]
-		# Il tubo porta una persona alla volta: chi arriva dopo aspetta la capsula
-		for tube in way["tubes"]:
-			var key := "%d-%d" % [tube["from"], tube["to"]]
-			seconds += TUBE_QUEUE_SECONDS * tube_users.get(key, 0)
-			tube_users[key] = tube_users.get(key, 0) + 1
-		# Il pozzo da risalire, e un Tecnico che tiene pronta la navicella
+		var seconds := _way_out(from, hangar_id, tube_users)
 		if seconds != UNREACHABLE and LaunchBays.required:
-			seconds += LaunchBays.RISE_SECONDS * hangar.shaft["length"] - (LaunchBays.CREW_SECONDS if LaunchBays.has_crew(hangar) else 0.0)
 			entry["late"] = LaunchBays.delay(hangar)
-		# Quantistica: con la gravità invertita si cammina sul soffitto
-		if seconds != UNREACHABLE and QuantumManager.is_gravity_inverted() \
-				and not ResearchManager.has("stivali_gravitazionali"):
-			seconds *= QuantumManager.GRAVITY_SCRAMBLE
-		# Attacco nella regione della base: il Robot è già vicino
-		if seconds != UNREACHABLE and WorldManager.is_alarm() and GameState.home_region in GameState.attack["targets"]:
-			seconds *= WorldManager.HOME_SCRAMBLE
 		entry["seconds"] = seconds
 		if seconds == UNREACHABLE or slowest == UNREACHABLE:
 			slowest = UNREACHABLE
@@ -251,7 +237,50 @@ static func compute() -> Dictionary:
 		slowest = UNREACHABLE        # nessuno può partire
 	result["seconds"] = slowest
 	result["zone"] = zone_for(slowest)
+	if SupportShip.is_ready():
+		result["support"] = _support_entry(slowest, tube_users)
 	return result
+
+
+## Quanto ci mette un Pilota dalla stanza dov'è a uscire dal pozzo di lancio.
+static func _way_out(from: int, hangar_id: int, tube_users: Dictionary) -> float:
+	var way := route(from, hangar_id)
+	var seconds: float = way["seconds"]
+	if seconds == UNREACHABLE:
+		return seconds
+	# Il tubo porta una persona alla volta: chi arriva dopo aspetta la capsula
+	for tube in way["tubes"]:
+		var key := "%d-%d" % [tube["from"], tube["to"]]
+		seconds += TUBE_QUEUE_SECONDS * tube_users.get(key, 0)
+		tube_users[key] = tube_users.get(key, 0) + 1
+	# Il pozzo da risalire, e un Tecnico che tiene pronta la navicella
+	if LaunchBays.required:
+		var hangar: RoomData = GameState.base_graph.nodes[hangar_id]
+		seconds += LaunchBays.RISE_SECONDS * hangar.shaft["length"] - (LaunchBays.CREW_SECONDS if LaunchBays.has_crew(hangar) else 0.0)
+	# Quantistica: con la gravità invertita si cammina sul soffitto
+	if QuantumManager.is_gravity_inverted() and not ResearchManager.has("stivali_gravitazionali"):
+		seconds *= QuantumManager.GRAVITY_SCRAMBLE
+	# Attacco nella regione della base: il Robot è già vicino
+	if WorldManager.is_alarm() and GameState.home_region in GameState.attack["targets"]:
+		seconds *= WorldManager.HOME_SCRAMBLE
+	return seconds
+
+
+## La navicella di supporto non fa mai aspettare il Robot: se il suo Pilota ci mette di più, o il
+## pozzo è rovinato, raggiunge gli altri in volo. Stessa forma delle altre voci di pilots.
+static func _support_entry(robot_seconds: float, tube_users: Dictionary) -> Dictionary:
+	var pilot := SupportShip.pilot()
+	var bay := SupportShip.hangar()
+	var from := start_room(pilot, bay.id)
+	var entry := { "name": pilot.name, "id": pilot.id, "hangar": bay.id, "from": from, "seconds": UNREACHABLE, "late": 0.0,
+		"grounded": SupportShip.grounded() }
+	if entry["grounded"] != "":
+		return entry
+	entry["seconds"] = _way_out(from, bay.id, tube_users)
+	entry["grounded"] = SupportShip.grounded(entry)
+	if entry["grounded"] == "":
+		entry["late"] = LaunchBays.delay(bay) + maxf(entry["seconds"] - maxf(robot_seconds, 0.0), 0.0)
+	return entry
 
 
 ## Testo breve per l'interfaccia, es. "🟢 24 s (Verde)".

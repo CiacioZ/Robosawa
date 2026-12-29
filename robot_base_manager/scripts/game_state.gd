@@ -29,6 +29,9 @@ var staff: Array[StaffData] = []
 # Robot
 var robot: RobotData
 
+# La navicella di supporto, vedi SupportShip: chi la guida, che cosa porta, i carichi pronti
+var support: Dictionary = SupportShip.blank()
+
 # Armonia e Diverbi
 var armonia: int = 50
 var diverbi: Array[Dictionary] = []
@@ -156,6 +159,7 @@ func start_new_game(prof_name: String, energy: GameData.EnergyType, base: GameDa
 	event_log = []
 	advice_seen = []
 	bestiary = {}
+	support = SupportShip.blank()
 
 	base_graph = BaseGraph.new()
 	base_graph.excavated = BaseLayout.initial_excavation(base)

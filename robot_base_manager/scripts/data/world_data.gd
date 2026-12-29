@@ -16,6 +16,13 @@ const REGIONS := {
 	"oceania": { "name": "Oceania", "funding": 2.25, "bonus": { "fondi": 30, "dati": 30 }, "pos": Vector2i(3, 1) },
 }
 
+## Le regioni confinanti: fin lì la catapulta del Modulare lancia senza fatica (SupportShip.is_far)
+const NEAR := {
+	"nord_america": ["sud_america"], "sud_america": ["nord_america"],
+	"europa": ["africa", "medio_oriente"], "africa": ["europa", "medio_oriente"], "medio_oriente": ["europa", "africa", "asia"],
+	"asia": ["medio_oriente", "giappone", "oceania"], "giappone": ["asia", "oceania"], "oceania": ["asia", "giappone"],
+}
+
 const RESOURCE_ICONS := { "fondi": "💰", "leghe": "⚙️", "dati": "💾", "energia": "⚡" }
 
 

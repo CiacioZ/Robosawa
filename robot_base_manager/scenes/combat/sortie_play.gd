@@ -23,6 +23,7 @@ var _bomb: Button
 var _cover: Button
 var _swap: Button
 var _scraps: Label
+var _tender: Label                  # la navicella di supporto: HP e carichi
 var _nerves := NERVES_EVERY
 var _banner := ["", "", -9.0]       # titolo, riga sotto, quando
 var _row: HBoxContainer
@@ -52,6 +53,7 @@ func setup(cm: CombatManager) -> void:
 	game = SortieGame.create(cm.sortie_forces())
 	game.auto = cm.sortie_auto
 	game.on_hit = cm.sortie_hit
+	game.on_support = cm.hit_support
 	if SortieStage.available():
 		stage = ShooterStage.new()
 		stage.combat_manager = cm
@@ -104,6 +106,12 @@ func _build_console() -> void:
 	_scraps.tooltip_text = "Rottami raccolti in volo: a fine scontro diventano Leghe"
 	_scraps.mouse_filter = Control.MOUSE_FILTER_STOP
 	arms.add_child(_scraps)
+	_tender = Label.new()
+	_tender.add_theme_font_size_override("font_size", 14)
+	_tender.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tender.visible = not game.tender.is_empty()
+	_tender.tooltip_text = "La navicella di supporto vola in fondo e non spara. Se la abbattono si perde quello che porta."
+	arms.add_child(_tender)
 	_dash = _command("Scatto", "Maiusc", "Per un attimo sei velocissimo e i colpi ti attraversano (Maiusc o tasto destro del mouse)", func(): game.dash())
 	_bomb = _command("Sbarramento", "E", "Una salva di missili davanti a te: colpisce tutti e cancella i colpi nemici (E)", func(): game.bomb())
 	_swap = _command("Cambia" if game.ships.size() > 1 else "Arma", "Tab", "Prendi i comandi della prossima navicella: ognuna ha un'arma diversa (Tab)" if game.ships.size() > 1
@@ -127,6 +135,7 @@ func _fit_console(first := false) -> void:
 	(_weapon.get_parent() as Control).custom_minimum_size.x = 120 if tight else 172
 	_weapon.add_theme_font_size_override("font_size", 14 if tight else 16)
 	_scraps.add_theme_font_size_override("font_size", 13 if tight else 14)
+	_tender.add_theme_font_size_override("font_size", 13 if tight else 14)
 	for b in [_dash, _bomb, _swap, _cover]:
 		b.custom_minimum_size.x = 84 if tight else 104
 		b.add_theme_font_size_override("font_size", 12 if tight else 14)
@@ -171,12 +180,29 @@ func _refresh() -> void:
 	var w := _weapon_of(game.lead)
 	_weapon.text = "%s %s" % [w["name"], "★".repeat(game.power)]
 	_scraps.text = ("%d⚙️ · %d abbattuti" if _tight else "Rottami: %d⚙️ · abbattuti %d") % [game.scraps, game.count["abbattuti"]]
+	if _tender.visible:
+		_refresh_tender()
 	var cool: float = game.ships[game.lead]["dash_cool"]
 	_dash.disabled = cool > 0.0
 	_bomb.text = "Sbarramento\nE  ×%d" % game.bombs
 	_bomb.disabled = game.bombs <= 0
 	_cover.text = "%s\nQ" % ("Attaccate" if game.cover else "Copritemi")
 	_cover.set_pressed_no_signal(game.cover)
+
+
+func _refresh_tender() -> void:
+	var nav: Dictionary = game.tender["nav"]
+	var ratio: float = float(nav["hp"]) / nav["max_hp"]
+	var cargo: Array = nav["loads"].map(func(id): return SupportShip.LOADS[id]["icon"])
+	if combat_manager.launcher == SupportShip.SHIP:
+		cargo.push_front("🤖")
+	if nav["hp"] <= 0:
+		_tender.text = "Supporto: abbattuta"
+	elif game.tender["late"] > 0.0:
+		_tender.text = "Supporto: tra %d s" % ceili(game.tender["late"])
+	else:
+		_tender.text = "%s %d/%d %s" % ["Sup." if _tight else "Supporto", nav["hp"], nav["max_hp"], "".join(cargo)]
+	_tender.add_theme_color_override("font_color", UiPalette.DANGER if ratio <= 0.35 else (UiPalette.WARNING if game.tender_in_danger() else UiPalette.TEXT))
 
 
 # --- Comandi ---
@@ -268,6 +294,10 @@ func _announce(news: Array) -> void:
 				_say("ONDATA %d DI %d" % [e[2], game.waves.size()], kinds[0])
 			"arrivo":
 				_say("%s È QUI" % game.ships[e[2]]["nav"]["pilot"].name.to_upper(), "Il suo pozzo di lancio era rovinato: è partito dopo gli altri")
+			"supporto_arriva":
+				_say("LA NAVICELLA DI SUPPORTO È QUI", "Vola in fondo, dietro a voi")
+			"supporto_abbattuta":
+				_say("NAVICELLA DI SUPPORTO ABBATTUTA", _loss_text())
 			"nave_madre":
 				_say("LA NAVE MADRE", "Distruggi le quattro torrette, poi il nucleo: il mostro arriverà ferito")
 			"abbattuta":
@@ -275,6 +305,14 @@ func _announce(news: Array) -> void:
 					var pilot: StaffData = game.ships[e[2]]["nav"]["pilot"]
 					_say("%s ABBATTUTO" % pilot.name.to_upper(), "Hai preso i comandi di %s" % game.ships[game.lead]["nav"]["pilot"].name)
 					Audio.say(pilot, "urlo")
+
+
+## Che cosa si è perso con la navicella di supporto.
+func _loss_text() -> String:
+	var lost: Array = combat_manager.support.get("lost_loads", []).map(func(id): return SupportShip.load_name(id))
+	if combat_manager.pieces_sunk > 0:
+		return "Persi i pezzi del Robot: %s" % ("li lancerà la catapulta" if combat_manager.launcher != "" else "senza Tecnici alla catapulta dovrà farne a meno")
+	return "Il Pilota è in salvo. %s" % ("Persi: %s" % ", ".join(lost) if not lost.is_empty() else "La stiva era vuota")
 
 
 ## Come si combatte ogni nave aliena, in una riga.
@@ -310,6 +348,8 @@ func refresh_prompt() -> void:
 		prompt.show_prompt("SPAZIO", "Tieni premuto per sparare · frecce (o mouse) per muoverti", true)
 	elif _lesson("scatto", close >= 1 and s["dash_cool"] <= 0.0):
 		prompt.show_prompt("MAIUSC", "Scatto: passi in mezzo ai colpi", true)
+	elif _lesson("proteggi", game.tender_in_danger()):
+		prompt.show_prompt("", "Mirano alla navicella di supporto: mettiti in mezzo, o abbattili prima che sparino", true)
 	elif _lesson("bomba", game.bombs > 0 and (game.aliens.size() >= 5 or game.bullets.size() > 10)):
 		prompt.show_prompt("E", "Sbarramento: colpisce tutti e cancella i colpi nemici", true)
 	elif _lesson("cambio", game.wave >= 2):

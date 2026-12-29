@@ -187,10 +187,16 @@ static func draw_crossings(ci: CanvasItem, graph: BaseGraph) -> void:
 
 # --- Le navicelle ---
 
+## La navicella di supporto, che ha il suo disegno
+const SUPPORT := 5
+
+
 ## Quale navicella sta in quell'hangar (la stessa della Sortita), -1 se è vuoto.
 static func ship_of(room: RoomData) -> int:
 	if not LaunchBays.required or GameState.robot == null:
 		return -1
+	if room.type == RoomData.RoomType.HANGAR_SUPPORTO:
+		return SUPPORT
 	var crew: Array = GameState.robot.assigned_pilots
 	var berths := LaunchBays.berths()
 	for i in crew.size():
@@ -231,13 +237,13 @@ static func _draw_craft(ci: CanvasItem, room: RoomData, now: float, clip: Rect2)
 				_draw_flame(ci, at + Vector2(foot, size.y / 2.0 - 8.0), 7.0, now, clip)
 		return
 	var ship := ship_of(room)
-	var info := PixelArt.terrain("hangar_ships")
+	var info := PixelArt.terrain("support_ship" if ship == SUPPORT else "hangar_ships")
 	var tex := PixelArt.texture(info.get("image", ""))
 	if ship < 0 or tex == null:
 		return
 	var size := PixelArt.vec(info["size"])
 	var burning := _flight(room, now) > -IGNITION
-	var from := Vector2((1 + int(now * 14.0) % 2) if burning else 0, ship % 5) * size
+	var from := Vector2((1 + int(now * 14.0) % 2) if burning else 0, 0 if ship == SUPPORT else ship % 5) * size
 	if dir == Vector2i.UP or climb <= 0.0:
 		_clipped(ci, tex, Rect2(at - size / 2.0, size), from, clip, tint)
 		return

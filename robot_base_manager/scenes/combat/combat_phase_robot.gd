@@ -10,6 +10,8 @@ extends Control
 const ACTS := { KEY_SPACE: "para", KEY_DOWN: "giu", KEY_S: "giu", KEY_UP: "su", KEY_W: "su",
 	KEY_LEFT: "lato", KEY_A: "lato", KEY_RIGHT: "lato", KEY_D: "lato" }
 const ARROWS := { KEY_UP: "↑", KEY_W: "↑", KEY_DOWN: "↓", KEY_S: "↓", KEY_LEFT: "←", KEY_A: "←", KEY_RIGHT: "→", KEY_D: "→" }
+## I carichi della navicella di supporto, nell'ordine della stiva
+const LOAD_KEYS := [KEY_Q, KEY_W, KEY_E, KEY_R]
 const QUICK_SPEED := 3.0       # scontri rapidi: il duello scorre più in fretta
 
 var combat_manager: CombatManager
@@ -59,6 +61,7 @@ func _ready() -> void:
 	console.move_chosen.connect(_on_command_pressed)
 	console.target_chosen.connect(_choose_target)
 	console.confirmed.connect(_main_action)
+	console.load_called.connect(_call_load)
 	decide_box.add_child(console)
 	skip_button.pressed.connect(_skip)
 	prompt = KeyPrompt.new()
@@ -214,6 +217,11 @@ func _press(key: int) -> bool:
 				Audio.play("tocco")
 				_refresh()
 				return true
+			if key in LOAD_KEYS:
+				var i := LOAD_KEYS.find(key)
+				if i < duel.hold.size() and not duel.hold[i]["used"]:
+					_call_load(duel.hold[i]["id"])
+					return true
 	if key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 		_main_action()
 	elif key >= KEY_1 and key <= KEY_9:
@@ -221,6 +229,15 @@ func _press(key: int) -> bool:
 	else:
 		return false
 	return true
+
+
+## La navicella di supporto porta un carico: non consuma lo scambio.
+func _call_load(id: String) -> void:
+	if duel == null or paused or _briefing_open():
+		return
+	var why := duel.call_load(id)
+	Audio.play("assetto" if why == "" else "errore")
+	_refresh()
 
 
 func _test_key(key: String) -> void:

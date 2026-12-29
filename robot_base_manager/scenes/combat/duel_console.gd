@@ -7,6 +7,7 @@ extends VBoxContainer
 signal move_chosen(command: String)
 signal target_chosen(part: String)
 signal confirmed
+signal load_called(id: String)
 
 const ICONS := { "salva_missili": "sbarramento", "lama_stellare": "affondo", "raffredda": "difesa_totale" }
 const TEST_HINTS := { "ritmo": "a tempo", "mira": "mira mobile", "sequenza": "frecce in ordine", "carica": "carica e lascia" }
@@ -21,6 +22,8 @@ var weapons := GridContainer.new()
 var parts := VBoxContainer.new()
 var forecast := Label.new()
 var confirm := Button.new()
+var loads := HBoxContainer.new()   # i carichi della navicella di supporto
+const LOAD_KEYS := ["Q", "W", "E", "R"]
 var _face := HBoxContainer.new()
 var _buttons := {}
 var _part_buttons := {}
@@ -101,6 +104,8 @@ func _init() -> void:
 	forecast.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	forecast.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	foot.add_child(forecast)
+	loads.add_theme_constant_override("separation", 5)
+	foot.add_child(loads)
 	confirm.text = "ESEGUI  (Spazio)"
 	confirm.theme_type_variation = RobosawaTheme.PRIMARY_BUTTON
 	confirm.custom_minimum_size = Vector2(210, 46)
@@ -134,6 +139,8 @@ func refresh() -> void:
 		_buttons.clear()
 		UiBits.clear(parts)
 		_part_buttons.clear()
+		UiBits.clear(loads)
+	_refresh_loads()
 	_refresh_attack()
 	_refresh_heat()
 	_refresh_weapons()
@@ -333,6 +340,44 @@ func _refresh_parts() -> void:
 		bar.visible = not dead
 		bar.max_value = p["max_hp"]
 		bar.value = p["hp"]
+
+
+# --- I carichi della navicella di supporto ---
+
+## Un pulsante per carico a bordo: uno per scambio, e il Robot attacca lo stesso.
+func _refresh_loads() -> void:
+	loads.visible = duel.hold.any(func(s): return not s["used"])
+	if loads.get_child_count() != duel.hold.size():
+		UiBits.clear(loads)
+		for i in duel.hold.size():
+			loads.add_child(_load_button(duel.hold[i]["id"], i))
+	var best := duel.useful_load() if duel.stage == BossDuel.Stage.DECIDE and duel.called == "" else ""
+	for i in duel.hold.size():
+		var b: Button = loads.get_child(i)
+		var id: String = b.get_meta("id")
+		var why := duel.load_unavailable(id) if not duel.hold[i]["used"] else "Già usato in questo scontro"
+		b.disabled = why != ""
+		b.tooltip_text = "%s: %s.\n%s" % [SupportShip.load_name(id), SupportShip.LOADS[id]["text"],
+			why if why != "" else "La navicella lo porta subito, e il Robot attacca lo stesso. Uno per scambio (%s)." % b.get_meta("key")]
+		b.add_theme_color_override("font_color", UiPalette.YELLOW if id == best else UiPalette.TEXT)
+		b.modulate.a = 0.35 if duel.hold[i]["used"] else 1.0
+
+
+func _load_button(id: String, i: int) -> Button:
+	var b := Button.new()
+	b.set_meta("id", id)
+	b.set_meta("key", LOAD_KEYS[i])
+	b.set_meta("muto", true)
+	b.focus_mode = Control.FOCUS_NONE
+	b.icon = CombatLook.icon("arma_a_chiamata" if id == "arma" else id)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	b.add_theme_constant_override("icon_max_width", 26)
+	b.add_theme_constant_override("h_separation", 5)
+	b.add_theme_font_size_override("font_size", 13)
+	b.text = LOAD_KEYS[i] if _tight else "%s\n%s" % [SupportShip.LOADS[id]["short"], LOAD_KEYS[i]]
+	b.custom_minimum_size = Vector2(56 if _tight else 98, 40 if _tight else 46)
+	b.pressed.connect(func(): load_called.emit(id))
+	return b
 
 
 # --- Previsione ---

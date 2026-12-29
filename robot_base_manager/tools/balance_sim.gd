@@ -14,6 +14,7 @@
 #   rete=si                        costruisce attorno a una scala, con corridoi per le stanze lontane
 #   trace=60                       stampa lo stato della partita ogni 60 cicli
 #   raids=no                       niente incursioni nella base, per confronto
+#   supporto=no                    niente navicella di supporto, per confronto
 #   boss=pilota                    contro il Boss le mosse le sceglie il Pilota (default: ordini del bot)
 #   boss=attento|casuale           negli scontri che contano si gioca il duello a decisioni, difendendosi
 #                                  bene o a caso; quelli rapidi li fa il Pilota automatico
@@ -52,6 +53,7 @@ func _initialize() -> void:
 					_bot.boss_moves = opts.get("boss", "ordini")
 					_bot.sala_giochi = opts.get("sala_giochi", "no") == "si"
 					_bot.with_raids = opts.get("raids", "si") == "si"
+					_bot.with_support = opts.get("supporto", "si") == "si"
 					_bot.network = opts.get("rete", "no") == "si"
 					var row: Dictionary = await _bot.play(self, energy, base, archetype)
 					row["seed"] = game_seed - 1

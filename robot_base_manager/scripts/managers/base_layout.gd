@@ -142,6 +142,8 @@ static func touches_excavation(cells: Array[Vector2i]) -> bool:
 ## un piano nuovo si apre solo scavando accanto a uno scavo. Un corridoio non blocca: la
 ## stanza prende il suo posto.
 static func placement_error(type: RoomData.RoomType, cell: Vector2i) -> String:
+	if type == RoomData.RoomType.HANGAR_SUPPORTO and SupportShip.hangar() != null:
+		return "La navicella di supporto è una sola: ha già il suo hangar"
 	var error := space_error(type, cell)
 	if error == "" and type in RoomData.HANGARS:
 		error = LaunchBays.plan_shaft(type, cell)["error"]

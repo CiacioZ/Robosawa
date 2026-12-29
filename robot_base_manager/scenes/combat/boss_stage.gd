@@ -28,6 +28,7 @@ var duel: BossDuel
 var texts := []                    # scritte dei danni, disegnate dal pannello: [testo, punto, colore, età]
 var _back: Node2D
 var _glow: Node2D
+var _air: Node2D                   # la navicella di supporto, dietro ai lottatori
 var _ground: Node2D                # ombre
 var _beast: Node2D                 # il Boss, con la sua livrea
 var _fighters: Node2D              # il Robot
@@ -51,6 +52,7 @@ func _init() -> void:
 	super()
 	_back = _layer(_draw_back)
 	_glow = _layer(_draw_glow, true)
+	_air = _layer(_draw_support)
 	_ground = _layer(_draw_shadows)
 	_beast = _layer(_draw_beast)
 	_fighters = _layer(_draw_robot)
@@ -78,9 +80,11 @@ func _process(delta: float) -> void:
 	_ground.position = offset
 	_beast.position = offset
 	_light.position = offset
+	_air.position = _back.position
+	_watch_support()
 	_front.position = (offset * 1.6).round()
 	_dress()
-	for node in [_back, _glow, _ground, _beast, _fighters, _front, _light]:
+	for node in [_back, _glow, _air, _ground, _beast, _fighters, _front, _light]:
 		node.queue_redraw()
 	queue_redraw()
 
@@ -88,6 +92,75 @@ func _process(delta: float) -> void:
 ## Un punto della scena (pixel d'arte) in punti dello schermo.
 func to_screen(p: Vector2) -> Vector2:
 	return (p + _fighters.position) * _px
+
+
+# --- La navicella di supporto ---
+
+const FETCH := 0.45                # quando sgancia il carico
+const FALL := 0.4                  # quanto ci mette ad arrivare al Robot
+const LOAD_COLORS := { "refrigerante": Color("#7fe8ff"), "piastre": Color("#9af07a"), "caricatore": Color("#ffd060"), "arma": Color("#ffe9a0") }
+var _called := ""                  # l'ultimo carico chiamato
+var _called_at := -9.0
+var _seen_call := -9.0
+
+
+## Un carico appena chiamato: da qui la navicella si muove col tempo della scena.
+func _watch_support() -> void:
+	if duel.called_at == _seen_call or duel.called_at < 0.0:
+		return
+	_seen_call = duel.called_at
+	_called = duel.called
+	_called_at = _clock
+	_events.erase("carico")
+
+
+## Sta in alto a sinistra, dietro al Robot; quando porta un carico gli passa sopra e torna indietro.
+func support_spot() -> Vector2:
+	var home := Vector2(maxf(robot_spot().x - 118.0, 18.0), 44.0) + Vector2(sin(_clock * 0.7) * 5.0, sin(_clock * 1.6) * 3.0)
+	var t := _clock - _called_at
+	var over := robot_spot() + Vector2(-14, -ground() + 24.0)
+	var there := smoothstep(0.0, FETCH, t) * (1.0 - smoothstep(FETCH + 0.35, FETCH + 1.2, t))
+	return home.lerp(over, there)
+
+
+func _draw_support() -> void:
+	if duel == null or duel.cm.support.is_empty() or duel.cm.support["hp"] <= 0:
+		return
+	var info := CombatArt.info("boss", "supporto")
+	var tex := PixelArt.texture(info.get("image", ""))
+	if tex == null:
+		return
+	var cell := PixelArt.vec(info["size"])
+	_air.draw_texture_rect_region(tex, Rect2((support_spot() - PixelArt.vec(info["anchor"])).round(), cell),
+		Rect2(cell.x * (int(_clock * 9.0) % 4), 0, cell.x, cell.y))
+
+
+## Il carico che cade verso il Robot, e che effetto fa quando arriva.
+func _draw_cargo() -> void:
+	var t := _clock - _called_at - FETCH
+	if _called == "" or t < 0.0 or t > FALL + 1.0:
+		return
+	var from := robot_spot() + Vector2(-10, -ground() + 46.0)
+	var to := robot_spot() + Vector2(4, -84)
+	var color: Color = LOAD_COLORS[_called]
+	if t < FALL:
+		var k := t / FALL
+		var tex := CombatLook.icon("arma_a_chiamata" if _called == "arma" else _called)
+		if tex != null:
+			_front.draw_texture_rect(tex, Rect2((from.lerp(to, k * k) - Vector2(12, 12)).round(), Vector2(24, 24)), false)
+		return
+	if _once("carico"):
+		if _called == "piastre":
+			Audio.play("ripara")
+		else:
+			Audio.play("mira_ok")
+		_flash = maxf(_flash, 0.2)
+		_burst(to, 26, Vector2(0, -50), color)
+	var k := (t - FALL) / 1.0
+	for n in 2:
+		_front.draw_arc(to, 16.0 + (50.0 + n * 18.0) * k, 0, TAU, 40, Color(color, (1.0 - k) * (0.9 - n * 0.4)), 3.0 - n)
+	_label({ "refrigerante": "CALORE A ZERO", "piastre": "PIASTRE NUOVE", "caricatore": "ARMI PRONTE", "arma": "ARMA A CHIAMATA!" }[_called],
+		robot_spot() + Vector2(0, -132), color, t - FALL, 24)
 
 
 # --- Lottatori ---
@@ -349,9 +422,9 @@ func _direct_robot_blow(t: float) -> void:
 				_robot["t"] = t
 				hit = 0.45
 				if t > 0.2 and _once("suono"):
-					Audio.play("lama")
-				if t > 0.38 and t < 1.05:
-					_effects.append(["raggio_dal_cielo", chest + Vector2(6, 0), t])
+					Audio.play("lama", 0.0, 0.8)
+				if t > 0.16 and t < 1.15:
+					_effects.append(["spadone", chest, clampf((t - 0.16) / 0.29, 0.0, 1.0), 1.0 - clampf((t - 0.95) / 0.2, 0.0, 1.0)])
 			"colpo_finale":
 				_robot["anim"] = "raggio" if t > 0.32 else "finale"
 				_robot["t"] = t - 0.32 if t > 0.32 else 1.0
@@ -848,8 +921,8 @@ func _draw_front() -> void:
 		match e[0]:
 			"raggio":
 				_draw_beam(e[1], e[2], e[3], e[4])
-			"raggio_dal_cielo":
-				_draw_sky_beam(e[1], e[2])
+			"spadone":
+				_draw_sword(e[1], e[2], e[3])
 			"pugno":
 				_strip(_front, robot_kind().replace("robot", "pugno"), e[3], e[1] + Vector2(6, 0))
 			"fiamma":
@@ -875,6 +948,7 @@ func _draw_front() -> void:
 				_draw_ground_wave(e[1])
 			"barriera":
 				_strip(_front, "barriera", int(_clock * 9.0) % 6, e[1], Color(1, 1, 1, e[3]), e[2])
+	_draw_cargo()
 	_draw_sparks(_front)
 	var near := _background("primo_piano")
 	if near != null:
@@ -934,20 +1008,14 @@ func _draw_ground_wave(at: Vector2) -> void:
 	_front.draw_colored_polygon(PackedVector2Array([at + Vector2(-5, 4), at + Vector2(-2, -20), at + Vector2(5, 4)]), Color("#fff2c0"))
 
 
-## L'arma a chiamata: un raggio che scende dall'orbita.
-func _draw_sky_beam(to: Vector2, t: float) -> void:
-	var i := CombatArt.info("boss", "effetti").get("raggio_finale", {}) as Dictionary
-	var tex := PixelArt.texture(i.get("image", ""))
-	if tex == null:
-		return
-	var cell := PixelArt.vec(i["size"])
-	var frame := int(t * 22.0) % int(i["frames"])
-	_front.draw_set_transform(Vector2(to.x, to.y + 30), -PI / 2.0, Vector2(1.0, 0.7))
-	var x := 0.0
-	while x < to.y + 60:
-		_front.draw_texture_rect_region(tex, Rect2(x, -cell.y / 2.0, cell.x, cell.y), Rect2(frame * cell.x, 0, cell.x, cell.y))
-		x += cell.x
-	_front.draw_set_transform(Vector2.ZERO)
+## L'Arma a Chiamata: la spada gigante cade dal cielo e si pianta nel mostro.
+func _draw_sword(to: Vector2, k: float, fade: float) -> void:
+	var tip := to + Vector2(0, lerpf(-230.0, 26.0, k * k))
+	if k < 1.0:
+		for n in 5:
+			_front.draw_line(tip + Vector2(-12 + n * 6, -120), tip + Vector2(-12 + n * 6, -150.0 - 26.0 * (n % 2)), Color(1.0, 0.95, 0.75, 0.5), 2.0)
+	var info := CombatArt.info("boss", "effetti").get("spadone", {}) as Dictionary
+	_draw_strip(_front, info, 0, tip - Vector2(0, PixelArt.vec(info.get("size"), Vector2(48, 118)).y / 2.0), Color(1, 1, 1, fade))
 
 
 func _draw_light() -> void:
@@ -961,8 +1029,9 @@ func _draw_light() -> void:
 				var wide := 90.0 if e[1] == "raggio_finale" else 46.0
 				_radial_at(_light, e[2], wide, Color(1.0, 0.6, 0.25, 0.7))
 				_radial_at(_light, e[3], wide * 1.5, Color(1.0, 0.45, 0.2, 0.6))
-			"raggio_dal_cielo":
-				_radial_at(_light, e[1], 130.0, Color(1.0, 0.45, 0.2, 0.6))
+			"spadone":
+				if e[2] >= 1.0:
+					_radial_at(_light, e[1], 120.0 * e[3], Color(1.0, 0.75, 0.3, 0.6))
 			"esplosione":
 				_radial_at(_light, e[1], 90.0 * (1.0 - e[2]), Color(1.0, 0.5, 0.2, 0.5))
 			"impatto":

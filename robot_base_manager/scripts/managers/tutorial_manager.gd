@@ -78,7 +78,7 @@ static func explain(step: TutorialStep) -> String:
 		TutorialStep.BUILD_ROOMS:
 			return "Il Laboratorio produce Dati. La Fonderia trasforma Energia in Leghe, ed è l'unica stanza che le fa: senza, finiscono in fretta. Tra stanze affiancate c'è una porta; le altre si uniscono con corridoi e scale, che disegni trascinando sulla mappa. Costano poco, si tolgono quando vuoi, e fermano i danni meglio di una porta."
 		TutorialStep.BUILD_HANGARS:
-			return hangars_text() + " Sopra ogni hangar c'è un pozzo di lancio, che sale fino in superficie: lo attraversano solo i corridoi, non le stanze né le scale. Se si rovina la navicella parte in ritardo, se crolla resta a terra: lo riparano i Manutentori."
+			return hangars_text() + " Sopra ogni hangar c'è un pozzo di lancio, che sale fino in superficie: lo attraversano solo i corridoi, non le stanze né le scale. Se si rovina la navicella parte in ritardo, se crolla resta a terra: lo riparano i Manutentori. Se puoi, lascia una colonna libera fino in superficie: più avanti ci starà l'hangar della navicella di supporto."
 		TutorialStep.WIRING:
 			return "La corrente non passa dalle porte: solo una stanza affiancata al Generatore si attacca da sola. Alle altre serve una canalina, che regge %d kW e alimenta tutte le stanze che attraversa. «🔌 Collega» tira la più corta; con E apri l'impianto e la disegni tu dove vuoi. Le stanze si accenderanno tra poco, quando avrai un Manutentore per il Generatore." % Wiring.KW[Wiring.CANALINA]
 		TutorialStep.GRID:

@@ -28,6 +28,7 @@ const AIM_CRITICAL := 1.28     # da qui in su è un colpo critico
 const MOMENTUM_STEP := 0.08    # danni in più per ogni difesa perfetta
 const MOMENTUM_MAX := 3
 const BREAK_DAMAGE := 0.05     # rompere una parte: HP massimi persi in più dal mostro
+const AUTO_LOAD_POWER := 1.5   # scontri rapidi: lo scambio con il Refrigerante o il Caricatore
 const SHIELD_CHANCE := 0.45    # probabilità che il mostro protegga una parte
 
 ## Come si prepara il mostro, per la scena: quale animazione e quale colpo automatico.
@@ -71,6 +72,10 @@ var finisher: FinisherGame
 var crisis_at := -1            # scambio in cui scoppia (-1 = nessuna)
 var exchange := 0
 var boost := 0                 # scambi potenziati dopo una riparazione rapida
+var hold := []                 # la stiva della navicella di supporto: [{ id, used }], ogni posto col suo tasto
+var called := ""               # carico arrivato in questo scambio (uno solo), vedi SupportShip.LOADS
+var called_at := -9.0          # quando, sull'orologio dello scontro: la scena fa passare la navicella
+var clock := 0.0
 var _last_attack := -1
 var _resting := false          # «Difesa totale»: difendersi è più facile
 var _rng: RandomNumberGenerator
@@ -82,6 +87,8 @@ func setup(combat_manager: CombatManager, rng: RandomNumberGenerator) -> void:
 	for id in DuelData.PARTS:
 		var hp := maxi(int(cm.boss["max_hp"] * DuelData.PART_DATA[id]["share"]), 1)
 		parts[id] = { "hp": hp, "max_hp": hp, "broken": false }
+	if cm.support_flying():
+		hold = cm.support["loads"].map(func(id): return { "id": id, "used": false })
 	# Crisi rare (circa uno scontro su tre), meno probabili con Tecnici Hangar abili
 	if not auto and rng.randf() < CRISIS_CHANCE * _mechanics_factor():
 		crisis_at = rng.randi_range(2, 3)
@@ -179,7 +186,7 @@ func moves() -> Array[String]:
 		list.append("aggancio_magnetico")
 	if QuantumManager.is_active():
 		list.append("salto_temporale")
-	if ResearchManager.has("arma_chiamata"):
+	if cm.weapon_ready:
 		list.append("arma_a_chiamata")
 	list.append("colpo_finale")
 	return list
@@ -291,6 +298,98 @@ func forecast(cmd: String = command, id: String = target) -> int:
 	return cm.forecast_robot_turn(order_id_cm, attack_factor(cmd, id, true) * (0.98 if is_weapon(cmd) else 1.0))["dealt"]
 
 
+# --- I carichi della navicella di supporto ---
+
+## Carichi a bordo, nell'ordine della stiva.
+func loads() -> Array:
+	return cm.support["loads"] if cm.support_flying() else []
+
+
+## Perché un carico adesso non si può chiamare ("" se si può).
+func load_unavailable(id: String) -> String:
+	if stage != Stage.DECIDE:
+		return "Lo scambio è già partito"
+	if called != "":
+		return "Un carico per scambio: %s è appena arrivato" % SupportShip.load_name(called)
+	match id:
+		"refrigerante":
+			return "Il Robot è già freddo" if heat == 0 else ""
+		"piastre":
+			return "Il Robot è già integro" if GameState.robot.hp >= GameState.robot.max_hp else ""
+		"caricatore":
+			return "" if waits.values().any(func(w): return w > 0) else "Nessun'arma si sta ricaricando"
+		"arma":
+			return "" if CombatManager.can_afford_command("arma_a_chiamata") else "Servono %d⚡ per usarla" % CombatManager.COMMAND_ENERGY["arma_a_chiamata"]
+	return ""
+
+
+## Chiama un carico: arriva subito e il Robot in questo scambio attacca lo stesso. Ritorna il motivo
+## se non si può ("" se è arrivato).
+func call_load(id: String) -> String:
+	var why := load_unavailable(id)
+	if why == "" and cm.call_load(id).is_empty():
+		why = "La navicella non ce l'ha"
+	if why != "":
+		message = why
+		return why
+	_arrived(id)
+	message = ""
+	match id:
+		"refrigerante":
+			heat = 0
+		"caricatore":
+			waits.clear()
+		"arma":
+			command = "arma_a_chiamata"
+			ordered = true
+	return ""
+
+
+func _arrived(id: String) -> void:
+	called = id
+	called_at = clock
+	for slot: Dictionary in hold:
+		if slot["id"] == id and not slot["used"]:
+			slot["used"] = true
+			return
+
+
+## Il carico che serve adesso, per chi non sceglie a mano ("" se nessuno): scontri rapidi, Pilota
+## automatico, simulatore.
+func useful_load() -> String:
+	var hurt := float(GameState.robot.hp) / maxi(GameState.robot.max_hp, 1)
+	var boss_left := float(cm.boss["hp"]) / maxi(cm.boss["max_hp"], 1)
+	var there := loads().filter(func(id): return load_unavailable(id) == "")
+	if "piastre" in there and hurt <= 0.55:
+		return "piastre"
+	if "arma" in there and boss_left > 0.35 and exchange >= 2:
+		return "arma"
+	if auto:      # il Pilota automatico non conta calore e ricariche: gli servono quando va per le lunghe
+		return ""
+	if "refrigerante" in there and heat >= DuelData.HEAT_MAX - 1:
+		return "refrigerante"
+	if "caricatore" in there and waits.values().filter(func(w): return w > 0).size() >= 2:
+		return "caricatore"
+	return ""
+
+
+## Scambio automatico: refrigerante e caricatore lasciano andare il Robot al massimo.
+func _auto_loads() -> float:
+	if called != "" or not cm.support_flying():
+		return 1.0
+	var id := useful_load()
+	if id != "":
+		call_load(id)
+		return 1.0
+	if exchange >= 3 and float(cm.boss["hp"]) / cm.boss["max_hp"] > CombatManager.FINISHER_THRESHOLD:
+		for extra: String in ["refrigerante", "caricatore"]:
+			if extra in loads():
+				cm.call_load(extra)
+				_arrived(extra)
+				return AUTO_LOAD_POWER
+	return 1.0
+
+
 ## Dà il via allo scambio con le scelte fatte.
 func confirm() -> void:
 	if stage != Stage.DECIDE:
@@ -361,6 +460,7 @@ func skip_test() -> void:
 # --- Tempo ---
 
 func step(delta: float) -> void:
+	clock += delta
 	if stage == Stage.OVER or cm.current_phase != CombatManager.CombatPhase.ROBOT:
 		stage = Stage.OVER
 		return
@@ -410,6 +510,7 @@ func _start_exchange() -> void:
 	exchange += 1
 	message = ""
 	broken_now = ""
+	called = ""
 	_resting = false
 	test = null
 	defense = null
@@ -668,7 +769,8 @@ func _resolve_auto() -> void:
 	last_intent = intent
 	last_right = false
 	aim = 1.0
-	last_result = cm.resolve_robot_turn(command, FightPlan.ORDERS[order_id]["attack"] * long_fight_factor(),
+	var push := _auto_loads()
+	last_result = cm.resolve_robot_turn(command, FightPlan.ORDERS[order_id]["attack"] * long_fight_factor() * push,
 		FightPlan.ORDERS[order_id]["defense"] * long_fight_factor())
 	stage_time = 0.0
 	stage = Stage.OVER if cm.current_phase != CombatManager.CombatPhase.ROBOT else Stage.AFTER
@@ -721,6 +823,9 @@ func play_out(skill: float, max_exchanges := 60) -> void:
 	while stage != Stage.OVER and exchange < max_exchanges:
 		match stage:
 			Stage.DECIDE:
+				var help := useful_load()
+				if help != "":
+					call_load(help)
 				var best := "raffredda"
 				var best_score := 0.0
 				for cmd in moves():

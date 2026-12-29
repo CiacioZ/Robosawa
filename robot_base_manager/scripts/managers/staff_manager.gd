@@ -157,6 +157,8 @@ func unassign(staff: StaffData) -> void:
 	if staff.assigned_to_robot:
 		if GameState.robot != null:
 			GameState.robot.assigned_pilots.erase(staff.id)
+		if SupportShip.is_pilot(staff):
+			GameState.support["pilot"] = -1
 		staff.assigned_to_robot = false
 
 	GameState.staff_changed.emit()
@@ -178,10 +180,28 @@ func assign_to_robot(staff: StaffData) -> bool:
 		return false
 
 	# Entra nell'equipaggio restando nella sua stanza (da lì parte all'allarme)
+	if SupportShip.is_pilot(staff):
+		GameState.support["pilot"] = -1
 	staff.assigned_to_robot = true
 	if staff.id not in GameState.robot.assigned_pilots:
 		GameState.robot.assigned_pilots.append(staff.id)
 
+	GameState.staff_changed.emit()
+	return true
+
+
+## Affida a un Pilota la navicella di supporto (serve il suo hangar). Chi la guidava resta libero;
+## chi era sul Robot lo lascia: assigned_to_robot vuol dire «ha un posto su una navicella».
+func assign_to_support(staff: StaffData) -> bool:
+	if staff.role != StaffData.Role.PILOTA or SupportShip.hangar() == null or SupportShip.is_pilot(staff):
+		return false
+	var before := SupportShip.pilot()
+	if before != null:
+		before.assigned_to_robot = false
+	if GameState.robot != null:
+		GameState.robot.assigned_pilots.erase(staff.id)
+	staff.assigned_to_robot = true
+	GameState.support["pilot"] = staff.id
 	GameState.staff_changed.emit()
 	return true
 

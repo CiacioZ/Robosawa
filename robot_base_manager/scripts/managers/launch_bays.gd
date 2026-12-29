@@ -7,6 +7,7 @@
 # - Titano: l'Hangar grande, dove sta il Robot, più un hangar piccolo per la navicella del Pilota.
 # - Squadra: un hangar piccolo per ogni navicella; il Robot si forma in volo.
 # - Modulare: un hangar piccolo per il Pilota; da lì i Tecnici lanciano i componenti.
+# La navicella di supporto (SupportShip), facoltativa per tutti, ha un hangar tutto suo.
 # Il pozzo ha i suoi HP: rovinato, la navicella parte in ritardo; crollato, non parte. Lo ripara un
 # Manutentore, come i corridoi. Un hangar grande in una base che non ne ha bisogno (partite salvate
 # prima del 2026-12-29) ospita una navicella.
@@ -24,6 +25,8 @@ const NEAR_SHARE := 0.3
 ## L'avanguardia nemica (vanguard): quanto spesso, e quanti danni al pozzo
 const VANGUARD_CHANCE := 0.6
 const VANGUARD_DAMAGE := Vector2(25, 75)
+## Gli hangar piccoli
+const SHIP_BAYS := [RoomData.RoomType.HANGAR_NAVICELLA, RoomData.RoomType.HANGAR_SUPPORTO]
 ## La superficie, e nello spazio o sulla Fortezza anche gli altri lati
 const OPEN_BASES := [GameData.BaseType.STAZIONE_SPAZIALE, GameData.BaseType.FORTEZZA_ITINERANTE]
 
@@ -33,11 +36,17 @@ static var required := true
 
 ## Le stanze che contano per il limite della Fortezza: gli hangar delle navicelle sono fuori conto.
 static func counted_rooms() -> int:
-	return GameState.base_graph.nodes.values().filter(func(r): return r.type != RoomData.RoomType.HANGAR_NAVICELLA).size()
+	return GameState.base_graph.nodes.values().filter(func(r): return r.type not in SHIP_BAYS).size()
 
 
 static func is_hangar(room: RoomData) -> bool:
 	return room != null and room.type in RoomData.HANGARS
+
+
+## Da quell'hangar i Tecnici possono lanciare i componenti del Modulare? Non da quello della
+## navicella di supporto.
+static func launches_pieces(room: RoomData) -> bool:
+	return is_hangar(room) and room.type != RoomData.RoomType.HANGAR_SUPPORTO
 
 
 ## Il Robot ha un hangar suo? Solo il Titano: gli altri si formano in volo.
@@ -160,8 +169,8 @@ static func open_shaft(room: RoomData) -> void:
 	var plan := plan_shaft(room.type, room.position, true)
 	var hp := max_shaft_hp(room.level)
 	# among: quanti hangar insieme alzano il limite del Robot e si dividono il costo dei potenziamenti
-	# (0 = questo no: è quello del Titano, o quello della sua navicella)
-	var among := 0 if room.type == RoomData.RoomType.HANGAR or needs_robot_hangar() else GameState.robot.get_required_pilots()
+	# (0 = questo no: è quello del Titano, della sua navicella o di quella di supporto)
+	var among := 0 if room.type != RoomData.RoomType.HANGAR_NAVICELLA or needs_robot_hangar() else GameState.robot.get_required_pilots()
 	room.shaft = { "cells": plan["cells"], "dir": plan["dir"], "length": plan["length"], "hp": hp, "max_hp": hp, "among": among }
 
 
@@ -203,6 +212,9 @@ static func describe(room: RoomData) -> String:
 	var pilot := pilot_of(room.id)
 	if room.type == RoomData.RoomType.HANGAR and needs_robot_hangar():
 		lines.append("🤖 Qui sta il Titano")
+	elif room.type == RoomData.RoomType.HANGAR_SUPPORTO:
+		lines.append("🚀 Navicella di supporto, la guida %s" % pilot.name if pilot != null
+			else "🚀 Navicella di supporto: le serve un Pilota che non sia già sul Robot")
 	else:
 		lines.append("🚀 Navicella di %s" % pilot.name if pilot != null else "Nessun Pilota parte da qui")
 	var state := " · HP %d/%d" % [room.shaft["hp"], room.shaft["max_hp"]]
@@ -214,6 +226,8 @@ static func describe(room: RoomData) -> String:
 	lines.append(shaft_text(room) + state)
 	if not needs_robot_hangar() and room.type == RoomData.RoomType.HANGAR_NAVICELLA:
 		lines.append("Più sono alti di livello gli hangar, più si può potenziare il Robot (ora fino a %d)" % GameState.robot.get_max_stat(robot_level()))
+	if room.type == RoomData.RoomType.HANGAR_SUPPORTO:
+		lines.append(SupportShip.describe_hold(room.can_upgrade()))
 	return "\n".join(lines)
 
 
@@ -230,7 +244,8 @@ static func ship_hangars() -> Array:
 
 
 ## L'hangar di ogni Pilota del Robot: { id del Pilota: id dell'hangar, -1 se non ce l'ha }. Ognuno ha
-## sempre il suo; se non funziona e ce n'è uno di riserva, usa quello.
+## sempre il suo; se non funziona e ce n'è uno di riserva, usa quello. La navicella di supporto ha
+## solo il suo.
 static func berths() -> Dictionary:
 	var result := {}
 	var robot: RobotData = GameState.robot
@@ -248,6 +263,8 @@ static func berths() -> Dictionary:
 		if (room == null or hangar_error(room) != "") and not spare.is_empty():
 			room = spare.pop_front()
 		result[robot.assigned_pilots[i]] = room.id if room != null else -1
+	if SupportShip.is_ready():
+		result[SupportShip.pilot().id] = SupportShip.hangar().id
 	return result
 
 
@@ -285,14 +302,17 @@ static func has_crew(room: RoomData) -> bool:
 static func vanguard(damage: DamageManager, rolls := [randf(), randf()]) -> RoomData:
 	if not required or GameState.robot == null or rolls[0] >= VANGUARD_CHANCE:
 		return null
-	var used := berths().values()
+	var used := berths()
+	if not SupportShip.flies() and SupportShip.is_ready():
+		used.erase(SupportShip.pilot().id)
 	var bays: Array = GameState.base_graph.nodes.values().filter(func(r): return not is_broken(r) \
-		and (r.id in used or (r.type == RoomData.RoomType.HANGAR and needs_robot_hangar())))
+		and (r.id in used.values() or (r.type == RoomData.RoomType.HANGAR and needs_robot_hangar())))
 	if bays.is_empty():
 		return null
 	var bay: RoomData = bays.pick_random()
 	var amount := roundi(lerpf(VANGUARD_DAMAGE.x, VANGUARD_DAMAGE.y, rolls[1]))
-	if GameState.robot.get_required_pilots() == 1 or used.filter(func(id): return hangar_error(GameState.base_graph.nodes.get(id)) == "").size() <= 1:
+	var crew := GameState.robot.assigned_pilots.filter(func(id): return hangar_error(GameState.base_graph.nodes.get(used.get(id, -1))) == "")
+	if bay.type != RoomData.RoomType.HANGAR_SUPPORTO and crew.size() <= 1:
 		amount = mini(amount, bay.shaft["hp"] - bay.shaft["max_hp"] / 4)
 	damage.damage_shaft(bay, amount)
 	return bay
@@ -333,15 +353,15 @@ static func convert_old_base() -> int:
 			level = maxi(level, room.level)
 	var added := 0
 	while ship_hangars().size() < GameState.robot.get_required_pilots():
-		if not _add_hangar(level):
+		if not add_free_hangar(RoomData.RoomType.HANGAR_NAVICELLA, level):
 			break
 		added += 1
 	return added
 
 
-static func _add_hangar(level: int) -> bool:
+## Costruisce un hangar gratis nel posto migliore che trova, già collegato e allacciato.
+static func add_free_hangar(type: RoomData.RoomType, level: int) -> bool:
 	var graph: BaseGraph = GameState.base_graph
-	var type := RoomData.RoomType.HANGAR_NAVICELLA
 	var homes: Array = graph.nodes.values().filter(func(r): return r.type in [RoomData.RoomType.ALLOGGI, RoomData.RoomType.HANGAR])
 	var best := BaseLayout.NO_CELL
 	var best_score := INF

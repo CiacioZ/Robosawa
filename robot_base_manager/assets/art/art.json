@@ -295,6 +295,15 @@
    ],
    "frames": 3,
    "note": "righe: una navicella per posto (come nella Sortita); colonne: ferma, due fotogrammi di fiamma"
+  },
+  "support_ship": {
+   "image": "base/terreno/navicella_supporto.png",
+   "size": [
+    48,
+    48
+   ],
+   "frames": 3,
+   "note": "ferma nel suo hangar, due fotogrammi di fiamma"
   }
  },
  "rooms": {
@@ -1116,6 +1125,121 @@
    ],
    "robot": "base/stanze/hangar_robot.png"
   },
+  "HANGAR_NAVICELLA": {
+   "frames": 8,
+   "fps": 8,
+   "image": "base/stanze/hangar_navicella.png",
+   "varianti": 1,
+   "lights": [
+    [
+     [
+      88,
+      14,
+      34,
+      "#ffe2b0",
+      "lampada"
+     ]
+    ]
+   ],
+   "spots": [
+    {
+     "x": 74,
+     "y": 47,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 60,
+     "y": 48,
+     "face": -1,
+     "pose": "chiave"
+    },
+    {
+     "x": 98,
+     "y": 48,
+     "face": 1,
+     "pose": "cartella"
+    },
+    {
+     "x": 84,
+     "y": 48,
+     "face": 1,
+     "pose": "chiave"
+    },
+    {
+     "x": 106,
+     "y": 48,
+     "face": -1,
+     "pose": "cartella"
+    }
+   ],
+   "walk": [
+    58,
+    102,
+    48
+   ]
+  },
+  "HANGAR_SUPPORTO": {
+   "frames": 8,
+   "fps": 8,
+   "image": "base/stanze/hangar_supporto.png",
+   "varianti": 1,
+   "lights": [
+    [
+     [
+      84,
+      14,
+      34,
+      "#ffe2b0",
+      "lampada"
+     ],
+     [
+      67,
+      36,
+      20,
+      "#3ce0c0",
+      "schermo"
+     ]
+    ]
+   ],
+   "spots": [
+    {
+     "x": 67,
+     "y": 47,
+     "face": 1,
+     "pose": "pc"
+    },
+    {
+     "x": 80,
+     "y": 48,
+     "face": 1,
+     "pose": "cartella"
+    },
+    {
+     "x": 98,
+     "y": 48,
+     "face": -1,
+     "pose": "cartella"
+    },
+    {
+     "x": 60,
+     "y": 48,
+     "face": -1,
+     "pose": "chiave"
+    },
+    {
+     "x": 90,
+     "y": 48,
+     "face": 1,
+     "pose": "chiave"
+    }
+   ],
+   "walk": [
+    58,
+    106,
+    48
+   ]
+  },
   "INFERMERIA": {
    "frames": 8,
    "fps": 8,
@@ -1568,60 +1692,6 @@
    "walk": [
     10,
     45,
-    48
-   ]
-  },
-  "HANGAR_NAVICELLA": {
-   "frames": 8,
-   "fps": 8,
-   "image": "base/stanze/hangar_navicella.png",
-   "varianti": 1,
-   "lights": [
-    [
-     [
-      88,
-      14,
-      34,
-      "#ffe2b0",
-      "lampada"
-     ]
-    ]
-   ],
-   "spots": [
-    {
-     "x": 74,
-     "y": 47,
-     "face": 1,
-     "pose": "pc"
-    },
-    {
-     "x": 60,
-     "y": 48,
-     "face": -1,
-     "pose": "chiave"
-    },
-    {
-     "x": 98,
-     "y": 48,
-     "face": 1,
-     "pose": "cartella"
-    },
-    {
-     "x": 84,
-     "y": 48,
-     "face": 1,
-     "pose": "chiave"
-    },
-    {
-     "x": 106,
-     "y": 48,
-     "face": -1,
-     "pose": "cartella"
-    }
-   ],
-   "walk": [
-    58,
-    102,
     48
    ]
   }
@@ -10529,6 +10599,15 @@
     "stelle_c": "combat/sortita/stelle_c.png",
     "luna": "combat/sortita/luna.png",
     "terra": "combat/sortita/terra.png"
+   },
+   "supporto": {
+    "image": "combat/sortita/navicella_supporto.png",
+    "size": [
+     64,
+     56
+    ],
+    "frames": 8,
+    "note": "8 fotogrammi di volo, poi il relitto"
    }
   },
   "boss": {
@@ -16286,6 +16365,15 @@
       40
      ],
      "frames": 8
+    },
+    "spadone": {
+     "image": "combat/effetti/spadone.png",
+     "size": [
+      48,
+      118
+     ],
+     "frames": 1,
+     "note": "l'Arma a Chiamata, con la punta in giù"
     }
    },
    "sfondo": {
@@ -16327,8 +16415,24 @@
      "ignoto",
      "sbarramento",
      "concentra_fuoco",
-     "ritirata"
+     "ritirata",
+     "refrigerante",
+     "piastre",
+     "caricatore"
     ]
+   },
+   "supporto": {
+    "image": "combat/navicella_supporto_fianco.png",
+    "size": [
+     128,
+     72
+    ],
+    "frames": 4,
+    "anchor": [
+     66,
+     34
+    ],
+    "note": "di fianco, verso destra: Aggancio del Modulare e carichi contro il Boss"
    }
   },
   "docking": {

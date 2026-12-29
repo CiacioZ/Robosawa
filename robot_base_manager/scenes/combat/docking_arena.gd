@@ -70,8 +70,8 @@ func _to_field(p: Vector2) -> Vector2:
 
 
 ## Angolo (radianti) e forza (0-1) di un lancio verso il punto del mouse.
-static func aim_from(target: Vector2) -> Vector2:
-	var d := target - BuildUpGame.LAUNCHER
+static func aim_from(target: Vector2, from := BuildUpGame.CATAPULT_AT) -> Vector2:
+	var d := target - from
 	var angle := atan2(-d.y, d.x)
 	var power := clampf(d.length() / 0.9, 0.0, 1.0)
 	return Vector2(angle, power)
@@ -133,6 +133,6 @@ func _draw_plain() -> void:
 			_overlay.draw_circle(at, 16.0, Color.SEA_GREEN if game.in_band(i) else Color.TOMATO)
 			write(game.names[i], Vector2(at.x, size.y - 12.0), 14, Color.WHITE)
 	elif game is BuildUpGame:
-		_overlay.draw_circle(game.robot_pos() * size, BuildUpGame.HIT_RADIUS * size.y, Color(1, 1, 1, 0.3))
+		_overlay.draw_circle(game.robot_pos() * size, game.hit_radius * size.y, Color(1, 1, 1, 0.3))
 		if not game.projectile.is_empty():
 			_overlay.draw_circle(game.projectile["pos"] * size, 9.0, Color.SKY_BLUE)

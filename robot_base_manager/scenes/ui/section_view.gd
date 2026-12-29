@@ -67,6 +67,7 @@ const SHORT_NAMES := {
 	RoomData.RoomType.STABILIZZATORE: "Stabil.",
 	RoomData.RoomType.SALA_GIOCHI: "Giochi",
 	RoomData.RoomType.HANGAR_NAVICELLA: "Navicella",
+	RoomData.RoomType.HANGAR_SUPPORTO: "Supporto",
 	RoomData.RoomType.GIARDINO_ZEN: "Zen",
 	RoomData.RoomType.ADDESTRAMENTO: "Addestr.",
 }
@@ -642,6 +643,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 func _shaft_tooltip(room: RoomData) -> String:
 	var pilot := LaunchBays.pilot_of(room.id)
 	var text := "Pozzo di lancio %s · HP %d/%d" % ["dell'Hangar" if room.type == RoomData.RoomType.HANGAR else
+		"della navicella di supporto" if room.type == RoomData.RoomType.HANGAR_SUPPORTO else
 		"di %s" % pilot.name if pilot != null else "di un hangar", room.shaft["hp"], room.shaft["max_hp"]]
 	if room.shaft["hp"] <= 0:
 		return text + "\nCROLLATO: di qui non si parte finché un Manutentore non lo sgombera"

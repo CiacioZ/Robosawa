@@ -104,8 +104,11 @@ func _outburst(s: StaffData, roll: float) -> String:
 		Outburst.ABBANDONO:
 			if s.assigned_room_id != -1 and _staff_manager != null:
 				var keep_robot := s.assigned_to_robot
+				var keep_support := SupportShip.is_pilot(s)
 				_staff_manager.unassign(s)
-				if keep_robot:
+				if keep_support:
+					_staff_manager.assign_to_support(s)
+				elif keep_robot:
 					_staff_manager.assign_to_robot(s)
 			return "%s impazzisce e abbandona il suo posto" % s.name
 		_:

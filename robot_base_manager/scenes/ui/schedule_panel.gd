@@ -248,7 +248,7 @@ func _person_box() -> Control:
 	var post: RoomData = GameState.base_graph.nodes.get(person.post_room_id)
 	var where := Label.new()
 	where.text = "%s · %s" % [StaffRules.ROLE_NAMES[person.role], StaffRules.room_name(post.type) if post != null else
-		"sul Robot" if person.assigned_to_robot else "senza un posto: riposa finché non gli dai qualcosa da fare"]
+		("sulla navicella di supporto" if SupportShip.is_pilot(person) else "sul Robot") if person.assigned_to_robot else "senza un posto: riposa finché non gli dai qualcosa da fare"]
 	facts.add_child(where)
 	var shifts := HBoxContainer.new()
 	facts.add_child(shifts)

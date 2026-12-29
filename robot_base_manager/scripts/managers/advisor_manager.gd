@@ -88,6 +88,13 @@ func _advice() -> Array:
 		{ "id": "addestramento", "title": "Le abilità si possono migliorare", "page": "orari",
 			"when": func(): return FightPlan.fights_fought() >= 3 and res["fondi"] >= 100 and res["leghe"] >= 80 and not _has(RoomData.RoomType.ADDESTRAMENTO),
 			"text": "Costruisci la stanza Addestramento: Piloti, tecnici e guardie ci andranno qualche ora al giorno e diventeranno più bravi. Un Pilota migliore fa più danni, un Manutentore migliore fa rendere di più la sua stanza." },
+		{ "id": "supporto", "title": "Un aiuto contro il Boss", "page": "supporto",
+			"when": func(): return LaunchBays.required and FightPlan.fights_fought() >= 4 and res["fondi"] >= 140 and res["leghe"] >= 90 and SupportShip.hangar() == null,
+			"text": "Con un Hangar Supporto e un Pilota in più hai la navicella di supporto: contro il Boss porta al Robot refrigerante, piastre e munizioni, preparati in Officina.%s Serve una colonna libera fino in superficie, per il pozzo: se non c'è, tocca spostare una stanza." % (
+				" E lancia braccia e gambe da vicino, anche quando l'attacco è lontano dalla base." if SupportShip.is_modular() else "") },
+		{ "id": "supporto_pilota", "title": "La navicella di supporto è ferma", "page": "supporto",
+			"when": func(): return SupportShip.hangar() != null and SupportShip.pilot() == null,
+			"text": "Ha l'hangar ma nessuno che la guidi. Assumi un Pilota in più, poi affidagliela dal pannello «🤖 Robot»: non deve essere uno di quelli del Robot." },
 		{ "id": "dati_fermi", "title": "Hai Dati da spendere", "page": "dati",
 			"when": func(): return res["dati"] >= 80 and GameState.techs.is_empty() and GameState.research.is_empty(),
 			"text": "Apri 🔬 Ricerca e avvia una tecnologia: resta per tutta la partita. Il Laboratorio che ci lavora intanto non produce Dati." },

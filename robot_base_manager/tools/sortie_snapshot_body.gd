@@ -139,7 +139,7 @@ static func play_docking(view: Control) -> void:
 		var closest := 9.0
 		for a in range(20, 88, 3):
 			for power in range(4, 21):
-				var pos := BuildUpGame.LAUNCHER
+				var pos: Vector2 = view.game.launcher
 				var vel := BuildUpGame.launch_velocity(deg_to_rad(a), power / 20.0)
 				var dt := 0.03
 				for k in 60:
@@ -149,7 +149,7 @@ static func play_docking(view: Control) -> void:
 					if pos.distance_to(robot) < closest:
 						closest = pos.distance_to(robot)
 						best = Vector2(deg_to_rad(a), power / 20.0)
-		view.arena.mouse = BuildUpGame.LAUNCHER + Vector2(cos(best.x), -sin(best.x)) * best.y * 0.9
+		view.arena.mouse = view.game.launcher + Vector2(cos(best.x), -sin(best.x)) * best.y * 0.9
 		if g._wait > 1.0:
 			g.launch(best.x, best.y)
 

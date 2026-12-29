@@ -22,7 +22,7 @@ const WEAPONS := {
 		"desc": "Tieni premuto per caricare e lascia al momento giusto. Taglia gli artigli." },
 	"arma_a_chiamata": { "name": "Arma a Chiamata", "test": "carica", "heat": 0, "wait": 0, "power": 1.0,
 		"parts": { "testa": 1.1, "corpo": 1.1, "braccia": 1.1, "gambe": 1.1 }, "best": "",
-		"desc": "La base lancia l'arma al Robot. Una volta sola, fortissima ovunque." },
+		"desc": "L'ha portata la navicella di supporto. Una volta sola, fortissima ovunque." },
 }
 ## Le quattro armi di sempre: una è il punto debole del mostro, un'altra gli fa poco.
 const BASE_WEAPONS := ["maglio_perforante", "attacco_combinato", "salva_missili", "lama_stellare"]

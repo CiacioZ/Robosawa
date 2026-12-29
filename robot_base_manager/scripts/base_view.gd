@@ -11,6 +11,7 @@ const BUILD_TYPES := {
 	"generator": RoomData.RoomType.GENERATORE,
 	"hangar": RoomData.RoomType.HANGAR,
 	"ship_hangar": RoomData.RoomType.HANGAR_NAVICELLA,
+	"support_hangar": RoomData.RoomType.HANGAR_SUPPORTO,
 	"quarters": RoomData.RoomType.ALLOGGI,
 	"workshop": RoomData.RoomType.OFFICINA,
 	"foundry": RoomData.RoomType.FONDERIA,
@@ -179,6 +180,7 @@ func _ready() -> void:
 	# L'Hangar grande serve solo al Titano: gli altri Robot si formano in volo
 	%BuildPanel/Grid/BuildHangar.visible = LaunchBays.needs_robot_hangar()
 	%BuildPanel/Grid/BuildShipHangar.pressed.connect(func(): _build_room("ship_hangar"))
+	%BuildPanel/Grid/BuildSupportHangar.pressed.connect(func(): _build_room("support_hangar"))
 	%BuildPanel/Grid/BuildQuarters.pressed.connect(func(): _build_room("quarters"))
 	%BuildPanel/Grid/BuildWorkshop.pressed.connect(func(): _build_room("workshop"))
 	%BuildPanel/Grid/BuildFoundry.pressed.connect(func(): _build_room("foundry"))
@@ -549,11 +551,16 @@ func _connect_signals() -> void:
 	staff_panel.recruit_requested.connect(_on_recruit)
 	staff_panel.assign_room_requested.connect(_on_assign_room)
 	staff_panel.assign_robot_requested.connect(_on_assign_robot)
+	staff_panel.assign_support_requested.connect(_on_assign_support)
+	resource_manager.load_ready.connect(func(id):
+		_log_event("🚀 %s pronto: l'Officina l'ha caricato sulla navicella di supporto." % SupportShip.load_name(id)
+			if SupportShip.slots().any(func(s): return s["id"] == id and s["ready"]) else "🚀 %s pronto, in magazzino." % SupportShip.load_name(id)))
 	staff_panel.unassign_requested.connect(func(s): staff_manager.unassign(s))
 	section_view.assign_cancelled.connect(_cancel_assigning)
 	GameState.staff_changed.connect(_update_assign_targets)
 	robot_panel.upgrade_requested.connect(_on_upgrade_robot)
 	robot_panel.launch_requested.connect(_on_launch)
+	robot_panel.support_pilot_chosen.connect(_on_assign_support)
 	staff_panel.schedule_requested.connect(open_schedule)
 	hud.schedule_requested.connect(open_schedule)
 	robot_panel.resource_manager = resource_manager
@@ -608,6 +615,7 @@ func _connect_signals() -> void:
 ## Pulsanti di costruzione nel pannello → chiave di BUILD_TYPES
 const _BUILD_BUTTONS := {
 	"BuildLab": "lab", "BuildGenerator": "generator", "BuildHangar": "hangar", "BuildShipHangar": "ship_hangar",
+	"BuildSupportHangar": "support_hangar",
 	"BuildQuarters": "quarters", "BuildWorkshop": "workshop", "BuildFoundry": "foundry", "BuildRadar": "radar", "BuildGuardhouse": "guardhouse",
 	"BuildTraining": "training", "BuildBar": "bar",
 	"BuildInfirmary": "infirmary", "BuildLibrary": "library", "BuildGameRoom": "game_room",
@@ -808,7 +816,7 @@ func _build_defense(kind: String, cell: Vector2i) -> void:
 ## Pulsante di costruzione: entra in modalità costruzione, poi si sceglie il posto nella sezione.
 func _build_room(type: String) -> void:
 	var room_type: RoomData.RoomType = BUILD_TYPES[type]
-	if room_type != RoomData.RoomType.HANGAR_NAVICELLA and not error_handler.check_room_limit(LaunchBays.counted_rooms()):
+	if room_type not in LaunchBays.SHIP_BAYS and not error_handler.check_room_limit(LaunchBays.counted_rooms()):
 		return
 	if not error_handler.check_room_resources(room_type):
 		return
@@ -822,7 +830,7 @@ func _build_room(type: String) -> void:
 
 ## Costruisce la stanza nella casella scelta (angolo in alto a sinistra).
 func _place_room(room_type: RoomData.RoomType, cell: Vector2i) -> void:
-	if room_type != RoomData.RoomType.HANGAR_NAVICELLA and not error_handler.check_room_limit(LaunchBays.counted_rooms()):
+	if room_type not in LaunchBays.SHIP_BAYS and not error_handler.check_room_limit(LaunchBays.counted_rooms()):
 		return
 	var error := BaseLayout.placement_error(room_type, cell)
 	if error != "":
@@ -1045,6 +1053,16 @@ func _on_assign_robot(staff: StaffData) -> void:
 		Audio.say(staff, "pronto", 0.35)
 
 
+func _on_assign_support(staff: StaffData) -> void:
+	if _assigning == staff:
+		_stop_assigning()
+	if staff_manager.assign_to_support(staff):
+		Audio.play("assegna")
+		Audio.say(staff, "pronto", 0.35)
+	else:
+		_refuse("Alla navicella di supporto serve il suo hangar")
+
+
 ## Ogni ciclo di produzione è un ciclo di lavoro per il personale assegnato.
 func _on_work_cycle() -> void:
 	advisor.grid = _last_grid_report
@@ -1100,7 +1118,9 @@ func _on_launch() -> void:
 			return
 	if not error_handler.check_combat_pilots(GameState.robot.assigned_pilots.size(), GameState.robot.get_required_pilots()):
 		return
-	if not error_handler.check_launch_crew(CombatManager.count_launch_technicians(), GameState.robot.get_required_support()):
+	# I pezzi del Modulare li può portare la navicella di supporto: allora la catapulta non serve
+	if SupportShip.launcher() != SupportShip.SHIP and not error_handler.check_launch_crew(CombatManager.count_launch_technicians(),
+			GameState.robot.get_required_support()):
 		return
 	if LaunchBays.needs_robot_hangar():
 		if not error_handler.check_launch_path(GameState.base_graph):
@@ -1234,6 +1254,11 @@ func _launch_with_scramble() -> void:
 			message += "Robot freddo: scudi al 50%%, armi scariche nei primi %d turni." % CombatManager.COLD_TURNS
 	if not late.is_empty():
 		message += " Pozzo di lancio rovinato: %s." % ", ".join(late.map(func(p): return "%s arriva %d s dopo" % [p["name"], int(p["late"])]))
+	var support: Dictionary = scramble["support"]
+	if SupportShip.flies() and support["grounded"] == "" and support["late"] >= 1.0:
+		message += " La navicella di supporto arriva %d s dopo." % ceili(support["late"])
+	elif SupportShip.is_ready() and support["grounded"] != "":
+		message += " La navicella di supporto resta a terra: %s." % support["grounded"]
 	combat_manager.scramble_message = message
 	_log_event(message)
 	# Ultimo salvataggio prima dello scontro (durante il combattimento non si salva)
@@ -1243,10 +1268,10 @@ func _launch_with_scramble() -> void:
 	Audio.play("lancio")
 	Audio.say(_lead_pilot(), "urlo", 0.7)
 	if UiSettings.farewells_enabled() and is_visible_in_tree() and LaunchBays.required:
-		await _play_launch(scramble["pilots"])
+		await _play_launch(scramble["pilots"] + ([support] if SupportShip.flies() else []))
 		if not is_inside_tree():
 			return
-	combat_manager.start_combat(zone, scramble["pilots"])
+	combat_manager.start_combat(zone, scramble["pilots"], support)
 
 
 ## Il nemico arriva alla base: colpisce una stanza a caso o, più in vista, il portello di un hangar.
@@ -1270,6 +1295,7 @@ func _enemy_strike(damage: int) -> String:
 func _shaft_name(room: RoomData) -> String:
 	var pilot := LaunchBays.pilot_of(room.id)
 	return "il pozzo di lancio %s" % ("dell'Hangar" if room.type == RoomData.RoomType.HANGAR else
+		"della navicella di supporto" if room.type == RoomData.RoomType.HANGAR_SUPPORTO else
 		"di %s" % pilot.name if pilot != null else "di un hangar")
 
 
@@ -1398,12 +1424,13 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	_robot_was_damaged = GameState.robot.is_damaged()
 	GameState.resources_changed.emit()
 	sanity_manager.on_combat_ended(victory)
-	wellbeing_manager.on_combat_ended(victory, combat_manager.navicelle)
-	var crew: Array = combat_manager.navicelle.map(func(n): return n["pilot"])
+	wellbeing_manager.on_combat_ended(victory, combat_manager.all_ships())
+	var crew: Array = combat_manager.all_ships().map(func(n): return n["pilot"])
 	RelationsManager.on_combat_ended(victory, crew)
 	LoyaltyManager.on_combat_ended(victory, crew)
 	var veterans: Array = crew.map(func(p): return p.gain_experience(victory)).filter(func(t): return t != "")
-	var aftermath := trauma_manager.on_combat_ended(victory, combat_manager.navicelle)
+	var aftermath := trauma_manager.on_combat_ended(victory, combat_manager.all_ships())
+	GameState.support["launcher"] = ""       # la scelta del Modulare vale per un attacco
 	GameState.staff_changed.emit()
 	# Mappa del mondo: Panico e bonus della regione difesa, missione ONU
 	var home_attack := WorldManager.is_home_attack()
@@ -1426,6 +1453,7 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 		notes.append("Piloti feriti: %s." % ", ".join(injured.map(func(s): return s.name)))
 	if not veterans.is_empty():
 		notes.append("; ".join(veterans) + ".")
+	notes.append(_support_text())
 	# Conseguenze dei crolli (Berserk che continua a combattere, Catatonia)
 	notes.append(" ".join(aftermath))
 	# Nemesi: i Viaggiatori hanno colpito la base, lo Sciame ha deposto le uova
@@ -1473,6 +1501,17 @@ func _robot_damage_text() -> String:
 	if resource_manager.repair_workshops().is_empty():
 		return text + "serve un'Officina accesa e alimentata per ripararlo."
 	return text + "l'Officina lo sta riparando."
+
+
+## Com'è andata alla navicella di supporto, se è caduta.
+func _support_text() -> String:
+	var support: Dictionary = combat_manager.support
+	if support.is_empty() or support["hp"] > 0:
+		return ""
+	var lost: Array = support.get("lost_loads", []).map(func(id): return SupportShip.load_name(id))
+	if combat_manager.pieces_sunk > 0:
+		lost.append("braccia e gambe del Modulare")
+	return "🚀 Navicella di supporto abbattuta%s. %s è in salvo." % [", persi: %s" % ", ".join(lost) if not lost.is_empty() else "", support["pilot"].name]
 
 
 ## A ogni ciclo: annuncia la fine della riparazione del Robot.
@@ -2509,7 +2548,7 @@ const _ROOM_EFFECTS := {
 	RoomData.RoomType.BIBLIOTECA: "Ricreazione: −3 Stress e −1 Stanchezza all'ora, senza controindicazioni",
 	RoomData.RoomType.SALA_GIOCHI: "Ricreazione: −3 Stress all'ora, +1 Armonia con 2 o più persone · +1 Stanchezza, gli incompatibili litigano",
 	RoomData.RoomType.GIARDINO_ZEN: "Ricreazione: −2 Stress e −2 Stanchezza all'ora, attenua i traumi · solo 2 persone per livello",
-	RoomData.RoomType.OFFICINA: "Ripara il Robot, un elemento per volta: ogni Tecnico Hangar di turno ne prende uno e gli ridà %d HP all'ora per livello (di più se è bravo in Meccanica), 1⚙️ ogni %d HP. Con più Tecnici si riparano più elementi insieme" % [
+	RoomData.RoomType.OFFICINA: "Ripara il Robot, un elemento per volta: ogni Tecnico Hangar di turno ne prende uno e gli ridà %d HP all'ora per livello (di più se è bravo in Meccanica), 1⚙️ ogni %d HP. Con più Tecnici si riparano più elementi insieme. Prepara anche i carichi della navicella di supporto" % [
 		int(ResourceManager.REPAIR_HP_PER_LEVEL), int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
 	RoomData.RoomType.FONDERIA: "Trasforma l'Energia in Leghe",
 	RoomData.RoomType.RADAR: "Rapporto d'intelligence (nel pannello del Robot), solo se acceso e alimentato\n" + EnemyManager.RADAR_HELP,

@@ -68,6 +68,13 @@ func set_combat_manager(cm: CombatManager) -> void:
 	help_label.text = HELP[GameState.robot_archetype]
 	if game is BuildUpGame:
 		help_label.text = help_label.text % cm.piece_cost()
+		title_label.text = launch_title(cm)
+		if game.from_ship:
+			help_label.text += " Il primo che manchi, la navicella lo riprende."
+		elif game.far:
+			help_label.text += " Siamo lontani: il campo è più stretto e la mira si vede meno."
+		if cm.pieces_sunk > 0:
+			help_label.text += " La navicella di supporto è caduta coi suoi pezzi: ne partono altri dalla base."
 	_refresh()
 	auto_button.get_parent().add_child(PhaseBriefing.make_help_button(
 		func(): briefing.show_phase(CombatBriefings.AGGANCIO, combat_manager, true)))
@@ -75,6 +82,13 @@ func set_combat_manager(cm: CombatManager) -> void:
 	# Negli scontri rapidi si va subito al sodo: le istruzioni restano nel pulsante
 	if cm.plan == null or not cm.plan.quick:
 		briefing.show_phase(CombatBriefings.AGGANCIO, cm)
+
+
+## Il Modulare: da dove arrivano i pezzi.
+static func launch_title(cm: CombatManager) -> String:
+	if cm.launcher == SupportShip.SHIP:
+		return "AGGANCIO — Braccia e gambe dalla navicella di supporto"
+	return "AGGANCIO — Lancio lungo dalla catapulta" if SupportShip.is_far() else TITLES[GameData.RobotArchetype.MODULARE_MAGNETICO]
 
 
 ## Il minigioco dell'archetipo, preparato con chi vi partecipa.
@@ -89,10 +103,13 @@ static func create_game(cm: CombatManager, rng: RandomNumberGenerator) -> RefCou
 			var technicians := []
 			for s in GameState.staff:
 				var room: RoomData = GameState.base_graph.nodes.get(s.assigned_room_id)
-				if s.role == StaffData.Role.TECNICO_HANGAR and LaunchBays.is_hangar(room):
+				if s.role == StaffData.Role.TECNICO_HANGAR and LaunchBays.launches_pieces(room):
 					technicians.append(s)
 			var build := BuildUpGame.new()
-			build.setup(technicians, rng)
+			if cm.launcher == SupportShip.SHIP:
+				build.setup_ship(cm.support["pilot"], rng)
+			else:
+				build.setup(technicians, rng, SupportShip.is_far())
 			return build
 	var dock := DockingGame.new()
 	dock.setup(pilots[0] if not pilots.is_empty() else null, cm.launched_cold, rng)
@@ -132,7 +149,7 @@ func _main_action() -> void:
 	elif game is SyncGame:
 		game.push(_farthest_ring(game))
 	elif game is BuildUpGame and arena.mouse.x >= 0.0:
-		var aim := DockingArena.aim_from(arena.mouse)
+		var aim := DockingArena.aim_from(arena.mouse, game.launcher)
 		game.launch(aim.x, aim.y)
 	_refresh()
 
@@ -195,7 +212,7 @@ func _on_arena_clicked(pos: Vector2) -> void:
 	elif game is SyncGame:
 		game.push(clampi(int(pos.x * game.values.size()), 0, game.values.size() - 1))
 	elif game is BuildUpGame:
-		var aim := DockingArena.aim_from(pos)
+		var aim := DockingArena.aim_from(pos, game.launcher)
 		game.launch(aim.x, aim.y)
 	_refresh()
 
@@ -236,7 +253,7 @@ func _projected() -> Dictionary:
 		var now: float = clampf(1.0 - absf(game.pilder.x - game.port_x()) / (3.0 * game.tolerance), 0.0, 1.0)
 		return { "attacco": now, "difesa": now, "velocita": 0.5 }
 	if game is SyncGame and game.time <= 0.0:
-		return CombatManager.auto_docking_result()
+		return _average()
 	return game.result()
 
 
@@ -247,4 +264,9 @@ func _finish() -> void:
 
 func _auto() -> void:
 	if combat_manager != null:
-		combat_manager.finish_docking(CombatManager.auto_docking_result())
+		combat_manager.finish_docking(_average())
+
+
+## Quello che verrebbe fuori col Pilota automatico.
+func _average() -> Dictionary:
+	return CombatManager.auto_docking_result(combat_manager.launcher, SupportShip.is_far())

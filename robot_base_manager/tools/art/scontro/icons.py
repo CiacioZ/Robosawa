@@ -87,10 +87,26 @@ def back():
     m=I(); m.group(); P=[(8,-7.6),(8.6,0),(4.6,4.6),(-3,4.8)]
     for a,b in zip(P[:-1],P[1:]): m.limb((*a,0),(*b,0),2.1,2.1,'cyan',k=0.6)
     m.limb((-3,4.8,0),(-7.6,4.8,0),2.1,2.1,'cyan',k=0.3); m.limb((-8.4,4.8,0),(-3.4,9.8,0),1.9,1.9,'cyan',k=0.3); m.limb((-8.4,4.8,0),(-3.4,-0.2,0),1.9,1.9,'cyan',k=0.3); return m,0,1,(0,0)
-SET=[('maglio_perforante',fist),('attacco_combinato',ray),('difesa_totale',lambda:shield('cream','navy','gem')),('colpo_finale',sunny),('aggancio_magnetico',magnet),('salto_temporale',glass),('arma_a_chiamata',sat),
- ('scudo',shield),('evasione',dash),('affondo',swords),('ripara',wrench),('energia',bolt),('carica',claw),('raffica',shots),('guardia',lambda:shield('shadow','claw',None)),('accumulo',swirl),('devastante',skull),('ignoto',ask),('sbarramento',missiles),('concentra_fuoco',cross),('ritirata',back)]
+def spadone():
+    m=I(); R=rz(-40); m.group().box(R@tr(0,4.2,0),2.9,8.6,1.0,'steel',r=0.3,tx=0.72,pat=grooves([(0,0)],0.5,-0.4)); m.group().box(R@tr(0,-5.2,0.4),6.0,1.5,1.9,'gold',r=0.6); m.group().ell(R@tr(0,-5.2,2.2),1.5,1.5,1.0,'core'); m.group().box(R@tr(0,-8.8,0),1.3,3.0,1.3,'red',r=0.5); m.group().ell(R@tr(0,-12.0,0),1.8,1.6,1.8,'gold')
+    return m,0,1,(0,0)
+def freddo():
+    m=I(); m.group().cyl(tr(0,-1.6,0),6.4,7.2,'cyan',b=1.8); m.group().cyl(tr(0,-8.6,0),6.9,1.3,'steel',b=0.4); m.group().cyl(tr(0,5.4,0),6.9,1.0,'steel',b=0.4); m.group().cyl(tr(0,8.6,0),2.5,2.2,'steel',b=0.5); m.group().limb((-3.6,10.6,0),(3.6,10.6,0),1.1,1.1,'red')
+    for a in(0,60,120): m.group().limb(np.array([4.1*np.sin(np.radians(a)),-1.8+4.1*np.cos(np.radians(a)),6.6]),np.array([-4.1*np.sin(np.radians(a)),-1.8-4.1*np.cos(np.radians(a)),6.6]),0.85,0.85,'cream')
+    return m,0,0.98,(0,0)
+def piastre():
+    m=I()
+    for k,(x,y,c) in enumerate(((3.4,5.0,'navy'),(0.2,0.6,'steel'),(-3.0,-4.2,'cream'))): m.group().box(tr(x,y,k*3.0),7.6,5.0,0.9,c,r=1.0); [m.group().ell(tr(x+sx*5.6,y+sy*3.2,k*3.0+1.2),0.9,0.9,0.6,'gold') for sx in(-1,1) for sy in(-1,1)]
+    m.group().box(tr(-3.0,-4.2,7.4),1.1,2.9,0.5,'red',r=0.2); m.group().box(tr(-3.0,-4.2,7.4),2.9,1.1,0.5,'red',r=0.2); return m,0,0.96,(0,0)
+def caricatore():
+    m=I(); m.group().box(tr(0,-4.4,0),9.2,5.4,4,'navy',r=1.0,pat=grooves([(0,-4.6),(0,4.6)],0.5,-0.3)); m.group().box(tr(0,-4.4,3.6),3.0,2.4,1.0,'gold',r=0.5)
+    for x in(-6.2,-2.1,2.1,6.2): m.group().cyl(tr(x,3.0,0),1.75,3.4,'gold',b=0.3); m.group().limb((x,6.0,0),(x,9.8,0),1.75,0.4,'red')
+    return m,0,0.98,(0,0)
+SET=[('maglio_perforante',fist),('attacco_combinato',ray),('difesa_totale',lambda:shield('cream','navy','gem')),('colpo_finale',sunny),('aggancio_magnetico',magnet),('salto_temporale',glass),('arma_a_chiamata',spadone),
+ ('scudo',shield),('evasione',dash),('affondo',swords),('ripara',wrench),('energia',bolt),('carica',claw),('raffica',shots),('guardia',lambda:shield('shadow','claw',None)),('accumulo',swirl),('devastante',skull),('ignoto',ask),('sbarramento',missiles),('concentra_fuoco',cross),('ritirata',back),('refrigerante',freddo),('piastre',piastre),('caricatore',caricatore)]
 if __name__=='__main__':
     import json; S=24; s=Image.new('RGBA',(S*len(SET),S))
     for i,(n,f) in enumerate(SET):
         m,v,z,o=f(); s.paste(Image.fromarray(render(m,M,S,S,(12+o[0],12-o[1]),v,zoom=z*0.94,pitch=0,rim=0.7)),(i*S,0))
     s.resize((s.width*2,S*2),0).save('out/icone_scontro.png'); json.dump([n for n,_ in SET],open('out/icone.json','w'))
+    b=Image.new('RGBA',s.size,(26,51,71,255)); b.alpha_composite(s); b.resize((b.width*4,b.height*4),0).save('/tmp/ic.png')

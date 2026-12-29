@@ -57,6 +57,8 @@ var unpaid_rooms: Array[int] = []
 var robot_away := false
 ## HP riparati e Leghe spese nell'ultimo ciclo (per l'interfaccia)
 var last_repair := { "hp": 0, "leghe": 0.0 }
+## Un carico della navicella di supporto è pronto (SupportShip.LOADS)
+signal load_ready(id: String)
 
 
 func _process(delta: float) -> void:
@@ -166,8 +168,11 @@ func _produce_all_rooms() -> void:
 		last_upkeep += upkeep
 		_note("energia", "Consumo delle stanze", -upkeep)
 
-	# Le Officine riparano il Robot danneggiato, prima che le altre stanze spendano le Leghe
+	# Le Officine riparano il Robot danneggiato e preparano i carichi della navicella di supporto,
+	# prima che le altre stanze spendano le Leghe
+	var loads := load_jobs()
 	_repair_robot()
+	_make_loads(loads)
 	for room_id in order:
 		var room: RoomData = graph.nodes[room_id]
 		if room.type == RoomData.RoomType.GENERATORE or not _is_working(room, room_id, energy_network):
@@ -206,12 +211,43 @@ func repair_rate(room_id: int) -> float:
 ## malridotto che nessun altro ha già preso: due persone vanno il doppio più in fretta, se ci sono
 ## due elementi da riparare. Ognuno fa REPAIR_HP_PER_LEVEL per livello della stanza, più la sua
 ## Meccanica, con i modificatori del lavoro (stato del personale, Armonia, caratteri, Automazione).
+## Chi sta preparando un carico della navicella di supporto (load_jobs) intanto non ripara.
 ## Ritorna [{ room, staff, element, rate }], con staff null se la stanza lavora da sola.
 func repair_jobs(workshops: Array = repair_workshops()) -> Array:
 	var jobs := []
 	var robot: RobotData = GameState.robot
 	if robot == null:
 		return jobs
+	var crew := workshop_crew(workshops)
+	if robot.is_damaged() and GameState.support["first"]:
+		crew = crew.slice(load_jobs(workshops).size())
+	var work := robot.damaged_elements() if robot.is_damaged() else robot.elements()
+	for i in mini(crew.size(), work.size()):
+		crew[i]["element"] = work[i]
+		jobs.append(crew[i])
+	return jobs
+
+
+## Chi prepara i carichi della navicella di supporto: con «prima i carichi» i più svelti, se no chi
+## non ha più niente da riparare. Un carico per volta ciascuno. Ritorna [{ room, staff, load, rate }].
+func load_jobs(workshops: Array = repair_workshops()) -> Array:
+	var jobs := []
+	var loads := SupportShip.to_make().filter(func(id): return GameState.support["work"].has(id) \
+		or GameState.resources["leghe"] >= SupportShip.LOADS[id]["metal"])
+	if loads.is_empty():
+		return jobs
+	var crew := workshop_crew(workshops)
+	var robot: RobotData = GameState.robot
+	if robot != null and robot.is_damaged() and not robot_away and not GameState.support["first"]:
+		crew = crew.slice(robot.damaged_elements().size())
+	for i in mini(crew.size(), loads.size()):
+		crew[i]["load"] = loads[i]
+		jobs.append(crew[i])
+	return jobs
+
+
+## Gli addetti delle Officine di turno adesso, dal più svelto: [{ room, staff, rate }].
+func workshop_crew(workshops: Array = repair_workshops()) -> Array:
 	var crew := []
 	for id: int in workshops:
 		var room: RoomData = GameState.base_graph.nodes[id]
@@ -224,11 +260,7 @@ func repair_jobs(workshops: Array = repair_workshops()) -> Array:
 				"rate": _apply_work_modifiers(rate * (1.0 + (s.stats.get("meccanica", 0) / REPAIR_MECHANICS_DIVISOR if s != null else 0.0)), id) })
 	crew = crew.filter(func(c): return c["rate"] > 0.0)
 	crew.sort_custom(func(x, y): return x["rate"] > y["rate"])
-	var work := robot.damaged_elements() if robot.is_damaged() else robot.elements()
-	for i in mini(crew.size(), work.size()):
-		crew[i]["element"] = work[i]
-		jobs.append(crew[i])
-	return jobs
+	return crew
 
 
 ## Bonus dei Tecnici Hangar assegnati all'Officina: somma della loro Meccanica / 10.
@@ -271,6 +303,28 @@ func _repair_robot() -> int:
 	last_repair["hp"] += total
 	last_repair["leghe"] += total * REPAIR_METAL_PER_HP
 	return total
+
+
+## Un'ora di lavoro sui carichi. Chi ne finisce uno comincia il prossimo che nessuno ha preso.
+func _make_loads(jobs: Array) -> void:
+	var taken := jobs.map(func(j): return j["load"])
+	for job: Dictionary in jobs:
+		var left := roundi(job["rate"])
+		var id: String = job["load"]
+		while left > 0 and id != "":
+			var done := SupportShip.prepare(id, left)
+			if done["metal"] > 0:
+				_note("leghe", "Carichi della navicella", -done["metal"])
+			if not done["done"]:
+				break
+			left = done["left"]
+			load_ready.emit(id)
+			id = ""
+			for other: String in SupportShip.to_make():
+				if other not in taken:
+					id = other
+					taken.append(other)
+					break
 
 
 ## Xeno-Biologia: il Robot organico si rigenera da solo, lentamente e gratis.

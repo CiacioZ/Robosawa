@@ -3,7 +3,7 @@ class_name RoomData
 extends Resource
 
 # Nuovi tipi sempre in coda: i salvataggi memorizzano il tipo come intero
-enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA, GUARDIOLA, ADDESTRAMENTO, HANGAR_NAVICELLA }
+enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA, GUARDIOLA, ADDESTRAMENTO, HANGAR_NAVICELLA, HANGAR_SUPPORTO }
 
 @export var id: int
 @export var type: RoomType
@@ -64,7 +64,8 @@ const BASE_COSTS := {
 	RoomType.FONDERIA: 15,
 	RoomType.GUARDIOLA: 15,
 	RoomType.ADDESTRAMENTO: 20,
-	RoomType.HANGAR_NAVICELLA: 15
+	RoomType.HANGAR_NAVICELLA: 15,
+	RoomType.HANGAR_SUPPORTO: 20
 }
 const FUNDS_COSTS := {
 	RoomType.GENERATORE: 15,
@@ -85,7 +86,8 @@ const FUNDS_COSTS := {
 	RoomType.FONDERIA: 20,
 	RoomType.GUARDIOLA: 25,
 	RoomType.ADDESTRAMENTO: 40,
-	RoomType.HANGAR_NAVICELLA: 10
+	RoomType.HANGAR_NAVICELLA: 10,
+	RoomType.HANGAR_SUPPORTO: 25
 }
 
 ## Larghezza in caselle nella vista in sezione (GDD §2, da 1 a 4)
@@ -108,18 +110,20 @@ const WIDTH := {
 	RoomType.FONDERIA: 3,
 	RoomType.GUARDIOLA: 2,
 	RoomType.ADDESTRAMENTO: 3,
-	RoomType.HANGAR_NAVICELLA: 2
+	RoomType.HANGAR_NAVICELLA: 2,
+	RoomType.HANGAR_SUPPORTO: 2
 }
 ## Livello massimo delle stanze che non arrivano a 5 (GDD §2.3: Radar Lv1-3)
 const MAX_LEVELS := {
 	RoomType.RADAR: 3,
-	RoomType.GUARDIOLA: 3
+	RoomType.GUARDIOLA: 3,
+	RoomType.HANGAR_SUPPORTO: 3
 }
 const DEFAULT_MAX_LEVEL := 5
 ## Altezza in piani: l'Hangar Verticale è la spina dorsale della base, le altre stanze stanno su un piano
 const HANGAR_HEIGHT := 3
-## Quello grande, del Robot, e quelli piccoli, uno per navicella
-const HANGARS := [RoomType.HANGAR, RoomType.HANGAR_NAVICELLA]
+## Quello grande, del Robot, quelli piccoli, uno per navicella, e quello della navicella di supporto
+const HANGARS := [RoomType.HANGAR, RoomType.HANGAR_NAVICELLA, RoomType.HANGAR_SUPPORTO]
 ## Demolire una stanza costa più che togliere un corridoio (2026-12-28): Fondi per chi la smonta,
 ## poche Leghe indietro e un paio di minuti di macerie
 const DEMOLITION_REFUND := 0.3   # frazione delle Leghe spese che si recupera
@@ -155,7 +159,8 @@ const LOAD_KW := {
 	RoomType.FONDERIA: 4.0,
 	RoomType.GUARDIOLA: 1.0,
 	RoomType.ADDESTRAMENTO: 2.0,
-	RoomType.HANGAR_NAVICELLA: 1.0
+	RoomType.HANGAR_NAVICELLA: 1.0,
+	RoomType.HANGAR_SUPPORTO: 1.0
 }
 ## Energia (⚡) che ogni stanza consuma a ciclo per kW di carico: le stanze più potenti
 ## costano di più. Generatori e Accumulatori non consumano.

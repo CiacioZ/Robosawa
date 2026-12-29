@@ -54,6 +54,8 @@ static func _sortita(cm: CombatManager) -> Dictionary:
 		tips.append("Magnetica: il tuo campo fa rimbalzare quasi un colpo su tre.")
 	elif GameState.energy_type == GameData.EnergyType.FOTONICA:
 		tips.append("Fotonica: ogni navicella parte già con uno scudo.")
+	if cm != null and cm.support_flying():
+		tips.append("In fondo vola la navicella di supporto: non spara, e se la abbattono si perde quello che porta. Il segnale rosso avvisa che le stanno mirando: mettiti in mezzo, o abbattili prima.")
 	if cm != null and cm.scramble_message != "":
 		tips.append("Questo lancio: " + cm.scramble_message)
 	return {
@@ -91,19 +93,24 @@ static func _aggancio(cm: CombatManager) -> Dictionary:
 				],
 			}
 		GameData.RobotArchetype.MODULARE_MAGNETICO:
+			var ship: bool = cm != null and cm.launcher == SupportShip.SHIP
+			var far: bool = not ship and SupportShip.is_far()
 			return {
-				"title": "FASE 2 — AGGANCIO: BRACCIA E GAMBE DALLA CATAPULTA",
-				"goal": "Il torso del Robot è sospeso in aria sul suo campo magnetico. Dalla catapulta dell'Hangar lancia braccia e gambe, una alla volta: chi entra nel campo, l'anello tratteggiato, scatta al suo posto. Le braccia danno Attacco, le gambe Difesa e Velocità contro il Boss.",
+				"title": "FASE 2 — AGGANCIO: BRACCIA E GAMBE DALLA %s" % ("NAVICELLA" if ship else "CATAPULTA"),
+				"goal": "Il torso del Robot è sospeso in aria sul suo campo magnetico. %s lancia braccia e gambe, una alla volta: chi entra nel campo, l'anello tratteggiato, scatta al suo posto. Le braccia danno Attacco, le gambe Difesa e Velocità contro il Boss.%s" % [
+					"Dalla navicella di supporto" if ship else "Dalla catapulta dell'Hangar",
+					" Questo attacco è lontano dalla base: il campo è più stretto e della traiettoria si vede poco." if far else ""],
 				"keys": [
-					["Mouse", "Mira: la direzione dalla catapulta al puntatore è l'angolo, la distanza è la forza. I puntini mostrano l'inizio della traiettoria."],
+					["Mouse", "Mira: la direzione dal lanciatore al puntatore è l'angolo, la distanza è la forza. I puntini mostrano l'inizio della traiettoria."],
 					["Clic o Spazio", "Lancia il pezzo."],
 				],
 				"tips": [
 					"Hai 12 secondi per ogni pezzo, poi è perso.",
 					"Il Robot si sposta: mira dove sarà quando il pezzo arriva.",
 					"Ogni pezzo mancato manca nello scontro e va ricostruito: %d Leghe a pezzo a questo livello." % (cm.piece_cost() if cm != null else CombatManager.PIECE_ALLOYS_BASE),
-					"Tecnici Hangar più precisi allungano la traiettoria mostrata.",
-					"«Automatico» chiude subito con il risultato medio (due pezzi persi su quattro).",
+					"Un Pilota di supporto con più Tecnica allunga la traiettoria mostrata." if ship else "Tecnici Hangar più precisi allungano la traiettoria mostrata.",
+				] + (["Il primo pezzo che manchi, la navicella lo riprende: lo puoi rilanciare."] if ship else []) + [
+					"«Automatico» chiude subito con il risultato medio (%s su quattro)." % ("un pezzo perso" if ship else "tre pezzi persi" if far else "due pezzi persi"),
 				],
 			}
 	return {
@@ -122,7 +129,7 @@ static func _aggancio(cm: CombatManager) -> Dictionary:
 	}
 
 
-static func _boss(_cm: CombatManager) -> Dictionary:
+static func _boss(cm: CombatManager) -> Dictionary:
 	var tips: Array[String] = [
 		"Ogni arma ha la sua prova di abilità e rende di più su certe parti (⬆). Usare la stessa due volte di fila rende poco: il mostro se l'aspetta.",
 		"Ogni mostro ha un punto debole e una resistenza, da scoprire provando. Quello che impari resta per tutta la partita; un Radar di livello 2 lo dice subito.",
@@ -142,8 +149,10 @@ static func _boss(_cm: CombatManager) -> Dictionary:
 		tips.append("Magnetica: Aggancio magnetico (20⚡), una volta per scontro.")
 	if QuantumManager.is_active():
 		tips.append("Quantistica: Salto temporale (20⚡), una volta per scontro: annulla l'ultimo colpo subito.")
-	if ResearchManager.has("arma_chiamata"):
-		tips.append("Arma a chiamata (30⚡), una volta per scontro.")
+	var aboard: Array = cm.support["loads"] if cm != null and cm.support_flying() else []
+	if not aboard.is_empty():
+		tips.append("La navicella di supporto ha a bordo: %s. Ne chiami uno per scambio, e il Robot attacca lo stesso." % ", ".join(
+			aboard.map(func(id): return SupportShip.load_name(id))))
 	if THESIS_CRISIS.has(GameState.energy_type):
 		tips.append("A volte scoppia un guasto: «Ripara» lo risolve al posto di un attacco. Quello della tua Tesi — " + THESIS_CRISIS[GameState.energy_type])
 	return {
@@ -157,7 +166,7 @@ static func _boss(_cm: CombatManager) -> Dictionary:
 			["↑", "In difesa: salta le onde sul terreno."],
 			["↓", "In difesa: abbassati sotto i colpi alti."],
 			["← →", "In difesa: spostati quando ti carica."],
-		],
+		] + ([["Q  W  E  R", "Chiama un carico della navicella di supporto."]] if not aboard.is_empty() else []),
 		"tips": tips,
 	}
 

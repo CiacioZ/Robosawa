@@ -196,6 +196,8 @@ func serialize_state() -> Dictionary:
 	for s in GameState.staff:
 		data["staff"].append(_serialize_staff(s))
 
+	data["support"] = GameState.support.duplicate(true)
+
 	# Robot
 	if GameState.robot != null:
 		data["robot"] = _serialize_robot(GameState.robot)
@@ -327,6 +329,8 @@ func deserialize_state(data: Dictionary) -> bool:
 	else:
 		GameState.robot = null
 
+	_deserialize_support(data.get("support", {}))
+
 	# Grafo base
 	var graph_data = data.get("base_graph", null)
 	if graph_data != null and graph_data is Dictionary:
@@ -344,6 +348,9 @@ func deserialize_state(data: Dictionary) -> bool:
 			if added > 0:
 				GameState.log_event("Ogni navicella ora ha il suo hangar, con un pozzo di lancio che sale in superficie. %s gratis: %s." % [
 					"Costruito" if added == 1 else "Costruiti", "1 hangar" if added == 1 else "%d hangar" % added])
+			# L'Arma a Chiamata ora la porta la navicella di supporto
+			if not data.has("support") and SupportShip.convert_old_base():
+				GameState.log_event("🚀 L'Arma a Chiamata ora la porta la navicella di supporto. Il suo hangar è costruito, gratis: affidale un Pilota in più dal pannello del Robot.")
 	else:
 		GameState.base_graph = BaseGraph.new()
 	# Prima degli orari lavoravano tutti insieme
@@ -370,6 +377,24 @@ func _refund_room_protections(graph_data: Dictionary) -> void:
 	GameState.resources["dati"] += dati
 	GameState.log_event("I fusibili ora si mettono sulle scatole dell'impianto (E), e gli UPS non servono più: ci sono gli Accumulatori. Quelli delle stanze sono rimborsati, +%d⚙️%s" % [
 		leghe, " +%d💾" % dati if dati > 0 else ""])
+
+
+## Navicella di supporto: in JSON i numeri tornano float.
+func _deserialize_support(data: Dictionary) -> void:
+	GameState.support = SupportShip.blank()
+	if data.is_empty():
+		return
+	GameState.support["pilot"] = int(data.get("pilot", -1))
+	for key: String in ["first", "fly"]:
+		GameState.support[key] = bool(data.get(key, GameState.support[key]))
+	GameState.support["launcher"] = str(data.get("launcher", ""))
+	var hold: Array = data.get("hold", [])
+	for i in mini(hold.size(), SupportShip.MAX_HOLD):
+		GameState.support["hold"][i] = str(hold[i]) if SupportShip.LOADS.has(str(hold[i])) else ""
+	for key: String in ["stock", "work"]:
+		for id: String in data.get(key, {}):
+			if SupportShip.LOADS.has(id):
+				GameState.support[key][id] = int(data[key][id])
 
 
 ## Mappa del mondo: in JSON i numeri tornano float, le liste vanno ricostruite.

@@ -81,6 +81,12 @@ const CORE := Vector2(220, 132)
 const CORE_HP := 34.0
 const MOTHER_SIZE := Vector2(440, 210)
 const MOTHER_Y := -42.0
+## La navicella di supporto vola in fondo, dietro alle altre: non spara, si scansa, e ogni tanto i
+## nemici mirano a lei
+const TENDER_LOW := 19.0
+const TENDER_AIM := 0.45
+const TENDER_SPEED := 62.0             # un cargo: si scansa piano
+const TENDER_GUARD := 2.1
 const DROPS := ["potenza", "scudo", "riparo", "missili", "rottame"]
 
 var field := FIELD
@@ -92,6 +98,7 @@ var over_at := -1.0
 
 var ships := []                     # le navicelle: vedi _make_ship
 var lead := 0                       # quella del giocatore
+var tender := {}                    # la navicella di supporto ({} se non c'è): { nav, armor, skill, pos, vel, late, arrived, flash, grace, think, goal, tilt }
 var aliens := []
 var shots := []                     # colpi nostri
 var bullets := []                   # colpi loro (e mine)
@@ -115,6 +122,7 @@ var scraps := 0                     # Leghe raccolte in volo
 var core_broken := false            # nave madre distrutta: il mostro arriva ferito
 var count := { "abbattuti": 0, "colpi_subiti": 0, "spari": 0, "centri": 0 }
 var on_hit := Callable()            # (navicella, danno) → true se il colpo è finito sulla base
+var on_support := Callable()        # (danno) colpita la navicella di supporto
 
 ## Comandi del giocatore, da aggiornare a ogni fotogramma
 var move := Vector2.ZERO            # direzione dalla tastiera
@@ -141,6 +149,11 @@ static func create(new_forces: Dictionary, field_size := FIELD, game_seed := -1)
 	for i in new_forces["ships"].size():
 		g.ships.append(g._make_ship(i, new_forces["ships"][i]))
 	g.lead = g._first_alive()
+	var support: Dictionary = new_forces.get("support", {})
+	if not support.is_empty():
+		var at := Vector2(field_size.x * 0.5, field_size.y - TENDER_LOW)
+		g.tender = { "nav": support["nav"], "armor": support["armor"], "skill": support["skill"], "late": float(support.get("late", 0.0)),
+			"pos": at, "vel": Vector2.ZERO, "arrived": -9.0, "flash": -9.0, "grace": 0.0, "think": 0.0, "goal": at.x, "tilt": 0.0 }
 	g.waves = g._plan_waves()
 	return g
 
@@ -209,6 +222,7 @@ func _tick(dt: float) -> void:
 		for s in ships:
 			_coast(s, dt)
 		return
+	_run_tender(dt)
 	_run_waves()
 	_move_aliens(dt)
 	if stage == Stage.MOTHER:
@@ -434,6 +448,84 @@ func _wrap(a: Dictionary) -> void:
 		_set_mode(a, "arrivo")
 
 
+# --- La navicella di supporto ---
+
+func tender_flying() -> bool:
+	return not tender.is_empty() and tender["nav"]["hp"] > 0 and tender["late"] <= 0.0
+
+
+## Un nemico sta mirando a lei: chi guida può mettersi in mezzo, o abbatterlo prima che spari.
+func tender_in_danger() -> bool:
+	return tender_flying() and aliens.any(func(a): return a["charge"] >= 0.0 and a.get("at_tender", false))
+
+
+func _run_tender(dt: float) -> void:
+	if tender.is_empty() or tender["nav"]["hp"] <= 0:
+		return
+	var t := tender
+	if t["late"] > 0.0:
+		t["late"] -= dt
+		if t["late"] <= 0.0:
+			t["arrived"] = time
+			t["grace"] = 1.6
+			events.append(["supporto_arriva", t["pos"], null])
+		return
+	t["grace"] = maxf(t["grace"] - dt, 0.0)
+	t["think"] -= dt
+	if t["think"] <= 0.0:
+		t["think"] = lerpf(0.75, 0.35, t["skill"])
+		t["goal"] = _safest_place()
+	var speed: float = TENDER_SPEED * lerpf(0.7, 1.1, t["skill"])
+	var gap: float = t["goal"] - t["pos"].x
+	t["vel"] = t["vel"].move_toward(Vector2(clampf(gap / 10.0, -1.0, 1.0) * speed, 0), 700.0 * dt)
+	t["pos"] += t["vel"] * dt
+	t["pos"].x = clampf(t["pos"].x, EDGE, field.x - EDGE)
+	t["pos"].y = field.y - TENDER_LOW
+	t["tilt"] = lerpf(t["tilt"], clampf(t["vel"].x / 120.0, -1.0, 1.0), 0.15)
+
+
+## Il punto della sua fila più tranquillo: lontano dai colpi in arrivo e non sotto un'altra navicella.
+func _safest_place() -> float:
+	var here: Vector2 = tender["pos"]
+	var best: float = here.x
+	var best_cost := INF
+	for k in range(-4, 5):
+		var x := clampf(here.x + k * 26.0, EDGE, field.x - EDGE)
+		var cost := absf(k) * 0.12 + absf(x - field.x / 2.0) / field.x * 0.5
+		for i in alive_ships():
+			cost += maxf(1.0 - absf(ships[i]["pos"].x - x) / 44.0, 0.0) * (1.6 if ships[i]["pos"].y > here.y - 46.0 else 0.3)
+		for b in bullets:
+			if b.get("ghost", false) or b["pos"].y > here.y + 6.0:
+				continue
+			var left: float = (here.y - b["pos"].y) / maxf(b["vel"].y, 12.0)
+			if left < 1.4:
+				var lands: float = b["pos"].x + b["vel"].x * left
+				cost += maxf(1.0 - absf(lands - x) / 24.0, 0.0) * 4.0 * tender["skill"]
+		for b in beams:
+			cost += maxf(1.0 - absf(b["x"] - x) / 30.0, 0.0) * 4.0 * tender["skill"]
+		if cost < best_cost:
+			best_cost = cost
+			best = x
+	return best
+
+
+## Un colpo, un raggio o un alieno la tocca. Ritorna true se il colpo si è fermato lì.
+func _hurt_tender(what: String) -> bool:
+	if tender["grace"] > 0.0:
+		return false
+	tender["grace"] = HIT_GRACE
+	tender["flash"] = time
+	var lost := maxi(roundi(DAMAGE[what] * forces.get("threat", 1.0) / tender["armor"] * TENDER_GUARD), 1)
+	if on_support.is_valid():
+		on_support.call(lost)
+	else:
+		tender["nav"]["hp"] = maxi(tender["nav"]["hp"] - lost, 0)
+	events.append(["supporto_colpita", tender["pos"], lost])
+	if tender["nav"]["hp"] <= 0:
+		events.append(["supporto_abbattuta", tender["pos"], null])
+	return true
+
+
 ## A chi mirano: più spesso alla navicella del giocatore, se no a una dei compagni.
 func _target_pos(near := Vector2(-1, -1)) -> Vector2:
 	var alive := alive_ships()
@@ -445,10 +537,12 @@ func _target_pos(near := Vector2(-1, -1)) -> Vector2:
 	return ships[lead]["pos"] if _alive(lead) else ships[alive[0]]["pos"]
 
 
-func _aim_at() -> Vector2:
+func _aim_at(at_tender := false) -> Vector2:
 	var alive := alive_ships()
 	if alive.is_empty():
 		return Vector2(field.x / 2.0, field.y)
+	if at_tender and tender_flying():
+		return tender["pos"]
 	if _alive(lead) and (alive.size() == 1 or rng.randf() < 0.6):
 		return ships[lead]["pos"]
 	return ships[alive[rng.randi() % alive.size()]]["pos"]
@@ -480,13 +574,14 @@ func _alien_fire(a: Dictionary, data: Dictionary) -> void:
 		a["fire_at"] = time + 0.3
 		return
 	a["charge"] = time
+	a["at_tender"] = tender_flying() and rng.randf() < TENDER_AIM
 	_charging += 1
 	a["fire_at"] = time + _every(a["kind"]) * rng.randf_range(0.85, 1.2)
 
 
 func _shoot(a: Dictionary, style: String) -> void:
 	var muzzle: Vector2 = a["pos"] + Vector2(0, 12)
-	var dir := (_aim_at() - muzzle).normalized()
+	var dir := (_aim_at(a.get("at_tender", false)) - muzzle).normalized()
 	if dir.y < 0.15:
 		dir = Vector2(signf(dir.x) * 0.5, 0.8).normalized()
 	match style:
@@ -537,6 +632,9 @@ func _move_beams(_dt: float) -> void:
 				b["hit"].append(i)
 				if _hurt(i, "raggio") and not owner_list.is_empty():     # i vampiri si nutrono
 					owner_list[0]["hp"] = minf(owner_list[0]["hp"] + owner_list[0]["max_hp"] * 0.4, owner_list[0]["max_hp"])
+		if tender_flying() and -1 not in b["hit"] and absf(tender["pos"].x - b["x"]) < BEAM_WIDTH + SHIP_RADIUS:
+			b["hit"].append(-1)
+			_hurt_tender("raggio")
 	beams = beams.filter(func(b): return time - b["start"] < BEAM_WARN + BEAM_TIME)
 
 
@@ -567,6 +665,9 @@ func _move_bullets(dt: float) -> void:
 			_hurt(i, b["kind"])
 			b["life"] = 0.0
 			break
+		if b["life"] > 0.0 and tender_flying() and not b.get("ghost", false) and b["pos"].distance_to(tender["pos"]) <= SHIP_RADIUS + b["r"] \
+				and _hurt_tender(b["kind"]):
+			b["life"] = 0.0
 	var out := Rect2(Vector2(-30, -60), field + Vector2(60, 90))
 	bullets = bullets.filter(func(b): return b["life"] > 0.0 and out.has_point(b["pos"]))
 
@@ -580,6 +681,8 @@ func _ram(a: Dictionary) -> void:
 		if s["grace"] <= 0.0 and s["dash"] <= 0.0 and a["pos"].distance_to(s["pos"]) < ALIEN_RADIUS + SHIP_RADIUS:
 			_hurt(i, "urto")
 			_hit_alien(a, 3.0, true)
+	if tender_flying() and a["pos"].distance_to(tender["pos"]) < ALIEN_RADIUS + SHIP_RADIUS and _hurt_tender("urto"):
+		_hit_alien(a, 3.0, true)
 
 
 ## Una navicella colpita. Ritorna true se ha perso HP.
@@ -1119,8 +1222,9 @@ func _turret_fire(p: Dictionary, k: int) -> void:
 		if p["core"]:
 			mother["turn"] += 1
 			if mother["turn"] % 3 == 0:
+				var there := _aim_at(tender_flying() and rng.randf() < TENDER_AIM)
 				for j in 3:
-					_bullet(at, (_aim_at() - at).normalized().rotated((j - 1) * 0.2), 1.1, "grande")
+					_bullet(at, (there - at).normalized().rotated((j - 1) * 0.2), 1.1, "grande")
 			else:
 				for j in 9:
 					_bullet(at, Vector2.DOWN.rotated((j - 4) * 0.36 + sin(mother["turn"] * 1.7) * 0.18), 0.72, "colpo")
@@ -1128,7 +1232,7 @@ func _turret_fire(p: Dictionary, k: int) -> void:
 			for j in 3:
 				_bullet(at, (_aim_at() - at).normalized().rotated((j - 1) * 0.26), 0.85, "colpo")
 		else:
-			_bullet(at, (_aim_at() - at).normalized(), 1.25, "colpo")
+			_bullet(at, (_aim_at(tender_flying() and rng.randf() < TENDER_AIM) - at).normalized(), 1.25, "colpo")
 		events.append(["sparo_nemico", at, "torretta"])
 	elif time >= p["fire_at"] and forces.get("silent_until", 0.0) <= time:
 		p["charge"] = time

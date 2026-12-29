@@ -35,7 +35,7 @@ const TECHS := {
 	"lanciarazzi": { "branch": Branch.ROBOTICA, "tier": 1, "requires": [],
 		"name": "Lanciarazzi", "effect": "+20% di fuoco nella Sortita" },
 	"arma_chiamata": { "branch": Branch.ROBOTICA, "tier": 2, "requires": ["corazza"],
-		"name": "Arma a chiamata", "effect": "Nuovo comando contro il Boss: colpo potente, una volta per scontro" },
+		"name": "Arma a chiamata", "effect": "Nuovo carico per la navicella di supporto: l'arma gigante, un colpo fortissimo contro il Boss" },
 	"telaio": { "branch": Branch.ROBOTICA, "tier": 3, "requires": ["arma_chiamata"],
 		"name": "Telaio avanzato", "effect": "+2 a tutte le statistiche del Robot e limite di potenziamento +5" },
 	# Infrastruttura

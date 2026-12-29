@@ -35,7 +35,8 @@ const WORKERS := {
 
 ## Stanza che funziona da sola, ma dove questo ruolo può lavorare: nell'hangar di una navicella un
 ## Tecnico la tiene pronta (LaunchBays), e quelli del Modulare ci lanciano i componenti
-const HELPERS := { RoomData.RoomType.HANGAR_NAVICELLA: StaffData.Role.TECNICO_HANGAR }
+const HELPERS := { RoomData.RoomType.HANGAR_NAVICELLA: StaffData.Role.TECNICO_HANGAR,
+	RoomData.RoomType.HANGAR_SUPPORTO: StaffData.Role.TECNICO_HANGAR }
 
 ## Posti per livello nelle stanze di cura (nell'Infermeria i Medici non occupano posti)
 const SEATS_PER_LEVEL := {
@@ -225,6 +226,7 @@ static func describe(room: RoomData) -> String:
 	if HELPERS.has(room.type):
 		return "Addetti: %d/%d %s (facoltativi)" % [posted_count(room), max_workers(room), ROLE_NAMES[worker_role(room.type)]] \
 			if GameState.robot == null or GameState.robot.get_required_support() == 0 or not LaunchBays.required \
+				or room.type == RoomData.RoomType.HANGAR_SUPPORTO \
 			else "Addetti: %d/%d %s (per lanciare i componenti ne servono %d)" % [posted_count(room), max_workers(room),
 				ROLE_NAMES[worker_role(room.type)], GameState.robot.get_required_support()]
 	if needs_staff(room.type):

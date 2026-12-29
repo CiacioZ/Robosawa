@@ -73,6 +73,20 @@ func shown_hp(i: int) -> int:
 	return game.ships[i]["nav"]["hp"]
 
 
+func tender_at() -> Vector2:
+	var p: Vector2 = game.tender["pos"]
+	var late := clampf(1.4 - _clock * 1.1, 0.0, 1.0)
+	p += Vector2(0, sin(_clock * 2.1) + late * late * 110.0)
+	if game.tender["arrived"] >= 0.0:
+		var fresh := clampf(1.0 - (game.time - game.tender["arrived"]) * 1.1, 0.0, 1.0)
+		p.y += fresh * fresh * 110.0
+	return _leave(p, 0.35)
+
+
+func tender_flying() -> bool:
+	return game.tender_flying()
+
+
 func mother_at() -> Vector2:
 	if game.mother.is_empty():
 		return Vector2(roundf((view.size.x - SortieGame.MOTHER_SIZE.x) / 2.0 + sin(_clock * 0.35) * 22.0), MOTHER_HIDDEN)
@@ -153,6 +167,20 @@ func _play(what: String, at: Vector2, data: Variant) -> void:
 			_shake = maxf(_shake, 9.0)
 			_burst(at, 24, Vector2.ZERO, Color("#ffd86a"))
 			Audio.play("abbattuta")
+		"supporto_colpita":
+			_shake = maxf(_shake, 2.5)
+			_burst(at, 10, Vector2(0, 40), plasma)
+			_say("−%d" % data, at + Vector2(0, -20), Color("#ff7a5a"))
+			_tender["flash"] = _clock
+			Audio.play("danno", -7.0, 1.2)
+		"supporto_abbattuta":
+			_booms.append([at, _now, "grande"])
+			_tender["gone"] = _now
+			_shake = maxf(_shake, 8.0)
+			_burst(at, 24, Vector2.ZERO, Color("#ffd86a"))
+			Audio.play("abbattuta")
+		"supporto_arriva":
+			Audio.play("assetto")
 		"presa":
 			var label: Array = { "potenza": ["ARMI PIÙ FORTI", UiPalette.YELLOW], "scudo": ["SCUDO", Color("#8fe3ff")],
 				"riparo": ["+%d HP" % SortieGame.REPAIR, Color("#9af07a")], "missili": ["+1 SBARRAMENTO", Color("#ff9a7a")],
@@ -238,6 +266,7 @@ func _draw_aliens() -> void:
 func _draw_fleet() -> void:
 	if game == null:
 		return
+	_draw_tender()
 	for i in game.ships.size():
 		var s: Dictionary = game.ships[i]
 		var p := ship_at(i)
@@ -286,6 +315,8 @@ func _draw_front() -> void:
 			_draw_strip(_front, _effect("scudo"), int(_clock * 8.0) % 6, ship_at(i), Color(1, 1, 1, 0.75))
 	if ship_alive(game.lead) and not is_over():
 		_draw_lead(ship_at(game.lead))
+	if game.tender_in_danger() and not is_over() and int(_clock * 9.0) % 3 != 0:
+		_draw_danger(tender_at())
 	for b in game.beams:
 		_draw_beam(b)
 	for b in game.bullets:
@@ -319,7 +350,18 @@ func _draw_lead(p: Vector2) -> void:
 	_front.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color.WHITE if int(_clock * 6.0) % 2 == 0 else LASER)
 
 
+## Qualcuno mira alla navicella di supporto: un segnale rosso sopra di lei.
+func _draw_danger(p: Vector2) -> void:
+	var at := (p + Vector2(0, -26)).round()
+	_front.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -8), at + Vector2(9, 7), at + Vector2(-9, 7)]), Color("#0b0916"))
+	_front.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(6, 5), at + Vector2(-6, 5)]), Color("#ff5a3c"))
+	_front.draw_rect(Rect2(at + Vector2(-1, -2), Vector2(2, 4)), Color.WHITE)
+	_front.draw_rect(Rect2(at + Vector2(-1, 3), Vector2(2, 1)), Color.WHITE)
+
+
 func _draw_bars() -> void:
+	if game.tender_flying() and not is_over():
+		_bar((tender_at() + Vector2(-13, -19)).round(), 26, clampf(float(game.tender["nav"]["hp"]) / game.tender["nav"]["max_hp"], 0.0, 1.0))
 	for a in game.aliens:
 		if a["hp"] < a["max_hp"] and not a["ghost"]:
 			_bar((a["pos"] + Vector2(-11, -21)).round(), 22, clampf(a["hp"] / a["max_hp"], 0.0, 1.0))
@@ -443,6 +485,9 @@ func _draw_light() -> void:
 	for i in game.ships.size():
 		if ship_alive(i):
 			_radial_at(_light, ship_at(i) + Vector2(0, 17), 15.0 + 2.0 * sin(_clock * 31.0 + i), Color(0.35, 0.65, 1.0, 0.55))
+	if game.tender_flying():
+		for side: float in [-13.0, -3.0, 3.0, 13.0]:
+			_radial_at(_light, tender_at() + Vector2(side, 18), 9.0 + 2.0 * sin(_clock * 29.0 + side), Color(0.35, 0.65, 1.0, 0.45))
 	for a in game.aliens:      # chi sta per sparare raccoglie energia: è il momento di spostarsi
 		if a["charge"] >= 0.0:
 			var k := clampf((game.time - a["charge"]) / SortieGame.CHARGE_TIME, 0.0, 1.0)

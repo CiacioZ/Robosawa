@@ -28,7 +28,8 @@ var trace_fights := false       # stampa turno per turno gli scontri dell'Atto I
 # (BossDuel), con la difesa giusta o a caso; quelli rapidi col Pilota automatico
 var boss_moves := "ordini"
 var sala_giochi := false        # usa la Sala Giochi per l'Armonia
-var launches := { "partenze": 0, "avanguardia": 0, "in ritardo": 0, "a terra": 0 }      # come sono andati i pozzi di lancio
+var launches := { "partenze": 0, "avanguardia": 0, "in ritardo": 0, "a terra": 0,
+	"con supporto": 0, "supporto abbattuto": 0, "carichi usati": 0 }      # come sono andati i pozzi di lancio
 var wires_laid := 0              # quante volte ha premuto «Collega»
 var network := false            # la base si apre su una scala centrale invece che tutta a stanze attaccate
 
@@ -166,6 +167,7 @@ var raids: Array = []
 var guards_down := 0
 var _raid_time := 0.0
 var with_raids := true           # raids=no: si gioca senza, per confronto
+var with_support := true         # supporto=no: senza la navicella di supporto
 
 
 ## I cinque secondi di un ciclo, a passi della simulazione.
@@ -251,8 +253,9 @@ func _build_starting_base() -> void:
 	for i in ships:
 		_place(RoomData.RoomType.HANGAR_NAVICELLA, Vector2i(x, 0))
 		x += 2
-	var crowded := x > 5 + side
-	_place(RoomData.RoomType.GENERATORE, Vector2i(0, 1) if crowded else Vector2i(x, 0))
+	# Una colonna libera in superficie, per l'hangar della navicella di supporto
+	var crowded := x > 5 + side or (with_support and LaunchBays.required)
+	_place(RoomData.RoomType.GENERATORE, Vector2i(0, 1) if x > 5 + side else Vector2i(x, 0))
 	if not crowded:
 		_place(RoomData.RoomType.LABORATORIO, Vector2i(x + 2, 0))
 	_place(RoomData.RoomType.GENERATORE, Vector2i(8 + side, 1))
@@ -312,12 +315,27 @@ func _staff_rooms() -> bool:
 	return false
 
 
+## Il posto suggerito dal gioco; ma le due caselle in superficie più a destra restano libere per
+## l'hangar della navicella di supporto.
+func _free_cell(type: int) -> Vector2i:
+	var kept: Array = []
+	if with_support and LaunchBays.required and SupportShip.hangar() == null and type != RoomData.RoomType.HANGAR_SUPPORTO:
+		var last := BaseLayout.grid_size().x - 1
+		kept = [Vector2i(last, 0), Vector2i(last - 1, 0)].filter(func(c): return not GameState.base_graph.rubble.has(c))
+	for c in kept:
+		GameState.base_graph.rubble[c] = 1
+	var cell := BaseLayout.suggest_cell(type, -1)
+	for c in kept:
+		GameState.base_graph.rubble.erase(c)
+	return cell
+
+
 func _place(type: int, cell: Vector2i = BaseLayout.NO_CELL) -> int:
 	if cell == BaseLayout.NO_CELL:
-		cell = BaseLayout.suggest_cell(type, -1)
+		cell = _free_cell(type)
 	if cell == BaseLayout.NO_CELL:
 		return -1
-	if type != RoomData.RoomType.HANGAR_NAVICELLA and GameData.max_rooms(GameState.base_type) != -1 \
+	if type not in LaunchBays.SHIP_BAYS and GameData.max_rooms(GameState.base_type) != -1 \
 			and LaunchBays.counted_rooms() >= GameData.max_rooms(GameState.base_type):
 		return -1
 	var id: int = view.base_manager.place_room(type, cell)
@@ -516,6 +534,9 @@ func _play_combat() -> void:
 		launches["partenze"] += 1
 		launches["in ritardo"] += int(cm._departures.values().any(func(t): return t > 0.0))
 		launches["a terra"] += int(cm._departures.values().any(func(t): return t < 0.0))
+		launches["con supporto"] += int(not cm.support.is_empty())
+	var just_left := cm.current_phase == CombatManager.CombatPhase.SHOOTER
+	var cargo: int = cm.support.get("loads", []).size()
 	if boss_moves in ["attento", "casuale"] and not (cm.plan != null and cm.plan.quick):
 		_play_sortie(cm)
 	var steps := 0
@@ -529,11 +550,17 @@ func _play_combat() -> void:
 				cm.enemies.filter(func(e): return e["hp"] > 0).size(), cm.navicelle.map(func(n): return n["hp"])])
 		turn += 1
 		cm.set_stance("concentra_fuoco" if tactics == "smart" and turn % 2 == 1 else "attacca")
+	launches["supporto abbattuto"] += int(just_left and not cm.support.is_empty() and cm.support["hp"] <= 0)
 	# Aggancio: risoluzione automatica col risultato medio
 	if cm.current_phase == CombatManager.CombatPhase.DOCKING:
-		cm.finish_docking(CombatManager.auto_docking_result())
+		if SupportShip.is_modular():
+			launches["da " + (cm.launcher if cm.launcher != "" else "nessuno")] = launches.get("da " + cm.launcher, 0) + 1
+			launches["lontano"] = launches.get("lontano", 0) + int(SupportShip.is_far())
+		cm.finish_docking(CombatManager.auto_docking_result(cm.launcher, SupportShip.is_far()))
 	if boss_moves in ["attento", "casuale"] and cm.current_phase == CombatManager.CombatPhase.ROBOT:
 		_play_duel(cm)
+		if cm.support.get("hp", 0) > 0:
+			launches["carichi usati"] += cargo - cm.support["loads"].size()
 		return
 	turn = 0
 	while cm.current_phase == CombatManager.CombatPhase.ROBOT and guard < 800:
@@ -550,6 +577,7 @@ func _play_sortie(cm: CombatManager) -> void:
 		return
 	var game := SortieGame.create(cm.sortie_forces(), Vector2(620, 250), randi())
 	game.on_hit = cm.sortie_hit
+	game.on_support = cm.hit_support
 	game.play_auto()
 	cm.finish_sortie(game)
 
@@ -583,7 +611,7 @@ func _robot_command(cm: CombatManager, turn: int) -> String:
 		return "colpo_finale"
 	if tactics == "naive":
 		return "maglio_perforante"
-	if ResearchManager.has("arma_chiamata") and not cm.called_weapon_used and afford.call("arma_a_chiamata"):
+	if afford.call("arma_a_chiamata") and (cm.weapon_ready or not cm.call_load("arma").is_empty()):
 		return "arma_a_chiamata"
 	if MagneticManager.is_active() and not cm.grapple_used and turn == 0 and afford.call("aggancio_magnetico"):
 		return "aggancio_magnetico"
@@ -643,6 +671,8 @@ func _manage_base() -> void:
 	if behind and _upgrade_robot():
 		return
 	if _defences():
+		return
+	if _support_ship():
 		return
 	if _extra_workers():
 		return
@@ -908,7 +938,7 @@ func _care_for_pilots() -> void:
 	for s in GameState.staff:
 		var current: RoomData = GameState.base_graph.nodes.get(s.assigned_room_id)
 		var current_type: int = current.type if current != null else -1
-		var is_pilot: bool = s.id in GameState.robot.assigned_pilots
+		var is_pilot: bool = s.assigned_to_robot
 		if ShiftManager.has_schedule(s):
 			continue
 		if not is_pilot and (current != null or not sala_giochi):
@@ -1142,6 +1172,26 @@ func _grow() -> bool:
 	return false
 
 
+## La navicella di supporto: l'hangar, un Pilota in più, i carichi, e col tempo una stiva più grande.
+func _support_ship() -> bool:
+	if not with_support or not LaunchBays.required or FightPlan.fights_fought() < 4 or _metal() < 2 * METAL_RESERVE:
+		return false
+	var bay := SupportShip.hangar()
+	var rich: bool = _can_pay_one_more() or GameState.resources["fondi"] >= 260
+	if bay == null:
+		return rich and _build_or_upgrade(RoomData.RoomType.HANGAR_SUPPORTO)
+	if SupportShip.pilot() == null:
+		if view.staff_manager.get_current_count() >= view.staff_manager.get_max_capacity():
+			return rich and _build_or_upgrade(RoomData.RoomType.ALLOGGI)
+		if not rich or GameState.resources["fondi"] < StaffData.RECRUIT_COSTS[StaffData.Role.PILOTA] + FUNDS_RESERVE:
+			return false
+		var pilot: StaffData = view.staff_manager.recruit("PILOTA")
+		return pilot != null and view.staff_manager.assign_to_support(pilot)
+	GameState.support["hold"] = ["piastre", "arma" if ResearchManager.has("arma_chiamata") else "refrigerante", "caricatore",
+		"refrigerante" if ResearchManager.has("arma_chiamata") else "piastre"]
+	return FightPlan.fights_fought() >= 8 and bay.can_upgrade() and _metal() >= 3 * METAL_RESERVE and _upgrade(bay)
+
+
 ## Statistiche del Robot, poi l'Hangar quando sono al massimo.
 ## Vero se Attacco o Difesa del Robot sono sotto il livello dei nemici più ROBOT_LEAD.
 ## Scelto provando 1, 2 e 3 su tre partite (2026-11-12): con 1 il bot non si accorge di
@@ -1231,7 +1281,7 @@ func _build_or_upgrade(type: int, prefer_new: bool = false) -> bool:
 	rooms.sort_custom(func(a, b): return a.level < b.level)
 	if not prefer_new and not rooms.is_empty() and _upgrade(rooms[0]):
 		return true
-	var cell := BaseLayout.suggest_cell(type, -1)
+	var cell := _free_cell(type)
 	if cell != BaseLayout.NO_CELL and _metal() >= BaseLayout.placement_cost(type, cell) + (0 if _urgent else METAL_RESERVE / 2) \
 			and GameState.resources["fondi"] >= RoomData.FUNDS_COSTS[type] + _payroll_reserve():
 		return _place(type, cell) != -1

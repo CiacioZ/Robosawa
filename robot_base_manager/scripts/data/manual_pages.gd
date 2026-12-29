@@ -25,6 +25,7 @@ static func all() -> Array:
 		{ "id": "morale", "title": "🙂 Morale", "text": _morale() },
 		{ "id": "allarmi", "title": "🌍 Allarmi e mappa", "text": _alarms() },
 		{ "id": "hangar", "title": "🚀 Hangar e lanci", "text": _hangars() },
+		{ "id": "supporto", "title": "📦 Navicella di supporto", "text": _support() },
 		{ "id": "robot", "title": "🤖 Robot", "text": _robot() },
 		{ "id": "scontri", "title": "🎯 Gli scontri", "text": _fights() },
 	]
@@ -73,6 +74,11 @@ static func live(id: String, resources: ResourceManager, grid: Dictionary) -> St
 				return "   %s: %s" % [p["name"], "resta a terra, " + p["grounded"] if p["grounded"] != "" else
 					"non può raggiungere il suo hangar" if p["seconds"] == ScrambleTime.UNREACHABLE else
 					"pronto in %d s%s" % [int(p["seconds"]), ", poi %d s di ritardo" % int(p["late"]) if p["late"] > 0.0 else ""]]))]
+		"supporto":
+			if SupportShip.hangar() == null:
+				return "Adesso: non ce l'hai."
+			var why := SupportShip.grounded()
+			return "Adesso: %s\n%s" % ["pronta a partire." if why == "" else "resta a terra, %s." % why, SupportShip.describe_hold()]
 		"robot":
 			var robot: RobotData = GameState.robot
 			return "" if robot == null else "Adesso: HP %d su %d — Attacco %d, Difesa %d, Velocità %d." % [
@@ -278,7 +284,7 @@ static func _staff() -> String:
 		"• Tecnico Hangar: l'Hangar del Titano (senza, il Robot non parte), l'Officina, e gli hangar delle navicelle, dove è facoltativo: tiene pronta la navicella.",
 		"• Medico: Infermeria.",
 		"• Addetto Sicurezza: sta in Guardiola, fa le ronde e accorre contro gli intrusi. Mandato in un'altra stanza elimina i parassiti, e lì un colpo fa il 20% di danni in meno.",
-		"• Pilota: guida il Robot. Si assegna con «→ Robot».",
+		"• Pilota: guida il Robot. Si assegna con «→ Robot». Uno in più può guidare la navicella di supporto.",
 		"",
 		"Ogni livello di Alloggi dà %d letti: senza letti non puoi assumere." % StaffManager.BEDS_PER_LEVEL,
 		"",
@@ -353,6 +359,33 @@ static func _hangars() -> String:
 		"Ogni Pilota ha il suo hangar: quando è di turno e non ha altro da fare aspetta lì. Con un hangar in più, chi ha il suo fuori uso parte da quello. Un Tecnico Hangar tiene pronta la navicella: si parte %d s prima." % int(LaunchBays.CREW_SECONDS)])
 
 
+static func _support() -> String:
+	var lines := [
+		"Facoltativa, per qualunque Robot. È una navicella da carico: contro il Boss porta al Robot quello che gli serve.",
+		"",
+		"Le servono un Hangar Supporto, con il suo pozzo di lancio come gli altri, e un Pilota in più, che non faccia parte dell'equipaggio. La affidi dal pannello «🤖 Robot». Se in superficie non resta una colonna libera per il pozzo, bisogna spostare una stanza.",
+		"",
+		"Nella stiva ci stanno due carichi, uno in più per ogni livello dell'hangar (fino a %d). Li scegli tu nel pannello del Robot, e l'Officina prepara da sola quelli che mancano:" % SupportShip.MAX_HOLD]
+	for id: String in SupportShip.LOADS:
+		var data: Dictionary = SupportShip.LOADS[id]
+		lines.append("• %s %s (%d⚙️): %s.%s" % [data["icon"], data["name"], data["metal"], data["text"],
+			" Prima va ricercata." if data.has("tech") and not ResearchManager.has(data["tech"]) else ""])
+	lines.append_array([
+		"Un Tecnico che prepara un carico intanto non ripara il Robot: con «prima i carichi» comincia da lì, se no li fa quando non c'è più niente da riparare.",
+		"",
+		"Nello scontro:",
+		"• Nella Sortita vola dietro a tutti e non spara. Ogni tanto i nemici mirano a lei (segnale rosso): se cade, il Pilota si salva ma quello che portava è perso.",
+		"• Contro il Boss chiami un carico quando vuoi, uno per scambio, e il Robot attacca lo stesso. Quelli non usati tornano alla base.",
+		"• Negli scontri rapidi i carichi si usano da soli, quando servono."])
+	if SupportShip.is_modular():
+		lines.append_array(["",
+			"Il tuo Robot ha due modi di ricevere braccia e gambe, e li scegli a ogni attacco:",
+			"• Catapulta: bastano due Tecnici nell'hangar del Pilota, e nella Sortita non si rischia niente. Se l'attacco è nella regione della base o in una confinante i lanci sono facili; più lontano sono lunghi e difficili. La navicella resta alla base, e niente carichi.",
+			"• Navicella: lanci facili ovunque, e il primo pezzo mancato si riprende. Porta anche i carichi. Ma se la abbattono perdi i pezzi: allora li lancia la catapulta, se ci sono i Tecnici.",
+			"Il gioco segna con ★ quella adatta al luogo." + (" Con la Fortezza puoi anche avvicinarti tu." if GameState.base_type == GameData.BaseType.FORTEZZA_ITINERANTE else "")])
+	return "\n".join(lines)
+
+
 static func _robot() -> String:
 	return "\n".join([
 		"I danni restano: il Robot non torna nuovo da solo.",
@@ -371,6 +404,8 @@ static func _fights() -> String:
 		"Uno scontro importante ha tre parti.",
 		"",
 		"🚀 Sortita. Guidi una navicella: ti muovi con le frecce, spari tenendo premuto Spazio e scatti con Maiusc per passare in mezzo ai colpi. Gli altri Piloti volano con te; con Tab prendi i comandi della loro navicella, e ognuna ha un'arma diversa. I nemici lasciano capsule: raccoglile.",
+		"",
+		"📦 Se c'è la navicella di supporto, vola in fondo: proteggila. Contro il Boss i suoi carichi li chiami con Q, W, E, R.",
 		"",
 		"🔗 Aggancio. Le parti si uniscono e nasce il Robot: più sei preciso, più bonus ha contro il Boss.",
 		"",

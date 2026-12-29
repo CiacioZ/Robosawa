@@ -6,6 +6,7 @@ extends PanelContainer
 @onready var pilots_label := $VBox/PilotsLabel
 signal upgrade_requested(stat_name: String)
 signal launch_requested
+signal support_pilot_chosen(staff: StaffData)
 
 @onready var upgrade_container := $VBox/UpgradeContainer
 @onready var launch_button := $VBox/LaunchButton
@@ -16,11 +17,18 @@ signal launch_requested
 var _robot_view: Control
 var _shown_archetype := -1
 ## Per mostrare chi ripara il Robot (lo imposta la vista della base)
-var resource_manager: ResourceManager
+var resource_manager: ResourceManager:
+	set(value):
+		resource_manager = value
+		support_box.resource_manager = value
+var support_box := SupportBox.new()
 
 
 func _ready() -> void:
 	launch_button.pressed.connect(func(): launch_requested.emit())
+	support_box.pilot_chosen.connect(func(s): support_pilot_chosen.emit(s))
+	$VBox.add_child(support_box)
+	$VBox.move_child(support_box, launch_button.get_index())
 	GameState.staff_changed.connect(_refresh)
 	GameState.resources_changed.connect(_refresh)
 	# Lo Scramble Time dipende da stanze, corridoi e blackout
@@ -33,6 +41,8 @@ func _refresh() -> void:
 	var robot: RobotData = GameState.robot
 	picture.visible = robot != null
 	hp_bar.visible = robot != null
+	var scramble := ScrambleTime.compute()
+	support_box.refresh(scramble)
 	if robot == null:
 		stats_label.text = "Nessun Robot assemblato"
 		pilots_label.text = ""
@@ -57,7 +67,7 @@ func _refresh() -> void:
 		robot.assigned_pilots.size(), robot.get_required_pilots(),
 		", ".join(names) if not names.is_empty() else "nessuno"
 	]
-	_refresh_scramble()
+	_refresh_scramble(scramble)
 	# Allarme della mappa del mondo: dove si combatte
 	if WorldManager.is_active():
 		if WorldManager.is_alarm():
@@ -143,8 +153,7 @@ func _repair_text(robot: RobotData) -> String:
 
 
 ## Scramble Time dell'equipaggio, con il dettaglio per Pilota nel tooltip.
-func _refresh_scramble() -> void:
-	var scramble := ScrambleTime.compute()
+func _refresh_scramble(scramble: Dictionary) -> void:
 	if scramble["pilots"].is_empty():
 		pilots_label.tooltip_text = ""
 		return

@@ -162,7 +162,7 @@ func test_passive_effects():
 	assert_eq(_bm.build_line(BaseGraph.ASCENSORE, Vector2i(7, 0), Vector2i(7, 3)), "")
 
 
-func test_called_weapon_once_per_combat():
+func test_called_weapon_once_per_load():
 	var cm := CombatManager.new()
 	add_child_autofree(cm)
 	_bm.build_room(RoomData.RoomType.HANGAR, Vector2i.ZERO)
@@ -173,12 +173,12 @@ func test_called_weapon_once_per_combat():
 	assert_true(cm.start_combat())
 	cm._transition_to_robot()
 	cm.boss["hp"] = 100000
-	assert_eq(cm.resolve_robot_turn("arma_a_chiamata")["outcome"], "weapon_unavailable", "Needs the tech")
-	GameState.techs.append("arma_chiamata")
+	assert_eq(cm.resolve_robot_turn("arma_a_chiamata")["outcome"], "weapon_unavailable", "The support ship brings it")
+	cm.weapon_ready = true
 	var hit := cm.resolve_robot_turn("arma_a_chiamata")
 	var normal := cm.resolve_robot_turn("maglio_perforante")
 	assert_gt(hit["dealt"], normal["dealt"], "Heavier than the hammer")
-	assert_eq(cm.resolve_robot_turn("arma_a_chiamata")["outcome"], "weapon_unavailable", "Once per combat")
+	assert_eq(cm.resolve_robot_turn("arma_a_chiamata")["outcome"], "weapon_unavailable", "Once per load")
 
 
 func test_xeno_science_effects():
