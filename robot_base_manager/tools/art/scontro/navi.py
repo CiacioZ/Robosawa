@@ -82,8 +82,14 @@ def kurogane(a):
     m=Model(); B=B0(a,10); m.group().limb(at(B,0,0,19),at(B,0,0.6,-6),0.8,4.4,'hull'); m.limb(at(B,0,0.6,-6),at(B,0,0.4,-13),4.4,3.4,'hull',k=1)
     for s in(-1,1): m.group().fin(B@tr(s*2,0,1)@rz(-s*90)@rx(-44),10,23,1.0,'hull2',t=0.30,pat=lines((1,8),(1,15))); m.group().limb(at(B,s*18,0.4,-20),at(B,s*18,0.4,-4),1.0,1.0,'acc'); m.group().ell(B@tr(s*3.4,0.6,-14),1.8,1.6,1.6+0.7*np.sin(a*3+s),'glow'); m.group().fin(B@tr(s*3,2,-6)@rz(-s*30)@rx(-40),3,8,0.7,'acc',t=0.2)
     m.group().box(B@tr(0,3.4,4)@rx(10),2.6,0.8,1.6,'glow',r=0.3); return m
-ALIENS=dict(invasori=invasori,corazzati=corazzati,veloci=veloci,rigeneranti=rigeneranti,divoratori=divoratori,spettri=spettri,sciame=sciame,vampiri=vampiri,viaggiatori=viaggiatori,ferrofagi=ferrofagi,kurogane=kurogane)
-AZ=dict(corazzati=0.80,veloci=0.86,rigeneranti=0.76,divoratori=0.74,spettri=0.86,sciame=0.80,vampiri=0.78,viaggiatori=0.82,ferrofagi=0.80,invasori=0.94,kurogane=0.88)
+def guardia(a):          # la guardia dell'Imperatore: una corona con in mezzo l'occhio, e due lame davanti
+    m=Model(); B=B0(a,5); m.group().ell(B,11,3.8,10,'hull',pat=lines((0,0))); m.group().torus(B@tr(0,2.2,0),8.4,1.5,'acc'); m.group().ell(B@tr(0,3.6,0.6),5.2+0.3*np.sin(a*2),3.6,5.2+0.3*np.sin(a*2),'glow'); m.group().ell(B@tr(0,6.4,1.4),1.3,1.4,3.0,'dark')
+    for i in range(5): an=180+(i-2)*30; ln=(13,16,20,16,13)[i]; m.group().spike(B@ry(an)@tr(0,0.6,7.6)@rx(76)@tr(0,0,0),2.5,0.3,ln,'acc')
+    for s in(-1,1):
+        m.group(); chain(m,[at(B,s*8,0.4,-3),at(B,s*16,0.2,2),at(B,s*18.4,-0.4,12),at(B,s*13,-1,24)],[3.4,3.0,2.2,0.3],'hull2',k=1.0); m.group(); chain(m,[at(B,s*9,1.8,-2),at(B,s*15.6,1.8,3),at(B,s*17.4,1.0,11)],[1.2,1.0,0.3],'acc',k=0.5); m.group().ell(B@tr(s*4.4,0.4,-9.8),1.5,1.5,1.8+0.6*np.sin(a*3+s),'glow')
+    return m
+ALIENS=dict(invasori=invasori,corazzati=corazzati,veloci=veloci,rigeneranti=rigeneranti,divoratori=divoratori,spettri=spettri,sciame=sciame,vampiri=vampiri,viaggiatori=viaggiatori,ferrofagi=ferrofagi,kurogane=kurogane,guardia=guardia)
+AZ=dict(corazzati=0.80,veloci=0.86,rigeneranti=0.76,divoratori=0.74,spettri=0.86,sciame=0.80,vampiri=0.78,viaggiatori=0.82,ferrofagi=0.80,invasori=0.94,kurogane=0.88,guardia=0.86)
 ALIEN.update(glass=ramp('#4a6070','#7a96a4','#a8c4cc','#d0e4e6','#eef8f6','#ffffff',rim='#ffffff'),glass2=ramp('#0e2a3a','#164a5e','#247c8e','#46b4ba','#8ee4d8','#e8fff6',rim='#ffffff',spec=3))
 # ---- terrestri: davanti = +z, ma guardate da dietro puntano in su
 def TER(c1,c2): return dict(body=ramp('#39303c','#6c5c62','#a4918a','#d4c4ac','#f0e4c8','#fffaf0',rim='#ffffff',spec=2),col=ramp(*c1,rim='#ffffff',spec=2),col2=ramp(*c2,rim='#ffffff',spec=1),dark=ramp('#07070d','#10121c','#1e222e','#343a48','#525a68','#7c8692'),glass=ramp('#0a2a44','#10527a','#1c8ab4','#46c0de','#98ecf6','#f0ffff',spec=3),fire=ramp('#2a8aff','#4ab0ff','#7ad4ff','#b4f0ff','#eaffff','#ffffff',glow=True),burn=ramp('#0c0a0e','#1c181c','#302a2c','#4a4240','#6c625c','#948a80'))
@@ -106,6 +112,25 @@ def terran(i,a,wreck=False,flame=1.0,flat=False,B=None):
     for x in ex:
         m.group().cyl(B@tr(x,0.2,-14)@rx(90),2.7,2.2,'dark',b=0.5)
         if not wreck and flame>0: L=(8+4*np.sin(a*3+x))*flame; m.group().limb(at(B,x,0.2,-15.4),at(B,x,0.2,-15.4-L),2.1,0.4,'fire')
+    return m
+# ---- le navi mandate dalle regioni nell'assalto finale: tutte uguali, piccole, ognuna coi suoi colori
+def REG(c1,c2): d=TER(c1,c2); d['body']=ramp('#2c3440','#525e6c','#8494a0','#b8c6cc','#e2ecec','#ffffff',rim='#ffffff',spec=2); return d
+REGIONI=dict(nord_america=REG(('#101a4a','#1c2f84','#2f50c4','#4f7cf0','#8cb0ff','#d8e6ff'),('#4a0a16','#8a1622','#c82a30','#f04a40','#ff8a70','#ffd0c0')),
+ europa=REG(('#0a2050','#12388c','#1e5ac8','#3a86f0','#7ab8ff','#d0e8ff'),('#5a3a06','#9a6a0c','#dca01c','#ffd040','#ffe88a','#fffbd8')),
+ asia=REG(('#4a0c0c','#8a1a14','#c8341c','#f0602c','#ff9a5c','#ffdcb8'),('#5a3a06','#9a6a0c','#dca01c','#ffd040','#ffe88a','#fffbd8')),
+ giappone=REG(('#5a5a68','#8a8a98','#bcbcc8','#e4e4ec','#fafaff','#ffffff'),('#5a0a18','#a01428','#e02838','#ff5050','#ff9088','#ffd4cc')),
+ sud_america=REG(('#083a1a','#0e6a2c','#1c9c40','#44cc5c','#8cf08c','#dcffd0'),('#5a4a06','#a08a0c','#e0c81c','#fff040','#fff88a','#ffffd8')),
+ africa=REG(('#5a2a06','#94480a','#d07214','#f89c30','#ffc874','#fff0cc'),('#083a1a','#0e6a2c','#1c9c40','#44cc5c','#8cf08c','#dcffd0')),
+ medio_oriente=REG(('#4a3a20','#7c6438','#b49858','#dcc484','#f6e6b8','#fffbe8'),('#064a44','#0c7c70','#18b4a0','#4ce0c8','#98fae4','#e0fffa')),
+ oceania=REG(('#064a54','#0c7c8c','#18b0c0','#4cdce4','#98f8f8','#e0ffff'),('#2c3440','#525e6c','#8494a0','#b8c6cc','#e2ecec','#ffffff')))
+def regione(a,wreck=False):
+    m=Model(); B=rz(8*np.sin(a))@rx(2*np.sin(a+1)) if not wreck else rz(30)@ry(-24)@rx(10); c=(lambda x:'burn' if wreck and x!='dark' else x)
+    m.group().limb(at(B,0,0,19),at(B,0,0.4,3),0.8,3.4,c('body')); m.limb(at(B,0,0.4,3),at(B,0,0.6,-11),3.4,3.0,c('body'),k=1); m.group().ell(B@tr(0,3.0,4.4),1.9,1.8,4.6,c('glass')); m.group().limb(at(B,0,0,19.4),at(B,0,0,14.6),0.7,1.8,c('col2'))
+    for s in(-1,1):
+        if wreck and s<0: continue
+        W=B@tr(s*1.6,-0.4,-1)@rz(-s*90)@rx(-44); m.group().fin(W,9.4,20,1.0,c('col'),t=0.12,pat=grooves([(1,11.5)],0.9,-0.4)); tip=at(W,0,18.4,0); m.group().limb(tip-unit(B[:3,2])*5,tip+unit(B[:3,2])*5,1.1,0.5,c('col2')); m.group().fin(B@tr(s*3,2.0,-8)@rz(-s*22)@rx(-38),2.6,8,0.7,c('col2'),t=0.3)
+    m.group().cyl(B@tr(0,0.4,-12)@rx(90),2.6,2.0,'dark',b=0.5)
+    if not wreck: m.group().limb(at(B,0,0.4,-13.4),at(B,0,0.4,-20-3.4*np.sin(a*3)),2.0,0.4,'fire')
     return m
 def mothership():
     """una mezzaluna corazzata a segmenti, con le corna in avanti; fra le corna, sospesa nei tentacoli, la capsula col Boss"""

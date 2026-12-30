@@ -12,6 +12,7 @@ const ACTS := { KEY_SPACE: "para", KEY_DOWN: "giu", KEY_S: "giu", KEY_UP: "su", 
 const ARROWS := { KEY_UP: "↑", KEY_W: "↑", KEY_DOWN: "↓", KEY_S: "↓", KEY_LEFT: "←", KEY_A: "←", KEY_RIGHT: "→", KEY_D: "→" }
 ## I carichi della navicella di supporto, nell'ordine della stiva
 const LOAD_KEYS := [KEY_Q, KEY_W, KEY_E, KEY_R]
+const MACHINE_KEY := KEY_M
 const QUICK_SPEED := 3.0       # scontri rapidi: il duello scorre più in fretta
 
 var combat_manager: CombatManager
@@ -45,6 +46,7 @@ var _release_first := false    # lo Spazio che ha dato il via va lasciato prima 
 ## Istruzioni prima dello scontro e del primo Colpo Finale: finché sono aperte il duello è fermo
 var briefing: PhaseBriefing
 var _finisher_briefed := false
+var _second_briefed := false
 
 
 func _enter_tree() -> void:
@@ -62,6 +64,7 @@ func _ready() -> void:
 	console.target_chosen.connect(_choose_target)
 	console.confirmed.connect(_main_action)
 	console.load_called.connect(_call_load)
+	console.machine_ordered.connect(_fire)
 	decide_box.add_child(console)
 	skip_button.pressed.connect(_skip)
 	prompt = KeyPrompt.new()
@@ -88,7 +91,8 @@ func set_combat_manager(cm: CombatManager) -> void:
 	var bar := pause_button.get_parent()
 	bar.add_child(UiSettings.make_speed_button())
 	bar.add_child(PhaseBriefing.make_help_button(func(): briefing.show_phase(
-		CombatBriefings.FINISHER if duel.stage == BossDuel.Stage.FINISHER else CombatBriefings.BOSS, combat_manager, true)))
+		CombatBriefings.FINISHER if duel.stage == BossDuel.Stage.FINISHER else CombatBriefings.SECOND if combat_manager.is_second_form()
+		else CombatBriefings.BOSS, combat_manager, true)))
 	briefing = PhaseBriefing.create(self)
 	if quick:
 		order_card = OrderCard.create(self)
@@ -149,6 +153,10 @@ func _process(delta: float) -> void:
 	duel.step(pace)
 	if duel.blows_taken.size() > before and duel.stage != BossDuel.Stage.OVER and randf() < 0.3:
 		Audio.say(_speaker(), "triste", 0.1)
+	# La prima volta che tocca scegliere contro la seconda forma: che cosa cambia
+	if combat_manager.is_second_form() and duel.stage == BossDuel.Stage.DECIDE and not duel.auto and not _second_briefed:
+		_second_briefed = true
+		briefing.show_phase(CombatBriefings.SECOND, combat_manager)
 	_refresh()
 
 
@@ -217,6 +225,9 @@ func _press(key: int) -> bool:
 				Audio.play("tocco")
 				_refresh()
 				return true
+			if key == MACHINE_KEY and duel.has_machine():
+				_fire()
+				return true
 			if key in LOAD_KEYS:
 				var i := LOAD_KEYS.find(key)
 				if i < duel.hold.size() and not duel.hold[i]["used"]:
@@ -237,6 +248,17 @@ func _call_load(id: String) -> void:
 		return
 	var why := duel.call_load(id)
 	Audio.play("assetto" if why == "" else "errore")
+	_refresh()
+
+
+## Fuoco alla macchina: come i carichi, non consuma lo scambio.
+func _fire() -> void:
+	if duel == null or paused or _briefing_open():
+		return
+	if duel.fire() != "":
+		Audio.play("errore")
+	else:
+		Audio.say(_speaker(), "urlo", 0.2)
 	_refresh()
 
 
@@ -295,6 +317,12 @@ func _main_action() -> void:
 		BossDuel.Stage.STRIKE:
 			if duel.stage_time > 0.9:
 				duel.stage_time = BossDuel.STRIKE_SECONDS
+		BossDuel.Stage.TRANSFORM:
+			if duel.stage_time > AssaultScene.SLAM + 0.4:
+				duel.stage_time = BossDuel.TRANSFORM_SECONDS
+		BossDuel.Stage.MACHINE:
+			if duel.stage_time > BossDuel.MACHINE_HITS + 0.9:
+				duel.stage_time = BossDuel.MACHINE_SECONDS
 	_refresh()
 
 
@@ -355,6 +383,12 @@ func _hp_to_show(robot: RobotData) -> Array:
 	var now := [robot.hp, combat_manager.boss.get("hp", 0)]
 	if duel == null or duel.last_result.is_empty():
 		return now
+	if duel.stage == BossDuel.Stage.TRANSFORM:      # vita nuova: la sua barra si riempie di nuovo
+		return [now[0], int(now[1] * clampf((duel.stage_time - BossDuel.TRANSFORM_PEAK) / 1.4, 0.0, 1.0))]
+	if duel.stage == BossDuel.Stage.MACHINE and duel.stage_time < BossDuel.MACHINE_HITS:
+		return _hp_shown
+	if duel.stage == BossDuel.Stage.AFTER and duel.returned > 0 and duel.stage_time < 1.25:
+		return [now[0], _hp_shown[1]]
 	var ending: bool = duel.stage == BossDuel.Stage.OVER
 	if duel.auto and duel.stage in [BossDuel.Stage.AFTER, BossDuel.Stage.OVER]:
 		return [now[0] if duel.stage_time >= BossStage.BOSS_HITS else _hp_shown[0], now[1] if duel.stage_time >= BossStage.ROBOT_HITS else _hp_shown[1]]
@@ -390,7 +424,7 @@ func _refresh() -> void:
 	# Quando si combatte la plancia si fa piccola e la scena si allarga
 	var tight := console.is_tight()
 	decide_box.get_parent().custom_minimum_size.y = (190 if tight else 222) if deciding else 0
-	log_label.visible = deciding and not tight
+	log_label.visible = deciding and not tight and not combat_manager.is_second_form()      # lì il posto serve alla macchina
 	if deciding:
 		_refresh_decision()
 	else:
@@ -430,6 +464,15 @@ func _refresh_live() -> void:
 		BossDuel.Stage.STRIKE:
 			prompt.show_prompt("", duel.message if duel.message != "" else DuelData.NAMES.get(duel.command, ""))
 			live_label.text = _describe(duel.last_result) if duel.stage_time >= BossStage.ROBOT_HITS else ""
+			live_label.modulate.a = 1.0
+		BossDuel.Stage.TRANSFORM:
+			var born: bool = duel.stage_time >= AssaultScene.SLAM
+			prompt.show_prompt("", "L'Imperatore cade… ma non è finita" if duel.stage_time < BossDuel.TRANSFORM_PEAK else "L'Imperatore, nella sua vera forma")
+			live_label.text = "" if not born else FinalAssault.radio_text(duel.has_machine())
+			live_label.modulate.a = 1.0
+		BossDuel.Stage.MACHINE:
+			prompt.show_prompt("", "%s: fuoco!" % StoryManager.project_name())
+			live_label.text = "" if duel.stage_time < BossDuel.MACHINE_HITS else FinalAssault.effect_line(combat_manager.machine["power"])
 			live_label.modulate.a = 1.0
 		BossDuel.Stage.FINISHER:
 			var f := duel.finisher
@@ -471,6 +514,8 @@ func _describe(result: Dictionary) -> String:
 		return "Salto temporale: il tempo si riavvolge, il Robot recupera %d HP" % result["restored"]
 	if result.get("grappled", false):
 		return "Aggancio magnetico: il mostro è bloccato e non contrattacca"
+	if duel.returned > 0:
+		return "Il suo attacco gli torna addosso: %d danni" % duel.returned
 	if result.get("refused", false):
 		return "L'equipaggio rifiuta l'ordine: \"Non attacco, è troppo pericoloso!\" Si difende. Danno subito: %d" % result["taken"]
 	var text := ""

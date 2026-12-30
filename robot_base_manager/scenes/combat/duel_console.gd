@@ -8,6 +8,7 @@ signal move_chosen(command: String)
 signal target_chosen(part: String)
 signal confirmed
 signal load_called(id: String)
+signal machine_ordered
 
 const ICONS := { "salva_missili": "sbarramento", "lama_stellare": "affondo", "raffredda": "difesa_totale" }
 const TEST_HINTS := { "ritmo": "a tempo", "mira": "mira mobile", "sequenza": "frecce in ordine", "carica": "carica e lascia" }
@@ -24,6 +25,9 @@ var forecast := Label.new()
 var confirm := Button.new()
 var loads := HBoxContainer.new()   # i carichi della navicella di supporto
 const LOAD_KEYS := ["Q", "W", "E", "R"]
+var machine := HBoxContainer.new()    # la macchina finale: contro la seconda forma dell'Imperatore
+var _fire := Button.new()
+var _armour := Label.new()
 var _face := HBoxContainer.new()
 var _buttons := {}
 var _part_buttons := {}
@@ -95,6 +99,7 @@ func _init() -> void:
 	right.add_child(_title("2 · SCEGLI DOVE"))
 	parts.add_theme_constant_override("separation", 5)
 	right.add_child(parts)
+	_build_machine()
 	# previsione e via
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 14)
@@ -141,6 +146,7 @@ func refresh() -> void:
 		_part_buttons.clear()
 		UiBits.clear(loads)
 	_refresh_loads()
+	_refresh_machine()
 	_refresh_attack()
 	_refresh_heat()
 	_refresh_weapons()
@@ -378,6 +384,52 @@ func _load_button(id: String, i: int) -> Button:
 	b.custom_minimum_size = Vector2(56 if _tight else 98, 40 if _tight else 46)
 	b.pressed.connect(func(): load_called.emit(id))
 	return b
+
+
+# --- La macchina finale ---
+
+func _build_machine() -> void:
+	machine.name = "Machine"
+	machine.add_theme_constant_override("separation", 14)
+	add_child(machine)
+	_fire.set_meta("muto", true)
+	_fire.focus_mode = Control.FOCUS_NONE
+	_fire.custom_minimum_size = Vector2(330, 32)
+	_fire.add_theme_font_override("font", CombatLook.DISPLAY)
+	_fire.add_theme_font_size_override("font_size", 17)
+	for look: Array in [["normal", 0.35, 1.0], ["hover", 0.5, 1.0], ["pressed", 0.2, 1.0], ["disabled", 0.12, 0.35]]:
+		var c: Color = AssaultScene.COLORS.get(GameState.energy_type, Color.WHITE)
+		_fire.add_theme_stylebox_override(look[0], CombatLook.plate(Color("#0c1420").lerp(c, look[1]), Color(c, look[2]), 8, 2, 0))
+	_fire.add_theme_color_override("font_color", Color.WHITE)
+	_fire.pressed.connect(func(): machine_ordered.emit())
+	machine.add_child(_fire)
+	_armour.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_armour.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_armour.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_armour.add_theme_font_size_override("font_size", 14)
+	machine.add_child(_armour)
+
+
+## Il pulsante per farla sparare, quanti colpi restano, e com'è la corazza adesso.
+func _refresh_machine() -> void:
+	var cm := duel.cm
+	machine.visible = cm.is_second_form()
+	if not machine.visible:
+		return
+	_fire.visible = duel.has_machine()
+	var left: int = cm.machine.get("open", 0)
+	_armour.text = "Corazza chiusa: le tue armi gli fanno metà danno." if left <= 0 else ("Corazza distrutta: non si chiude più." if left > 99 \
+		else "Corazza aperta: %s danno pieno." % ("in questo scambio" if left == 1 else "per %d scambi" % left))
+	_armour.add_theme_color_override("font_color", UiPalette.WARNING if left <= 0 else UiPalette.GOOD)
+	if not _fire.visible:
+		return
+	var why := cm.machine_unavailable()
+	var shots: int = cm.machine["shots"]
+	_fire.disabled = why != ""
+	_fire.text = "%s %s  (M)  %s" % [AssaultData.MACHINES[GameState.energy_type]["icon"], "FUOCO!" if _tight else "FUOCO ALLA MACCHINA!", "🔴".repeat(shots) + "⚫".repeat(FinalAssault.shots() - shots)]
+	_fire.tooltip_text = "%s: %s\nNon consuma lo scambio: poi attacchi lo stesso." % [StoryManager.project_name(), FinalAssault.effect_line(cm.machine["power"])] if why == "" else why
+	if why != "" and shots > 0:
+		_armour.text += " %s." % why
 
 
 # --- Previsione ---

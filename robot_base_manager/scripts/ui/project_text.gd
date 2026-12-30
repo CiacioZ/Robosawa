@@ -45,7 +45,7 @@ static func summary() -> String:
 ## Quanto tempo resta: «Il varco si apre tra 5 attacchi».
 static func gate() -> String:
 	var left: int = GameState.story.get("countdown", 0)
-	return "Il varco si apre col prossimo attacco" if left <= 1 else "Il varco si apre tra %d attacchi" % left
+	return "Il varco è aperto" if left == 0 else "Il varco si apre col prossimo attacco" if left == 1 else "Il varco si apre tra %d attacchi" % left
 
 
 ## Che cosa sta succedendo, o che cosa manca: { text, blocked: vero se tocca al giocatore }.
@@ -53,7 +53,14 @@ static func now(rm: ResourceManager, pm: PowerManager, grid := {}) -> Dictionary
 	if StoryManager.act() != 3:
 		return { "text": "Arriva con l'Atto III.", "blocked": false }
 	if FinalProject.is_ready():
-		return { "text": "La macchina è carica: lancia l'assalto finale quando vuoi, dal pannello «🤖 Robot».", "blocked": false }
+		var wait: int = GameState.story.get("final_retry", 0)
+		var whole := FinalAssault.power()
+		if FinalProject.site() == null:
+			return { "text": "⚠ La macchina è carica, ma senza un Cantiere all'assalto non può sparare: costruiscine un altro.", "blocked": true }
+		if whole < 0.95:
+			return { "text": "⚠ La macchina è carica, ma il Cantiere è al %d%%, e all'assalto i suoi colpi varranno altrettanto: prima di partire fallo riparare." % roundi(whole * 100.0), "blocked": true }
+		return { "text": "La macchina è carica. L'assalto si può ritentare tra %s: intanto ripara il Robot, e calma le regioni." % _time(wait) if wait > 0 \
+			else "La macchina è carica: l'assalto finale lo decidi tu, dal pannello «🤖 Robot».", "blocked": false }
 	if FinalProject.site() == null:
 		return { "text": "Costruisci il Cantiere da «🏗 Costruisci»: occupa %d caselle su %d piani." % [
 			RoomData.width_of(FinalProject.SITE_TYPE), RoomData.height_of(FinalProject.SITE_TYPE)], "blocked": true }

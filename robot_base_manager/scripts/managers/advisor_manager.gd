@@ -82,6 +82,13 @@ func _advice() -> Array:
 			"when": func(): return StoryManager.act() == 3 and FinalProject.phase() == FinalProject.PHASES and FinalProject.state()["raids"] < FinalProject.PHASES \
 				and FinalProject.state()["charge"] == 0,
 			"text": "Appena la macchina si accende gli alieni vengono a spegnerla: due trivelle insieme, da due parti diverse. Prima di premere «⚡ Carica» controlla che sulla strada per il Cantiere ci siano una porta blindata e una torretta accesa, e che gli Addetti Sicurezza stiano bene." },
+		{ "id": "cantiere_rovinato", "title": "Il Cantiere è rovinato", "page": "assalto",
+			"when": func(): return StoryManager.act() == 3 and FinalProject.is_ready() and FinalAssault.power() < 0.95,
+			"text": "All'assalto la macchina sparerà dalla base, e i suoi colpi valgono quanto il Cantiere è intatto: adesso il %d%%. Prima di partire selezionalo e mandaci un Manutentore con «Assegna»." % roundi(FinalAssault.power() * 100.0) },
+		{ "id": "navi", "title": "Le regioni possono aiutarti", "page": "assalto",
+			"when": func(): return StoryManager.act() == 3 and FinalProject.phases_done() >= 2 and FinalAssault.ships().size() * 4 < GameState.regions.size() * 3,
+			"text": "All'assalto finale ogni regione con il Panico sotto %d manderà una nave: adesso ne partirebbero %d su %d. Il Panico cala vincendo, e da solo di 1 al minuto: quando ne attaccano due, pensa anche a quale vuoi con te." % [
+				AssaultData.SHIP_PANIC, FinalAssault.ships().size(), GameState.regions.size()] },
 		{ "id": "cantiere_posto", "title": "Pensa già al Cantiere", "page": "progetto",
 			"when": func(): return StoryManager.act() == 2 and GameState.story["act2_combats"] >= 2 and FinalProject.site() == null,
 			"text": "Dopo il duello dovrai costruire il Cantiere, dove nasce la macchina che chiude la guerra. È grande, %d caselle su %d piani, e per caricare la macchina vorrà %d kW: tienigli libero un posto, meglio se vicino ai Generatori." % [

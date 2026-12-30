@@ -30,6 +30,8 @@ static func all() -> Array:
 		{ "id": "scontri", "title": "🎯 Gli scontri", "text": _fights() },
 		{ "id": "progetto", "title": "☄ La macchina finale", "text": _project() },
 	]
+	if StoryManager.act() == 3:
+		pages.append({ "id": "assalto", "title": "🌀 L'assalto finale", "text": _assault() })
 	if _THESIS.has(GameState.energy_type):
 		pages.append({ "id": "tesi", "title": "🔬 La tua Tesi", "text": _THESIS[GameState.energy_type] })
 	if _BIOMES.has(GameState.base_type):
@@ -87,6 +89,9 @@ static func live(id: String, resources: ResourceManager, grid: Dictionary) -> St
 		"progetto":
 			return "Adesso: arriva con l'Atto III. Tieni libero un posto per il Cantiere." if StoryManager.act() < 3 else \
 				"Adesso: %s. %s." % [ProjectText.summary(), ProjectText.gate()]
+		"assalto":
+			return "Adesso partirebbero con te %d navi su %d, e il Cantiere è al %d%%. %s." % [FinalAssault.ships().size(), GameState.regions.size(),
+				roundi(FinalAssault.power() * 100.0), ProjectText.gate()]
 	return ""
 
 
@@ -439,14 +444,37 @@ static func _project() -> String:
 			FinalProject.CHARGE_KW, roundi(FinalProject.CHARGE / PER_MINUTE),
 			" Di notte, senza sole, la carica si ferma: con la tua Tesi ci vuole il doppio." if GameState.energy_type == GameData.EnergyType.FOTONICA else ""],
 		"",
-		"Il tempo. %s: ne esce l'Imperatore, e ogni fase che manca lo rende più forte del %d%%. Se perdi lì la partita finisce. Se invece parti tu prima e l'assalto è respinto, dopo %d minuti puoi riprovare." % [
-			ProjectText.gate() if StoryManager.act() == 3 else "Nell'Atto III gli alieni aprono un varco in %d attacchi" % StoryData.ACT3_ATTACKS, roundi(StoryData.MISSING_STAGE_STRENGTH * 100), roundi(StoryData.FINAL_RETRY_CYCLES / PER_MINUTE)],
+		"Il tempo. %s: ne esce l'Imperatore, e se perdi lì la partita finisce. Con la macchina carica invece parti tu quando vuoi, e se va male puoi riprovare." % [
+			ProjectText.gate() if StoryManager.act() == 3 else "Nell'Atto III gli alieni aprono un varco in %d attacchi" % StoryData.ACT3_ATTACKS],
 		"",
 		"👾 Gli alieni. Una volta per fase, a lavoro avviato, una trivella viene a fermarla: punta al Cantiere, o al Laboratorio che studia il nucleo. Se ci arrivano perdi %d blocchi, o metà dello studio, o metà della carica; mai una fase finita. La carica è il momento peggiore: è un assedio, due trivelle insieme da due parti. Prima di cominciarla metti porte blindate e torrette sulla strada, e controlla gli Addetti Sicurezza." % FinalProject.LOST_BLOCKS,
 		"",
 		_rival(),
 		"",
 		"Se il Cantiere crolla, o lo demolisci per spostarlo, la macchina non va persa: la ritrovi nel prossimo."])
+
+
+## L'assalto. La seconda forma dell'Imperatore si racconta solo a chi l'ha già vista.
+static func _assault() -> String:
+	var second := "👹 L'Imperatore. Combatte come gli altri mostri, ma è molto più forte: tieni da parte i carichi e l'Energia per i Colpi Finali. E non dare niente per scontato."
+	if GameState.story.get("second_form", false):
+		second = "👹 L'Imperatore. Battuto una volta si trasforma, e si chiude in una corazza: le armi gli fanno metà danno. La apre la macchina, col tasto M: ha %s%s. %s Sotto il 30%% di vita il Colpo Finale lo date insieme, tu e la macchina." % [
+			FinalAssault.shots_text(), "" if FinalAssault.shots() == 1 else ", e ognuno la apre per due scambi", FinalAssault.effect_line()]
+	return "\n".join([
+		"Quando la macchina è carica l'assalto lo decidi tu, dal pannello «🤖 Robot». Prima di confermare vedi con che cosa parti, e che cosa si può ancora sistemare.",
+		"",
+		"🏗 Il Cantiere. La macchina spara dalla base mentre combatti, e i suoi colpi valgono quanto lui è intatto: al 60% fanno il 60%. Prima di partire fallo riparare.",
+		"",
+		"🌍 Le navi. Ogni regione con il Panico sotto %d ne manda una, fino a %d. Sparano con te, e si prendono una parte dei colpi. Il Panico cala vincendo, e da solo di 1 al minuto." % [AssaultData.SHIP_PANIC, WorldData.REGIONS.size()],
+		"",
+		"🚀 Il volo. Dura il doppio di una Sortita normale. A metà si passa il varco: attraversandolo le navicelle si riparano un po' e trovano uno sbarramento in più. Di là c'è la guardia dell'Imperatore, poi la sua nave ammiraglia.",
+		"",
+		second,
+		"",
+		"⚠ Se va male il Panico sale di %d in tutte le regioni, e dopo %d minuti puoi riprovare: la macchina resta carica, ma con più Panico arrivano meno navi." % [
+			StoryData.FINAL_FAIL_PANIC, roundi(StoryData.FINAL_RETRY_CYCLES / PER_MINUTE)],
+		"",
+		"Se invece il varco si apre prima, è lui a venire da te, e non c'è una seconda volta. Con la macchina non finita nessuno spara dalla base, e ogni fase che manca lo rende più forte del %d%%." % roundi(StoryData.MISSING_STAGE_STRENGTH * 100)])
 
 
 ## Che cosa cambia secondo la sorte del rivale: tutte e due le strade, finché non si è scelto.

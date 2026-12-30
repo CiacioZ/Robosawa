@@ -9,6 +9,8 @@ const SORTITA := "sortita"
 const AGGANCIO := "aggancio"
 const BOSS := "boss"
 const FINISHER := "finisher"
+const SECOND := "seconda_forma"
+## Le fasi di ogni scontro. La seconda forma dell'Imperatore non c'è: nelle Opzioni la svelerebbe.
 const PHASES := [SORTITA, AGGANCIO, BOSS, FINISHER]
 
 ## Imprevisto della Tesi nello scontro col Boss: che cosa fare
@@ -22,7 +24,7 @@ const THESIS_CRISIS := {
 }
 
 
-## { title, goal, keys: [[tasto, cosa fa]], tips: [testo] } per la fase (vedi PHASES).
+## { title, goal, keys: [[tasto, cosa fa]], tips: [testo] } per la fase (vedi PHASES, e SECOND).
 static func get_briefing(phase: String, cm: CombatManager) -> Dictionary:
 	match phase:
 		SORTITA:
@@ -33,17 +35,26 @@ static func get_briefing(phase: String, cm: CombatManager) -> Dictionary:
 			return _boss(cm)
 		FINISHER:
 			return _finisher(cm)
+		SECOND:
+			return _second(cm)
 	return {}
 
 
 static func _sortita(cm: CombatManager) -> Dictionary:
 	var no_boss: bool = cm != null and cm.plan != null and not cm.plan.boss
 	var solo: bool = cm != null and cm.navicelle.size() == 1
+	var final := StoryManager.fight() == StoryManager.Fight.FINAL
 	var tips: Array[String] = [
 		"Il tuo bersaglio è solo il puntino bianco al centro della navicella: i colpi possono sfiorarti le ali.",
 		"Una nave aliena si illumina un attimo prima di sparare: è il momento di spostarsi.",
 		"Raccogli le capsule: ⬆ armi più forti, scudo, riparazione, sbarramento. Gli ingranaggi sono rottami, e a fine scontro diventano Leghe.",
 	]
+	if final:
+		var ships := FinalAssault.ships().size()
+		tips = ["Questa volta dura il doppio: tieni da parte qualche sbarramento per la seconda metà."]
+		tips.append("Con te %s: sparano, e si prendono una parte dei colpi." % (
+			"vola la nave di una regione" if ships == 1 else "volano %d navi mandate dalle regioni" % ships) if ships > 0
+			else "Nessuna regione ha mandato la sua nave: hanno troppa paura.")
 	if solo:
 		tips.append("Voli da solo: la navicella è più robusta e con Tab cambia arma.")
 	else:
@@ -61,7 +72,8 @@ static func _sortita(cm: CombatManager) -> Dictionary:
 	return {
 		"title": "FASE 1 — SORTITA",
 		"goal": "Prendi i comandi di una navicella%s. %s" % ["" if solo else ": gli altri Piloti volano con te",
-			"È solo un'avanguardia: tre ondate e hai vinto." if no_boss
+			_assault_goal(cm) if final
+			else "È solo un'avanguardia: tre ondate e hai vinto." if no_boss
 			else "Quattro ondate di navi aliene, ognuna con il suo modo di attaccare, poi la nave madre che porta il mostro: distruggi le torrette e il nucleo prima che lo sganci, e il mostro arriverà ferito."],
 		"keys": [
 			["Frecce, WASD o mouse", "Ti muovi in tutte le direzioni."],
@@ -72,6 +84,12 @@ static func _sortita(cm: CombatManager) -> Dictionary:
 		] + ([] if solo else [["Q", "Ordine ai compagni: all'attacco, o tutti attorno a te."]]) + [["P", "Pausa."]],
 		"tips": tips,
 	}
+
+
+static func _assault_goal(cm: CombatManager) -> String:
+	if cm != null and not cm.beyond:
+		return "Il varco si è aperto e arriva tutta la flotta. Poi esce la guardia dell'Imperatore, con la sua ammiraglia: distruggi le torrette e il nucleo, e lui arriverà ferito."
+	return "Fatti strada fino al varco, in cinque ondate, e attraversalo. Di là c'è la guardia dell'Imperatore, poi la sua ammiraglia: distruggi le torrette e il nucleo, e lui ti aspetterà ferito."
 
 
 static func _aggancio(cm: CombatManager) -> Dictionary:
@@ -189,5 +207,33 @@ static func _finisher(_cm: CombatManager) -> Dictionary:
 			["1 · 2 · 3", "Le sicure, nell'ordine mostrato sullo schermo."],
 			["Spazio", "Premi quando l'anello più spesso si stringe fino a chiudersi sul centro."],
 		],
+		"tips": tips,
+	}
+
+
+## L'assalto finale, quando l'Imperatore si è trasformato: la corazza e la macchina.
+static func _second(cm: CombatManager) -> Dictionary:
+	var ready: bool = cm != null and not cm.machine.is_empty()
+	var forever: bool = GameState.energy_type == GameData.EnergyType.NUCLEARE
+	var power: float = cm.machine["power"] if ready else 0.0
+	var tips: Array[String] = []
+	if ready:
+		tips.append("%s: %s." % [StoryManager.project_name(), FinalAssault.effect_text(power)])
+		if not forever:
+			tips.append("Ogni colpo apre la corazza per due scambi, e intanto la macchina si ricarica: scegli bene quando.")
+		tips.append("I suoi colpi valgono quanto il Cantiere è intatto: adesso è al %d%%." % roundi(power * 100.0))
+		tips.append("Sotto il 30% di vita il Colpo Finale lo date insieme, tu e la macchina: la corazza non lo ferma.")
+	else:
+		tips.append("Sotto il 30% di vita si sblocca il Colpo Finale, come sempre; ma la corazza ferma metà anche di quello.")
+	tips.append("Ha parti nuove, attacchi nuovi, e un altro punto debole.")
+	tips.append("Mentre si trasformava il Robot si è raffreddato: calore a zero e armi cariche.")
+	return {
+		"title": "L'IMPERATORE — SECONDA FORMA",
+		"goal": "Si è chiuso in una corazza: le tue armi gli fanno metà danno. %s" % (
+			"La apre %s, che spara dalla base quando glielo ordini: hai %s." % [StoryManager.the_project(), FinalAssault.shots_text()] if ready
+			else "Poteva aprirla la macchina, ma non è finita: dovete farcela da soli."),
+		"keys": ([["M  o il pulsante", "Fuoco alla macchina. Non consuma lo scambio: poi attacchi lo stesso."]] if ready else []) + [
+			["1 – 8", "Le armi, come prima: con la corazza aperta fanno il doppio dei danni." if ready else "Le armi, come prima."],
+			["← →  o clic", "La parte da colpire: ne ha quattro nuove."]],
 		"tips": tips,
 	}

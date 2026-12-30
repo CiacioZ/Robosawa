@@ -34,7 +34,7 @@ const RACE_BONUS := 2             # bonus della regione se si vince la gara
 const DUEL_HP := 1.5              # il Robot nero rispetto a un Boss normale
 const DUEL_ATTACK := 1.3
 const ARREST_PANIC := -10         # Panico in tutte le regioni dopo l'arresto
-const BETRAYAL_STRENGTH := 1.25
+const BETRAYAL_STRENGTH := 1.1    # 1.25 fino al 2026-12-30: l'assalto era più corto
 
 # Atto III: che cosa cambia secondo la sorte del rivale (2026-12-30)
 const ARREST_FUNDING := 1.25      # arrestato: le nazioni si fidano e pagano di più…
@@ -52,8 +52,7 @@ const ACT3_DILEMMA := 0.5
 const GENERAL_HP := 1.3           # il Generale rispetto a un Boss normale
 const GENERAL_ATTACK := 1.15
 const FINAL_LEVEL_BONUS := 1
-const FINAL_BOSS_HP := 1.2
-const MISSING_STAGE_STRENGTH := 0.5   # per fase mancante se il conto alla rovescia finisce
+const MISSING_STAGE_STRENGTH := 0.1
 const FINAL_FAIL_PANIC := 15      # Panico in tutte le regioni per un assalto respinto
 const FINAL_RETRY_CYCLES := 36    # cicli (3 minuti) prima di poter ritentare l'assalto
 
@@ -101,9 +100,13 @@ const SCENES := {
 	"engine_done": { "title": "Manca solo il pieno",
 		"text": "Il nucleo è al suo posto e la macchina è completa, ma è spenta. Per caricarla servono {kw} kW per circa {minuti} minuti: quasi metà di quello che consuma tutta la base.\n\nPrima controlla che i Generatori ce la facciano e che al Cantiere arrivi una dorsale. E prepara le difese: appena si accende, dall'altra parte del varco la vedranno. Poi selezionalo e premi «⚡ Carica»." },
 	"machine_ready": { "title": "La macchina è pronta",
-		"text": "Le luci della base si abbassano per un istante, poi tornano: {il_progetto} non aspetta altro che un ordine.\n\nDa adesso puoi lanciare l'assalto finale quando vuoi, dal pannello «🤖 Robot». Non partire malconcio: ripara il Robot e prepara i carichi. Ma non aspettare troppo: il varco si apre tra {attacchi}." },
+		"text": "Le luci della base si abbassano per un istante, poi tornano: {il_progetto} non aspetta altro che un ordine.\n\nDa adesso l'assalto finale lo decidi tu, dal pannello «🤖 Robot»: prima di confermare vedrai con che cosa parti.\n\n• La macchina sparerà dalla base mentre combatti: più il Cantiere è intatto, più i suoi colpi sono forti.\n• Le regioni con poco Panico manderanno una nave a volare con te.\n• Ripara il Robot, fai riposare i Piloti e prepara i carichi.\n\nMa non aspettare troppo: il varco si apre tra {attacchi}." },
+	"gate_open": { "title": "Il varco si è aperto",
+		"text": "Il cielo sopra l'oceano si spalanca, e ne esce l'Imperatore in persona. Viene da te.\n\nPoteva essere un assalto in casa sua: adesso si combatte in casa nostra. Ma {il_progetto} può sparare, e aspetta solo un tuo ordine.\n\nHai {secondi} secondi per lanciare il Robot. Non ci sarà un'altra occasione." },
+	"gate_open_alone": { "title": "Il varco si è aperto",
+		"text": "Il cielo sopra l'oceano si spalanca, e ne esce l'Imperatore in persona. Viene da te.\n\nLa macchina non può sparare. Ci siete solo voi, e chi ha ancora il coraggio di volarvi accanto.\n\nHai {secondi} secondi per lanciare il Robot. Non ci sarà un'altra occasione." },
 	"final_failed": { "title": "Assalto respinto",
-		"text": "Il Robot rientra a pezzi: il varco ha retto. Il mondo ha visto la ritirata e il panico dilaga.\n\nFinché il conto alla rovescia non si esaurisce c'è ancora tempo: ripara, rinforza e riprova." },
+		"text": "Il Robot rientra a pezzi: l'Imperatore ha retto. Il mondo ha visto la ritirata e il panico dilaga: se non lo calmi, la prossima volta arriveranno meno navi.\n\nLa macchina però è ancora carica. Ripara, rinforza, e tra {riprova} minuti potrai riprovare. Il tempo è quello che è: il varco si apre tra {attacchi}." },
 	"betrayal": { "title": "Tradimento",
 		"text": "Al momento dell'assalto [il|la] {rivale} spegne le comunicazioni. {robot_nero} si schiera con gli invasori: «Se non posso salvare il mondo, ne erediterò ciò che resta.»\n\nL'assalto sarà più duro del previsto." },
 }
@@ -114,23 +117,27 @@ const RAID := { "title": "Qualcosa si avvicina",
 
 const ENDINGS := {
 	GameData.EnergyType.NUCLEARE: { "title": "Vittoria militare",
-		"text": "La Testata planetaria attraversa il varco. Un lampo bianco, poi il silenzio: il mondo alieno non esiste più.\n\nLa Terra festeggia. Tu guardi il cielo, e ti chiedi quanto sia costata davvero questa vittoria." },
+		"text": "L'Imperatore è a terra, e il Robot è già sulla via di casa quando un'altra testata attraversa il varco. Un lampo bianco, poi il silenzio: il mondo alieno non esiste più.\n\nLa Terra festeggia. Tu guardi il cielo, e ti chiedi quanto sia costata davvero questa vittoria." },
 	GameData.EnergyType.PSICOTRONICA: { "title": "Vittoria diplomatica",
-		"text": "L'Amplificatore di coscienza apre un canale con la mente collettiva degli invasori. Per la prima volta, ascoltano.\n\nIl varco si richiude. Non è una resa: è l'inizio di un dialogo tra due specie." },
+		"text": "Con l'Imperatore tace la sola voce che gli invasori abbiano mai obbedito. Nel silenzio, l'Amplificatore di coscienza apre un canale con la loro mente collettiva. Per la prima volta, ascoltano.\n\nIl varco si richiude. Non è una resa: è l'inizio di un dialogo tra due specie." },
 	GameData.EnergyType.XENOBIOLOGIA: { "title": "Vittoria evolutiva",
-		"text": "Il Ponte simbiotico unisce la biologia aliena a quella terrestre. Gli invasori smettono di attaccare un mondo che ora riconoscono come parte di sé.\n\nNasce qualcosa di nuovo, che non è più né umano né alieno." },
+		"text": "Caduto l'Imperatore, il Ponte simbiotico unisce la biologia aliena a quella terrestre. Gli invasori smettono di attaccare un mondo che ora riconoscono come parte di sé.\n\nNasce qualcosa di nuovo, che non è più né umano né alieno." },
 	GameData.EnergyType.FOTONICA: { "title": "L'Alba",
-		"text": "Lo Specchio orbitale si apre come un fiore d'argento e concentra la luce del Sole sul varco.\n\nIl mondo alieno, nato nell'ombra, non sopporta un sole artificiale. Si ritira. Sulla Terra, per la prima volta dopo mesi, è l'alba per tutti." },
+		"text": "L'Imperatore è caduto. Lo Specchio orbitale si apre come un fiore d'argento e concentra la luce del Sole dentro il varco.\n\nIl mondo alieno, nato nell'ombra, non sopporta un sole artificiale. Si ritira. Sulla Terra, per la prima volta dopo mesi, è l'alba per tutti." },
 	GameData.EnergyType.QUANTISTICA: { "title": "Fuga",
-		"text": "Il Portale dimensionale si accende. La base, con tutto il suo equipaggio, scivola in un'altra realtà, portando con sé il varco e gli invasori.\n\nLa Terra è salva. Voi siete altrove, in un universo ancora tutto da esplorare." },
+		"text": "L'Imperatore è caduto, ma il varco non si chiude. Allora il Portale dimensionale si accende un'ultima volta. La base, con tutto il suo equipaggio, scivola in un'altra realtà, portando con sé il varco e gli invasori.\n\nLa Terra è salva. Voi siete altrove, in un universo ancora tutto da esplorare." },
 	GameData.EnergyType.MAGNETICA: { "title": "Scudo planetario",
-		"text": "Il Generatore riattiva il campo magnetico terrestre e lo amplifica mille volte. Le navi aliene rimbalzano contro un muro invisibile.\n\nLa Terra è diventata una fortezza. Gli invasori, dopo anni di tentativi, si arrendono." },
+		"text": "L'Imperatore è caduto. Il Generatore riattiva il campo magnetico terrestre e lo amplifica mille volte: le ultime navi aliene rimbalzano contro un muro invisibile.\n\nLa Terra è diventata una fortezza. Gli invasori, dopo anni di tentativi, si arrendono." },
 }
+
+## Vinto senza la macchina, col varco già aperto: non è finita, ma la Terra è salva
+const ENDING_ALONE := { "title": "Vittoria di misura",
+	"text": "L'Imperatore è a terra, davanti alla tua base, e il varco si richiude dietro di lui.\n\nLa macchina non è mai entrata in funzione: l'avete fermato voi, con un Robot e nient'altro. Dall'altra parte, però, adesso qualcuno sa chi siete." }
 
 const GAME_OVERS := {
 	"reattore": "DISTRUZIONE DEL REATTORE\nL'ultimo Generatore è crollato: senza energia la base si spegne per sempre.",
 	"piloti": "NESSUN PILOTA\nTutti i piloti sono morti e non ci sono Fondi per reclutarne altri. Il Robot resterà nell'Hangar.",
-	"invasione": "INVASIONE\nL'assalto finale è fallito. Il varco si apre, e la Terra cade.",
+	"invasione": "INVASIONE\nL'Imperatore è uscito dal varco, e nessuno l'ha fermato. La Terra cade.",
 	"fondi": "TAGLIO FONDI TOTALE\nIl Panico ha convinto tutte le nazioni a ritirare i finanziamenti: la base chiude.",
 	"ammutinamento": "AMMUTINAMENTO\nLa Sanità Mentale del personale è crollata: l'equipaggio ha preso il controllo della base.",
 }

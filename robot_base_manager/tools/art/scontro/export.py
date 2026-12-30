@@ -2,7 +2,7 @@
 utili al gioco (bocca, petto, pugno) in pixel dall'ancora."""
 import sys,json,os,numpy as np
 from PIL import Image
-import bestie; from anims import *; from engine import render,rx,ry
+import bestie,seconda; from anims import *; from engine import render,rx,ry
 COLS=12
 SUNR,KEYR=(0.95,0.25,-0.15),(0.30,0.85,0.42); SUNL,KEYL=(-0.95,0.25,-0.15),(-0.25,0.85,0.45)
 def project(p,view,zoom,pitch=3):
@@ -30,6 +30,8 @@ def run(kind,out='out/'):
         size,an,view,zoom=(250,200),(122,190),-48,1.18; mk=lambda p:robot.build(p,True); mats=robot.BLACK; L=dict(sun=SUNL,key=KEYL)
     elif kind in bestie.MODELS:
         A=BOSS; size,an=(270,200),(134+bestie.SHIFT.get(kind,0),190); view=bestie.VIEW.get(kind,-55); zoom=bestie.ZOOM[kind]; mk=lambda p:bestie.build(kind,p); mats=bestie.PAL[kind]; L=dict(sun=SUNL,key=KEYL,ss=3)
+    elif kind in seconda.MODELS:
+        A=BOSS; size,an,view,zoom=[seconda.VISTA[k] for k in('size','an','view','zoom')]; mk=lambda p:seconda.MODELS[kind](dict(kaiju.POSE,**p)); mats=seconda.PAL; L=dict(sun=SUNL,key=KEYL,ss=3)
     else:
         A=BOSS; size,an,view,zoom=(250,200),(122,190),-55,1.18; mk=lambda p:kaiju.build(kind,p); mats=kaiju.PAL[kind]; L=dict(sun=SUNL,key=KEYL)
     an_={}
@@ -45,4 +47,4 @@ def run(kind,out='out/'):
     n=pack(ims,f'{out}{kind}.png'); json.dump(dict(size=size,anchor=an,cols=COLS,misure=measures(ims,an_,an),anims=an_),open(f'{out}{kind}.json','w')); print(kind,len(ims),'fotogrammi',n,'colori',flush=True)
 if __name__=='__main__':
     os.makedirs('out',exist_ok=True)
-    for k in sys.argv[1:] or ['robot','robot_squadra','robot_modulare','robot_nero','invasori']+list(bestie.MODELS): run(k)
+    for k in sys.argv[1:] or ['robot','robot_squadra','robot_modulare','robot_nero','invasori']+list(bestie.MODELS)+list(seconda.MODELS): run(k)

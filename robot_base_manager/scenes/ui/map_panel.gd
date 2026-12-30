@@ -110,6 +110,9 @@ func _region_card(id: String, width: float) -> PanelContainer:
 	info.text = "Panico %d · %.1f💰 a ciclo\nSe difesa: %s" % [region["panic"], funding, WorldData.bonus_text(id)]
 	if not GameState.mission.is_empty() and GameState.mission.get("region", "") == id:
 		info.text += "\n🇺🇳 Da proteggere"
+	# Sulla mappa più piccola, col pulsante della Fortezza, la scheda coprirebbe i nomi: resta nel suggerimento
+	if StoryManager.act() == 3 and not region["withdrawn"] and (world_map.size.y >= 440.0 or GameState.base_type != GameData.BaseType.FORTEZZA_ITINERANTE):
+		info.text += "\n" + FinalAssault.ship_text(id)
 	info.custom_minimum_size = Vector2(width, 0)
 	box.add_child(info)
 

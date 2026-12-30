@@ -76,6 +76,8 @@ func test_an_isolated_room_is_noticed():
 
 
 func test_every_advice_points_to_a_page():
+	assert_true(ManualPages.page("assalto").is_empty(), "The assault is not in the manual before the third act")
+	GameState.story["act"] = 3
 	for advice in _view.advisor._advice():
 		assert_false(ManualPages.page(advice["page"]).is_empty(), advice["id"])
 		assert_gt(advice["text"].length(), 40, advice["id"])

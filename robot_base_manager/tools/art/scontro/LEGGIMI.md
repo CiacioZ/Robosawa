@@ -18,6 +18,7 @@ Per la Sortita (un minuto in tutto):
     python3 export_navi.py    # navicelle, nave madre e tinte
     python3 installa_navi.py  # copia in assets/art/combat/sortita e aggiorna art.json
     python3 capsule.py ../../../assets/art/combat/sortita   # capsule e mine dello sparatutto
+    python3 oltre.py installa ../../../assets/art   # assalto finale: il cielo e il mondo oltre il varco (scrive già al suo posto)
     python3 navi.py           # solo un'anteprima: anteprima_navi.png
 
 Per l'Aggancio (un minuto in tutto):
@@ -64,11 +65,15 @@ Per la base (tre minuti in tutto):
 * `bestie.py` — i 22 mostri: una funzione per ognuno, i colori in `PAL`, angolo e grandezza in
   `VIEW`, `ZOOM` e `SHIFT`. Quale mostro esce lo decide il gioco (`EnemyData.SPECIES`): tre per
   Bioma, uno per Tesi, l'Imperatore nell'assalto finale.
+* `seconda.py` — la seconda forma dell'Imperatore, a corazza chiusa e aperta (`imperatore_2`, `imperatore_2a`): stesse
+  pose degli altri mostri. Si rigenera con `export.py imperatore_2 imperatore_2a`.
+* `oltre.py` — dove si combatte l'assalto finale: i piani dello sfondo dello scontro (gli stessi di `backdrop.py`) e
+  il cielo della seconda metà della Sortita.
 * `varianti.py` — le livree: due in più per ogni mostro, solo cambi di colore; più `generale`, cremisi e oro, per i
   Generali dell'Atto III.
 * `navi.py` — le navicelle: una funzione per ogni nave aliena (`ALIENS`: tre famiglie, sei nemesi,
-  i droni di Kurogane, il disco generico), le cinque terrestri (`SHAPES`, colori in `TEAM`) e la
-  nave madre. Le aliene si disegnano una volta sola: `dye` ricava le loro tinte dai colori del Boss
+  i droni di Kurogane, il disco generico, la guardia dell'Imperatore), le cinque terrestri (`SHAPES`, colori in
+  `TEAM`), quelle che mandano le regioni (`REGIONI`: una sagoma sola, otto livree) e la nave madre. Le aliene si disegnano una volta sola: `dye` ricava le loro tinte dai colori del Boss
   (scafo dalla pelle, dettagli dalle corna, luci dal fuoco), una per livrea.
 * `kit.py` — pezzi comuni: catene, zampe, teste, ali, squame, pelo, roccia.
 * `kaiju.py` — il lucertolone classico (nemico generico e corpo dell'Imperatore).

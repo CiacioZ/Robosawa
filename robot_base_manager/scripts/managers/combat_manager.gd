@@ -57,6 +57,11 @@ var docking_enabled := false
 var docking := {}
 var last_command := ""            # ultimo comando eseguito contro il Boss (per il messaggio di vittoria)
 var launched_cold := false        # Zona Rossa o lancio a secco: l'Aggancio è più difficile
+## Assalto finale: la macchina, se è finita: { shots, power: quanto valgono i colpi, wait: scambi di
+## ricarica, open: scambi con la corazza aperta, left: scambi in cui l'effetto dura }; {} se non può sparare
+var machine := {}
+var beyond := false               # si combatte di là dal varco
+var region_ships := {}            # le navi delle regioni nell'assalto finale: { sent, back }
 
 signal phase_changed(phase: CombatPhase)
 signal combat_ended(victory: bool, rewards: Dictionary)
@@ -326,6 +331,13 @@ func _generate_enemies() -> void:
 	# Nemico pianificato (rapporto d'intelligence); senza piano, nemici generici
 	encounter = GameState.next_enemy.duplicate() if not GameState.next_enemy.is_empty() \
 		else { "family": "", "name": "Nemici", "nemesis": false, "ability": "", "level": level }
+	var final := StoryManager.fight() == StoryManager.Fight.FINAL
+	if final:      # l'Imperatore non è di nessuna famiglia
+		encounter.merge({ "family": "", "name": "Invasori", "nemesis": false, "ability": "" }, true)
+	beyond = final and FinalAssault.we_go()
+	region_ships = {}
+	machine = { "shots": FinalAssault.shots(), "power": FinalAssault.power(), "wait": 0, "open": 0, "left": 0 } \
+		if final and FinalAssault.can_fire() else {}
 	var mods := EnemyManager.family_mods(encounter)
 	var ability: String = encounter["ability"]
 	# Vampiri d'Ombra: forti al buio, deboli alla luce
@@ -347,10 +359,9 @@ func _generate_enemies() -> void:
 			boss_attack_mult = StoryData.GENERAL_ATTACK
 		StoryManager.Fight.FINAL:
 			level += StoryData.FINAL_LEVEL_BONUS
-			encounter["name"] = "Invasori"
-			var final := StoryManager.final_strength(GameState.story.get("rival", "") == "betrayed")
-			boss_hp_mult = StoryData.FINAL_BOSS_HP * final
-			boss_attack_mult = final
+			var hard := StoryManager.final_strength(GameState.story.get("rival", "") == "betrayed")
+			boss_hp_mult = AssaultData.FIRST_HP * hard
+			boss_attack_mult = AssaultData.FIRST_ATTACK * hard * AssaultData.ROBOT_ATTACK.get(GameState.robot_archetype, 1.0)
 	encounter["level"] = level
 	# Aspetto del Boss: specie e livrea restano le stesse per tutto lo scontro
 	encounter["species"] = EnemyManager.species(encounter)
@@ -400,6 +411,8 @@ func _generate_enemies() -> void:
 		"is_boss": true,
 		"level": level
 	}
+	if final:
+		boss["form"] = 1
 
 
 ## Avvia la Fase Shooter: separa il Robot in Navicelle (Req 5.4, 5.5).
@@ -859,8 +872,9 @@ func _volley() -> Dictionary:
 ## guard: moltiplicatore sul danno subito (difesa scelta e colpo del Boss); 0 = il Boss non colpisce.
 func resolve_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) -> Dictionary:
 	var result := robot_strike(command, aim)
-	if result.is_empty() or result["outcome"] != "continue" or result.get("grappled", false) or result.has("restored"):
+	if result.is_empty() or result["outcome"] != "continue" or result.get("grappled", false) or result.has("restored") or result.has("transformed"):
 		return result
+	result["returned"] = reflect(false)
 	result["taken"] = boss_blow(guard)
 	if current_phase == CombatPhase.ROBOT:
 		result.merge(end_exchange(), true)
@@ -878,6 +892,8 @@ var _rage := 1.0
 func robot_strike(command: String, aim: float = 1.0) -> Dictionary:
 	if current_phase != CombatPhase.ROBOT:
 		return {}
+	if is_falling():      # chi non guarda la scena (test, simulatore) lo trova già trasformato
+		transform()
 	_log_command(command)
 
 	# Piloti traumatizzati: un Berserk a bordo ignora gli ordini e attacca sempre
@@ -925,6 +941,9 @@ func robot_strike(command: String, aim: float = 1.0) -> Dictionary:
 
 	var result := { "command": command, "dealt": dealt, "taken": 0, "outcome": "continue", "critical": critical,
 		"refused": refused, "breakdowns": breakdowns, "berserk": berserk }
+	if is_falling():      # l'Imperatore non è finito: si trasforma (BossDuel lo mette in scena)
+		result["transformed"] = true
+		return result
 	if boss["hp"] <= 0:
 		_end_combat(true)
 		result["outcome"] = "victory"
@@ -957,6 +976,9 @@ func boss_blow(guard: float = 1.0) -> int:
 ## Fine dello scambio: chi si rigenera recupera HP.
 func end_exchange() -> Dictionary:
 	_regenerate_enemies()
+	for key: String in ["wait", "open", "left"]:
+		if machine.get(key, 0) > 0:
+			machine[key] -= 1
 	var robot: RobotData = GameState.robot
 	# Xeno-Biologia: rigenerazione organica a ogni turno
 	if GameState.energy_type == GameData.EnergyType.XENOBIOLOGIA:
@@ -978,19 +1000,19 @@ func _damage_to_boss(cmd: Dictionary, factor: float) -> int:
 	var adapted := ABLATIVE_ARMOR if cmd["command"] == "maglio_perforante" and EnemyManager.has_adaptation("corazza_ablativa") else 1.0
 	return maxi(1, int(cmd["damage"] * _survival_ratio() * (1.0 + harmony) * _crew_efficiency() * ROBOT_DAMAGE_SCALE
 		* DEFENSE_SOFTCAP / (DEFENSE_SOFTCAP + boss["defense"])
-		* EnemyManager.family_mods(encounter)["dodge"] * adapted * factor))
+		* EnemyManager.family_mods(encounter)["dodge"] * adapted * armour_factor(cmd["command"]) * factor))
 
 
 ## Danno del Boss al Robot; factor 0 = in questo scambio non colpisce.
 func _damage_from_boss(cmd: Dictionary, factor: float) -> int:
-	if factor <= 0.0:
+	if factor * attack_share() <= 0.0:
 		return 0
 	var defense_bonus: float = cmd["defense_bonus"] * (PIERCING if EnemyManager.has_adaptation("perforanti") else 1.0)
 	# Spettri: passano attraverso metà della corazza del Robot
 	var armor: float = get_combat_stat("difesa") * 2 * (SPECTER_ARMOR if encounter.get("ability", "") == "spettri" else 1.0)
 	var robot_defense: float = (armor + defense_bonus) * _survival_ratio()
 	var taken := maxi(1, int(boss["attack"] * BOSS_ATTACK_SCALE
-		* DEFENSE_SOFTCAP / (DEFENSE_SOFTCAP + robot_defense) * _damage_taken_multiplier() * factor))
+		* DEFENSE_SOFTCAP / (DEFENSE_SOFTCAP + robot_defense) * _damage_taken_multiplier() * attack_share() * factor))
 	return taken + (ACID if EnemyManager.has_adaptation("perforanti") else 0)
 
 
@@ -1001,6 +1023,113 @@ func forecast_robot_turn(command: String, aim: float = 1.0, guard: float = 1.0) 
 	var dealt := _damage_to_boss(cmd, aim) if cmd["damage"] > 0 else 0
 	var stopped: bool = command in ["aggancio_magnetico", "salto_temporale"] or dealt >= boss.get("hp", 0)
 	return { "dealt": dealt, "taken": 0 if stopped else _damage_from_boss(cmd, guard) }
+
+
+# --- L'assalto finale: la seconda forma e la macchina (FinalAssault, AssaultData) ---
+
+func is_second_form() -> bool:
+	return boss.get("form", 0) == 2
+
+
+## La prima forma è battuta: sta per trasformarsi.
+func is_falling() -> bool:
+	return boss.get("form", 0) == 1 and boss["hp"] <= 0
+
+
+## L'Imperatore si trasforma: vita nuova, e una corazza addosso.
+func transform() -> void:
+	if not is_falling():
+		return
+	var hp := maxi(int(boss["max_hp"] * AssaultData.SECOND_HP[GameState.energy_type]), 1)
+	boss.merge({ "form": 2, "hp": hp, "max_hp": hp, "attack": int(boss["attack"] * AssaultData.SECOND_ATTACK) }, true)
+	encounter["species"] = EnemyData.SECOND_SPECIES
+	encounter["name"] = "seconda forma"
+	GameState.story["second_form"] = true      # da adesso il manuale ne parla
+
+
+## La corazza della seconda forma è chiusa?
+func is_armoured() -> bool:
+	return is_second_form() and machine.get("open", 0) <= 0
+
+
+## Il Colpo Finale lo danno insieme il Robot e la macchina?
+func is_joint_blow() -> bool:
+	return is_second_form() and not machine.is_empty()
+
+
+## Quanto conta la seconda forma sui danni che gli si fanno: la corazza li dimezza, lo Specchio
+## orbitale li aumenta, e il Colpo Finale dato con la macchina la corazza non la sente nemmeno.
+func armour_factor(command := "") -> float:
+	if command == "colpo_finale" and is_joint_blow():
+		return (1.0 + AssaultData.JOINT * machine["power"]) * _blinded()
+	return (AssaultData.ARMOUR if is_armoured() else 1.0) * _blinded()
+
+
+func _blinded() -> float:
+	return 1.0 + AssaultData.BLIND * machine["power"] if machine_works(GameData.EnergyType.FOTONICA) else 1.0
+
+
+## L'effetto della macchina di questa Tesi è in corso?
+func machine_works(thesis: int) -> bool:
+	return GameState.energy_type == thesis and machine.get("left", 0) > 0
+
+
+## Quanto arriva dei suoi attacchi (1 = tutto): la macchina li ferma, li devia o li rimanda indietro.
+func attack_share() -> float:
+	for thesis in [GameData.EnergyType.PSICOTRONICA, GameData.EnergyType.QUANTISTICA, GameData.EnergyType.MAGNETICA]:
+		if machine_works(thesis):
+			return 1.0 - machine["power"] if machine["power"] < 0.995 else 0.0
+	return 1.0
+
+
+## Perché la macchina adesso non può sparare ("" se può).
+func machine_unavailable() -> String:
+	if machine.is_empty():
+		return "La macchina non è finita: non può sparare"
+	if not is_second_form():
+		return "La macchina sta prendendo la mira"
+	if machine["shots"] <= 0:
+		return "La macchina ha finito i colpi: le resta la forza per il Colpo Finale"
+	if machine["wait"] > 0:
+		return "La macchina si ricarica: pronta tra %d %s" % [machine["wait"], "scambio" if machine["wait"] == 1 else "scambi"]
+	return ""
+
+
+## Fuoco alla macchina: la corazza si apre e arriva l'effetto della Tesi, forte quanto il Cantiere è
+## intatto. Ritorna { dealt: danni al mostro, healed: HP ridati al Robot }, {} se non può sparare.
+func fire_machine() -> Dictionary:
+	if current_phase != CombatPhase.ROBOT or machine_unavailable() != "":
+		return {}
+	var result := { "dealt": 0, "healed": 0 }
+	machine["shots"] -= 1
+	machine["wait"] = AssaultData.OPEN_EXCHANGES
+	machine["open"] = AssaultData.OPEN_EXCHANGES
+	machine["left"] = AssaultData.MACHINES[GameState.energy_type]["lasts"]
+	match GameState.energy_type:
+		GameData.EnergyType.NUCLEARE:
+			machine["open"] = AssaultData.FOREVER
+			result["dealt"] = _wound(AssaultData.WARHEAD * machine["power"])
+		GameData.EnergyType.XENOBIOLOGIA:
+			var robot: RobotData = GameState.robot
+			result["healed"] = mini(int(robot.max_hp * AssaultData.HEAL * machine["power"]), robot.max_hp - robot.hp)
+			robot.hp += result["healed"]
+	return result
+
+
+## Quantistica: l'attacco che sta partendo entra nel portale e gli torna addosso. Vale una volta sola.
+## Ritorna i danni che si fa.
+func reflect(big: bool) -> int:
+	if not machine_works(GameData.EnergyType.QUANTISTICA):
+		return 0
+	machine["left"] = 1       # finisce con questo scambio
+	return _wound(AssaultData.REFLECT * machine["power"] * (AssaultData.REFLECT_BIG if big else 1.0))
+
+
+## Danni della macchina al mostro, in parte della vita: non bastano mai a finirlo, quello tocca al Robot.
+func _wound(share: float) -> int:
+	var dealt := clampi(int(boss["max_hp"] * share), 0, boss["hp"] - 1)
+	boss["hp"] -= dealt
+	return dealt
 
 
 ## Perché un comando non si può eseguire ora ("" se si può): Colpo Finale bloccato,
@@ -1223,8 +1352,8 @@ func sortie_forces() -> Dictionary:
 		"ships": ships, "level": level, "intro": intro, "mother": not intro,
 		"kind": _sortie_kind(),
 		"toughness": clampf((enemy["max_hp"] / maxf(power - enemy["defense"] * 0.5, 2.0)) / HIT_TARGET, 0.75, 1.9),
-		"mother_scale": 1.35 if StoryManager.fight() in [StoryManager.Fight.FINAL, StoryManager.Fight.DUEL] else 1.0,
-		"threat": clampf(enemy["attack"] / armor, 0.7, 2.2) * _damage_taken_multiplier(),
+		"mother_scale": { StoryManager.Fight.FINAL: 2.0, StoryManager.Fight.DUEL: 1.35 }.get(StoryManager.fight(), 1.0),
+		"threat": clampf(enemy["attack"] / armor, 0.7, 2.2) * _damage_taken_multiplier() * (AssaultData.THREAT if StoryManager.fight() == StoryManager.Fight.FINAL else 1.0),
 		"dodge": mods["dodge"],
 		"speed": clampf(0.92 + level * 0.02, 0.92, 1.35) * (0.85 if intro else 1.0),
 		"calm": clampf(1.2 - level * 0.032, 0.66, 1.2) * (1.35 if FightPlan.fights_fought() < 2 else 1.0),
@@ -1239,6 +1368,9 @@ func sortie_forces() -> Dictionary:
 		"silent_until": INITIATIVE_SECONDS if _initiative_turns > 0 else 0.0,
 		"support": {},
 	}
+	if StoryManager.fight() == StoryManager.Fight.FINAL:
+		forces["allies"] = FinalAssault.ships()
+		forces["crossing"] = FinalAssault.we_go()
 	if support_flying():
 		var tender: StaffData = support["pilot"]
 		forces["support"] = { "nav": support, "late": support["late"], "armor": clampf((tender.stats.get("difesa", 0) + get_combat_stat("difesa") / 2.0) / armor, 0.75, 1.4),
@@ -1287,6 +1419,7 @@ func finish_sortie(game: SortieGame) -> void:
 		return
 	sortie_time = game.time
 	sortie_scraps = game.scraps
+	region_ships = { "sent": game.allies.size(), "back": game.alive_allies().size() } if not game.allies.is_empty() else {}
 	if not support.is_empty():
 		support["late"] = 0.0         # dal Boss ci arriva comunque
 	if game.result != "vittoria":

@@ -69,12 +69,19 @@ const PART_NAMES := {
 	"cristallon": { "corpo": "Cristallo", "braccia": "Lame", "gambe": "Base" }, "divoratori": { "testa": "Fauci", "braccia": "Tenaglie" },
 	"dunaraptor": { "gambe": "Zampe da corsa" }, "ferrofagi": { "testa": "Fauci", "braccia": "Magneti" },
 	"idrakon": { "testa": "Teste", "braccia": "Colli", "gambe": "Coda" }, "imperatore": { "testa": "Corona", "braccia": "Braccia", "gambe": "Manto" },
+	"imperatore_2": { "testa": "Elmo", "corpo": "Corazza", "braccia": "Lame", "gambe": "Mantello" },
 	"invasori": { "braccia": "Tentacoli", "gambe": "Base" }, "kaktoro": { "corpo": "Tronco", "braccia": "Braccia", "gambe": "Radici" },
 	"karapax": { "corpo": "Guscio", "braccia": "Chele" }, "micelion": { "testa": "Cappello", "braccia": "Filamenti", "gambe": "Radici" },
 	"nebulon": { "corpo": "Nucleo", "braccia": "Tentacoli", "gambe": "Base" }, "robot_nero": { "corpo": "Blindatura", "braccia": "Pugni", "gambe": "Gambe" },
 	"sciame": { "braccia": "Pungiglioni", "gambe": "Ali" }, "scorpiakon": { "braccia": "Chele", "gambe": "Coda" },
 	"spettri": { "testa": "Maschera", "corpo": "Nucleo", "braccia": "Mani", "gambe": "Velo" }, "squalarion": { "testa": "Mascella", "braccia": "Pinne", "gambe": "Coda" },
 	"vampiri": { "corpo": "Petto", "braccia": "Ali" }, "viaggiatori": { "testa": "Occhio", "corpo": "Quadrante", "braccia": "Lancette", "gambe": "Perno" },
+}
+## Dove stanno le parti (pixel d'arte dai piedi) quando non si ricavano dal disegno: l'Imperatore nella
+## sua seconda forma, con la corazza chiusa e aperta
+const SPOTS := {
+	"imperatore_2": { "testa": Vector2(-9, -137), "corpo": Vector2(-20, -98), "braccia": Vector2(-60, -56), "gambe": Vector2(-4, -32) },
+	"imperatore_2a": { "testa": Vector2(-9, -146), "corpo": Vector2(-18, -106), "braccia": Vector2(-60, -60), "gambe": Vector2(-4, -36) },
 }
 ## Chi vola o striscia: la parte bassa sta più in alto o più in basso del solito
 const LOW_PART := { "cometar": -46.0, "spettri": -36.0, "sciame": -40.0, "vampiri": -40.0, "viaggiatori": -34.0 }
@@ -115,6 +122,7 @@ const ATTACKS := {
 	"gelartiglio": [["Artigliata", "A +A"], ["Lancia di ghiaccio", "~D D"], ["Bufera", "A +B +A ~C"]],
 	"idrakon": [["Tre teste", "D +A +B"], ["Frustata di coda", "~B B"], ["Marea nera", "B +A D +A ~B"]],
 	"imperatore": [["Decreto", "D A ~D"], ["Condanna", "C +B A"], ["Fine del mondo", "A +B +D ~C +D"]],
+	"imperatore_2": [["Mille lame", "D +D A ~D"], ["Esilio", "~C B +A"], ["Eclisse", "B +A ~D +D ~C"]],
 	"invasori": [["Raggio di prova", "D"], ["Spazzata", "B ~A"], ["Raggio traente", "D A ~C"]],
 	"kaktoro": [["Aculei", "D +D"], ["Radici", "B ~B"], ["Fioritura", "D +D B +D ~B"]],
 	"karapax": [["Chela destra, chela sinistra", "A ~D"], ["Onda di marea", "B"], ["Stritolamento", "~C D +D"]],

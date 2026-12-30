@@ -61,6 +61,7 @@ const NEMESIS_SPECIES := {
 	"vampiri": ["vampiri", "Noxferax"], "viaggiatori": ["viaggiatori", "Kronokulus"], "ferrofagi": ["ferrofagi", "Ferrovorax"],
 }
 const FINAL_SPECIES := ["imperatore", "Imperatore"]
+const SECOND_SPECIES := ["imperatore_2", "Imperatore"]
 const UNKNOWN_SPECIES := ["invasori", ""]
 ## Livree di ogni specie: i colori cambiano da un incontro all'altro
 const COATS := 3

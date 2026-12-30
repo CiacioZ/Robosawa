@@ -626,3 +626,20 @@ func test_trial_games_start_the_third_act():
 		assert_null(FinalProject.site())
 		assert_gt(GameState.base_graph.nodes.size(), 10)
 	pass_test("Checked the trials that are there")
+
+
+## E quelle davanti al varco: macchina carica, Cantiere in piedi, si può partire.
+func test_trial_games_before_the_assault():
+	var menu := load("res://scripts/main_menu.gd")
+	var sm: SaveManager = autofree(SaveManager.new())
+	for energy: String in GameData.EnergyType:
+		var path := "%s/assalto_%s.json" % [menu.TRIALS, energy.to_lower()]
+		if not FileAccess.file_exists(path):
+			continue
+		assert_eq(sm.load_game(path), OK, path)
+		assert_eq(GameState.energy_type, GameData.EnergyType[energy])
+		assert_true(StoryManager.can_launch_final(), path)
+		assert_true(FinalAssault.can_fire(), path)
+		assert_gt(FinalAssault.ships().size(), 0, path)
+		assert_true(ScrambleTime.compute()["pilots"].all(func(p): return p["grounded"] == ""), path)
+	pass_test("Checked the trials that are there")

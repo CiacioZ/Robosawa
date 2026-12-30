@@ -86,7 +86,7 @@ func test_boss_fighters_have_every_animation():
 			assert_true(info["anims"].has(anim), "%s: %s" % [kind, anim])
 			var a: Dictionary = info["anims"][anim]
 			assert_true(int(a["start"]) + int(a["count"]) <= frames, "%s/%s is inside the sheet" % [kind, anim])
-		if kind not in ROBOTS + ["robot_nero", "invasori"] and not kind == EnemyData.FINAL_SPECIES[0]:
+		if kind not in ROBOTS + ["robot_nero", "invasori"] and not kind.begins_with(EnemyData.FINAL_SPECIES[0]):
 			assert_eq((info["tinte"] as Array).size(), EnemyData.COATS - 1, "%s has its coats" % kind)
 			for coat in info["tinte"]:
 				assert_eq((coat["da"] as Array).size(), (coat["a"] as Array).size())

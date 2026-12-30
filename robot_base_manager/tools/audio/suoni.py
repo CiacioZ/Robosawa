@@ -113,6 +113,32 @@ def pistola(i): s = 0.22; f = curve(s, (0, 1500 + 220 * i), (0.03, 620), (s, 130
 def porta_blindata(i): s = 0.5; hy = svf(noise(s, 9), curve(s, (0, 2600), (s, 700)), 1.4, "bp") * np.minimum(1, (s - T(s)) / 0.1); return room(mix(1.2, (0, hy, 0.45), (0.42, thud(0.5, 120, 42, 0.16), 1.0), (0.42, metal(0.7, 105, 15, 0.28), 0.7), (0.62, metal(0.25, 420, 16, 0.05), 0.35)), 0.7, 0.22)
 @fx(-22)
 def scava(i): return room(mix(0.7, *[(0.1 * k + 0.02 * (k % 2), svf(noise(0.12, k), 1300, 1.2) * env(0.12, 0.002, 0.035) + thud(0.12, 110, 60, 0.03), 0.8) for k in range(5)]), 0.5, 0.18)
+# ---------------------------------------------------------------- l'assalto finale: il varco e la macchina
+@fx(-17)
+def macchina_carica(i): s = 1.45; t = T(s); f = curve(s, (0, 48), (s, 620)); hum = svf(osc(f, "saw") + osc(f * 1.007, "saw"), curve(s, (0, 260), (s, 4200)), 3.0) * np.minimum(1, t / 0.2) * (0.7 + 0.3 * np.sin(np.cumsum(curve(s, (0, 7), (s, 34))) / SR * TAU)); return fade(room(mix(s + 0.1, (0, hum, 0.6), (0, clang(61, 0.8), 0.8), (0.32, metal(0.4, 210, 62, 0.1), 0.6), (0.56, metal(0.4, 260, 63, 0.1), 0.6), (0.5, bp(noise(0.95, 7), 2500, 9000) * np.linspace(0, 1, int(0.95 * SR)) ** 2, 0.5)), 0.6, 0.2), 0.002, 0.03)
+@fx(-15)
+def macchina_spara(i): return room(mix(2.0, (0, thud(1.2, 190, 28, 0.34), 1.3), (0, boom(1.6, 91, 1.4), 0.8), (0.02, metal(1.2, 120, 64, 0.36), 0.5), (0.05, swish(1.4, 260, 3800, 900, 65, 1.6), 1.1), (0.05, osc(curve(1.3, (0, 160), (1.3, 1250))) * env(1.3, 0.05, 0.6), 0.3)), 1.1, 0.28)
+@fx(-13)
+def macchina_testata(i): return room(mix(4.4, (0, bp(noise(0.12, 5), 1200, 11000) * env(0.12, 0.0004, 0.02), 1.0), (0.02, boom(4.2, 101, 3.4), 1.2), (0.2, boom(3.0, 102, 2.2), 0.7), (0.62, boom(2.6, 103, 2.0), 0.55), (0, thud(3.2, 86, 21, 1.0), 1.3), (0.4, bp(noise(3.6, 104), 30, 180) * env(3.6, 0.5, 1.3), 1.4)), 2.2, 0.32)
+@fx(-17)
+def macchina_mente(i):
+    s = 3.0; t = T(s); o = np.zeros(len(t))
+    for k, (f, g) in enumerate(((220, 1), (277.2, 0.8), (329.6, 0.8), (415.3, 0.7), (554.4, 0.45), (831, 0.25))): w = 1 + 0.018 * np.sin(TAU * (4.1 + 0.37 * k) * t + k); o += osc(f * w * np.exp(np.interp(t, [0, 0.5, s], [-0.5, 0, 0.06])) * (1 + 0.004 * k), "tri") * g
+    a = np.minimum(1, t / 0.35) * np.exp(-np.maximum(0, t - 1.2) / 0.7); return room(tape(mix(s, (0, svf(o * a, curve(s, (0, 700), (0.6, 3000), (s, 900)), 1.6), 0.4), (0, thud(0.8, 120, 40, 0.2), 0.7), *[(0.3 + 0.13 * k, blip(f, 0.5, "sin", 0.22, 9000), 0.35) for k, f in enumerate((1661, 1975, 2489, 1864, 2217))]), 0.19, 0.4, 3), 1.6, 0.35)
+@fx(-17)
+def macchina_radici(i):
+    r = R(33); s = 2.7; crk = np.zeros(int(s * SR))
+    for k in range(26): t0 = r.uniform(0, 1.5); d = r.uniform(0.05, 0.16); c = svf(osc(curve(d, (0, r.uniform(90, 260)), (d, r.uniform(60, 420))), "saw"), r.uniform(500, 1500), 3.0) * env(d, 0.004, d * 0.4); j = int(t0 * SR); crk[j:j + len(c)] += c * r.uniform(0.3, 0.9)
+    bub = [(0.1 + 0.09 * k, osc(curve(0.09, (0, 220 + 40 * (k % 5)), (0.09, 640 + 90 * (k % 7)))) * env(0.09, 0.01, 0.03), 0.4) for k in range(14)]
+    return room(mix(s, (0, thud(0.8, 130, 36, 0.22), 1.0), (0, crk, 0.6), *bub, *[(0.55 + 0.12 * k, osc(np.full(int(1.1 * SR), f), "tri") * env(1.1, 0.03, 0.34), 0.3) for k, f in enumerate((293.7, 370, 440, 587.3, 740, 880))]), 1.1, 0.28)
+@fx(-15)
+def macchina_luce(i): s = 2.8; t = T(s); f = curve(s, (0, 320), (0.16, 1320), (s, 1240)); x = osc(f * (1 + 0.02 * np.sin(TAU * 43 * t)), "saw") * 0.5 + osc(f * 1.5, "saw") * 0.3 + noise(s, 66) * 0.25; e = np.minimum(1, t / 0.02) * np.exp(-np.maximum(0, t - 0.7) / 0.55); return room(mix(3.2, (0, svf(x * e, curve(s, (0, 1500), (0.2, 8200), (s, 1800)), 1.3), 0.8), (0, boom(1.6, 111, 1.5), 0.6), (0, thud(1.0, 160, 34, 0.3), 0.8), *[(0.08 * k, osc(np.full(int(2.0 * SR), g)) * env(2.0, 0.05, 0.7), 0.22) for k, g in enumerate((1174.7, 1480, 1760, 2349.3))]), 1.5, 0.3)
+@fx(-16)
+def macchina_portale(i): s = 2.2; t = T(s); f = curve(s, (0, 1500), (0.5, 180), (1.1, 760), (s, 420)); x = osc(f) * np.sin(TAU * np.cumsum(curve(s, (0, 90), (s, 23))) / SR) + 0.5 * osc(f * 2.01, "tri"); return room(tape(mix(s, (0, x * env(s, 0.03, 0.8), 0.7), (0, swish(1.5, 4200, 700, 5200, 67, 3.0), 0.9), (0.1, thud(0.9, 110, 34, 0.3), 0.9), (0.55, metal(1.2, 820, 68, 0.5, 0.9), 0.3)), 0.13, 0.45, 5), 1.2, 0.32)
+@fx(-16)
+def macchina_scudo(i): s = 2.2; t = T(s); f = curve(s, (0, 70), (0.5, 330), (s, 300)); x = svf(osc(f, "saw") + osc(f * 1.5, "saw") * 0.6 + osc(f * 0.5, "sq") * 0.4, curve(s, (0, 300), (0.55, 3400), (s, 900)), 3.2) * np.minimum(1, t / 0.12) * np.exp(-np.maximum(0, t - 0.9) / 0.6) * (0.8 + 0.2 * np.sin(TAU * 13 * t)); return room(mix(2.6, (0, x, 0.6), (0, thud(1.0, 150, 36, 0.3), 1.0), (0.48, clang(69, 1.2), 0.6), (0.5, metal(1.8, 660, 70, 0.8, 0.95), 0.25)), 1.3, 0.3)
+@fx(-15)
+def varco(i): s = 4.6; t = T(s); f = curve(s, (0, 40), (2.2, 210), (2.35, 900), (s, 70)); x = svf(osc(f, "saw") + osc(f * 1.01, "saw") + noise(s, 71) * 1.4, curve(s, (0, 180), (2.2, 5200), (3.0, 1600), (s, 200)), 1.8) * np.interp(t, [0, 2.1, 2.35, s], [0.05, 1, 0.9, 0]); return room(mix(5.0, (0, x, 0.7), (2.2, boom(2.2, 121, 2.2), 0.9), (2.2, thud(2.0, 110, 24, 0.7), 1.2), (2.35, tape(swish(1.0, 6000, 1800, 300, 72, 2.0), 0.17, 0.5, 4), 0.7)), 1.8, 0.35)
 # ---------------------------------------------------------------- Sortita
 @fx(-23, 3)
 def laser(i): s = 0.17; f = curve(s, (0, 2300 + 260 * i), (0.05, 1050), (s, 210)); return fade(tape((osc(f, "sq", 0.35) * 0.5 + osc(f * 1.5, "saw") * 0.25) * env(s, 0.001, 0.07), 0.055, 0.28, 2))

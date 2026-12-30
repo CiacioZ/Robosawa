@@ -1662,8 +1662,12 @@ func test_final_assault_and_victory_screen():
 	GameState.story["act"] = 3
 	GameState.project.merge({ "blocks": FinalProject.BLOCKS, "core": FinalProject.FITTED, "charge": FinalProject.CHARGE }, true)
 	_view._on_launch()
-	assert_true(_view.story_overlay.visible, "Confirm the final assault")
-	_view.story_choices.get_child(0).pressed.emit()
+	assert_true(_view.assault_panel.is_open(), "What we leave with, before deciding")
+	assert_true(get_tree().paused)
+	_view.assault_panel.wait.pressed.emit()
+	assert_false(_view.assault_panel.is_open() or get_tree().paused or WorldManager.is_alarm(), "Not yet: nothing has happened")
+	_view._on_launch()
+	_view.assault_panel.launch.pressed.emit()
 	assert_not_null(_view._combat_view, "Final assault launched without an alarm")
 	assert_eq(StoryManager.fight(), StoryManager.Fight.FINAL)
 	_view.combat_manager.current_phase = CombatManager.CombatPhase.ROBOT
@@ -1676,6 +1680,48 @@ func test_final_assault_and_victory_screen():
 	assert_string_contains(_view.game_over_dialog.dialog_text, "Vittorie: 1")
 	get_tree().paused = false
 	_view.game_over_dialog.hide()
+
+
+## Il varco si apre prima di noi: lo si racconta, si vede con che cosa si parte, e non si può rinunciare.
+func test_the_emperor_comes_when_the_time_is_up():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.resources["leghe"] = 2000
+	_setup_base_and_robot()
+	GameState.story.merge({ "act": 3, "rival": "arrested", "countdown": 1 }, true)
+	GameState.attack_timer = 1
+	_view._on_world_cycle(_view.world_manager.on_cycle(false))
+	await wait_process_frames(2)
+	assert_true(GameState.attack.get("final", false))
+	assert_eq(_view.story_title.text, StoryManager.scene("gate_open_alone")["title"])
+	assert_string_contains(_view.story_text.text, "non può sparare")
+	_view.story_choices.get_child(0).pressed.emit()
+	_view._on_launch()
+	assert_true(_view.assault_panel.is_open())
+	assert_false(FinalAssault.we_go())
+	_view.assault_panel.wait.pressed.emit()
+	assert_true(WorldManager.is_alarm(), "He does not go away")
+	_view._on_launch()
+	_view.assault_panel.launch.pressed.emit()
+	assert_not_null(_view._combat_view)
+	assert_false(_view.combat_manager.beyond, "On our side of the gate")
+	assert_true(_view.combat_manager.machine.is_empty())
+
+
+## Una partita salvata un attimo prima di partire: si decide di nuovo, senza allarmi.
+func test_a_game_saved_before_the_assault_lets_choose_again():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.story.merge({ "act": 3, "rival": "arrested", "countdown": 4 }, true)
+	WorldManager.start_attack([GameState.home_region])
+	GameState.attack["final"] = true
+	var again: Control = BaseViewScene.instantiate()
+	add_child_autofree(again)
+	assert_false(WorldManager.is_alarm())
+	GameState.story["countdown"] = 0
+	WorldManager.start_attack([GameState.home_region])
+	GameState.attack["final"] = true
+	again = BaseViewScene.instantiate()
+	add_child_autofree(again)
+	assert_true(WorldManager.is_alarm(), "The Emperor waits for nobody")
 
 
 ## Il Cantiere nella partita: scheda in «Costruisci», pulsante ☄, riquadro, scene e carica.
@@ -2031,6 +2077,29 @@ func test_the_siege_is_told_and_drawn():
 			break
 	assert_false(RaidManager.is_active())
 	assert_true(GameState.event_log.any(func(e): return "Assedio" in e["text"]))
+
+
+func test_trial_games_can_begin_before_the_assault():
+	var menu = load("res://scenes/main_menu.tscn").instantiate()
+	add_child_autofree(menu)
+	menu.scene_changer = func(_scene): pass
+	var path := "%s/assalto_psicotronica.json" % menu.TRIALS
+	if not FileAccess.file_exists(path):
+		pass_test("No trial games here")
+		return
+	assert_true(menu.start_trial(path))
+	GameState.save_slot = ""      # nei test non si salva
+	assert_eq(GameState.attack_timer, WorldManager.ATTACK_INTERVAL, "Time to look around")
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	await wait_process_frames(2)
+	assert_eq(_view.story_title.text, StoryManager.scene("machine_ready")["title"])
+	_view.story_choices.get_child(0).pressed.emit()
+	LaunchBays.required = true
+	_view._on_launch()
+	LaunchBays.required = false
+	assert_true(_view.assault_panel.is_open(), "Ready to go: " + _view.error_label.text)
+	_view.assault_panel.wait.pressed.emit()
 
 
 func test_trial_games_begin_with_the_rival():

@@ -141,9 +141,9 @@ func _draw_rings() -> void:
 		for k in 3:       # l'anello corre verso l'orizzonte
 			var f := fposmod(_clock * 0.8 + k / 3.0, 1.0)
 			var p := at.lerp(Vector2(view.size.x / 2.0, horizon()), f * 0.30)
-			_ring(p, r * (1.0 - f * 0.55), Color(c, (1.0 - f) * 0.35 * fade), 1.0)
-		_ring(at, r + Vector2.ONE, Color("#0b1a30", 0.55 * fade), 3.0)
-		_ring(at, r, Color(c, fade), 1.0)
+			_draw_ring(p, r * (1.0 - f * 0.55), Color(c, (1.0 - f) * 0.35 * fade), 1.0)
+		_draw_ring(at, r + Vector2.ONE, Color("#0b1a30", 0.55 * fade), 3.0)
+		_draw_ring(at, r, Color(c, fade), 1.0)
 		for s: float in [-1.0, 1.0]:
 			_rings.draw_rect(Rect2((at + Vector2(s * (r.x + 2.0) - 2.0, -1)).round(), Vector2(5, 3)), Color(c, fade))
 		if not good and not is_over():      # dove deve tornare
@@ -154,7 +154,7 @@ func _draw_rings() -> void:
 				_rings.draw_polyline(PackedVector2Array([Vector2(ship.x - 5, y - way * 3.0), Vector2(ship.x, y), Vector2(ship.x + 5, y - way * 3.0)]), Color("#fff2c0", 0.9 - k * 0.25), 1.0)
 
 
-func _ring(at: Vector2, r: Vector2, color: Color, width: float) -> void:
+func _draw_ring(at: Vector2, r: Vector2, color: Color, width: float) -> void:
 	var points := PackedVector2Array()
 	for k in 41:
 		points.append(at + Vector2(cos(k * TAU / 40.0), sin(k * TAU / 40.0)) * r)

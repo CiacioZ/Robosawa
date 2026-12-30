@@ -5,16 +5,23 @@
 # ogni specie ha i suoi. Le armi scaldano il Robot e si ricaricano, la stessa due volte di
 # fila rende poco, ogni mostro ha un punto debole da scoprire, e le parti si rompono con
 # effetti diversi: non c'è una mossa sempre migliore. Il Colpo Finale ha FinisherGame.
+# Nell'assalto finale l'Imperatore, battuto, si trasforma (TRANSFORM) e si chiude in una corazza: la
+# apre la macchina, che spara dalla base quando glielo si ordina (fire, MACHINE).
 # Con auto = true (Pilota automatico e scontri rapidi) il Pilota fa da solo, col risultato
 # medio: aim e guard valgono 1, ritoccati dall'ordine dello scontro rapido (FightPlan.ORDERS).
 class_name BossDuel
 extends RefCounted
 
-enum Stage { DECIDE, CALIBRATE, FINISHER, STRIKE, DEFEND, AFTER, OVER }
+enum Stage { DECIDE, CALIBRATE, FINISHER, STRIKE, DEFEND, AFTER, OVER, TRANSFORM, MACHINE }
 
 const AFTER_SECONDS := 2.8     # scambio automatico: si guarda il colpo e la risposta
 const STRIKE_SECONDS := 1.4    # il colpo del Robot, prima che tocchi al mostro
 const PAUSE_SECONDS := 1.1     # quando il mostro non attacca
+const RETURN_SECONDS := 2.4    # quando il suo attacco gli torna addosso (Portale dimensionale)
+const TRANSFORM_SECONDS := 6.0 # l'Imperatore cade, si rialza e si chiude nella corazza
+const TRANSFORM_PEAK := 3.0    # quando cambia davvero
+const MACHINE_SECONDS := 4.2   # l'ordine, la macchina che spara, il colpo che arriva
+const MACHINE_HITS := 2.3      # quando arriva
 const AUTO_SECONDS := 0.4      # Pilota automatico: attesa prima di ogni scambio
 const CRISIS_CHANCE := 0.4     # probabilità di una crisi nello scontro (al massimo una)
 const PANIC_STRESS := 30       # da qui in su (Stress o Trauma) il Pilota può andare in panico
@@ -76,6 +83,11 @@ var hold := []                 # la stiva della navicella di supporto: [{ id, us
 var called := ""               # carico arrivato in questo scambio (uno solo), vedi SupportShip.LOADS
 var called_at := -9.0          # quando, sull'orologio dello scontro: la scena fa passare la navicella
 var clock := 0.0
+var shot := {}                 # l'ultimo colpo della macchina: { dealt, healed }
+var returned := 0              # danni dell'attacco che gli è tornato addosso in questo scambio
+var stopped := false           # la macchina ha fermato il suo attacco (Amplificatore di coscienza)
+var form_start := 0            # scambi già fatti quando è cominciata questa forma
+var _pause := PAUSE_SECONDS
 var _last_attack := -1
 var _resting := false          # «Difesa totale»: difendersi è più facile
 var _rng: RandomNumberGenerator
@@ -84,15 +96,19 @@ var _rng: RandomNumberGenerator
 func setup(combat_manager: CombatManager, rng: RandomNumberGenerator) -> void:
 	cm = combat_manager
 	_rng = rng
-	for id in DuelData.PARTS:
-		var hp := maxi(int(cm.boss["max_hp"] * DuelData.PART_DATA[id]["share"]), 1)
-		parts[id] = { "hp": hp, "max_hp": hp, "broken": false }
+	_make_parts()
 	if cm.support_flying():
 		hold = cm.support["loads"].map(func(id): return { "id": id, "used": false })
 	# Crisi rare (circa uno scontro su tre), meno probabili con Tecnici Hangar abili
 	if not auto and rng.randf() < CRISIS_CHANCE * _mechanics_factor():
 		crisis_at = rng.randi_range(2, 3)
 	_start_exchange()
+
+
+func _make_parts() -> void:
+	for id in DuelData.PARTS:
+		var hp := maxi(int(cm.boss["max_hp"] * DuelData.PART_DATA[id]["share"]), 1)
+		parts[id] = { "hp": hp, "max_hp": hp, "broken": false }
 
 
 ## Tecnici Hangar con molta Meccanica rendono più rari i guasti (×1,23 con 1, ×0,63 con 10).
@@ -262,7 +278,7 @@ func cycle_target(step_by: int) -> void:
 ## Scontro lungo: Robot e Boss sono allo stremo e ogni colpo fa più male. Serve contro chi
 ## si rigenera più in fretta di quanto lo si colpisce.
 func long_fight_factor() -> float:
-	return 1.0 + LONG_FIGHT_GROWTH * maxi(exchange - LONG_FIGHT, 0)
+	return 1.0 + LONG_FIGHT_GROWTH * maxi(exchange - form_start - LONG_FIGHT, 0)
 
 
 ## Quanto rende una mossa su una parte, senza la prova di abilità. discovered: conta solo
@@ -390,6 +406,58 @@ func _auto_loads() -> float:
 	return 1.0
 
 
+# --- La macchina finale ---
+
+## C'è una macchina da comandare in questo scontro (anche se deve ancora prendere la mira).
+func has_machine() -> bool:
+	return not cm.machine.is_empty()
+
+
+## Fuoco alla macchina: come i carichi, non consuma lo scambio. Ritorna il motivo se non può sparare.
+func fire() -> String:
+	if stage != Stage.DECIDE:
+		return "Lo scambio è già partito"
+	var why := cm.machine_unavailable()
+	if why != "":
+		message = why
+		return why
+	shot = cm.fire_machine()
+	message = ""
+	stage = Stage.MACHINE
+	stage_time = 0.0
+	return ""
+
+
+## È il momento di sparare? Per il Pilota automatico e il simulatore: appena la corazza è chiusa; il
+## Ponte simbiotico aspetta che ci sia qualcosa da rigenerare, il Portale un attacco da rimandare.
+func should_fire() -> bool:
+	if cm.machine_unavailable() != "" or not cm.is_armoured():
+		return false
+	match GameState.energy_type:
+		GameData.EnergyType.XENOBIOLOGIA:
+			return float(GameState.robot.hp) / GameState.robot.max_hp < 0.8 or float(cm.boss["hp"]) / cm.boss["max_hp"] < 0.5
+		GameData.EnergyType.QUANTISTICA:
+			return intent != "accumulo"
+	return true
+
+
+## Cambia forma: parti nuove, e mentre si trasforma il Robot si raffredda, ricarica le armi e la squadra
+## sistema il guasto, se c'era.
+func _take_second_form() -> void:
+	cm.transform()
+	_make_parts()
+	crisis = null
+	crisis_at = -1
+	form_start = exchange
+	heat = 0
+	waits.clear()
+	last_weapon = ""
+	covered = ""
+	intent = "carica"
+	staggered = false
+	_dazed_before = false
+
+
 ## Dà il via allo scambio con le scelte fatte.
 func confirm() -> void:
 	if stage != Stage.DECIDE:
@@ -429,7 +497,7 @@ func _is_team() -> bool:
 
 ## Quanto è alta la tensione: cresce col livello del mostro e man mano che lo scontro va avanti.
 func pressure() -> float:
-	return clampf(cm.boss.get("level", 1) * 0.011 + (exchange - 1) * 0.018, 0.0, 0.42)
+	return clampf(cm.boss.get("level", 1) * 0.011 + (exchange - form_start - 1) * 0.018 + (AssaultData.SECOND_PRESSURE if cm.is_second_form() else 0.0), 0.0, 0.42)
 
 
 func _start_test() -> void:
@@ -490,8 +558,28 @@ func step(delta: float) -> void:
 			if defense.done:
 				_end_defense()
 		Stage.AFTER:
-			if stage_time >= (AFTER_SECONDS if auto else PAUSE_SECONDS):
+			if stage_time >= (AFTER_SECONDS if auto else _pause):
+				if cm.is_falling():
+					_begin_transform()
+				else:
+					_start_exchange()
+		Stage.TRANSFORM:
+			if cm.is_falling() and stage_time >= TRANSFORM_PEAK:
+				_take_second_form()
+			if stage_time >= TRANSFORM_SECONDS:
 				_start_exchange()
+		Stage.MACHINE:
+			if stage_time >= MACHINE_SECONDS:
+				stage = Stage.DECIDE
+				stage_time = 0.0
+				if not auto and not ordered:
+					command = pilot_proposal()
+
+
+func _begin_transform() -> void:
+	stage = Stage.TRANSFORM
+	stage_time = 0.0
+	message = ""
 
 
 ## Tasti e mouse della prova in corso, a ogni fotogramma (vedi WeaponTest.step).
@@ -511,6 +599,9 @@ func _start_exchange() -> void:
 	message = ""
 	broken_now = ""
 	called = ""
+	returned = 0
+	stopped = false
+	_pause = PAUSE_SECONDS
 	_resting = false
 	test = null
 	defense = null
@@ -614,7 +705,11 @@ func _strike() -> void:
 	if command == "colpo_annullato":
 		order_name = "scudo_energetico"
 	last_intent = intent
+	var joint := order_name == "colpo_finale" and cm.is_joint_blow()
+	var armoured := cm.is_armoured() and not joint
 	last_result = cm.robot_strike(order_name, aim * attack_factor())
+	last_result["joint"] = joint
+	last_result["armoured"] = armoured
 	last_result["command"] = command if not last_result.get("refused", false) else last_result["command"]
 	stage_time = 0.0
 	stage = Stage.STRIKE
@@ -644,7 +739,7 @@ func _strike() -> void:
 	if cm.current_phase != CombatManager.CombatPhase.ROBOT:
 		stage = Stage.OVER
 		return
-	if is_weapon(acted) and last_result.get("dealt", 0) > 0:
+	if is_weapon(acted) and last_result.get("dealt", 0) > 0 and not cm.is_falling():
 		_damage_part(target, last_result["dealt"])
 
 
@@ -669,12 +764,23 @@ func _damage_part(id: String, dealt: int) -> void:
 
 func _boss_turn() -> void:
 	stage_time = 0.0
+	if cm.is_falling():
+		_begin_transform()
+		return
 	if boost > 0:
 		boost -= 1
 	if staggered or intent == "accumulo" or last_result.get("grappled", false) or last_result.has("restored"):
 		_close_exchange()
 		if stage != Stage.OVER:
 			stage = Stage.AFTER
+		return
+	returned = cm.reflect(attack["big"])
+	if cm.attack_share() <= 0.0 and not cm.machine_works(GameData.EnergyType.MAGNETICA):
+		# La macchina ha fermato il suo attacco, o glielo ha rimandato indietro: non c'è da difendersi
+		stopped = returned == 0
+		_pause = RETURN_SECONDS if returned > 0 else PAUSE_SECONDS
+		_close_exchange()
+		stage = Stage.AFTER
 		return
 	stage = Stage.DEFEND
 	var ease_by := (DuelData.SLOW_LEGS if is_broken("gambe") else 1.0) * (1.5 if _resting else 1.0) * (DuelData.MANY_EYES if _is_team() else 1.0)
@@ -766,12 +872,16 @@ func _auto_command() -> String:
 
 
 func _resolve_auto() -> void:
+	if should_fire():
+		fire()
+		return
 	last_intent = intent
 	last_right = false
 	aim = 1.0
 	var push := _auto_loads()
 	last_result = cm.resolve_robot_turn(command, FightPlan.ORDERS[order_id]["attack"] * long_fight_factor() * push,
 		FightPlan.ORDERS[order_id]["defense"] * long_fight_factor())
+	returned = last_result.get("returned", 0)
 	stage_time = 0.0
 	stage = Stage.OVER if cm.current_phase != CombatManager.CombatPhase.ROBOT else Stage.AFTER
 
@@ -823,6 +933,9 @@ func play_out(skill: float, max_exchanges := 60) -> void:
 	while stage != Stage.OVER and exchange < max_exchanges:
 		match stage:
 			Stage.DECIDE:
+				if should_fire():
+					fire()
+					continue
 				var help := useful_load()
 				if help != "":
 					call_load(help)

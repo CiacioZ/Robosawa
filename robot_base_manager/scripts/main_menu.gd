@@ -26,6 +26,7 @@ const BRIEFING_NAMES := {
 	CombatBriefings.AGGANCIO: "Aggancio",
 	CombatBriefings.BOSS: "Scontro col Boss",
 	CombatBriefings.FINISHER: "Colpo Finale",
+	CombatBriefings.SECOND: "Imperatore, seconda forma",
 }
 
 var home: VBoxContainer
@@ -154,7 +155,7 @@ func _build_home() -> VBoxContainer:
 	box.add_child(load_button)
 	if trials_enabled():
 		var trial := _menu_button("TrialButton", "☄   Prova l'Atto III", show_trials)
-		trial.tooltip_text = "Solo nell'editor: una base già fatta, all'inizio dell'Atto III"
+		trial.tooltip_text = "Solo nell'editor: una base già fatta, all'inizio dell'Atto III o davanti al varco"
 		box.add_child(trial)
 	box.add_child(_menu_button("OptionsButton", "⚙   Opzioni", show_options))
 	box.add_child(_menu_button("QuitButton", "🚪   Esci", func(): get_tree().quit()))
@@ -200,22 +201,36 @@ func _build_trial_panel() -> VBoxContainer:
 	box.add_theme_constant_override("separation", 10)
 	box.add_child(_panel_title("Prova l'Atto III"))
 	var note := Label.new()
-	note.text = "Una base già fatta, appena vinto il duello col Robot nero. Si vede solo aprendo il gioco dall'editor. Scegli la Tesi: la macchina da costruire cambia."
+	note.text = "Basi già fatte, che si vedono solo aprendo il gioco dall'editor: appena vinto il duello col Robot nero, con la macchina da costruire, oppure davanti al varco, con la macchina carica e l'assalto da lanciare."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(note)
 	if trials_enabled():
+		var table := GridContainer.new()
+		table.columns = 3
+		table.add_theme_constant_override("h_separation", 12)
+		table.add_theme_constant_override("v_separation", 8)
+		box.add_child(table)
 		for energy: int in GameData.ENERGY_NAMES:
-			var path := "%s/atto3_%s.json" % [TRIALS, String(GameData.EnergyType.keys()[energy]).to_lower()]
-			if not FileAccess.file_exists(path):
-				continue
-			var btn := Button.new()
-			btn.name = GameData.EnergyType.keys()[energy]
-			btn.custom_minimum_size = Vector2(0, 44)
-			btn.text = "%s — %s" % [GameData.ENERGY_NAMES[energy], StoryData.PROJECTS[energy]]
-			btn.pressed.connect(start_trial.bind(path))
-			box.add_child(btn)
+			var thesis: String = GameData.EnergyType.keys()[energy]
+			var label := Label.new()
+			label.text = "%s — %s" % [GameData.ENERGY_NAMES[energy], StoryData.PROJECTS[energy]]
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			table.add_child(label)
+			table.add_child(_trial_button(thesis, "atto3", "Dall'inizio"))
+			table.add_child(_trial_button(thesis, "assalto", "Dall'assalto"))
 	box.add_child(_back_button())
 	return box
+
+
+func _trial_button(thesis: String, from: String, text: String) -> Button:
+	var path := "%s/%s_%s.json" % [TRIALS, from, thesis.to_lower()]
+	var btn := Button.new()
+	btn.name = "%s_%s" % [thesis, from]
+	btn.custom_minimum_size = Vector2(150, 44)
+	btn.text = text
+	btn.disabled = not FileAccess.file_exists(path)
+	btn.pressed.connect(start_trial.bind(path))
+	return btn
 
 
 ## Comincia una partita di prova: si salva in un posto suo, come una partita nuova.
@@ -228,7 +243,10 @@ func start_trial(path: String) -> bool:
 	GameState.save_slot = SaveManager.new_slot_path()
 	GameState.story["intro_pending"] = true
 	GameState.story.merge(NameMaker.rival(), true)
-	GameState.story.erase("risk")        # la sorte del rivale si sceglie appena si comincia
+	if FinalProject.is_ready():
+		GameState.attack_timer = WorldManager.ATTACK_INTERVAL      # il tempo di guardarsi intorno
+	else:
+		GameState.story.erase("risk")        # la sorte del rivale si sceglie appena si comincia
 	_go_to(GAME_SCENE)
 	return true
 
@@ -440,7 +458,8 @@ func _build_options_panel() -> VBoxContainer:
 	calibrate.toggled.connect(func(on): UiSettings.set_calibration(on))
 	right.add_child(calibrate)
 	right.add_child(_section("Istruzioni prima delle fasi"))
-	for phase in CombatBriefings.PHASES:
+	# La seconda forma solo a chi l'ha già vista, e ne ha nascosto le istruzioni
+	for phase: String in CombatBriefings.PHASES + ([] if UiSettings.briefing_enabled(CombatBriefings.SECOND) else [CombatBriefings.SECOND]):
 		var check := CheckBox.new()
 		check.name = "Briefing_" + phase
 		check.text = BRIEFING_NAMES[phase]

@@ -233,13 +233,16 @@ func _notification(what: int) -> void:
 func _get_tooltip(at_position: Vector2) -> String:
 	var id := region_at(at_position)
 	if id == "" and _gate_rect().has_point(at_position):
-		return "Il varco che sta aprendo il mondo alieno: si allarga a ogni attacco.\n%s, e ne uscirà l'Imperatore." % ProjectText.gate()
+		return "Il varco del mondo alieno: si allarga a ogni attacco.\n%s, e ne %s l'Imperatore." % [
+			ProjectText.gate(), "è uscito" if GameState.story.get("countdown", 0) == 0 else "uscirà"]
 	if id == "" or not GameState.regions.has(id):
 		return ""
 	var region: Dictionary = GameState.regions[id]
 	var text := "%s — Panico %d" % [WorldManager.region_name(id), region["panic"]]
 	if region["withdrawn"]:
 		text += " (ritirata)"
+	elif StoryManager.act() == 3:
+		text += "\n" + FinalAssault.ship_text(id)
 	return text + "\nClic per i dettagli"
 
 

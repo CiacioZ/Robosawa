@@ -3,12 +3,14 @@
 # con lui; quattro ondate di navi aliene, ognuna con il suo modo di volare e di sparare, poi
 # la nave madre. Qui c'è solo la partita (posizioni, colpi, danni), senza disegni: si può
 # giocare senza schermo, nei test e col Pilota automatico. La disegna ShooterStage.
+# L'assalto finale dura il doppio (2026-12-30): ci si fa strada fino al varco, lo si attraversa (GATE) e
+# di là c'è la guardia dell'Imperatore. Volano con noi le navi mandate dalle regioni (allies).
 # Il campo si misura in pixel d'arte, con lo zero in alto a sinistra; le forze in campo
 # (danni, robustezza, effetti della Tesi) le dà CombatManager.sortie_forces().
 class_name SortieGame
 extends RefCounted
 
-enum Stage { WAVES, MOTHER, OVER }
+enum Stage { WAVES, MOTHER, OVER, GATE }
 
 const STEP := 1.0 / 60.0
 const FIELD := Vector2(620, 250)
@@ -73,11 +75,15 @@ const ALIENS := {
 	"viaggiatori": { "hp": 4.2, "move": "salto", "fire": "mirato", "speed": 1.0, "every": 2.6 },
 	"ferrofagi": { "hp": 7.0, "move": "lento", "fire": "mine", "speed": 0.8, "every": 3.6 },
 	"kurogane": { "hp": 4.5, "move": "specchio", "fire": "raffica", "speed": 1.0, "every": 3.0 },
+	"guardia": { "hp": 6.0, "move": "giostra", "fire": "ventaglio", "speed": 1.0, "every": 3.6, "armor": 0.75 },
 }
 ## Quante sono rispetto alle altre: lo sciame il doppio, le corazzate meno. Fino al 2026-12-30 erano
 ## tante quante le altre, e chi vola da solo (Titano e Modulare) non faceva in tempo ad abbatterle: il
 ## Pilota automatico perdeva più di metà delle Sortite, con le altre famiglie quasi nessuna
 const CROWD := { "sciame": 2.0, "corazzati": 0.6 }
+## La guardia dell'Imperatore gira in cerchio: quanto è largo e in quanti secondi fa un giro
+const RING := Vector2(0.27, 0.15)
+const RING_SECONDS := 9.0
 const ALIEN_RADIUS := 14.0
 const TURRETS := [Vector2(61, 106), Vector2(104, 84), Vector2(335, 84), Vector2(378, 106)]
 const TURRET_HP := 13.0
@@ -92,6 +98,16 @@ const TENDER_AIM := 0.45
 const TENDER_SPEED := 62.0             # un cargo: si scansa piano
 const TENDER_GUARD := 2.1
 const DROPS := ["potenza", "scudo", "riparo", "missili", "rottame"]
+## Le navi delle regioni: volano in basso, ognuna nella sua corsia, sparano piano e si prendono una
+## parte dei colpi. Il varco: quanto ci si mette ad attraversarlo, e quanti HP si riparano intanto
+const ALLY_HP := 26
+const ALLY_DAMAGE := 0.55
+const ALLY_EVERY := 0.6
+const ALLY_AIM := 0.05                 # per ogni nave, quanto spesso mirano a loro invece che a noi
+const ALLY_LOW := 30.0
+const ALLY_SPEED := 84.0
+const GATE_SECONDS := 4.6
+const GATE_REPAIR := 0.3
 
 var field := FIELD
 var rng := RandomNumberGenerator.new()
@@ -103,6 +119,10 @@ var over_at := -1.0
 var ships := []                     # le navicelle: vedi _make_ship
 var lead := 0                       # quella del giocatore
 var tender := {}                    # la navicella di supporto ({} se non c'è): { nav, armor, skill, pos, vel, late, arrived, flash, grace, think, goal, tilt }
+var allies := []                    # le navi delle regioni: { region, hp, max_hp, lane, pos, vel, … }
+var gate_at := 0                    # dopo quale ondata c'è il varco (0 = non c'è)
+var gate_since := -1.0              # quando si è aperto davanti a noi
+var beyond := false                 # siamo di là (o la guardia è già uscita)
 var aliens := []
 var shots := []                     # colpi nostri
 var bullets := []                   # colpi loro (e mine)
@@ -158,6 +178,11 @@ static func create(new_forces: Dictionary, field_size := FIELD, game_seed := -1)
 		var at := Vector2(field_size.x * 0.5, field_size.y - TENDER_LOW)
 		g.tender = { "nav": support["nav"], "armor": support["armor"], "skill": support["skill"], "late": float(support.get("late", 0.0)),
 			"pos": at, "vel": Vector2.ZERO, "arrived": -9.0, "flash": -9.0, "grace": 0.0, "think": 0.0, "goal": at.x, "tilt": 0.0 }
+	var regions: Array = new_forces.get("allies", [])
+	for k in regions.size():
+		var x: float = (k + 0.5) / regions.size()
+		g.allies.append({ "region": regions[k], "hp": ALLY_HP, "max_hp": ALLY_HP, "lane": x, "pos": Vector2(x * field_size.x, field_size.y - ALLY_LOW),
+			"vel": Vector2.ZERO, "goal": x * field_size.x, "cool": g.rng.randf() * ALLY_EVERY, "think": g.rng.randf() * 0.3, "grace": 0.0, "flash": -9.0, "gone": -1.0 })
 	g.waves = g._plan_waves()
 	return g
 
@@ -180,12 +205,17 @@ func _plan_waves() -> Array:
 	if forces.get("intro", false):          # il primo scontro: solo per imparare
 		return [[["invasori", 3]], [["invasori", 5]], [["invasori", 3], ["veloci", 2]]]
 	if kind == "imperatore":                # l'assalto finale: arrivano tutti
-		var all := ALIENS.keys()
+		var all: Array = ALIENS.keys().filter(func(k): return k != "guardia")
 		var plan := []
-		for i in 4:
+		for i in 5:
 			var a: String = all[rng.randi() % all.size()]
 			var b: String = all[rng.randi() % all.size()]
-			plan.append([[a, _size(a, many - 2)], [b, _size(b, 3)]])
+			plan.append([[a, _size(a, many - 1)], [b, _size(b, 4)]])
+		gate_at = plan.size()                # poi il varco, e di là la sua guardia
+		var last: String = all[rng.randi() % all.size()]
+		plan.append([["guardia", 6]])
+		plan.append([["guardia", 6], [last, _size(last, 4)]])
+		plan.append([["guardia", 8]])
 		return plan
 	var scouts := "invasori" if kind == "veloci" else "veloci"
 	var heavy := "invasori" if kind == "corazzati" else "corazzati"
@@ -223,12 +253,16 @@ func _tick(dt: float) -> void:
 	_move_beams(dt)
 	_move_drops(dt)
 	if stage == Stage.OVER:
-		for s in ships:
+		for s in ships + allies:
 			_coast(s, dt)
 		return
 	_run_tender(dt)
-	_run_waves()
-	_move_aliens(dt)
+	if stage == Stage.GATE:
+		_run_gate(dt)
+	else:
+		_run_waves()
+		_move_aliens(dt)
+	_run_allies(dt)
 	if stage == Stage.MOTHER:
 		_run_mother(dt)
 	_arrivals(dt)
@@ -302,11 +336,15 @@ func alive_ships() -> Array:
 
 func _run_waves() -> void:
 	for q in _queue.filter(func(e): return e[0] <= time):
-		aliens.append(_make_alien(q[1], q[2], q[3]))
+		aliens.append(_make_alien(q[1], q[2], q[3], q[4]))
 	_queue = _queue.filter(func(e): return e[0] > time)
 	if stage != Stage.WAVES or wave >= waves.size():
 		return
 	var clear := aliens.is_empty() and _queue.is_empty()
+	if gate_at > 0 and wave == gate_at and not beyond:
+		if clear or time - wave_started > WAVE_SECONDS and aliens.size() <= 3:
+			_open_gate()
+		return
 	if wave > 0 and clear and _next_wave < 0.0:
 		_next_wave = time + WAVE_GAP
 	if wave > 0 and not clear and time - wave_started > WAVE_SECONDS and aliens.size() <= 3 and _next_wave < 0.0:
@@ -328,23 +366,28 @@ func _launch_wave(groups: Array) -> void:
 		var style: String = ALIENS[kind]["move"]
 		if style == "serpente":
 			for i in n:
-				_queue.append([time + delay + i * 0.24, kind, Vector2(0.5, 0.2), i])
+				_queue.append([time + delay + i * 0.24, kind, Vector2(0.5, 0.2), i, n])
 			delay += 1.0
+			continue
+		if style == "giostra":      # tutte insieme, a distanza uguale sul cerchio
+			for i in n:
+				_queue.append([time + delay + i * 0.1, kind, Vector2(0.5, 0.24), i, n])
+			delay += 0.9
 			continue
 		var columns := mini(n, 7)
 		for i in n:
 			var in_row := mini(n - (i / columns) * columns, columns)
 			var spread := 0.115 if columns > 5 else 0.14
 			var slot := Vector2(0.5 + (i % columns - (in_row - 1) / 2.0) * spread, 0.13 + (row + i / columns) * 0.15)
-			_queue.append([time + delay + i * 0.13, kind, slot, i])
+			_queue.append([time + delay + i * 0.13, kind, slot, i, n])
 		row += ceili(float(n) / columns)
 		delay += 0.9
 
 
-func _make_alien(kind: String, slot: Vector2, order: int) -> Dictionary:
+func _make_alien(kind: String, slot: Vector2, order: int, many := 1) -> Dictionary:
 	var data: Dictionary = ALIENS[kind]
 	var hp: float = data["hp"] * forces.get("toughness", 1.0)
-	var a := { "id": _next_id, "kind": kind, "slot": slot, "order": order, "born": time, "hp": hp, "max_hp": hp,
+	var a := { "id": _next_id, "kind": kind, "slot": slot, "order": order, "many": many, "born": time, "hp": hp, "max_hp": hp,
 		"pos": Vector2(slot.x * field.x, -30.0), "vel": Vector2.ZERO, "mode": "arrivo", "since": time, "flash": -9.0, "hurt": -9.0,
 		"fire_at": time + 1.6 + rng.randf() * _every(kind), "charge": -1.0, "ghost": false, "burst": 0, "phase": rng.randf() * TAU,
 		"from": Vector2((slot.x + (0.35 if order % 2 == 0 else -0.35)) * field.x, -34.0) }
@@ -364,6 +407,9 @@ func _bullet_speed() -> float:
 # --- Il volo degli alieni ---
 
 func _slot_pos(a: Dictionary) -> Vector2:
+	if ALIENS[a["kind"]]["move"] == "giostra":
+		var turn: float = TAU * (time / RING_SECONDS + float(a["order"]) / a["many"])
+		return (a["slot"] + Vector2.from_angle(turn) * RING) * field
 	return Vector2(a["slot"].x * field.x, a["slot"].y * field.y)
 
 
@@ -422,6 +468,8 @@ func _move_aliens(dt: float) -> void:
 					a["slot"] = Vector2(rng.randf_range(0.1, 0.9), rng.randf_range(0.1, 0.42))
 					a["fire_at"] = minf(a["fire_at"], time + 0.45)
 				a["pos"] = _slot_pos(a) + _sway(a) * 0.3
+			"giostra":
+				a["pos"] = _slot_pos(a)
 			"specchio":
 				var want := clampf(_target_pos().x + (a["order"] - 1.5) * 58.0, 24.0, field.x - 24.0)
 				a["pos"].x = move_toward(a["pos"].x, want, 74.0 * pace * dt)
@@ -536,8 +584,9 @@ func _target_pos(near := Vector2(-1, -1)) -> Vector2:
 	if alive.is_empty():
 		return Vector2(field.x / 2.0, field.y)
 	if near.x >= 0.0:
-		alive.sort_custom(func(a, b): return ships[a]["pos"].distance_squared_to(near) < ships[b]["pos"].distance_squared_to(near))
-		return ships[alive[0]]["pos"]
+		var spots: Array = alive.map(func(i): return ships[i]["pos"]) + alive_allies().map(func(a): return a["pos"])
+		spots.sort_custom(func(a, b): return a.distance_squared_to(near) < b.distance_squared_to(near))
+		return spots[0]
 	return ships[lead]["pos"] if _alive(lead) else ships[alive[0]]["pos"]
 
 
@@ -547,6 +596,9 @@ func _aim_at(at_tender := false) -> Vector2:
 		return Vector2(field.x / 2.0, field.y)
 	if at_tender and tender_flying():
 		return tender["pos"]
+	var others := alive_allies()
+	if not others.is_empty() and rng.randf() < ALLY_AIM * others.size():
+		return others[rng.randi() % others.size()]["pos"]
 	if _alive(lead) and (alive.size() == 1 or rng.randf() < 0.6):
 		return ships[lead]["pos"]
 	return ships[alive[rng.randi() % alive.size()]]["pos"]
@@ -639,6 +691,10 @@ func _move_beams(_dt: float) -> void:
 		if tender_flying() and -1 not in b["hit"] and absf(tender["pos"].x - b["x"]) < BEAM_WIDTH + SHIP_RADIUS:
 			b["hit"].append(-1)
 			_hurt_tender("raggio")
+		for a in alive_allies():
+			if a["region"] not in b["hit"] and absf(a["pos"].x - b["x"]) < BEAM_WIDTH + SHIP_RADIUS:
+				b["hit"].append(a["region"])
+				_hurt_ally(a, "raggio")
 	beams = beams.filter(func(b): return time - b["start"] < BEAM_WARN + BEAM_TIME)
 
 
@@ -672,6 +728,11 @@ func _move_bullets(dt: float) -> void:
 		if b["life"] > 0.0 and tender_flying() and not b.get("ghost", false) and b["pos"].distance_to(tender["pos"]) <= SHIP_RADIUS + b["r"] \
 				and _hurt_tender(b["kind"]):
 			b["life"] = 0.0
+		if b["life"] > 0.0 and not b.get("ghost", false):
+			for a in alive_allies():
+				if b["pos"].distance_to(a["pos"]) <= SHIP_RADIUS + b["r"] and _hurt_ally(a, b["kind"]):
+					b["life"] = 0.0
+					break
 	var out := Rect2(Vector2(-30, -60), field + Vector2(60, 90))
 	bullets = bullets.filter(func(b): return b["life"] > 0.0 and out.has_point(b["pos"]))
 
@@ -687,6 +748,9 @@ func _ram(a: Dictionary) -> void:
 			_hit_alien(a, 3.0, true)
 	if tender_flying() and a["pos"].distance_to(tender["pos"]) < ALIEN_RADIUS + SHIP_RADIUS and _hurt_tender("urto"):
 		_hit_alien(a, 3.0, true)
+	for f in alive_allies():
+		if a["pos"].distance_to(f["pos"]) < ALIEN_RADIUS + SHIP_RADIUS and _hurt_ally(f, "urto"):
+			_hit_alien(a, 3.0, true)
 
 
 ## Una navicella colpita. Ritorna true se ha perso HP.
@@ -723,6 +787,93 @@ func _hurt(i: int, what: String) -> bool:
 			power = maxi(power - 1, 1)
 			switch_ship()
 	return true
+
+
+# --- Le navi delle regioni ---
+
+func alive_allies() -> Array:
+	return allies.filter(func(a): return a["hp"] > 0)
+
+
+## Volano ognuna nella sua corsia: si mettono sotto il nemico più vicino, si scansano dai colpi quando
+## li vedono arrivare, e sparano.
+func _run_allies(dt: float) -> void:
+	for k in allies.size():
+		var a: Dictionary = allies[k]
+		if a["hp"] <= 0:
+			continue
+		a["grace"] = maxf(a["grace"] - dt, 0.0)
+		a["think"] -= dt
+		if a["think"] <= 0.0:
+			a["think"] = 0.3
+			var lane: float = a["lane"] * field.x
+			var reach := field.x / maxf(allies.size(), 1.0) * 0.45
+			var prey := _prey(a, lane)
+			var goal := clampf(prey.x if prey.x >= 0.0 else lane, lane - reach, lane + reach)
+			for b in bullets:
+				var d: Vector2 = a["pos"] - b["pos"]
+				if d.length() < 46.0 and b["vel"].dot(d) > 0.0 and not b.get("ghost", false):
+					goal += (signf(d.x) if absf(d.x) > 0.5 else 1.0) * 22.0
+			a["goal"] = clampf(goal, 14.0, field.x - 14.0)
+		var gap: float = a["goal"] - a["pos"].x
+		a["vel"] = a["vel"].move_toward(Vector2(clampf(gap / 10.0, -1.0, 1.0) * ALLY_SPEED, 0), 520.0 * dt)
+		a["pos"] = Vector2(clampf(a["pos"].x + a["vel"].x * dt, 14.0, field.x - 14.0), field.y - ALLY_LOW + (k % 2) * 11.0)
+		a["cool"] -= dt
+		if a["cool"] <= 0.0 and (stage == Stage.MOTHER and mother["state"] != "arriva" or not aliens.is_empty()):
+			a["cool"] = ALLY_EVERY * rng.randf_range(0.9, 1.15)
+			_shot(a["pos"] + Vector2(0, -10), Vector2.UP * 300.0, ALLY_DAMAGE, "alleata", -1)
+
+
+func _hurt_ally(a: Dictionary, what: String) -> bool:
+	if a["grace"] > 0.0:
+		return false
+	a["grace"] = 0.5
+	a["flash"] = time
+	a["hp"] = maxi(a["hp"] - maxi(roundi(DAMAGE[what] * forces.get("threat", 1.0)), 1), 0)
+	if a["hp"] > 0:
+		events.append(["alleata_colpita", a["pos"], a["region"]])
+	else:
+		a["gone"] = time
+		events.append(["alleata_abbattuta", a["pos"], a["region"]])
+	return true
+
+
+# --- Il varco ---
+
+## La strada è libera: i nemici rimasti scappano, e davanti a noi si apre il varco.
+func _open_gate() -> void:
+	stage = Stage.GATE
+	gate_since = time
+	bullets.clear()
+	beams.clear()
+	for a in aliens:
+		if a["charge"] >= 0.0:
+			_charging -= 1
+			a["charge"] = -1.0
+	events.append(["varco", field / 2.0, null])
+
+
+## Quanto si è avanti nell'attraversarlo, da 0 a 1 (0 prima, 1 dopo).
+func gate_progress() -> float:
+	return clampf((time - gate_since) / GATE_SECONDS, 0.0, 1.0) if gate_since >= 0.0 else 0.0
+
+
+## A metà si passa di là: un attimo di respiro, e le squadre riparano quello che possono.
+func _run_gate(dt: float) -> void:
+	for a in aliens:
+		a["pos"].y -= 260.0 * dt
+	aliens = aliens.filter(func(a): return a["pos"].y > -40.0)
+	if not beyond and gate_progress() >= 0.5:
+		beyond = true
+		aliens.clear()
+		for i in alive_ships():
+			var nav: Dictionary = ships[i]["nav"]
+			nav["hp"] = mini(nav["hp"] + int(nav["max_hp"] * GATE_REPAIR), nav["max_hp"])
+		bombs = mini(bombs + 1, BOMB_MAX)
+		events.append(["oltre", field / 2.0, null])
+	if gate_progress() >= 1.0:
+		stage = Stage.WAVES
+		_next_wave = time + 0.3
 
 
 # --- Le navicelle ---
@@ -886,7 +1037,7 @@ func _pilot(i: int, s: Dictionary, dt: float) -> Array:
 	if wing:
 		s["goal"] = _in_formation(i, s)
 	s["away"] = maxf(s["away"] - dt, 0.0)
-	if i == lead and bombs > 0 and (bullets.size() > 14 or aliens.size() >= 6 and time - wave_started > 4.0):
+	if i == lead and bombs > 0 and stage != Stage.GATE and (bullets.size() > 14 or aliens.size() >= 6 and time - wave_started > 4.0):
 		bomb()
 	var to: Vector2 = s["goal"] - s["pos"]
 	var speed: float = s["speed"] * lerpf(0.55, 0.95, s["skill"])
@@ -1293,9 +1444,11 @@ func _coast(s: Dictionary, dt: float) -> void:
 
 
 ## Gioca la partita fino in fondo col Pilota automatico (test, simulatore). max_seconds
-## evita partite infinite.
-func play_auto(max_seconds := 150.0) -> String:
+## evita partite infinite (l'assalto finale dura il doppio).
+func play_auto(max_seconds := 0.0) -> String:
 	auto = true
+	if max_seconds <= 0.0:
+		max_seconds = 280.0 if gate_at > 0 else 150.0
 	while stage != Stage.OVER and time < max_seconds:
 		_tick(STEP * 2.0)
 		events.clear()

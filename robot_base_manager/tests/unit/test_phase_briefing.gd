@@ -32,7 +32,7 @@ func after_each():
 func test_every_phase_has_instructions_for_every_archetype():
 	for archetype in GameData.RobotArchetype.values():
 		GameState.start_new_game("Test", GameData.EnergyType.NUCLEARE, GameData.BaseType.GEOFRONT, archetype, false, 3)
-		for phase in CombatBriefings.PHASES:
+		for phase in CombatBriefings.PHASES + [CombatBriefings.SECOND]:
 			var b := CombatBriefings.get_briefing(phase, null)
 			var where := "%s / %s" % [phase, GameData.RobotArchetype.keys()[archetype]]
 			assert_ne(b.get("title", ""), "", "Title: " + where)

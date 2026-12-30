@@ -143,3 +143,27 @@ func _draw_strip(node: Node2D, info: Dictionary, frame: int, center: Vector2, ti
 		node.draw_set_transform(Vector2.ZERO)
 	else:
 		node.draw_texture_rect_region(tex, Rect2(pos, cell), src, tint)
+
+
+## Il varco: buio, archi di luce viola che girano sempre più in fretta verso il centro, e in fondo il
+## chiarore dell'altro mondo.
+func _draw_vortex(node: Node2D, at: Vector2, r: float) -> void:
+	var squash := Vector2(1.0, 0.86)
+	var n := clampi(int(r * 0.4), 18, 72)
+	node.draw_colored_polygon(_ring(at, Vector2.ONE * r * squash, 0.0, TAU * (n - 1.0) / n, n - 1), Color("#100828"))
+	for i in 9:
+		var f := i / 9.0
+		var turn := _clock * (0.9 + f * 2.6) + i * 2.1
+		var tint := Color("#4a1f8c").lerp(Color("#d0a4ff"), f)
+		for arm in 3:
+			var from := turn + arm * TAU / 3.0
+			node.draw_polyline(_ring(at, Vector2.ONE * r * (1.0 - f * 0.82) * squash, from, from + 1.5, n / 3), tint, clampf(r * 0.045, 1.5, 9.0))
+	node.draw_colored_polygon(_ring(at, Vector2.ONE * r * 0.17 * squash, 0.0, TAU * (n - 1.0) / n, n - 1), Color("#9af0cc"))
+	node.draw_polyline(_ring(at, Vector2.ONE * r * squash, 0.0, TAU, n), Color("#8a4ae0"), clampf(r * 0.05, 2.0, 8.0))
+
+
+func _ring(at: Vector2, radii: Vector2, from: float, to: float, n: int) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in n + 1:
+		points.append(at + Vector2.from_angle(lerpf(from, to, float(i) / n)) * radii)
+	return points

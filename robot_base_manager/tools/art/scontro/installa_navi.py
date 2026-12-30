@@ -6,9 +6,11 @@ def cp(n): put(o+n+'.png',D+f'combat/sortita/{n}.png'); return f'combat/sortita/
 for k in E: cp(k)
 S=dict(pixel_height=270,navicelle=dict(image=cp('navi_terrestri'),size=N['nave'],frames=8,note='righe: una navicella per posto; colonne: 8 fotogrammi di volo, poi il relitto'),
  aliene=dict(image=cp('navi_aliene'),size=N['nave'],frames=8,rows=N['aliene'],note='una riga per famiglia o nemesi; i colori li cambia lo shader con le tinte del Boss in arrivo'),
+ regioni=dict(image=cp('navi_regioni'),size=N['piccola'],frames=8,rows=N['regioni'],note='le navi mandate dalle regioni nell assalto finale; colonne come le navicelle'),
  nemici=dict(image=cp('nemici_mini'),size=N['mini'],frames=2,rows=N['aliene'],note='le stesse, piccole: segni sulla mappa del mondo'),
  nave_madre=dict(image=cp('nave_madre'),luci=cp('nave_madre_luci'),size=[440,210],capsula=N['capsula']),
  tinte=N['tinte'],effetti=E,sfondo={k:cp(k) for k in('spazio','stelle_a','stelle_b','stelle_c','luna','terra')})
-J['combat']['sortie']=S; put(o+'icone_scontro.png',D+'combat/icone_scontro.png'); J['combat']['boss']['icone']['names']=json.load(open(o+'icone.json'))
+V=J['combat'].get('sortie',{}); S['effetti']={**V.get('effetti',{}),**E}; J['combat']['sortie']={**V,**S};      # quello che scrivono gli altri programmi resta
+put(o+'icone_scontro.png',D+'combat/icone_scontro.png'); J['combat']['boss']['icone']['names']=json.load(open(o+'icone.json'))
 json.dump(J,open(D+'art.json','w'),ensure_ascii=False,indent=1)
 print('Sortita installata')

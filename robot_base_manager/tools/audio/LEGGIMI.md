@@ -19,6 +19,8 @@ I brani vanno in `assets/audio/musica/`, gli `squillo_*` e tutto quello che fa `
 * `banda.py` — l'orchestra: suona ogni parte con MuseScore_General, la mescola e chiude il giro senza stacco.
 * `suoni.py` — gli effetti: una funzione per suono, con sopra il volume percepito (`@fx(-18)`) e quante versioni
   farne. Le voci sono sillabe a caso passate da una radio: `TIPI` i timbri, `MODI` gli stati d'animo.
+* `imperatore` è la musica della sua seconda forma, e in tutto il gioco si sente solo lì; i `macchina_*` sono i sei
+  colpi della macchina finale.
 * `boss_furia` si suona sopra `boss`: devono restare lunghi uguali (lo controlla `test_audio.gd`).
 
 Nel gioco: `Audio.play("nome")`, `Audio.say(persona, "urlo")`; quale musica si sente lo decide

@@ -136,7 +136,7 @@ Il giocatore **NON** pilota direttamente il Robot. Il giocatore agisce come **Su
 Schermo diviso: 70% Azione Cinematografica (AI vs AI) / 30% Console Comandi (Interattiva).
 
 ### 5.2 Loop di Combattimento
-1.  **Fase Sortita (Shoot-em-up):** Gestione scudi e fuoco di sbarramento mentre il robot si avvicina al boss. *(Implementata il 2026-11-09: in tempo reale, le navicelle volano e sparano da sole; dalla console si mira la salva ad area, si alzano gli scudi delle singole navicelle e si cambia l'assetto. Finisce quando cade l'ultimo nemico o l'ultima navicella. Pilota automatico per chi non vuole giocarla. Dal 2026-12-26 i nemici sono le navicelle aliene di scorta al Boss: ogni famiglia e ogni nemesi ha la sua nave, coi colori del Boss, e la nave madre che lo trasporta incombe sullo sfondo. Dal 2026-12-27 è uno sparatutto di circa un minuto: il giocatore pilota una navicella, i compagni volano in formazione, ogni nave aliena si muove e spara a modo suo e alla fine si affronta la nave madre.)*
+1.  **Fase Sortita (Shoot-em-up):** Gestione scudi e fuoco di sbarramento mentre il robot si avvicina al boss. *(Implementata il 2026-11-09: in tempo reale, le navicelle volano e sparano da sole; dalla console si mira la salva ad area, si alzano gli scudi delle singole navicelle e si cambia l'assetto. Finisce quando cade l'ultimo nemico o l'ultima navicella. Pilota automatico per chi non vuole giocarla. Dal 2026-12-26 i nemici sono le navicelle aliene di scorta al Boss: ogni famiglia e ogni nemesi ha la sua nave, coi colori del Boss, e la nave madre che lo trasporta incombe sullo sfondo. Dal 2026-12-27 è uno sparatutto di circa un minuto: il giocatore pilota una navicella, i compagni volano in formazione, ogni nave aliena si muove e spara a modo suo e alla fine si affronta la nave madre. L'assalto finale dura il doppio: a metà si attraversa il varco.)*
 2.  **Fase Boss (1vs1):**
     *   **Attacco:** Il pilota chiama la mossa. Il giocatore esegue un minigioco di calibrazione (es. allineare frequenze, mirare reticolo). *Successo = Critico*. *(Implementato il 2026-11-10: il Pilota chiama la mossa secondo il carattere, il giocatore può ordinarne un'altra; calibrazione = ago da fermare nella zona verde. Dal 2026-12-26 lo scontro è a scambi: il tempo si ferma, il giocatore vede che cosa prepara il Boss, sceglie mossa e difesa con la previsione dei danni; la calibrazione è facoltativa. Dal 2026-12-27 si scelgono arma e parte del mostro da colpire; ogni arma ha una prova diversa — ritmo, mira, sequenza, carica — e ogni mostro un punto debole.)*
     *   **Difesa:** Allarme Visivo/Sonoro. QTE rapido per attivare Scudi o Evasione. *(Implementato il 2026-11-10: carica pesante → Scudo, raffica rapida → Evasione; per ora solo allarme visivo. Dal 2026-12-26 non è più un QTE: la difesa si sceglie a tempo fermo. Dal 2026-12-27 ogni specie attacca con la sua sequenza di colpi, da parare, saltare o schivare a tempo, con il tasto giusto mostrato in anticipo.)*
@@ -177,9 +177,20 @@ Mappa del Mondo divisa in nazioni con barra **Panico**.
     *   ***Il motore:*** *il nucleo ce l'ha un Generale alieno, un mostro mai visto in quella partita. Va battuto, il nucleo studiato nei Laboratori e poi montato.*
     *   ***Il pieno:*** *40 kW per qualche minuto, presi dalla corrente che avanza, con una dorsale apposta.*
 
-    *La macchina si vede crescere pezzo per pezzo. Poi l'assalto; ogni fase che manca rende più forte l'Imperatore.*
+    *La macchina si vede crescere pezzo per pezzo. Poi l'assalto.*
 
-    *Il nemico reagisce: il varco si vede sulla mappa del mondo e si allarga a ogni attacco; una volta per fase una squadra entra nella base per rovinare la macchina, e durante il pieno è un **assedio**, da due parti insieme. Conta anche la sorte del rivale, battuto alla fine dell'Atto II. **Arrestato**: le nazioni danno più Fondi, e soldati per l'assedio. **Reclutato**: combatte con noi e difende la seconda città, ma all'assalto finale può tradire; il rischio si vede, e cala se gli si affidano delle città.)*
+    *Il nemico reagisce: il varco si vede sulla mappa del mondo e si allarga a ogni attacco; una volta per fase una squadra entra nella base per rovinare la macchina, e durante il pieno è un **assedio**, da due parti insieme. Conta anche la sorte del rivale, battuto alla fine dell'Atto II. **Arrestato**: le nazioni danno più Fondi, e soldati per l'assedio. **Reclutato**: combatte con noi e difende la seconda città, ma all'assalto finale può tradire; il rischio si vede, e cala se gli si affidano delle città.*
+
+    *L'**assalto finale** lo decide il giocatore, dopo aver visto con che cosa parte. Le regioni con poco Panico mandano una nave a volare con lui. Oltre il varco c'è l'Imperatore, in **due forme**: battuto, si trasforma e si chiude in una corazza che dimezza i danni. La apre la macchina, che spara dalla base quando glielo si ordina, tanto più forte quanto più il Cantiere è intatto:*
+
+    *   *Nucleare: un colpo solo, metà della vita e corazza distrutta.*
+    *   *Psicotronica: per due scambi l'Imperatore non attacca.*
+    *   *Xeno-Biologia: il Robot si rigenera.*
+    *   *Fotonica: accecato, per due scambi subisce il doppio.*
+    *   *Quantistica: il suo prossimo attacco gli torna addosso.*
+    *   *Magnetica: per tre scambi i suoi colpi rimbalzano.*
+
+    *Il colpo di grazia lo danno insieme il Robot e la macchina. Se va male il Panico sale dappertutto, e si può riprovare. Se invece il varco si apre prima, è l'Imperatore a venire alla base: con la macchina non finita nessuno la aiuta, e se si perde la Terra cade.)*
 
 ---
 
@@ -199,4 +210,5 @@ Il finale dipende dall'Energia scelta all'inizio, e così la macchina che si cos
 *   **Bio:** Vittoria Evolutiva (Simbiosi tra specie).
 *   **Dimensionale:** Fuga (La base lascia la Terra per un'altra dimensione).
 *   **Magnetica:** Vittoria "Scudo Planetario" (la base riattiva il campo magnetico terrestre e la Terra diventa impenetrabile).
+*   **Senza macchina:** *Vittoria di misura (2026-12-30: il varco si è aperto prima, la macchina non era finita, e il Robot ce l'ha fatta da solo).*
 *   **Game Over:** Distruzione Reattore, Morte Piloti (senza eredi), Taglio Fondi Totale.

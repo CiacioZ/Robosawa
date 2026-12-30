@@ -89,9 +89,40 @@ func tender_flying() -> bool:
 
 func mother_at() -> Vector2:
 	if game.mother.is_empty():
-		return Vector2(roundf((view.size.x - SortieGame.MOTHER_SIZE.x) / 2.0 + sin(_clock * 0.35) * 22.0), MOTHER_HIDDEN)
+		var late := 0.0
+		if game.gate_at > 0:       # l'ammiraglia si affaccia solo di là dal varco
+			late = 1.0 - clampf((game.time - game.gate_since - SortieGame.GATE_SECONDS) / 2.5, 0.0, 1.0) if game.beyond else 1.0
+		return Vector2(roundf((view.size.x - SortieGame.MOTHER_SIZE.x) / 2.0 + sin(_clock * 0.35) * 22.0), MOTHER_HIDDEN - 200.0 * late)
 	var p := game.mother_pos()
 	return Vector2(p.x, maxf(p.y, MOTHER_HIDDEN)).round()
+
+
+## Una nave mandata da una regione.
+func ally_at(k: int) -> Vector2:
+	var p: Vector2 = game.allies[k]["pos"]
+	var late := clampf(1.5 - _clock * 1.0 + k * 0.06, 0.0, 1.0)
+	return _leave(p + Vector2(0, sin(_clock * 2.7 + k * 1.3) + late * late * 90.0), 0.2 + 0.05 * k)
+
+
+## Il varco: nella prima metà dell'assalto si vede davanti, sempre più grande; poi ci si passa dentro.
+## Ritorna [punto, raggio], il raggio è 0 se non si vede.
+func gate() -> Array:
+	if game.gate_at == 0:
+		return [Vector2.ZERO, 0.0]
+	var far := Vector2(view.size.x * 0.5, view.size.y * 0.2)
+	var small := 12.0 + 22.0 * clampf((game.wave - 1 + minf((game.time - game.wave_started) / 10.0, 1.0)) / game.gate_at, 0.0, 1.0)
+	var k := game.gate_progress()
+	if not crosses():      # esce la guardia: si spalanca e poi si richiude
+		return [far, small + 64.0 * sin(k * PI) if not game.beyond or k < 1.0 else small]
+	if k >= 1.0:
+		return [far, 0.0]
+	var middle := Vector2(view.size) * Vector2(0.5, 0.56)
+	return [far.lerp(middle, smoothstep(0.0, 0.42, k)), small + 640.0 * pow(k * 1.7, 4.0)]
+
+
+## Si attraversa il varco? Se è l'Imperatore a venire da noi si resta di qua.
+func crosses() -> bool:
+	return game.forces.get("crossing", true)
 
 
 # --- Regia ---
@@ -119,6 +150,9 @@ func _follow(delta: float) -> void:
 			_trail.pop_back()
 	elif not _trail.is_empty():
 		_trail.pop_back()
+	if game.stage == SortieGame.Stage.GATE and crosses() and not frozen:
+		_scroll += delta * 46.0 * sin(game.gate_progress() * PI)
+		_shake = maxf(_shake, 4.0 * sin(game.gate_progress() * PI))
 	if won():
 		_scroll += delta * maxf(ending_time() - 0.75, 0.0) * 12.0
 		if has_boss() and ending_time() > 0.9:
@@ -181,6 +215,20 @@ func _play(what: String, at: Vector2, data: Variant) -> void:
 			Audio.play("abbattuta")
 		"supporto_arriva":
 			Audio.play("assetto")
+		"alleata_colpita":
+			_burst(at, 6, Vector2(0, 40), plasma)
+			Audio.play("danno", -13.0, 1.4)
+		"alleata_abbattuta":
+			_booms.append([at, _now, "grande"])
+			_shake = maxf(_shake, 3.0)
+			_burst(at, 14, Vector2.ZERO, Color("#ffd86a"))
+			_say("%s: perduta" % WorldManager.region_name(data), at + Vector2(0, -20), Color("#ffb0a0"))
+			Audio.play("abbattuta", -7.0, 1.2)
+		"varco":
+			Audio.play("varco" if crosses() else "arrivo_alieno")
+		"oltre":
+			if crosses():
+				_flash = 1.0
 		"presa":
 			var label: Array = { "potenza": ["ARMI PIÙ FORTI", UiPalette.YELLOW], "scudo": ["SCUDO", Color("#8fe3ff")],
 				"riparo": ["+%d HP" % SortieGame.REPAIR, Color("#9af07a")], "missili": ["+1 SBARRAMENTO", Color("#ff9a7a")],
@@ -251,6 +299,23 @@ func _shot_sound(weapon: String) -> void:
 
 # --- Disegno ---
 
+## Di là dal varco cambia tutto il cielo.
+func _image(key: String) -> Texture2D:
+	var other: Dictionary = CombatArt.info("sortie", "sfondo_oltre")
+	if game != null and game.beyond and crosses() and other.has(key):
+		return PixelArt.texture(other[key])
+	return super(key)
+
+
+func _draw_back() -> void:
+	super()
+	if game == null:
+		return
+	var g := gate()
+	if g[1] > 0.0:
+		_draw_vortex(_back, g[0], g[1])
+
+
 func _draw_aliens() -> void:
 	if game == null:
 		return
@@ -266,6 +331,7 @@ func _draw_aliens() -> void:
 func _draw_fleet() -> void:
 	if game == null:
 		return
+	_draw_allies()
 	_draw_tender()
 	for i in game.ships.size():
 		var s: Dictionary = game.ships[i]
@@ -299,6 +365,22 @@ func _draw_fleet() -> void:
 				var r := 1.0 + f * 3.0
 				_fleet.draw_rect(Rect2((p + Vector2(5 + sin(k * 2.0 + _clock * 3.0) * 3.0, 6 + f * 26.0) - Vector2.ONE * r).round(), Vector2.ONE * roundf(r * 2.0)),
 					Color(0.16, 0.14, 0.2, 0.75 * (1.0 - f)))
+
+
+## Le navi delle regioni: più piccole e più spente delle nostre, ognuna coi suoi colori.
+func _draw_allies() -> void:
+	var rows: Array = CombatArt.info("sortie", "regioni").get("rows", [])
+	for k in game.allies.size():
+		var a: Dictionary = game.allies[k]
+		var row := maxi(rows.find(a["region"]), 0)
+		if a["hp"] <= 0:
+			var t: float = _now - a["gone"]
+			if t > 0.1 and t < 4.0:
+				var dim := clampf(1.0 - t / 4.0, 0.0, 1.0)
+				_cell(_fleet, "regioni", 8, row, a["pos"] + Vector2(t * 6.0, t * t * 4.0), Color(dim, dim, dim, minf(dim * 2.0, 1.0)))
+			continue
+		var hit: bool = game.time - a["flash"] < FLASH_SECONDS
+		_cell(_fleet, "regioni", int(_clock * 10.0 + k * 3) % 8, row, ally_at(k), Color(6, 6, 6) if hit else Color(0.86, 0.88, 0.96))
 
 
 func _draw_front() -> void:
@@ -362,6 +444,10 @@ func _draw_danger(p: Vector2) -> void:
 func _draw_bars() -> void:
 	if game.tender_flying() and not is_over():
 		_bar((tender_at() + Vector2(-13, -19)).round(), 26, clampf(float(game.tender["nav"]["hp"]) / game.tender["nav"]["max_hp"], 0.0, 1.0))
+	for k in game.allies.size():
+		var left: float = float(game.allies[k]["hp"]) / game.allies[k]["max_hp"]
+		if left > 0.0 and left < 1.0 and not is_over():
+			_bar((ally_at(k) + Vector2(-9, 13)).round(), 18, left)
 	for a in game.aliens:
 		if a["hp"] < a["max_hp"] and not a["ghost"]:
 			_bar((a["pos"] + Vector2(-11, -21)).round(), 22, clampf(a["hp"] / a["max_hp"], 0.0, 1.0))
@@ -414,6 +500,8 @@ func _draw_shot(s: Dictionary) -> void:
 	var soft: float = 1.0 if s["ship"] == game.lead else 0.6
 	var dir: Vector2 = s["vel"].normalized()
 	match s["kind"]:
+		"alleata":
+			_front.draw_line(p - dir * 7.0, p, Color("#bfe8d0", 0.75), 2.0)
 		"perforante":
 			_front.draw_line(p - dir * 26.0, p, Color(c, soft), 4.0)
 			_front.draw_line(p - dir * 22.0, p, Color(1, 1, 1, soft), 2.0)
@@ -485,6 +573,12 @@ func _draw_light() -> void:
 	for i in game.ships.size():
 		if ship_alive(i):
 			_radial_at(_light, ship_at(i) + Vector2(0, 17), 15.0 + 2.0 * sin(_clock * 31.0 + i), Color(0.35, 0.65, 1.0, 0.55))
+	for k in game.allies.size():
+		if game.allies[k]["hp"] > 0:
+			_radial_at(_light, ally_at(k) + Vector2(0, 11), 9.0 + 2.0 * sin(_clock * 27.0 + k), Color(0.35, 0.65, 1.0, 0.4))
+	var g := gate()
+	if g[1] > 0.0:
+		_radial_at(_light, g[0], g[1] * 1.8 + 10.0, Color(0.55, 0.3, 1.0, 0.35))
 	if game.tender_flying():
 		for side: float in [-13.0, -3.0, 3.0, 13.0]:
 			_radial_at(_light, tender_at() + Vector2(side, 18), 9.0 + 2.0 * sin(_clock * 29.0 + side), Color(0.35, 0.65, 1.0, 0.45))

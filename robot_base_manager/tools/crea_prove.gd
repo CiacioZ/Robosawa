@@ -1,8 +1,9 @@
 # crea_prove.gd - Prepara le partite di prova del menu («Prova l'Atto III», solo dall'editor)
-# Per ogni Tesi il giocatore automatico (sim_bot.gd) gioca fino al duello vinto e salva in tools/prove.
-# Da rifare quando cambiano le regole degli Atti I e II, o il formato dei salvataggi.
+# Per ogni Tesi il giocatore automatico (sim_bot.gd) gioca e salva in tools/prove: atto3_<tesi>.json
+# appena vinto il duello, assalto_<tesi>.json quando è tutto pronto per l'assalto finale.
+# Da rifare quando cambiano le regole che vengono prima, o il formato dei salvataggi.
 # Uso (dalla cartella del progetto), una Tesi o tutte:
-#   Godot --headless --path . -s tools/crea_prove.gd -- energy=NUCLEARE [seed=17]
+#   Godot --headless --path . -s tools/crea_prove.gd -- energy=NUCLEARE da=assalto [seed=17]
 extends SceneTree
 
 ## Tesi → [Bioma, tipo di Robot, seme]: basi diverse, per vedere il Cantiere in posti diversi
@@ -14,27 +15,30 @@ const TRIALS := {
 	"QUANTISTICA": ["GEOFRONT", "MODULARE_MAGNETICO", 15],
 	"MAGNETICA": ["FORTEZZA_ITINERANTE", "MODULARE_MAGNETICO", 16],
 }
+## In queste, davanti al varco, il rivale è stato reclutato: si può vedere il tradimento
+const RECRUITED := ["PSICOTRONICA", "FOTONICA", "QUANTISTICA"]
 
 
 func _initialize() -> void:
 	await process_frame
-	var wanted := ""
-	var other_seed := 0
+	var options := { "energy": "", "seed": "0", "da": "inizio" }
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("energy="):
-			wanted = arg.get_slice("=", 1)
-		elif arg.begins_with("seed="):
-			other_seed = int(arg.get_slice("=", 1))
+		options[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tools/prove"))
 	for energy: String in TRIALS:
-		if wanted != "" and wanted != energy:
+		if options["energy"] not in ["", energy]:
 			continue
 		var how: Array = TRIALS[energy]
-		seed(how[2] if other_seed == 0 else other_seed)
+		seed(how[2] if int(options["seed"]) == 0 else int(options["seed"]))
 		var bot = load("res://tools/sim_bot.gd").new()
 		bot.network = true
 		bot.boss_moves = "casuale"
-		bot.stop_at_act3 = ProjectSettings.globalize_path("res://tools/prove/atto3_%s.json" % energy.to_lower())
+		var file := ProjectSettings.globalize_path("res://tools/prove/%s_%s.json")
+		if options["da"] == "assalto":
+			bot.recruit_rival = energy in RECRUITED
+			bot.stop_when_ready = file % ["assalto", energy.to_lower()]
+		else:
+			bot.stop_at_act3 = file % ["atto3", energy.to_lower()]
 		var result: Dictionary = await bot.play(self, GameData.EnergyType[energy], GameData.BaseType[how[0]], GameData.RobotArchetype[how[1]], 3)
 		print("%s: %s dopo %.0f minuti" % [energy, result["outcome"], result["minutes"]])
 	quit()

@@ -172,7 +172,8 @@ func _refresh() -> void:
 		return
 	var cm := combat_manager
 	auto_check.visible = not _is_quick()
-	enemy_label.text = "%s · livello %d" % [cm.encounter.get("name", "Nemici"), cm.encounter.get("level", 1)]
+	enemy_label.text = "%s · livello %d" % ["Flotta dell'Imperatore" if StoryManager.fight() == StoryManager.Fight.FINAL else cm.encounter.get("name", "Nemici"),
+		cm.encounter.get("level", 1)]
 	if play != null:
 		play.refresh_prompt()
 		return

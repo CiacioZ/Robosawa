@@ -133,6 +133,7 @@ func test_the_last_attack_hits_one_city():
 	StoryManager.on_alarm()
 	assert_true(GameState.attack["final"])
 	assert_false(WorldManager.is_dilemma(), "Nothing to choose against the Emperor")
+	assert_eq(GameState.attack["targets"], [GameState.home_region], "He comes to us")
 
 
 # --- Atto III: la sorte del Rivale ---

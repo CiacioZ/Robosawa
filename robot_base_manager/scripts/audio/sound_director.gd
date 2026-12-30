@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 func wanted() -> String:
 	if view.game_over_dialog.visible or view._closing_view != null or view.fight_report.is_open():
 		return ""            # parlano le esplosioni, poi la fanfara del resoconto
-	if view.story_overlay.visible:
+	if view.story_overlay.visible or view.assault_panel.is_open():
 		return "storia"
 	if view._combat_view != null:
 		match view.combat_manager.current_phase:
@@ -57,6 +57,10 @@ func wanted() -> String:
 			CombatManager.CombatPhase.DOCKING:
 				return "aggancio"
 			CombatManager.CombatPhase.ROBOT:
+				if view.combat_manager.is_falling():
+					return ""            # l'Imperatore è a terra: silenzio, finché non si rialza
+				if view.combat_manager.is_second_form():
+					return "imperatore"
 				return "boss_finale" if StoryManager.fight() in [StoryManager.Fight.DUEL, StoryManager.Fight.FINAL] else "boss"
 		return ""
 	if (WorldManager.is_active() and WorldManager.is_alarm()) or RaidManager.inside():

@@ -180,6 +180,8 @@ func _refresh() -> void:
 	var w := _weapon_of(game.lead)
 	_weapon.text = "%s %s" % [w["name"], "★".repeat(game.power)]
 	_scraps.text = ("%d⚙️ · %d abbattuti" if _tight else "Rottami: %d⚙️ · abbattuti %d") % [game.scraps, game.count["abbattuti"]]
+	if not game.allies.is_empty():
+		_scraps.text = "🌍 Navi delle regioni: %d/%d" % [game.alive_allies().size(), game.allies.size()] if not _tight else "🌍 %d/%d" % [game.alive_allies().size(), game.allies.size()]
 	if _tender.visible:
 		_refresh_tender()
 	var cool: float = game.ships[game.lead]["dash_cool"]
@@ -292,6 +294,14 @@ func _announce(news: Array) -> void:
 				for g in game.waves[e[2] - 1]:
 					kinds.append(ALIEN_HINTS[g[0]])
 				_say("ONDATA %d DI %d" % [e[2], game.waves.size()], kinds[0])
+			"varco":
+				if game.forces.get("crossing", true):
+					_say("IL VARCO", "Via libera: si passa dall'altra parte")
+				else:
+					_say("IL VARCO SI SPALANCA", "Esce la guardia dell'Imperatore")
+			"oltre":
+				if game.forces.get("crossing", true):
+					_say("IL MONDO DELL'IMPERATORE", "Un attimo di respiro: le squadre riparano le navicelle. Poi arriva la sua guardia")
 			"arrivo":
 				_say("%s È QUI" % game.ships[e[2]]["nav"]["pilot"].short_name().to_upper(), "Il suo pozzo di lancio era rovinato: è partito dopo gli altri")
 			"supporto_arriva":
@@ -299,7 +309,7 @@ func _announce(news: Array) -> void:
 			"supporto_abbattuta":
 				_say("NAVICELLA DI SUPPORTO ABBATTUTA", _loss_text())
 			"nave_madre":
-				_say("LA NAVE MADRE", "Distruggi le quattro torrette, poi il nucleo: il mostro arriverà ferito")
+				_say("L'AMMIRAGLIA DELL'IMPERATORE" if game.gate_at > 0 else "LA NAVE MADRE", "Distruggi le quattro torrette, poi il nucleo: il mostro arriverà ferito")
 			"abbattuta":
 				if not game.alive_ships().is_empty():
 					var pilot: StaffData = game.ships[e[2]]["nav"]["pilot"]
@@ -328,6 +338,7 @@ const ALIEN_HINTS := {
 	"viaggiatori": "Viaggiatori: saltano da un punto all'altro",
 	"ferrofagi": "Ferrofagi: seminano mine, falle scoppiare da lontano",
 	"kurogane": "Droni del Robot nero: ti restano davanti e sparano a raffica",
+	"guardia": "La guardia dell'Imperatore: girano in cerchio e sparano a ventaglio",
 }
 
 
@@ -443,6 +454,9 @@ func _draw_ending() -> void:
 		title = "NAVE MADRE DISTRUTTA" if game.core_broken else ("VIA LIBERA" if not stage.has_boss() else "IL MOSTRO SI SGANCIA")
 		hint = "%s arriva sulla Terra%s" % [EnemyManager.title(combat_manager.encounter), ", ferito" if game.core_broken else ""] if stage.has_boss() \
 			else "L'avanguardia è distrutta"
+		if game.gate_at > 0:
+			title = "AMMIRAGLIA DISTRUTTA" if game.core_broken else "LA GUARDIA HA CEDUTO"
+			hint = "L'Imperatore %s%s" % ["ti aspetta davanti al suo trono" if combat_manager.beyond else "scende sulla Terra", ", ferito" if game.core_broken else ""]
 	var y := maxf(arena.size.y * 0.3, 52.0)
 	_overlay.draw_rect(Rect2(0, y - 46.0 * k, arena.size.x, 92.0 * k), Color("#0b0916", 0.72 * k))
 	_text(title, Vector2(arena.size.x / 2.0 + (1.0 - k) * 80.0, y + 4.0), 36, Color(UiPalette.YELLOW if won else Color("#ff7a5a"), k), 10)

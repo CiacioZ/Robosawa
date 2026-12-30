@@ -141,6 +141,11 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 		if view.game_over_dialog.visible:
 			outcome = view.game_over_dialog.title
 			break
+		if stop_when_ready != "" and StoryManager.can_launch_final() and _ready_for_final() and not WorldManager.is_alarm() \
+				and view._combat_view == null and not RaidManager.is_active():
+			GameState.professor_name = "Prova assalto finale"
+			outcome = "salvata" if view.save_manager.save_game(stop_when_ready) == OK else "non salvata"
+			break
 		var panic_combat := _total_panic()
 		_defend()
 		_handle_overlays()
@@ -184,6 +189,7 @@ var _raid_time := 0.0
 var with_raids := true           # raids=no: si gioca senza, per confronto
 var with_support := true         # supporto=no: senza la navicella di supporto
 var stop_at_act3 := ""           # file in cui salvare la partita appena comincia l'Atto III, e poi si smette
+var stop_when_ready := ""        # lo stesso, quando tutto è pronto per l'assalto finale
 var start_from := ""             # partita salvata da cui partire, invece che da una base vuota
 
 
@@ -500,6 +506,8 @@ func _handle_overlays() -> void:
 	for i in 10:
 		if view.story_overlay.visible:
 			_press(view.story_choices, _story_choice())
+		elif view.assault_panel.is_open():
+			view.assault_panel.launch.pressed.emit()
 		elif view.event_panel.visible:
 			_choose_event()
 		elif view.dilemma_dialog.visible:
@@ -534,8 +542,6 @@ func _story_choice() -> String:
 		return "Gareggia" if race else "Lascia fare"
 	if title == StoryManager.scene("duel_won")["title"]:
 		return "Recluta" if recruit_rival else "Arresta"
-	if title == "Assalto finale":
-		return "Lancia l'assalto"
 	return ""
 
 
@@ -1346,9 +1352,15 @@ func _hire_for(room: RoomData) -> bool:
 	return hired != null and view.staff_manager.assign_to_room(hired, room.id)
 
 
-## Prima dell'assalto si ripara il Robot e si preparano i carichi, se il tempo c'è.
+## Prima dell'assalto si ripara il Robot, si preparano i carichi, si mette da parte l'Energia, si sistema il
+## Cantiere e si fanno riposare i Piloti, se il tempo c'è.
 func _ready_for_final() -> bool:
-	return GameState.story["countdown"] <= 1 or (GameState.robot.integrity() >= 0.95 and SupportShip.to_make().is_empty())
+	if GameState.story["countdown"] <= 1:
+		return true
+	var crew: Array = GameState.staff.filter(func(s): return s.id in GameState.robot.assigned_pilots)
+	return GameState.robot.integrity() >= 0.95 and SupportShip.to_make().is_empty() and FinalAssault.power() >= 0.95 \
+		and GameState.resources["energia"] >= CombatManager.refuel_cost() + CombatManager.COMMAND_ENERGY["colpo_finale"] * 2 \
+		and crew.all(func(s): return s.stress < 60 and not s.is_injured())
 
 
 ## Crescita: Fonderia (Leghe), Officina (riparazione del Robot), Laboratori e personale,

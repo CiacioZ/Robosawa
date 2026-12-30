@@ -7,6 +7,7 @@ extends PixelStage
 ## Altezza della scena in pixel d'arte, e quanto stanno in basso i piedi
 const PIXEL_HEIGHT := 200.0
 const FEET := 34.0
+const FEET_BEYOND := 24.0
 const SEPARATION := 0.225          # distanza dal centro, in frazioni della larghezza
 const BACK_SIZE := Vector2(1200, 330)
 ## Lo scambio: prima colpisce il Robot, poi il Boss (secondi di stage_time)
@@ -42,6 +43,7 @@ var _last_stage := -1
 var _last_exchange := -1
 var _greeted := false
 var _effects := []
+var assault := AssaultScene.new(self)      # l'assalto finale: trasformazione, macchina, corazza
 
 
 static func available() -> bool:
@@ -176,10 +178,13 @@ static func robot_kind() -> String:
 	return kind if CombatArt.phase("boss").get("lottatori", {}).has(kind) else "robot"
 
 
-## Il disegno del Boss: lo decide EnemyManager.species a inizio scontro.
+## Il disegno del Boss: lo decide EnemyManager.species a inizio scontro. La seconda forma
+## dell'Imperatore ne ha due, con la corazza chiusa e aperta.
 func boss_kind() -> String:
 	var encounter: Dictionary = duel.cm.encounter
 	var kind: String = encounter["species"][0] if encounter.has("species") else EnemyManager.species(encounter)[0]
+	if kind == EnemyData.SECOND_SPECIES[0] and assault.armour_open():
+		kind += "a"
 	return kind if CombatArt.phase("boss").get("lottatori", {}).has(kind) else "invasori"
 
 
@@ -201,6 +206,8 @@ func boss_center() -> Vector2:
 ## Dove sta una parte del mostro (DuelData.PARTS), per colpirla e per segnarla.
 func part_spot(id: String) -> Vector2:
 	var kind := boss_kind()
+	if DuelData.SPOTS.has(kind):
+		return boss_spot() + DuelData.SPOTS[kind][id]
 	var middle := PixelArt.vec(measure(kind, "centro", null), Vector2(0, -70))
 	match id:
 		"testa":
@@ -230,8 +237,9 @@ func _dress() -> void:
 	dress(_beast, info(boss_kind()).get("generale", {}) if general else coats[coat - 1] if coat > 0 and coat <= coats.size() else {})
 
 
+## Dove poggiano i piedi: un po' più in basso di là dal varco, dove l'Imperatore è più alto degli altri.
 func ground() -> float:
-	return view.size.y - FEET
+	return view.size.y - (FEET_BEYOND if duel != null and (duel.cm.beyond or duel.cm.is_second_form()) else FEET)
 
 
 func robot_spot() -> Vector2:
@@ -311,6 +319,14 @@ func _direct() -> void:
 				dark = 0.6
 		BossDuel.Stage.DEFEND:
 			_direct_defense()
+		BossDuel.Stage.TRANSFORM:
+			assault.direct_transform(duel.stage_time)
+			dark = 0.6 if duel.stage_time < AssaultScene.SLAM else 0.0
+		BossDuel.Stage.MACHINE:
+			assault.direct_machine(duel.stage_time)
+			dark = 0.55 if duel.stage_time < AssaultScene.HITS else 0.25
+		BossDuel.Stage.AFTER when not duel.auto and duel.returned > 0:
+			assault.direct_return(duel.stage_time)
 		BossDuel.Stage.AFTER when not duel.auto:
 			_direct_pause(duel.stage_time)
 		BossDuel.Stage.AFTER:
@@ -325,6 +341,7 @@ func _direct() -> void:
 			_direct_ending(duel.stage_time)
 			if duel.command == "colpo_finale" and duel.stage_time < HALF:
 				dark = 0.6
+	assault.direct_status()
 	_dark = move_toward(_dark, dark, 0.06)
 
 
@@ -495,6 +512,11 @@ func _direct_robot_blow(t: float) -> void:
 			_boss["at"] += Vector2(roundf(12.0 * exp(-(t - hit) * 4.0)), 0)
 		if t - hit < 0.09:
 			_boss["tint"] = Color(6, 6, 6)
+		if duel.last_result.get("armoured", false):
+			if _once("corazza"):
+				Audio.play("parata", 0.0, 0.8)
+				_burst(chest, 12, Vector2(-60, -50), Color("#c8d6e0"))
+			_label("LA CORAZZA NE FERMA METÀ", chest + Vector2(-10, 40), Color("#c8d6e0"), t - hit - 0.1, 20)
 
 
 ## Una parte si è rotta: la scritta e gli scoppi sul punto.
@@ -532,6 +554,9 @@ func _direct_pause(t: float) -> void:
 	elif duel.last_result.get("grappled", false):
 		_boss["anim"] = "guardia"
 		_label("BLOCCATO", boss_spot() + Vector2(0, -boss_height() - 10.0), Color("#8fe3ff"), t)
+	elif duel.stopped:
+		_boss["anim"] = "guardia"
+		_label("NON ATTACCA", boss_spot() + Vector2(0, -150.0), assault.color(), t)
 
 
 ## L'attacco del mostro, colpo per colpo: ogni tipo si vede arrivare in un modo diverso.
@@ -561,7 +586,12 @@ func _direct_defense() -> void:
 			_label("PERFETTO!" if perfect else "BENE", robot_spot() + Vector2(-74, -84), Color("#8fe3ff") if perfect else Color("#c8f0a0"), age, 26)
 	for hit in duel.blows_taken:
 		var age: float = duel.stage_time - hit[2]
-		if age < 1.2:
+		if age < 1.2 and hit[1] <= 0:
+			if _once("rimbalza%d" % hit[0]):
+				Audio.play("scudo_colpo")
+				_burst(robot_spot() + Vector2(60, -70), 12, Vector2(80, -30), assault.color())
+			_label("RIMBALZA", robot_spot() + Vector2(0, -132), assault.color(), age, 24)
+		elif age < 1.2:
 			_land_hit("preso%d" % hit[0], robot_spot() + Vector2(12, -76), age, hit[1], false, "devastante" if duel.attack.get("big", false) else "carica")
 			if hit[3]:
 				_label("PEZZO SGANCIATO", robot_spot() + Vector2(-10, -104), Color("#8fe3ff"), age, 20)
@@ -809,6 +839,8 @@ func _land_hit(id: String, at: Vector2, age: float, amount: int, on_boss: bool, 
 
 
 func _label(text: String, at: Vector2, color: Color, age: float, big := 34) -> void:
+	if age < 0.0:
+		return
 	texts.append([text, at + Vector2(0, -10.0 * minf(age, 1.0)), color, age, big])
 
 
@@ -829,8 +861,9 @@ func _origin() -> Vector2:
 	return Vector2(roundf((view.size.x - BACK_SIZE.x) / 2.0), view.size.y - BACK_SIZE.y)
 
 
+## Lo sfondo: la città al tramonto o, oltre il varco, il mondo dell'Imperatore.
 func _background(name: String) -> Texture2D:
-	return PixelArt.texture(CombatArt.phase("boss").get("sfondo", {}).get(name, ""))
+	return PixelArt.texture(CombatArt.phase("boss").get("sfondo_oltre" if duel.cm.beyond else "sfondo", {}).get(name, ""))
 
 
 func _draw_back() -> void:
@@ -861,7 +894,8 @@ func _draw_glow() -> void:
 	if duel == null:
 		return
 	var o := _origin()
-	_radial_at(_glow, o + Vector2(600, 194), 190.0 + 6.0 * sin(_clock * 0.8), Color(1.0, 0.42, 0.18, 0.30 * (1.0 - _dark)))
+	_radial_at(_glow, o + Vector2(600, 194), 190.0 + 6.0 * sin(_clock * 0.8),
+		Color(Color(0.15, 0.75, 0.65) if duel.cm.beyond else Color(1.0, 0.42, 0.18), (0.07 if duel.cm.beyond else 0.30) * (1.0 - _dark)))
 	var lights := _background("luci")
 	if lights != null:
 		_glow.draw_texture(lights, o, Color(1, 1, 1, (0.22 + 0.06 * sin(_clock * 1.7)) * (1.0 - _dark)))
@@ -950,6 +984,7 @@ func _draw_front() -> void:
 				_draw_ground_wave(e[1])
 			"barriera":
 				_strip(_front, "barriera", int(_clock * 9.0) % 6, e[1], Color(1, 1, 1, e[3]), e[2])
+	assault.draw_front(_front)
 	_draw_cargo()
 	_draw_sparks(_front)
 	var near := _background("primo_piano")
@@ -1040,5 +1075,6 @@ func _draw_light() -> void:
 				_radial_at(_light, e[1], 70.0 * (1.0 - e[2]), Color(1.0, 0.8, 0.4, 0.7))
 			"fiamma", "plasma":
 				_radial_at(_light, e[1], 26.0, Color(1.0, 0.5, 0.2, 0.5))
+	assault.draw_light(_light)
 	if _flash > 0.0:
 		_light.draw_rect(Rect2(-20, -20, view.size.x + 40, view.size.y + 40), Color(1.0, 0.95, 0.85, _flash * _flash * 0.8))

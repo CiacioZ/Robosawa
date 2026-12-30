@@ -49,6 +49,7 @@ func _refresh() -> void:
 	picture.visible = robot != null
 	hp_bar.visible = robot != null
 	_place_buttons(WorldManager.is_alarm() or StoryManager.can_launch_final())
+	launch_button.text = "☄ L'ASSALTO FINALE" if StoryManager.can_launch_final() and (not WorldManager.is_alarm() or FinalAssault.is_ours()) else "🚀 LANCIA IL ROBOT"
 	ally_button.visible = StoryManager.ally_can_go()
 	ally_button.text = StoryManager.tell("🤖 Manda {robot_nero}")
 	ally_button.tooltip_text = StoryManager.tell("Difende lui una delle città attaccate. {cognome} si fida di più ogni volta che gliene affidi una.")
@@ -84,7 +85,7 @@ func _refresh() -> void:
 		if WorldManager.is_alarm():
 			var targets := WorldManager.our_targets().map(func(t): return WorldManager.region_name(t))
 			pilots_label.text += "\n⚠ Bersaglio: %s" % " o ".join(targets)
-		else:
+		elif not StoryManager.can_launch_final():
 			pilots_label.text += "\nNessun attacco: il Robot parte all'allarme"
 	# Trama (GDD §6.4): Rivale nell'Atto II, conto alla rovescia nell'Atto III
 	match StoryManager.act():

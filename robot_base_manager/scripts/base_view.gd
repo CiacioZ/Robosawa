@@ -92,6 +92,7 @@ var _game_finished := false
 var _combat_view: Control
 ## Resoconto di fine scontro, sopra l'ultima scena del combattimento
 var fight_report: FightReport
+var assault_panel: AssaultPanel      # con che cosa si parte per l'assalto finale
 var _closing_view: Control
 var _pending_story := []       # scena di trama da mostrare chiuso il resoconto
 ## Il Robot era danneggiato nell'ultimo ciclo: serve per annunciare la riparazione finita
@@ -155,6 +156,7 @@ var _log_unread := 0
 var right_panel := ""
 ## L'attacco in corso ha già aperto da solo il pannello del Robot
 var _alarm_opened := false
+var _final_opened := false     # il pannello del Robot si è già aperto per l'assalto finale
 @onready var error_label := %ErrorLabel
 @onready var tutorial_panel: GuidePanel = %TutorialPanel
 @onready var tutorial_label: Label = tutorial_panel.what
@@ -166,6 +168,8 @@ var _alarm_opened := false
 func _ready() -> void:
 	%Toolbar.theme = RobosawaTheme.on_background()   # «Zoom» sta sullo sfondo
 	save_path = GameState.save_slot
+	if FinalAssault.is_ours():
+		WorldManager.call_off()      # salvata un attimo prima di partire: si decide di nuovo
 	_init_managers()
 	_connect_signals()
 	_start_autosave()
@@ -260,7 +264,7 @@ func _ready() -> void:
 	section_view.line_drawn.connect(_on_line_drawn)
 	section_view.is_covered = func() -> bool:
 		return _combat_view != null or _closing_view != null or map_overlay.visible or research_overlay.visible \
-			or story_overlay.visible or manual.visible or schedule_panel.visible
+			or story_overlay.visible or manual.visible or schedule_panel.visible or assault_panel.is_open()
 	for button_name in _BUILD_BUTTONS:
 		_dress_build_card(%BuildPanel.get_node("Grid/" + button_name), BUILD_TYPES[_BUILD_BUTTONS[button_name]])
 	power_toggle_button.pressed.connect(_on_power_toggle)
@@ -289,7 +293,8 @@ func _ready() -> void:
 	if GameState.story.get("intro_pending", false):
 		GameState.story["intro_pending"] = false
 		if StoryManager.act() == 3:
-			_play_story_scene.call_deferred("duel_won", true)      # si sceglie la sorte del rivale
+			# Si sceglie la sorte del rivale, o si è già davanti al varco
+			_play_story_scene.call_deferred("machine_ready" if FinalProject.is_ready() else "duel_won", true)
 		else:
 			_show_scene.call_deferred("intro")
 
@@ -545,6 +550,7 @@ func _connect_signals() -> void:
 			get_tree().paused = false
 			_go_to(SETUP_SCENE))
 	trauma_confirm.confirmed.connect(_on_trauma_launch_confirmed)
+	trauma_confirm.canceled.connect(_on_launch_cancelled)
 	dilemma_dialog.confirmed.connect(func(): _choose_defense(GameState.attack["targets"][0]))
 
 	# StaffManager → HarmonyManager (diverbi da incompatibilità)
@@ -608,6 +614,8 @@ func _connect_signals() -> void:
 	resource_manager.project_moved.connect(_on_project_moved)
 
 	# CombatManager → cambio fase e fine combattimento
+	assault_panel = AssaultPanel.create(self)
+	assault_panel.launched.connect(_start_final_assault)
 	fight_report = FightReport.create(self)
 	fight_report.closed.connect(_on_fight_report_closed)
 	add_child(SoundDirector.new(self))
@@ -1128,27 +1136,12 @@ func _on_launch() -> void:
 			_refuse("La Fortezza è in viaggio: il Robot non può partire")
 			return
 		if not WorldManager.is_alarm():
-			if StoryManager.can_launch_final():
-				show_story("Assalto finale", "La macchina è pronta: %s aspetta solo te. Una volta partiti non si torna indietro: l'esito di questo scontro deciderà il destino della Terra.%s" % [
-						StoryManager.the_project(), "\n\n%s." % StoryManager.risk_text() if StoryManager.has_ally() else ""],
-					[{ "label": "Lancia l'assalto", "action": _start_final_assault }, { "label": "Non ancora", "action": func(): pass }])
-				return
-			_refuse("Nessun attacco in corso: il Robot parte quando suona l'allarme")
+			if not StoryManager.can_launch_final():
+				_refuse("Nessun attacco in corso: il Robot parte quando suona l'allarme")
+			elif _can_take_off():      # se no l'assalto comincerebbe senza poter partire
+				assault_panel.open()
 			return
-	if not error_handler.check_combat_pilots(GameState.robot.assigned_pilots.size(), GameState.robot.get_required_pilots()):
-		return
-	# I pezzi del Modulare li può portare la navicella di supporto: allora la catapulta non serve
-	if SupportShip.launcher() != SupportShip.SHIP and not error_handler.check_launch_crew(CombatManager.count_launch_technicians(),
-			GameState.robot.get_required_support()):
-		return
-	if LaunchBays.needs_robot_hangar():
-		if not error_handler.check_launch_path(GameState.base_graph):
-			return
-		if not error_handler.check_hangar_power(GameState.base_graph):
-			return
-	if LaunchBays.required and not error_handler.check_ship_hangars(ScrambleTime.compute()["pilots"]):
-		return
-	if not error_handler.check_pilot_health(wellbeing_manager.unfit_pilots()):
+	if not _can_take_off():
 		return
 	# Dilemma del tram: due città attaccate, se ne può difendere una sola
 	if WorldManager.is_active() and WorldManager.defending() == "":
@@ -1165,6 +1158,10 @@ func _on_launch() -> void:
 		elif GameState.attack.get("general", false):
 			GameState.story["fight"] = StoryManager.Fight.GENERAL
 		elif GameState.attack.get("final", false):
+			# Anche quando è lui a venire si guarda con che cosa si parte
+			if not GameState.attack.get("seen", false):
+				assault_panel.open()
+				return
 			GameState.story["fight"] = StoryManager.Fight.FINAL
 			if not _check_betrayal():
 				return
@@ -1193,6 +1190,21 @@ func _on_launch() -> void:
 		trauma_confirm.popup_centered()
 		return
 	_launch_with_scramble()
+
+
+## Il Robot può partire? Se no lo dice (ErrorHandler): Piloti, Tecnici, hangar.
+func _can_take_off() -> bool:
+	if not error_handler.check_combat_pilots(GameState.robot.assigned_pilots.size(), GameState.robot.get_required_pilots()):
+		return false
+	# I pezzi del Modulare li può portare la navicella di supporto: allora la catapulta non serve
+	if SupportShip.launcher() != SupportShip.SHIP and not error_handler.check_launch_crew(CombatManager.count_launch_technicians(),
+			GameState.robot.get_required_support()):
+		return false
+	if LaunchBays.needs_robot_hangar() and not (error_handler.check_launch_path(GameState.base_graph) and error_handler.check_hangar_power(GameState.base_graph)):
+		return false
+	if LaunchBays.required and not error_handler.check_ship_hangars(ScrambleTime.compute()["pilots"]):
+		return false
+	return error_handler.check_pilot_health(wellbeing_manager.unfit_pilots())
 
 
 func _show_dilemma(targets: Array) -> void:
@@ -1253,6 +1265,8 @@ func _grounded_pilots() -> Array:
 
 ## Lancio confermato con piloti traumatizzati: non dimenticano di esserci stati mandati.
 func _on_trauma_launch_confirmed() -> void:
+	if WorldManager.is_active() and not WorldManager.is_alarm():
+		return      # l'allarme è finito mentre si leggeva
 	for s in _traumatized_pilots():
 		LoyaltyManager.modify(s, -TraumaManager.LAUNCH_LOYALTY)
 	_launch_with_scramble()
@@ -1281,9 +1295,13 @@ func _launch_with_scramble() -> void:
 	if not CombatManager.pay_refuel():
 		message = "Rifornimento insufficiente (%d⚡): Robot a secco! " % refuel + message
 		zone = ScrambleTime.Zone.ROSSA
+	elif zone == ScrambleTime.Zone.ROSSA and FinalAssault.is_ours():
+		zone = ScrambleTime.Zone.GIALLA      # nessuno ci corre dietro: il Robot fa in tempo a scaldarsi
 	match zone:
 		ScrambleTime.Zone.VERDE:
 			message += "iniziativa! Al primo turno i nemici non rispondono."
+		ScrambleTime.Zone.GIALLA when FinalAssault.is_ours():
+			message += "si parte quando siamo pronti noi."
 		ScrambleTime.Zone.GIALLA when not WorldManager.is_home_attack():
 			# Attacco lontano dalla base: nell'attesa è la città a subire danni
 			WorldManager.modify_panic(WorldManager.defending(), WorldManager.LATE_PANIC, "arrivo in ritardo")
@@ -1435,7 +1453,7 @@ func _play_farewell(leaving: Control, next: Control) -> void:
 func _show_fight_report(victory: bool, lines: Array) -> void:
 	if not UiSettings.fight_reports_enabled() or game_over_dialog.visible:
 		return
-	var region := WorldManager.region_name(_fought_in) if _fought_in != "" else ""
+	var region := "di là dal varco" if combat_manager.beyond else WorldManager.region_name(_fought_in) if _fought_in != "" else ""
 	fight_report.show_report(victory, "%s Lv%d%s" % [EnemyManager.title(combat_manager.encounter),
 		combat_manager.encounter.get("level", 1), " — " + region if region != "" else ""], lines,
 		_ending_seconds())
@@ -1456,6 +1474,7 @@ func _on_fight_report_closed() -> void:
 		_closing_view.queue_free()
 		_closing_view = null
 	get_tree().paused = false
+	_refresh_ui()      # l'allarme è finito
 	if not _pending_story.is_empty():
 		var story := _pending_story
 		_pending_story = []
@@ -1478,7 +1497,7 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	GameState.staff_changed.emit()
 	# Mappa del mondo: Panico e bonus della regione difesa, missione ONU
 	var home_attack := WorldManager.is_home_attack()
-	_fought_in = WorldManager.defending()
+	_fought_in = "" if FinalAssault.is_ours() else WorldManager.defending()
 	var world_text := WorldManager.resolve_attack(victory)
 	var mission_text := WorldManager.on_combat_for_mission(victory, combat_manager.command_log)
 	var story_scene := StoryManager.on_combat_ended(victory)
@@ -1498,6 +1517,10 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	if not veterans.is_empty():
 		notes.append("; ".join(veterans) + ".")
 	notes.append(_support_text())
+	var fleet: Dictionary = combat_manager.region_ships
+	if not fleet.is_empty():
+		notes.append("🌍 Navi delle regioni: %d partite, %s." % [fleet["sent"], "nessuna è tornata" if fleet["back"] == 0
+			else "tornate tutte" if fleet["back"] == fleet["sent"] else "una sola è tornata" if fleet["back"] == 1 else "%d tornate" % fleet["back"]])
 	# Conseguenze dei crolli (Berserk che continua a combattere, Catatonia)
 	notes.append(" ".join(aftermath))
 	# Nemesi: i Viaggiatori hanno colpito la base, lo Sciame ha deposto le uova
@@ -1669,7 +1692,7 @@ func _tell(scene: String) -> void:
 
 
 func _tell_waiting() -> void:
-	if _waiting_scenes.is_empty() or _combat_view != null or _closing_view != null or _launching or story_overlay.visible \
+	if _waiting_scenes.is_empty() or _combat_view != null or _closing_view != null or _launching or story_overlay.visible or assault_panel.is_open() \
 			or event_panel.visible or game_over_dialog.visible or _game_finished:
 		return
 	_show_scene(_waiting_scenes.pop_front())
@@ -1680,8 +1703,9 @@ func _update_project_button() -> void:
 	if StoryManager.act() != 3:
 		return
 	var now := ProjectText.now(resource_manager, power_manager, _last_grid_report)
-	%ProjectButton.text = "☄ %s%s · varco tra %d" % ["⚠ " if now["blocked"] else "",
-		"Pronta!" if FinalProject.is_ready() else "%d%%" % FinalProject.percent(), GameState.story["countdown"]]
+	%ProjectButton.text = "☄ %s%s · varco %s" % ["⚠ " if now["blocked"] else "",
+		"Pronta!" if FinalProject.is_ready() else "%d%%" % FinalProject.percent(),
+		"aperto" if GameState.story["countdown"] == 0 else "tra %d" % GameState.story["countdown"]]
 	%ProjectButton.tooltip_text = "%s\n%s. %s" % [ProjectText.summary(), ProjectText.gate(), now["text"]]
 	%ProjectButton.theme_type_variation = RobosawaTheme.PRIMARY_BUTTON if FinalProject.is_ready() else &""
 
@@ -1738,7 +1762,7 @@ func _play_story_scene(scene: String, victory: bool) -> void:
 				{ "label": StoryManager.tell("Arresta[lo|la]"), "action": func(): _resolve_duel(false) },
 				{ "label": StoryManager.tell("Recluta[lo|la]"), "action": func(): _resolve_duel(true) }])
 		"ending":
-			var ending: Dictionary = StoryData.ENDINGS[GameState.energy_type]
+			var ending := StoryManager.ending()
 			show_story(ending["title"], ending["text"], [{ "label": "Fine", "action": func(): _end_game(
 				"VITTORIA — %s\n%s" % [ending["title"], "Hai salvato la Terra."], true) }])
 	if not victory and GameState.story.get("ending", "") == "invasione":
@@ -1764,11 +1788,20 @@ func _ask_rival_choice() -> void:
 			_on_launch() }])
 
 
-## L'assalto finale parte dalla regione della base.
+## L'assalto finale parte dalla regione della base. Se il conto alla rovescia è finito l'allarme c'è già.
 func _start_final_assault() -> void:
-	WorldManager.start_attack([GameState.home_region])
-	GameState.attack["final"] = true
+	if not GameState.attack.get("final", false):
+		WorldManager.start_attack([GameState.home_region])
+		GameState.attack["final"] = true
+		GameState.resources_changed.emit()
+	GameState.attack["seen"] = true
 	_on_launch()
+
+
+## Lancio annullato all'ultimo momento: se l'assalto l'avevamo scelto noi non è successo niente.
+func _on_launch_cancelled() -> void:
+	if FinalAssault.is_ours() and _combat_view == null:
+		WorldManager.call_off()
 
 
 ## Prima dell'assalto, il Black Robot reclutato può tradire. Ritorna false se va mostrata
@@ -1832,7 +1865,8 @@ func _on_world_cycle(report: Dictionary) -> void:
 	if report["attack_started"]:
 		var names: Array = GameState.attack["targets"].map(func(t): return WorldManager.region_name(t))
 		texts.append("⚠ %s: %s! Hai %d s per lanciare il Robot%s." % [
-			"IL GENERALE %s ATTACCA" % FinalProject.general_name().to_upper() if GameState.attack.get("general", false) else "ATTACCO", " e ".join(names),
+			"IL GENERALE %s ATTACCA" % FinalProject.general_name().to_upper() if GameState.attack.get("general", false)
+				else "IL VARCO SI È APERTO, L'IMPERATORE ATTACCA" if GameState.attack.get("final", false) else "ATTACCO", " e ".join(names),
 			GameState.attack["countdown"] * ResourceManager.BASE_PRODUCTION_INTERVAL,
 			" (%s)" % (StoryManager.tell("una la può difendere {robot_nero}") if StoryManager.ally_can_go() else "puoi difenderne una sola") if names.size() > 1 else ": ha lui il nucleo" if GameState.attack.get("general", false) else ""])
 	for key in ["undefended", "mission"]:
@@ -1846,6 +1880,10 @@ func _on_world_cycle(report: Dictionary) -> void:
 		texts.append("La Fortezza è arrivata in %s." % report["arrived"])
 	if not texts.is_empty():
 		_log_event(" ".join(texts))
+	if report["attack_started"]:
+		GameState.resources_changed.emit()      # ora si sa anche chi attacca, e chi c'è già sul posto
+	if report["attack_started"] and GameState.attack.get("final", false):
+		_tell("gate_open" if FinalAssault.can_fire() else "gate_open_alone")
 	if report["attack_started"] and GameState.home_region in GameState.attack["targets"] and FightPlan.fights_fought() >= 2:
 		_vanguard_strike()
 	if map_overlay.visible:
@@ -2933,14 +2971,17 @@ func _next_attack_text() -> String:
 	return " · attacco tra %d:%02d" % [seconds / 60, seconds % 60]
 
 
-## Attacco in corso (o assalto finale pronto): il pannello del Robot si apre da solo e il
-## pulsante diventa rosso; finito l'attacco si richiude, se l'aveva aperto l'allarme.
+## Attacco in corso: il pannello del Robot si apre da solo e il pulsante diventa rosso; finito
+## l'attacco si richiude, se l'aveva aperto l'allarme. Quando si può partire per l'assalto finale si
+## apre una volta, e il pulsante resta rosso: ma dice sempre fra quanto arriva il prossimo attacco.
 func _update_alarm() -> void:
-	var alarm := (WorldManager.is_active() and WorldManager.is_alarm()) or StoryManager.can_launch_final()
+	var alarm := WorldManager.is_active() and WorldManager.is_alarm()
+	var ready := StoryManager.can_launch_final()
 	robot_toggle.text = "🚨 Robot — ATTACCO!" if alarm else "🤖 Robot" + _next_attack_text()
-	robot_toggle.theme_type_variation = RobosawaTheme.PRIMARY_BUTTON if alarm else &""
-	if alarm and not _alarm_opened and _combat_view == null:
-		_alarm_opened = true
+	robot_toggle.theme_type_variation = RobosawaTheme.PRIMARY_BUTTON if alarm or ready else &""
+	if ((alarm and not _alarm_opened) or (ready and not _final_opened)) and _combat_view == null:
+		_alarm_opened = alarm
+		_final_opened = ready
 		if link_bar.visible:
 			_stop_building()
 		elif section_view.electric:
@@ -2950,6 +2991,7 @@ func _update_alarm() -> void:
 		_alarm_opened = false
 		if right_panel == "robot":
 			show_right_panel("")
+	_final_opened = _final_opened and ready
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

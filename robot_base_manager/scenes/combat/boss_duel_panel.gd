@@ -82,6 +82,8 @@ func _draw_overlay() -> void:
 			_draw_defense()
 		BossDuel.Stage.FINISHER:
 			_draw_finisher()
+		BossDuel.Stage.MACHINE when duel.stage_time < AssaultScene.CUT:
+			_draw_machine_order()
 		_:
 			_draw_damage()
 
@@ -102,7 +104,7 @@ func _draw_frame() -> void:
 func _text(text: String, center: Vector2, font_size: int, color: Color, outline := 8, font: Font = CombatLook.DISPLAY) -> void:
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var at := Vector2(center.x - w / 2.0, center.y)
-	_overlay.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, outline, Color("#0b0916"))
+	_overlay.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, outline, Color(Color("#0b0916"), color.a))
 	_overlay.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
@@ -179,6 +181,16 @@ func _draw_damage() -> void:
 		_text(t[0], Vector2(at.x, maxf(at.y, 44.0)), int(t[4] * pop), t[2], 12)      # mai fuori dalla scena
 	if duel.command == "colpo_finale" and duel.last_result.get("dealt", 0) > 0 and duel.stage_time < 0.44:
 		_text("COLPO FINALE!", Vector2(size.x / 2.0, 52), 40, UiPalette.YELLOW, 14)
+
+
+## La macchina che spara: il suo nome sulla fascia che la mostra nella base.
+func _draw_machine_order() -> void:
+	var t := duel.stage_time
+	var fade := clampf(t / 0.15, 0.0, 1.0) * clampf((AssaultScene.CUT - t) / 0.12, 0.0, 1.0)
+	var at := Vector2(size.x * 0.63 + 90.0 * exp(-t * 9.0) - t * 8.0, (96.0 - 7.0) * (stage.scale_px() if stage != null else 2.0))
+	var color: Color = AssaultScene.COLORS.get(GameState.energy_type, Color.WHITE)
+	_text(StoryManager.project_name().to_upper(), at, 40 if size.x > 1000.0 else 30, Color(color.lightened(0.35), fade), 14)
+	_text("FUOCO!" if t > 0.55 else "ORDINE RICEVUTO", at + Vector2(20.0, 36.0), 24, Color(1.0, 1.0, 1.0, fade), 10)
 
 
 # --- Le prove delle armi ---

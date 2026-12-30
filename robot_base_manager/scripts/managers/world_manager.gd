@@ -141,6 +141,13 @@ static func start_attack(targets: Array = [], roll: float = randf()) -> void:
 	GameState.resources_changed.emit()   # l'allarme compare subito nell'interfaccia
 
 
+## L'assalto finale scelto dal giocatore non parte più: l'allarme finisce lì.
+static func call_off() -> void:
+	GameState.attack = {}
+	GameState.story["fight"] = StoryManager.Fight.NORMAL
+	GameState.resources_changed.emit()
+
+
 ## Il Robot parte per difendere una delle regioni attaccate.
 static func set_defending(region_id: String) -> void:
 	GameState.attack["defending"] = region_id
@@ -151,9 +158,10 @@ static func defending() -> String:
 
 
 ## Vero se lo scontro è nella regione della base: solo allora la base rischia danni.
-## Senza una città difesa (scontro avviato fuori dalla mappa) conta come in casa.
+## Senza una città difesa (scontro avviato fuori dalla mappa) conta come in casa; l'assalto finale
+## che abbiamo scelto noi no: si combatte di là dal varco.
 static func is_home_attack() -> bool:
-	return not is_active() or defending() == "" or defending() == GameState.home_region
+	return not is_active() or (not FinalAssault.is_ours() and (defending() == "" or defending() == GameState.home_region))
 
 
 ## Fine dello scontro: Panico e bonus nella regione difesa, conseguenze per quella
@@ -164,7 +172,9 @@ static func resolve_attack(victory: bool) -> String:
 	var defended := defending()
 	var helper: String = GameState.attack.get("ally", "")      # la città affidata al Robot nero
 	var texts: Array[String] = []
-	if defended != "":
+	if FinalAssault.is_ours():
+		GameState.attack["targets"] = []      # di là dal varco: nessuna città da salvare o da perdere
+	elif defended != "":
 		if victory:
 			modify_panic(defended, VICTORY_PANIC, "vittorie")
 			GameState.stats["regions_saved"] = GameState.stats.get("regions_saved", 0) + 1
@@ -293,7 +303,9 @@ func on_cycle(in_combat: bool, roll: float = randf()) -> Dictionary:
 	if is_alarm():
 		if not in_combat:
 			GameState.attack["countdown"] -= 1
-			if GameState.attack["countdown"] <= 0:
+			if GameState.attack["countdown"] <= 0 and FinalAssault.is_ours():
+				call_off()       # un assalto finale scelto da noi e mai partito: nessuna conseguenza
+			elif GameState.attack["countdown"] <= 0:
 				# Atto III: l'assalto finale non lanciato in tempo significa invasione
 				report["final_missed"] = GameState.attack.get("final", false)
 				GameState.attack["defending"] = ""

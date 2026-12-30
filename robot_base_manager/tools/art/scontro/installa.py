@@ -11,8 +11,8 @@ def put(src,dst):
     else: im.save(dst)
 def main():
     F={}
-    import numpy as np, varianti, export, bestie
-    KEEP=['robot','robot_squadra','robot_modulare','robot_nero','invasori']+list(bestie.MODELS)
+    import numpy as np, varianti, export, bestie, seconda
+    KEEP=['robot','robot_squadra','robot_modulare','robot_nero','invasori']+list(bestie.MODELS)+list(seconda.MODELS)
     for f in sorted(glob.glob(o+'*.json')):
         k=os.path.basename(f)[:-5]
         if k not in KEEP: continue
@@ -28,7 +28,7 @@ def main():
     S={}
     for k in('cielo','sole','nuvole_a','nuvole_b','monti','citta_lontana','citta','luci','strada','primo_piano'): put(o+k+'.png',D+f'combat/sfondo/{k}.png'); S[k]=f'combat/sfondo/{k}.png'
     put(o+'icone_scontro.png',D+'combat/icone_scontro.png')
-    J['combat']['boss']=dict(pixel_height=200,lottatori=F,effetti=E,sfondo=S,icone=dict(image='combat/icone_scontro.png',size=[48,48],names=json.load(open(o+'icone.json'))))
+    J['combat']['boss']=J['combat'].get('boss',{})|dict(pixel_height=200,lottatori=F,effetti=E,sfondo=S,icone=dict(image='combat/icone_scontro.png',size=[48,48],names=json.load(open(o+'icone.json'))))
     json.dump(J,open(D+'art.json','w'),ensure_ascii=False,indent=1)
     for p in glob.glob(D+'combat/lottatori/*.png'):
         if os.path.basename(p)[:-4] not in F:

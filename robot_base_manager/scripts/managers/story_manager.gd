@@ -65,12 +65,19 @@ static func tell(text: String) -> String:
 		"progetto": project_name(), "il_progetto": the_project(), "del_progetto": the_project(1), "generale": FinalProject.general_name(),
 		"kw": int(FinalProject.CHARGE_KW), "minuti": roundi(FinalProject.CHARGE * ResourceManager.BASE_PRODUCTION_INTERVAL / 60.0),
 		"attacchi": "un attacco" if left == 1 else "%d attacchi" % left, "rischio": betrayal_risk(),
+		"secondi": int(GameState.attack.get("countdown", 0) * ResourceManager.BASE_PRODUCTION_INTERVAL),
+		"riprova": roundi(StoryData.FINAL_RETRY_CYCLES * ResourceManager.BASE_PRODUCTION_INTERVAL / 60.0),
 		"soldati": ["zero", "un", "due", "tre", "quattro", "cinque"][StoryData.SOLDIERS] })
 
 
 ## Una scena della trama, pronta da mostrare: { title, text }.
 static func scene(id: String) -> Dictionary:
 	return { "title": tell(StoryData.SCENES[id]["title"]), "text": tell(StoryData.SCENES[id]["text"]) }
+
+
+## Il finale di questa partita: quello della Tesi, o quello di chi ha vinto senza la macchina.
+static func ending() -> Dictionary:
+	return StoryData.ENDINGS[GameState.energy_type] if FinalProject.is_ready() else StoryData.ENDING_ALONE
 
 
 static func act() -> int:
@@ -166,13 +173,14 @@ static func on_alarm(roll: float = randf()) -> void:
 		3:
 			story["countdown"] = maxi(story["countdown"] - 1, 0)
 			if story["countdown"] == 0:
+				# Il varco è aperto: l'Imperatore viene da noi, e non attacca nessun altro
 				GameState.attack["final"] = true
+				GameState.attack["targets"] = [GameState.home_region]
 			elif FinalProject.waits_for_general():
+				# Una città sola: col nucleo in gioco non c'è da scegliere
 				GameState.attack["general"] = true
-				EnemyManager.plan_next()
-			if story["countdown"] == 0 or GameState.attack.get("general", false):
-				# Una città sola: con l'Imperatore, o col nucleo in gioco, non c'è da scegliere
 				GameState.attack["targets"] = GameState.attack["targets"].slice(0, 1)
+				EnemyManager.plan_next()
 
 
 ## Il giocatore lascia la città al Black Robot: la città è salva, ma il merito è del Rivale.

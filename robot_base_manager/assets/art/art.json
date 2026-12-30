@@ -7030,7 +7030,8 @@
      "vampiri",
      "viaggiatori",
      "ferrofagi",
-     "kurogane"
+     "kurogane",
+     "guardia"
     ],
     "note": "una riga per famiglia o nemesi; i colori li cambia lo shader con le tinte del Boss in arrivo"
    },
@@ -7052,7 +7053,8 @@
      "vampiri",
      "viaggiatori",
      "ferrofagi",
-     "kurogane"
+     "kurogane",
+     "guardia"
     ],
     "note": "le stesse, piccole: segni sulla mappa del mondo"
    },
@@ -10755,6 +10757,30 @@
     ],
     "frames": 8,
     "note": "8 fotogrammi di volo, poi il relitto"
+   },
+   "sfondo_oltre": {
+    "spazio": "combat/sortita/oltre_spazio.png",
+    "terra": "combat/sortita/oltre_terra.png",
+    "luna": "combat/sortita/oltre_luna.png"
+   },
+   "regioni": {
+    "image": "combat/sortita/navi_regioni.png",
+    "size": [
+     44,
+     40
+    ],
+    "frames": 8,
+    "rows": [
+     "nord_america",
+     "europa",
+     "asia",
+     "giappone",
+     "sud_america",
+     "africa",
+     "medio_oriente",
+     "oceania"
+    ],
+    "note": "le navi mandate dalle regioni nell assalto finale; colonne come le navicelle"
    }
   },
   "boss": {
@@ -17118,6 +17144,276 @@
       }
      ],
      "image": "combat/lottatori/viaggiatori.png"
+    },
+    "imperatore_2": {
+     "size": [
+      330,
+      216
+     ],
+     "anchor": [
+      170,
+      202
+     ],
+     "cols": 12,
+     "misure": {
+      "alto": 188,
+      "centro": [
+       1,
+       -85
+      ],
+      "bersaglio": [
+       -36,
+       -85
+      ],
+      "ombra": 44,
+      "slancio": 170
+     },
+     "anims": {
+      "idle": {
+       "start": 0,
+       "count": 8,
+       "fps": 6,
+       "loop": true,
+       "punti": {
+        "bocca": [
+         -16.8,
+         -95.5
+        ]
+       }
+      },
+      "carica_carica": {
+       "start": 8,
+       "count": 5,
+       "fps": 10,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -10.6,
+         -96.1
+        ]
+       }
+      },
+      "carica": {
+       "start": 13,
+       "count": 6,
+       "fps": 16,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -41.7,
+         -81.6
+        ]
+       }
+      },
+      "raffica_carica": {
+       "start": 19,
+       "count": 5,
+       "fps": 10,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -9.5,
+         -96.1
+        ]
+       }
+      },
+      "raffica": {
+       "start": 24,
+       "count": 4,
+       "fps": 16,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -25.6,
+         -90.3
+        ]
+       }
+      },
+      "accumulo": {
+       "start": 28,
+       "count": 4,
+       "fps": 7,
+       "loop": true,
+       "punti": {
+        "bocca": [
+         -9.2,
+         -96.2
+        ]
+       }
+      },
+      "guardia": {
+       "start": 32,
+       "count": 4,
+       "fps": 12,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -24.6,
+         -88.1
+        ]
+       }
+      },
+      "colpito": {
+       "start": 36,
+       "count": 4,
+       "fps": 14,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -7.1,
+         -97.4
+        ]
+       }
+      },
+      "sconfitto": {
+       "start": 40,
+       "count": 6,
+       "fps": 9,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -37.2,
+         -48.7
+        ]
+       }
+      }
+     },
+     "image": "combat/lottatori/imperatore_2.png"
+    },
+    "imperatore_2a": {
+     "size": [
+      330,
+      216
+     ],
+     "anchor": [
+      170,
+      202
+     ],
+     "cols": 12,
+     "misure": {
+      "alto": 201,
+      "centro": [
+       1,
+       -92
+      ],
+      "bersaglio": [
+       -38,
+       -92
+      ],
+      "ombra": 44,
+      "slancio": 170
+     },
+     "anims": {
+      "idle": {
+       "start": 0,
+       "count": 8,
+       "fps": 6,
+       "loop": true,
+       "punti": {
+        "bocca": [
+         -16.8,
+         -103.6
+        ]
+       }
+      },
+      "carica_carica": {
+       "start": 8,
+       "count": 5,
+       "fps": 10,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -10.2,
+         -104.2
+        ]
+       }
+      },
+      "carica": {
+       "start": 13,
+       "count": 6,
+       "fps": 16,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -42.9,
+         -89.6
+        ]
+       }
+      },
+      "raffica_carica": {
+       "start": 19,
+       "count": 5,
+       "fps": 10,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -9.0,
+         -104.2
+        ]
+       }
+      },
+      "raffica": {
+       "start": 24,
+       "count": 4,
+       "fps": 16,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -26.1,
+         -98.4
+        ]
+       }
+      },
+      "accumulo": {
+       "start": 28,
+       "count": 4,
+       "fps": 7,
+       "loop": true,
+       "punti": {
+        "bocca": [
+         -8.7,
+         -104.3
+        ]
+       }
+      },
+      "guardia": {
+       "start": 32,
+       "count": 4,
+       "fps": 12,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -25.1,
+         -96.2
+        ]
+       }
+      },
+      "colpito": {
+       "start": 36,
+       "count": 4,
+       "fps": 14,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -6.5,
+         -105.4
+        ]
+       }
+      },
+      "sconfitto": {
+       "start": 40,
+       "count": 6,
+       "fps": 9,
+       "loop": false,
+       "punti": {
+        "bocca": [
+         -39.4,
+         -56.4
+        ]
+       }
+      }
+     },
+     "image": "combat/lottatori/imperatore_2a.png"
     }
    },
    "effetti": {
@@ -17268,6 +17564,18 @@
      34
     ],
     "note": "di fianco, verso destra: Aggancio del Modulare e carichi contro il Boss"
+   },
+   "sfondo_oltre": {
+    "cielo": "combat/sfondo_oltre/cielo.png",
+    "sole": "combat/sfondo_oltre/sole.png",
+    "nuvole_a": "combat/sfondo_oltre/nuvole_a.png",
+    "nuvole_b": "combat/sfondo_oltre/nuvole_b.png",
+    "monti": "combat/sfondo_oltre/monti.png",
+    "citta_lontana": "combat/sfondo_oltre/citta_lontana.png",
+    "citta": "combat/sfondo_oltre/citta.png",
+    "luci": "combat/sfondo_oltre/luci.png",
+    "strada": "combat/sfondo_oltre/strada.png",
+    "primo_piano": "combat/sfondo_oltre/primo_piano.png"
    }
   },
   "docking": {
