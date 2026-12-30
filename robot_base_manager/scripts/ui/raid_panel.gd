@@ -67,39 +67,42 @@ func refresh() -> void:
 
 static func title(raid: Dictionary) -> String:
 	if raid["phase"] == "scavo":
-		return "👾 UNA TRIVELLA PUNTA LA BASE: %d s" % ceili(raid["left"])
+		return "👾 %s: %d s" % ["ASSEDIO, DUE TRIVELLE" if RaidManager.is_siege() else "UNA TRIVELLA PUNTA LA BASE", ceili(raid["left"])]
 	var many: int = raid["units"].size() + raid["queue"].size()
-	return "👾 INTRUSI NELLA BASE: %d" % many
+	return "👾 %s: %d" % ["ASSEDIO, INTRUSI NELLA BASE" if RaidManager.is_siege() else "INTRUSI NELLA BASE", many]
 
 
 static func text(raid: Dictionary) -> String:
-	var graph: BaseGraph = GameState.base_graph
-	var room := "la stanza"
-	if graph.nodes.has(raid["target"]):
-		room = RaidManager.room_name(graph.nodes[raid["target"]].type)
+	var stake := FinalProject.stake() if RaidManager.on_machine() else ""
 	if raid["phase"] == "scavo":
-		var goal := "Vogliono %s %s." % [RaidManager.GOAL_NAMES[raid["goal"]], room] if raid["known"] \
+		var goal := "Vogliono %s%s." % [RaidManager.aim(), ": perderesti " + stake if stake != "" else ""] if raid["known"] \
 			else "Che cosa cercano lo direbbe un Radar in funzione."
-		return "Sbucheranno al piano %d. %s\n%s" % [-raid["entry"].y, goal, defenders()]
+		return "Sbucheranno %s. %s\n%s" % [RaidManager.floors("al piano", "ai piani"), goal, defenders()]
 	if raid["done"]:
 		return "Scappano con %d%s: ferma chi ha il bottino sulla schiena!" % [raid["stolen"], RaidManager.resource_icon(raid["res"])] \
-			if raid["stolen"] > 0 else "Tornano verso la trivella."
+			if raid["stolen"] > 0 else "Tornano verso %s." % ("le trivelle" if RaidManager.is_siege() else "la trivella")
 	if raid["job"] > 0.0:
-		return "%s %s: %d%%" % ["Stanno sabotando" if raid["goal"] == "sabotaggio" else "Stanno svaligiando", room, 100 * raid["job"]]
+		return "Stanno %s: %d%%" % [RaidManager.aim(true), 100 * raid["job"]]
 	return "%s. Clicca un intruso per dire a guardie e torrette di mirare a lui." % (
-		"Vanno a %s %s" % [RaidManager.GOAL_NAMES[raid["goal"]], room] if raid["known"] else "Cercano qualcosa")
+		"Vanno a %s" % RaidManager.aim() if raid["known"] else "Cercano qualcosa")
 
 
-## "Pronti a fermarli: 2 Addetti Sicurezza, 1 torretta, 3 porte blindate."
+## "Pronti a fermarli: 2 Addetti Sicurezza, 3 soldati, 1 torretta accesa, 3 porte blindate."
 static func defenders() -> String:
 	var graph: BaseGraph = GameState.base_graph
 	var lit := graph.lit_cells()
-	var guards := RaidManager.ready_guards().size()
+	var all := RaidManager.ready_guards()
+	var guards := all.filter(func(s): return RaidManager.can_reach(s)).size()
+	var cut_off := all.size() - guards
 	var turrets: int = graph.defenses.keys().filter(func(c): return Defenses.is_live(graph, c, lit)).size()
 	var doors: int = graph.defenses.keys().filter(func(c): return graph.is_sealed(c)).size()
 	var parts: Array[String] = []
-	for found: Array in [[guards, "1 Addetto Sicurezza", "%d Addetti Sicurezza"], [turrets, "1 torretta accesa", "%d torrette accese"], [doors, "1 porta blindata", "%d porte blindate"]]:
+	for found: Array in [[guards, "1 Addetto Sicurezza", "%d Addetti Sicurezza"],
+			[RaidManager.soldiers_ready(), "1 soldato", "%d soldati"], [turrets, "1 torretta accesa", "%d torrette accese"], [doors, "1 porta blindata", "%d porte blindate"]]:
 		if found[0] > 0:
 			parts.append(found[1] if found[0] == 1 else found[2] % found[0])
-	return "Nessuno può fermarli: servono Addetti Sicurezza (meglio se in una Guardiola) o torrette nei corridoi." if parts.is_empty() \
-		else "Pronti a fermarli: %s." % ", ".join(parts)
+	var stuck := "" if cut_off == 0 else "⚠ 1 Addetto Sicurezza non ha una strada per arrivarci." if cut_off == 1 \
+		else "⚠ %d Addetti Sicurezza non hanno una strada per arrivarci." % cut_off
+	if parts.is_empty():
+		return stuck if stuck != "" else "Nessuno può fermarli: servono Addetti Sicurezza (meglio se in una Guardiola) o torrette nei corridoi."
+	return "Pronti a fermarli: %s.%s" % [", ".join(parts), " " + stuck if stuck != "" else ""]

@@ -9,6 +9,7 @@
 #   seed=1                         seme casuale della prima partita
 #   tactics=smart|naive            tattiche del giocatore automatico
 #   rival=auto|race|let            scelta col Black Robot
+#   recluta=si                     dopo il duello recluta il Rivale invece di arrestarlo
 #   out=res://../balance.csv       file CSV con una riga per partita
 #   da=atto3                       parte dalle basi già fatte di tools/prove, all'inizio dell'Atto III
 #   sala_giochi=si                 manda il personale libero in Sala Giochi per l'Armonia
@@ -49,6 +50,7 @@ func _initialize() -> void:
 					_bot = bot_script.new()
 					_bot.tactics = opts.get("tactics", "smart")
 					_bot.rival = opts.get("rival", "auto")
+					_bot.recruit_rival = opts.get("recluta", "no") == "si"
 					_bot.trace = int(opts.get("trace", "0"))
 					_bot.trace_fights = opts.get("fights", "no") == "si"
 					_bot.boss_moves = opts.get("boss", "ordini")
@@ -138,6 +140,10 @@ func _project_summary(rows: Array) -> void:
 			", ".join(parts), (r["cycles"] - log["inizio"]) * minute,
 			generals.filter(func(f): return f["victory"]).size(), generals.size(), finals.filter(func(f): return f["victory"]).size(), finals.size(),
 			r["countdown"], r["charge_stops"], r["minutes_by_act"].get(1, 0.0), r["minutes_by_act"].get(2, 0.0), r["minutes_by_act"].get(3, 0.0)])
+		var raids: Array = r["raids"].filter(func(x): return x["goal"] in ["macchina", "nucleo"])
+		print("   alieni alla macchina: %s | rivale %s, rischio %d%%, città affidate %d" % [
+			", ".join(raids.map(func(x): return "%s %s (uccisi %d, fuggiti %d, guardie %d, %d s)" % ["ASSEDIO" if x["siege"] else x["goal"],
+				"PASSATI" if x["done"] else "fermati", x["killed"], x["escaped"], x["guards"], x["seconds"]])), r["rival"], r["risk"], r["ally_cities"]])
 
 
 func _options() -> Dictionary:

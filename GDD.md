@@ -165,7 +165,7 @@ Il nemico si adatta (Rock-Paper-Scissors).
 
 ### 6.3 Geopolitica e Mappa
 Mappa del Mondo divisa in nazioni con barra **Panico**.
-*   **Dilemma del Tram:** Due città attaccate, puoi salvarne solo una.
+*   **Dilemma del Tram:** Due città attaccate, puoi salvarne solo una. *(Nell'Atto III succede una volta su due; se il rivale è con te, all'altra pensa lui.)*
 *   **Conseguenze:** La nazione salvata dà Tecnologia/Bonus. La nazione abbandonata alza il Panico e taglia i Fondi.
 *   **Consiglio ONU:** Missioni periodiche ("Cattura alieno vivo") con reward/penalty.
 
@@ -177,7 +177,9 @@ Mappa del Mondo divisa in nazioni con barra **Panico**.
     *   ***Il motore:*** *il nucleo ce l'ha un Generale alieno, un mostro mai visto in quella partita. Va battuto, il nucleo studiato nei Laboratori e poi montato.*
     *   ***Il pieno:*** *40 kW per qualche minuto, presi dalla corrente che avanza, con una dorsale apposta.*
 
-    *La macchina si vede crescere pezzo per pezzo. Poi l'assalto; ogni fase che manca rende più forte l'Imperatore.)*
+    *La macchina si vede crescere pezzo per pezzo. Poi l'assalto; ogni fase che manca rende più forte l'Imperatore.*
+
+    *Il nemico reagisce: il varco si vede sulla mappa del mondo e si allarga a ogni attacco; una volta per fase una squadra entra nella base per rovinare la macchina, e durante il pieno è un **assedio**, da due parti insieme. Conta anche la sorte del rivale, battuto alla fine dell'Atto II. **Arrestato**: le nazioni danno più Fondi, e soldati per l'assedio. **Reclutato**: combatte con noi e difende la seconda città, ma all'assalto finale può tradire; il rischio si vede, e cala se gli si affidano delle città.)*
 
 ---
 

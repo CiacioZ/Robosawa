@@ -128,17 +128,24 @@ func draw_defense(ci: CanvasItem, d: Dictionary, cell: Vector2i, live: bool, shu
 # --- La trivella ---
 
 ## Prima si avvicina nella roccia, poi resta piantata nella parete finché l'incursione non finisce.
+## Nell'assedio sono due.
 func draw_drill(ci: CanvasItem, now: float) -> void:
-	var raid: Dictionary = GameState.raid
-	if raid.is_empty() or raid["phase"] == "rientro":
+	if GameState.raid.get("phase", "rientro") == "rientro":
 		return
-	var side := Vector2(raid["side"])
+	for gate: Dictionary in RaidManager.gates():
+		_drill(ci, gate, now)
+		now += 0.37
+
+
+func _drill(ci: CanvasItem, gate: Dictionary, now: float) -> void:
+	var raid: Dictionary = GameState.raid
+	var side := Vector2(gate["side"])
 	var gone: float = raid["left"] / maxf(raid["total"], 1.0)
 	var shake := Vector2(sin(now * 47.0), cos(now * 39.0)) * (1.0 if raid["phase"] == "scavo" else 0.0)
 	# Il punto della parete dove sbuca, e quanto è ancora indietro
-	var wall := (Vector2(raid["entry"]) + Vector2(0.5, 0.5) + side * 0.5) * CELL
+	var wall := (Vector2(gate["entry"]) + Vector2(0.5, 0.5) + side * 0.5) * CELL
 	if side.y == 0.0:
-		wall.y = raid["entry"].y * CELL.y + 31.0
+		wall.y = gate["entry"].y * CELL.y + 31.0
 	# Mentre scava la punta resta dietro la parete; poi la sfonda
 	var at := wall + side * (31.0 + 34.0 * gone if raid["phase"] == "scavo" else 3.0) + shake
 	for i in 9:            # la terra che salta davanti alla punta
@@ -176,6 +183,38 @@ func draw_guards(ci: CanvasItem, now: float) -> Array:
 		if not patrol:
 			_bar(ci, Vector2(at.x, at.y - 37), s.salute / 100.0, Color("#6fe08a") if s.salute > 50 else Color("#ffb347"))
 		boxes.append([box, s])
+	return boxes
+
+
+## I soldati che presidiano il Cantiere durante l'assedio. Ritorna i riquadri [Rect2, Salute].
+func draw_soldiers(ci: CanvasItem, now: float) -> Array:
+	var art := info("soldiers")
+	var tex := PixelArt.texture(art.get("image", ""))
+	var guards: Dictionary = GameState.raid.get("guards", {})
+	var soldiers: Dictionary = GameState.raid.get("soldiers", {})
+	var boxes := []
+	if tex == null:
+		return boxes
+	var size := PixelArt.vec(art["size"])
+	var anchor := PixelArt.vec(art["anchor"])
+	for id: int in soldiers:
+		if not guards.has(id):
+			continue
+		var guard: Dictionary = guards[id]
+		var at := feet(guard)
+		if guard["cell"] == guard["next"]:
+			at.x += _in_line(guards, id)
+		var pose := { "cammina": "cammina", "spara": "mira" }.get(guard["doing"], "guardia" if guard["cell"] == guard["post"] else "attesa") as String
+		var frame := int(now * (10.0 if pose == "cammina" else 5.0) + id * 1.3)
+		if pose == "mira":
+			frame = 1 if guard["cool"] > RaidManager.GUARD_EVERY - 0.12 else 0
+		var cell := Vector2(art["poses"].find(pose) * int(art["frames"]) + posmod(frame, int(art["frames"])), soldiers[id]["look"] % int(art["looks"]))
+		ci.draw_set_transform(at.round(), 0.0, Vector2(_facing(guard), 1))
+		ci.draw_texture_rect_region(tex, Rect2(-anchor, size), Rect2(cell * size, size))
+		ci.draw_set_transform(Vector2.ZERO)
+		var health: int = soldiers[id]["salute"]
+		_bar(ci, Vector2(at.x, at.y - 37), health / 100.0, Color("#6fe08a") if health > 50 else Color("#ffb347"))
+		boxes.append([Rect2(at + Vector2(-8, -32), Vector2(16, 33)), health])
 	return boxes
 
 

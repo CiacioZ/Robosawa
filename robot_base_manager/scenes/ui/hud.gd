@@ -218,7 +218,7 @@ func _show_resource(label: Label, icon: String, id: String) -> void:
 func _update_alert() -> void:
 	alert_label.visible = WorldManager.is_alarm()
 	if alert_label.visible:
-		var names: Array = GameState.attack["targets"].map(func(t): return WorldManager.region_name(t))
+		var names := WorldManager.our_targets().map(func(t): return WorldManager.region_name(t))
 		# I secondi vanno per primi: se manca spazio il testo si accorcia dalla fine
 		alert_label.text = "⚠ %d s — %s" % [GameState.attack["countdown"] * ResourceManager.BASE_PRODUCTION_INTERVAL,
 			" / ".join(names)]

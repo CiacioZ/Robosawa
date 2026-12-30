@@ -6,6 +6,8 @@ extends PanelContainer
 @onready var pilots_label := $VBox/PilotsLabel
 signal upgrade_requested(stat_name: String)
 signal launch_requested
+## Atto III: affidare una città al Robot nero
+signal ally_requested
 signal support_pilot_chosen(staff: StaffData)
 
 @onready var upgrade_container := $VBox/UpgradeContainer
@@ -22,10 +24,15 @@ var resource_manager: ResourceManager:
 		resource_manager = value
 		support_box.resource_manager = value
 var support_box := SupportBox.new()
+var ally_button := Button.new()
 
 
 func _ready() -> void:
 	launch_button.pressed.connect(func(): launch_requested.emit())
+	ally_button.name = "AllyButton"
+	ally_button.pressed.connect(func(): ally_requested.emit())
+	$VBox.add_child(ally_button)
+	$VBox.move_child(ally_button, launch_button.get_index() + 1)
 	support_box.pilot_chosen.connect(func(s): support_pilot_chosen.emit(s))
 	$VBox.add_child(support_box)
 	$VBox.move_child(support_box, launch_button.get_index())
@@ -41,6 +48,10 @@ func _refresh() -> void:
 	var robot: RobotData = GameState.robot
 	picture.visible = robot != null
 	hp_bar.visible = robot != null
+	_place_buttons(WorldManager.is_alarm() or StoryManager.can_launch_final())
+	ally_button.visible = StoryManager.ally_can_go()
+	ally_button.text = StoryManager.tell("🤖 Manda {robot_nero}")
+	ally_button.tooltip_text = StoryManager.tell("Difende lui una delle città attaccate. {cognome} si fida di più ogni volta che gliene affidi una.")
 	var scramble := ScrambleTime.compute()
 	support_box.refresh(scramble)
 	if robot == null:
@@ -71,7 +82,7 @@ func _refresh() -> void:
 	# Allarme della mappa del mondo: dove si combatte
 	if WorldManager.is_active():
 		if WorldManager.is_alarm():
-			var targets: Array = GameState.attack["targets"].map(func(t): return WorldManager.region_name(t))
+			var targets := WorldManager.our_targets().map(func(t): return WorldManager.region_name(t))
 			pilots_label.text += "\n⚠ Bersaglio: %s" % " o ".join(targets)
 		else:
 			pilots_label.text += "\nNessun attacco: il Robot parte all'allarme"
@@ -83,6 +94,9 @@ func _refresh() -> void:
 					" — duello al prossimo allarme" if GameState.story["duel_pending"] else ""]
 		3:
 			pilots_label.text += "\n☄ %s\n☄ %s" % [ProjectText.gate(), ProjectText.summary()]
+			if StoryManager.has_ally():
+				pilots_label.text += "\n🤖 %s %s. %s" % [StoryManager.black_robot(), "combatte con te: +%d%% di danno" % roundi((StoryData.ALLY_DAMAGE - 1.0) * 100) \
+					if StoryManager.ally_beside_us() else "difende %s" % WorldManager.region_name(GameState.attack["ally"]), StoryManager.risk_text()]
 	# Rapporto d'intelligence sul prossimo nemico (GDD §6.1)
 	var report := EnemyManager.intelligence_report()
 	if report != "":
@@ -95,6 +109,21 @@ func _refresh() -> void:
 
 	# Aggiorna bottoni potenziamento
 	_refresh_upgrades(robot)
+
+
+## Con l'allarme il pannello si apre da solo, e i pulsanti per partire salgono in cima: nell'Atto III
+## i testi sono tanti, e in fondo non si vedevano.
+func _place_buttons(urgent: bool) -> void:
+	var box: VBoxContainer = $VBox
+	if urgent == (launch_button.get_index() < stats_label.get_index()):
+		return
+	for button: Button in [ally_button, launch_button]:
+		box.move_child(button, box.get_child_count() - 1)
+	if urgent:
+		box.move_child(launch_button, hp_bar.get_index() + 1)
+		box.move_child(ally_button, launch_button.get_index() + 1)
+	else:
+		box.move_child(ally_button, box.get_child_count() - 1)
 
 
 ## Il Robot (spento se è malridotto), i volti dei Piloti e la barra degli HP.

@@ -204,7 +204,7 @@ func test_they_leave_their_post_if_the_raiders_go_elsewhere():
 	_guard(house, 10)
 	_rm.start(1, "furto", 1)
 	GameState.raid["queue"] = ["incursore"]
-	GameState.raid["muster"] = [Vector2i(2, 0)]      # un posto da cui non passeranno
+	GameState.raid["posts"] = { 0: [Vector2i(2, 0)] }      # un posto da cui non passeranno
 	GameState.raid["left"] = 0.0
 	for i in 10:
 		_rm.step(0.1)

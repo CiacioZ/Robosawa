@@ -34,9 +34,19 @@ const RACE_BONUS := 2             # bonus della regione se si vince la gara
 const DUEL_HP := 1.5              # il Robot nero rispetto a un Boss normale
 const DUEL_ATTACK := 1.3
 const ARREST_PANIC := -10         # Panico in tutte le regioni dopo l'arresto
-const ALLY_DAMAGE := 1.25         # il Robot nero alleato nell'Atto III
-const BETRAYAL_CHANCE := 0.3
 const BETRAYAL_STRENGTH := 1.25
+
+# Atto III: che cosa cambia secondo la sorte del rivale (2026-12-30)
+const ARREST_FUNDING := 1.25      # arrestato: le nazioni si fidano e pagano di più…
+const SOLDIERS := 3               # …e mandano soldati quando la base è assediata
+const ALLY_DAMAGE := 1.25         # reclutato: il suo Robot al fianco del nostro
+const ALLY_SAVES := 0.8           # quante volte salva da solo la città che gli si affida
+const ALLY_PANIC := -10           # Panico in quella città, se la salva
+const ALLY_SIEGE := 0.5           # nell'assedio: quanta parte di una delle due squadre ferma da fuori
+const RISK_START := 40            # rischio, su 100, che tradisca all'assalto finale
+const RISK_PER_CITY := 12         # di quanto cala per ogni città che gli si affida
+## Due città attaccate insieme: più spesso che negli altri atti (WorldManager.DILEMMA_CHANCE)
+const ACT3_DILEMMA := 0.5
 
 # Atto III: il Generale col nucleo e l'assalto (la macchina si costruisce in FinalProject)
 const GENERAL_HP := 1.3           # il Generale rispetto a un Boss normale
@@ -73,7 +83,13 @@ const SCENES := {
 	"duel": { "title": "Il duello",
 		"text": "[Il|La] {rivale} ha smesso di nascondersi: {robot_nero} è schierato davanti alla tua base.\n\n«Il mondo ha bisogno di un solo salvatore, Genesis. Dimostrami che sei tu.»\n\nAl prossimo allarme sarà lui il tuo avversario." },
 	"duel_won": { "title": "{robot_nero} è a terra",
-		"text": "Il Black Robot è fuori combattimento. [Il|La] {rivale} esce dalla cabina, ferit[o|a] ma sprezzante.\n\nPuoi consegnar[lo|la] alle autorità… oppure offrir[gli|le] un posto al tuo fianco per quello che sta per arrivare." },
+		"text": "Il Black Robot è fuori combattimento. [Il|La] {rivale} esce dalla cabina, ferit[o|a] ma sprezzante.\n\nAdesso decidi tu.\n\n• Arrestar[lo|la]: le nazioni si fidano di te. Meno Panico, più Fondi, e soldati quando la base ne avrà bisogno.\n\n• Reclutar[lo|la]: {robot_nero} combatte al tuo fianco e, se attaccano due città insieme, difende la seconda. Ma alla fine potrebbe tradirti: il rischio per ora è del {rischio}%, e cala ogni volta che [gli|le] affidi una città." },
+	"machine_raid": { "title": "Sanno della macchina",
+		"text": "Una trivella punta dritta verso la base, e stavolta non cercano né Leghe né Dati: vogliono fermare {il_progetto}.\n\nCi proveranno una volta per fase, al Cantiere o nel Laboratorio che studia il nucleo. Se ci arrivano perdi una parte del lavoro in corso; le fasi già finite sono al sicuro.\n\nSulla mappa vedi dove sbucheranno e che strada faranno: mettici porte blindate, torrette e Addetti Sicurezza." },
+	"siege_soldiers": { "title": "Assedio",
+		"text": "La macchina si è accesa, e dall'altra parte del varco l'hanno vista. Questa volta le trivelle sono due, da due parti diverse, e puntano tutte e due al Cantiere. Se ci arrivano, metà della carica va persa.\n\nLe nazioni mantengono la parola: {soldati} soldati scendono dall'hangar e presidiano il Cantiere." },
+	"siege": { "title": "Assedio",
+		"text": "La macchina si è accesa, e dall'altra parte del varco l'hanno vista. Questa volta le trivelle sono due, da due parti diverse, e puntano tutte e due al Cantiere. Se ci arrivano, metà della carica va persa.\n\n{robot_nero} nei corridoi non ci passa, ma scava anche lui: piomba su una delle due trivelle prima che arrivi, e di quella squadra ne entrerà solo metà." },
 	"act3": { "title": "Atto III — Apocalisse",
 		"text": "I radar captano il segnale: il mondo alieno sta aprendo un varco. Tra %d attacchi ne uscirà l'Imperatore in persona.\n\nC'è un solo modo per fermarlo: costruire {il_progetto}. Ci vuole un posto adatto, un Cantiere: la stanza più grande che tu abbia mai scavato. Lo trovi in «🏗 Costruisci»." % ACT3_ATTACKS },
 	"body_done": { "title": "Manca il motore",
@@ -83,7 +99,7 @@ const SCENES := {
 	"core_lost": { "title": "Il Generale si ritira",
 		"text": "{generale} se ne va col nucleo, convinto di aver vinto. Tornerà col prossimo attacco.\n\nRipara il Robot, prepara i carichi e riprova: senza nucleo la macchina resta un guscio vuoto." },
 	"engine_done": { "title": "Manca solo il pieno",
-		"text": "Il nucleo è al suo posto e la macchina è completa, ma è spenta. Per caricarla servono {kw} kW per circa {minuti} minuti: quasi metà di quello che consuma tutta la base.\n\nPrima controlla che i Generatori ce la facciano e che al Cantiere arrivi una dorsale. Poi selezionalo e premi «⚡ Carica»." },
+		"text": "Il nucleo è al suo posto e la macchina è completa, ma è spenta. Per caricarla servono {kw} kW per circa {minuti} minuti: quasi metà di quello che consuma tutta la base.\n\nPrima controlla che i Generatori ce la facciano e che al Cantiere arrivi una dorsale. E prepara le difese: appena si accende, dall'altra parte del varco la vedranno. Poi selezionalo e premi «⚡ Carica»." },
 	"machine_ready": { "title": "La macchina è pronta",
 		"text": "Le luci della base si abbassano per un istante, poi tornano: {il_progetto} non aspetta altro che un ordine.\n\nDa adesso puoi lanciare l'assalto finale quando vuoi, dal pannello «🤖 Robot». Non partire malconcio: ripara il Robot e prepara i carichi. Ma non aspettare troppo: il varco si apre tra {attacchi}." },
 	"final_failed": { "title": "Assalto respinto",

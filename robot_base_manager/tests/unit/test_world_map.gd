@@ -70,6 +70,8 @@ func test_the_card_does_not_cover_the_names():
 	add_child_autofree(panel)
 	GameState.base_type = GameData.BaseType.FORTEZZA_ITINERANTE   # la scheda più alta, col pulsante
 	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	GameState.story["act"] = 3
+	GameState.story["countdown"] = 1
 	for window: Vector2 in [Vector2(1552, 852), Vector2(1232, 672), Vector2(976, 528)]:
 		panel.size = window
 		await wait_process_frames(3)
@@ -81,6 +83,47 @@ func test_the_card_does_not_cover_the_names():
 			var card := Rect2(panel.card.position, panel.card.size)
 			for other in WorldData.REGIONS:
 				assert_false(card.intersects(panel.world_map._tag_rect(other)), "%s readable at %s" % [other, window])
+			assert_false(card.intersects(panel.world_map._gate_tag_rect()), "The gate too")
+
+
+func test_the_gate_opens_in_the_third_act():
+	assert_eq(WorldMapView.gate_stage(), -1, "Nothing before")
+	var view := WorldMapView.new()
+	view.size = Vector2(960, 440)
+	add_child_autofree(view)
+	assert_false(view._gate_rect().has_area())
+	GameState.story["act"] = 3
+	var last := -1
+	var wide := 0.0
+	for left in range(StoryData.ACT3_ATTACKS, 0, -1):
+		GameState.story["countdown"] = left
+		assert_gt(WorldMapView.gate_stage(), last, "Wider at every attack")
+		assert_gt(view._gate_rect().size.x, wide)
+		last = WorldMapView.gate_stage()
+		wide = view._gate_rect().size.x
+		for id: String in WorldData.REGIONS:
+			assert_false(view._gate_tag_rect().intersects(view._tag_rect(id)), "%s stays readable" % id)
+	assert_eq(last, int(PixelArt.spec()["world"]["gate"]["stages"]) - 1, "Wide open at the last one")
+	GameState.story["countdown"] = 0
+	assert_eq(WorldMapView.gate_stage(), last)
+	var middle := view._gate_rect().get_center()
+	assert_string_contains(view._get_tooltip(middle), "Imperatore")
+	assert_eq(view.region_at(middle), "", "It is in the ocean")
+
+
+func test_where_the_black_robot_is():
+	assert_eq(WorldMapView.black_robot_at(), "", "Nobody knows him yet")
+	var other: String = WorldData.REGIONS.keys().filter(func(id): return id != GameState.home_region)[0]
+	WorldManager.start_attack([other])
+	GameState.attack["rival"] = true
+	assert_eq(WorldMapView.black_robot_at(), other, "He got there first")
+	GameState.attack = {}
+	GameState.story["act"] = 3
+	GameState.story["rival"] = "ally"
+	assert_eq(WorldMapView.black_robot_at(), GameState.home_region)
+	WorldManager.start_attack([GameState.home_region, other])
+	StoryManager.send_ally(other)
+	assert_eq(WorldMapView.black_robot_at(), other)
 
 
 func test_panic_colors_the_land():

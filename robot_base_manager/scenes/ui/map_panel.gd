@@ -33,8 +33,9 @@ func _ready() -> void:
 
 
 func refresh() -> void:
-	summary_label.text = "Finanziamento: %d💰 a ciclo · Panico medio: %d · Prossimo attacco: %s%s" % [
-		WorldManager.funding(), int(WorldManager.average_panic()), _attack_text(),
+	summary_label.text = "Finanziamento: %d💰 a ciclo%s · Panico medio: %d · Prossimo attacco: %s%s" % [
+		WorldManager.funding(), " (+%d%% con l'arresto)" % roundi((StoryData.ARREST_FUNDING - 1.0) * 100) if StoryManager.sends_soldiers() else "",
+		int(WorldManager.average_panic()), _attack_text(),
 		" · ☄ %s" % ProjectText.gate() if StoryManager.act() == 3 else ""]
 	mission_label.text = "🇺🇳 Nessuna missione del Consiglio ONU in corso"
 	if not GameState.mission.is_empty():

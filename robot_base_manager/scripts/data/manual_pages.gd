@@ -255,6 +255,8 @@ static func _raids() -> String:
 		"",
 		"Una porta blindata serve anche contro i guasti: ferma lì il danno che arriva lungo il corridoio, l'acqua e i parassiti. Il personale ci passa sempre.",
 		"",
+		"Nell'Atto III, da quando hai il Cantiere, vogliono solo la macchina: vengono una volta per fase, e quando la carichi è un assedio. È tutto nella pagina «☄ La macchina finale».",
+		"",
 		"Con gli intrusi dentro i lavori sono fermi: corridoi e difese si costruiscono prima. Porte e torrette rotte le ripara un Manutentore. Ogni intruso eliminato lascia %d 💾 e %d ⚙️, e se non ne scappa nessuno prendi un rottame dalla trivella." % [
 			RaidManager.KILL_DATA, RaidManager.KILL_METAL]])
 
@@ -344,6 +346,8 @@ static func _alarms() -> String:
 		"• Vinci: nella regione il Panico scende, e la regione ti ricompensa con la sua specialità (in Europa Leghe, in Giappone Dati…).",
 		"• Perdi: il Panico sale e il Robot torna malconcio.",
 		"• Non parti: il Panico sale ancora di più.",
+		"",
+		"A volte attaccano due regioni insieme: ne difendi una, che dà la ricompensa doppia, e l'altra paga. Nell'Atto III succede una volta su due. Lì sulla mappa si apre anche il varco, nell'oceano, e a ogni attacco è più largo.",
 		"",
 		"Il Panico taglia i Fondi della regione. Nella 🌍 Mappa vedi come sta ogni regione e che cosa offre.",
 		"Il tempo che i Piloti impiegano a raggiungere la cabina conta: tieni gli hangar vicini agli Alloggi e alla superficie. Il Radar ti dice in anticipo chi arriva e qual è il suo punto debole."])
@@ -438,7 +442,29 @@ static func _project() -> String:
 		"Il tempo. %s: ne esce l'Imperatore, e ogni fase che manca lo rende più forte del %d%%. Se perdi lì la partita finisce. Se invece parti tu prima e l'assalto è respinto, dopo %d minuti puoi riprovare." % [
 			ProjectText.gate() if StoryManager.act() == 3 else "Nell'Atto III gli alieni aprono un varco in %d attacchi" % StoryData.ACT3_ATTACKS, roundi(StoryData.MISSING_STAGE_STRENGTH * 100), roundi(StoryData.FINAL_RETRY_CYCLES / PER_MINUTE)],
 		"",
+		"👾 Gli alieni. Una volta per fase, a lavoro avviato, una trivella viene a fermarla: punta al Cantiere, o al Laboratorio che studia il nucleo. Se ci arrivano perdi %d blocchi, o metà dello studio, o metà della carica; mai una fase finita. La carica è il momento peggiore: è un assedio, due trivelle insieme da due parti. Prima di cominciarla metti porte blindate e torrette sulla strada, e controlla gli Addetti Sicurezza." % FinalProject.LOST_BLOCKS,
+		"",
+		_rival(),
+		"",
 		"Se il Cantiere crolla, o lo demolisci per spostarlo, la macchina non va persa: la ritrovi nel prossimo."])
+
+
+## Che cosa cambia secondo la sorte del rivale: tutte e due le strade, finché non si è scelto.
+static func _rival() -> String:
+	var arrested := "le nazioni pagano il %d%% in più e, durante l'assedio, %d soldati presidiano il Cantiere." % [
+		roundi((StoryData.ARREST_FUNDING - 1.0) * 100), StoryData.SOLDIERS]
+	var ally := "{robot_nero} combatte al tuo fianco (+%d%% di danno), durante l'assedio ferma da fuori mezza squadra e può difendere una città al posto tuo: ce la fa %d volte su 10." % [
+		roundi((StoryData.ALLY_DAMAGE - 1.0) * 100), roundi(StoryData.ALLY_SAVES * 10)]
+	var turncoat := " All'assalto finale però può passare col nemico, e lo scontro sarebbe più duro."
+	var trust := " Il rischio %s %d%%, e cala di %d punti per ogni città che [gli|le] affidi."
+	var text := "🤖 [Il|La] rivale. Vinto il duello decidi tu. Se [lo|la] arresti, " + arrested + " Se [lo|la] recluti, " + ally + turncoat + trust % [
+		"parte dal", StoryData.RISK_START, StoryData.RISK_PER_CITY]
+	if StoryManager.sends_soldiers():
+		text = "🤖 {cognome} è agli arresti: " + arrested
+	elif StoryManager.has_ally():
+		text = "🤖 {cognome} è con te. " + ally + (turncoat + trust % ["adesso è del", StoryManager.betrayal_risk(), StoryData.RISK_PER_CITY] \
+			if StoryManager.betrayal_risk() > 0 else " Ormai puoi fidarti.")
+	return StoryManager.tell(text)
 
 
 const _THESIS := {

@@ -38,6 +38,7 @@ Per la base (tre minuti in tutto):
     python3 supporto.py ../../../assets/art  # navicella di supporto: Sortita, hangar, di fianco; spada gigante (scrive già al suo posto)
     python3 pozzi.py ../../../assets/art  # pozzi di lancio, portelli, navicelle ferme negli hangar (scrive già al suo posto)
     python3 cantiere.py esporta ../../../assets/art  # il Cantiere e le sei macchine finali (scrive già al suo posto)
+    python3 soldati.py esporta ../../../assets/art  # i soldati che difendono il Cantiere durante l'assedio (scrive già al suo posto)
 
 * `stanze.py` — le 20 stanze: una funzione per stanza, che disegna i mobili nel tempo `t` (da 0 a 1,
   un giro dell'animazione) e dice dove sono le luci (`s.luce`). Il colore di pareti e trave è in
@@ -96,9 +97,13 @@ Blue Marble) da scaricare una volta sola in una cartella a parte: i comandi sono
     python3 segnalini.py out/        # stemma della base, bandiera ONU, città, nuvole
     python3 vedute.py out/           # le cartoline delle regioni
     python3 installa_mondo.py out/   # copia in assets/art/world e aggiorna art.json
+    python3 varco.py esporta ../../../assets/art  # il varco dell'Atto III e lo stemma del Robot nero (scrive già al suo posto)
 
 * `mondo.py` — da quei dati prende coste, confini, altezze e vegetazione, il disegno è rifatto con i nostri
   toni (`PAL`) e le nostre figurine: monti, conifere, chiome, dune. `A3` dice a quale regione del gioco
   appartiene ogni nazione, `CITIES` le città, `ANCHORS` dove vanno i nomi. Il Giappone è ingrandito una volta e
   mezza (`JAPAN`): alla scala vera non si riusciva a cliccarlo.
 * `segnalini.py`, `vedute.py` — figurine e cartoline, disegnate a quadretti.
+* `varco.py` — il varco sull'oceano in dieci stadi (`STADI`), da uno strappo al vortice con l'Imperatore, otto
+  fotogrammi l'uno; il punto della mappa è `at` in `art.json`. Lo stemma del Robot nero è quello della base coi
+  colori cambiati (`stemma`).

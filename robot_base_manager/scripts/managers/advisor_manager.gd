@@ -75,6 +75,13 @@ func _advice() -> Array:
 				and not FinalProject.is_dark() and grid.get("capacity", 0.0) - grid.get("load", 0.0) < FinalProject.extra_kw(),
 			"text": "Tra poco la macchina andrà caricata: per %d minuti il Cantiere vorrà altri %d kW, e adesso non ti avanzano. Potenzia un Generatore, o costruiscine un altro, mentre i Laboratori studiano il nucleo." % [
 				roundi(FinalProject.CHARGE / ManualPages.PER_MINUTE), FinalProject.extra_kw()] },
+		{ "id": "cantiere_isolato", "title": "Al Cantiere non si arriva a piedi", "page": "corridoi",
+			"when": func(): return StoryManager.act() == 3 and not FinalProject.is_ready() and FinalProject.is_cut_off(),
+			"text": "Nessun corridoio e nessuna scala lo uniscono al resto della base. Gli alieni verranno a fermare la macchina, e gli Addetti Sicurezza non potrebbero raggiungerla. Collegalo da «🏗 Costruisci», meglio con un corridoio: lì ci stanno anche una torretta e una porta blindata." },
+		{ "id": "assedio", "title": "Preparati all'assedio", "page": "progetto",
+			"when": func(): return StoryManager.act() == 3 and FinalProject.phase() == FinalProject.PHASES and FinalProject.state()["raids"] < FinalProject.PHASES \
+				and FinalProject.state()["charge"] == 0,
+			"text": "Appena la macchina si accende gli alieni vengono a spegnerla: due trivelle insieme, da due parti diverse. Prima di premere «⚡ Carica» controlla che sulla strada per il Cantiere ci siano una porta blindata e una torretta accesa, e che gli Addetti Sicurezza stiano bene." },
 		{ "id": "cantiere_posto", "title": "Pensa già al Cantiere", "page": "progetto",
 			"when": func(): return StoryManager.act() == 2 and GameState.story["act2_combats"] >= 2 and FinalProject.site() == null,
 			"text": "Dopo il duello dovrai costruire il Cantiere, dove nasce la macchina che chiude la guerra. È grande, %d caselle su %d piani, e per caricare la macchina vorrà %d kW: tienigli libero un posto, meglio se vicino ai Generatori." % [

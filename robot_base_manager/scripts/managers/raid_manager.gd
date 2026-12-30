@@ -8,10 +8,15 @@
 # vedi PatrolManager), le torrette e le porte blindate (Defenses).
 # Le stanze che attraversano smettono di lavorare e chi ci sta dentro si fa male.
 # Guardie e torrette sparano anche oltre le porte blindate, dalle feritoie; gli intrusi no.
+# Nell'Atto III, da quando c'è il Cantiere, vogliono solo la macchina (FinalProject.raid_due): una
+# volta per fase, e durante la carica è un assedio, due squadre da due punti insieme. Col rivale
+# arrestato le nazioni mandano soldati a presidiare il Cantiere: non sono personale, stanno in
+# GameState.raid["soldiers"] e si muovono tra le guardie, con numeri negativi.
 # La simulazione va a passi di STEP secondi; lo stato sta tutto in GameState.raid, che si salva:
 #   { phase, left, total, entry, side, target, goal, res, known, level, job, done, stolen,
 #     queue: tipi che devono ancora entrare, units, guards: { persona: … }, turrets, focus, time,
-#     killed, escaped, away }
+#     killed, escaped; nell'assedio second: { entry, side }, from: da che parte entra ognuno della
+#     coda, soldiers: { numero: { salute, look } } }
 class_name RaidManager
 extends Node
 
@@ -38,6 +43,10 @@ const START_AT := 42             # cicli che mancano all'attacco quando la trive
 const WARNING := 35.0            # secondi di preavviso
 const WARNING_PER_RADAR := 10.0  # in più per ogni livello del Radar
 const TIME_LIMIT := 200.0        # dopo un po' se ne vanno comunque
+## Contro la macchina: cicli che devono mancare all'attacco, per finire prima; durante un assedio il
+## nemico tiene lì le sue forze, e l'attacco dopo tarda almeno così
+const MACHINE_AT := 36
+const SIEGE_HOLD := 42
 
 # --- Chi sono ---
 ## hp, caselle al secondo, danni al secondo, quanto pesa nella squadra; breach: contro le porte
@@ -53,6 +62,8 @@ const SQUAD_BASE := 2.2
 const SQUAD_PER_LEVEL := 0.33
 const SQUAD_MAX := 8
 const SPAWN_EVERY := 1.4
+## Assedio: quanto devono essere lontani i due punti da cui entrano, in caselle di strada
+const SIEGE_APART := 6.0
 const ALIEN_RANGE := 2.3
 const ALIEN_EVERY := 0.8
 ## Quanto pesa una porta blindata nella scelta della strada, in caselle
@@ -61,6 +72,7 @@ const DOOR_DETOUR := 9.0
 # --- Che cosa fanno ---
 const JOB_TIME := 28.0           # secondi di lavoro per un intruso solo
 const JOB_HELP := 0.35           # quanto fa ognuno degli altri
+const MACHINE_JOB := 1.5         # la macchina dell'Atto III è grossa: ci vuole di più
 const SABOTAGE := 30             # HP tolti alla stanza, più SABOTAGE_PER_LEVEL a livello
 const SABOTAGE_PER_LEVEL := 2
 const LOOT := 12                 # più LOOT_PER_LEVEL a livello e una fetta della scorta
@@ -95,7 +107,13 @@ const KILL_METAL := 3
 const WIN_SANITY := 2
 const LOSS_SANITY := -3
 
-const GOAL_NAMES := { "sabotaggio": "sabotare", "furto": "svaligiare" }
+## Che cosa vengono a fare: [«vogliono…», «stanno…»]
+const GOAL_NAMES := { "sabotaggio": ["sabotare", "sabotando"], "furto": ["svaligiare", "svaligiando"],
+	"macchina": ["distruggere la macchina nel", "distruggendo la macchina nel"], "nucleo": ["distruggere il nucleo nel", "distruggendo il nucleo nel"] }
+## Quando finiscono il lavoro la stanza si rovina, e non portano via niente
+const WRECKING := ["sabotaggio", "macchina", "nucleo"]
+## Un soldato vale una guardia esperta senza equipaggiamento
+const SOLDIER_SKILL := 6
 
 ## Quando è vero la base è altrove (uno scontro): il tempo delle incursioni si ferma
 var hold := Callable()
@@ -131,6 +149,26 @@ static func alive() -> Array:
 	return GameState.raid.get("units", [])
 
 
+## Vengono per la macchina dell'Atto III.
+static func on_machine() -> bool:
+	return GameState.raid.get("goal", "") in ["macchina", "nucleo"]
+
+
+static func is_siege() -> bool:
+	return not GameState.raid.get("second", {}).is_empty()
+
+
+## I punti da cui entrano: [{ entry, side }], due nell'assedio.
+static func gates() -> Array:
+	var raid: Dictionary = GameState.raid
+	if raid.is_empty():
+		return []
+	var result := [{ "entry": raid["entry"], "side": raid["side"] }]
+	if is_siege():
+		result.append(raid["second"])
+	return result
+
+
 ## La posizione di chi si muove, in caselle: x al centro della casella, y = piano.
 static func place_of(actor: Dictionary) -> Vector2:
 	return Vector2(actor["cell"]).lerp(Vector2(actor["next"]), actor["t"]) + Vector2(0.5, 0)
@@ -155,7 +193,12 @@ func on_cycle(in_combat: bool) -> void:
 		if inside():
 			_harm_bystanders()
 		return
-	if not WorldManager.is_active() or WorldManager.is_alarm() or GameState.attack_timer != START_AT:
+	if not WorldManager.is_active() or WorldManager.is_alarm():
+		return
+	if StoryManager.act() == 3 and FinalProject.site() != null:
+		_look_for_the_machine()
+		return
+	if GameState.attack_timer != START_AT:
 		return
 	GameState.raid_in -= 1
 	if GameState.raid_in <= 0:
@@ -163,9 +206,31 @@ func on_cycle(in_combat: bool) -> void:
 		start()
 
 
+## Atto III: una volta per fase, se manca abbastanza al prossimo attacco. L'assedio non aspetta.
+func _look_for_the_machine() -> void:
+	var at := FinalProject.raid_due()
+	if at == 0 or (at < FinalProject.PHASES and GameState.attack_timer < MACHINE_AT):
+		return
+	GameState.project["raids"] = at       # anche se non trovano da dove entrare: una volta sola
+	if at == FinalProject.PHASES:
+		start_siege()
+	else:
+		start(-1, "macchina")
+
+
+## L'assedio: due squadre che entrano insieme da due punti lontani. Se il rivale è agli arresti le
+## nazioni mandano i soldati; se è con noi, il Robot nero ferma mezza squadra prima che arrivi. Se la
+## base ha un ingresso solo passano tutti di lì.
+func start_siege(level: int = -1) -> bool:
+	if not start(level, "macchina", -1, true):
+		return false
+	GameState.attack_timer = maxi(GameState.attack_timer, SIEGE_HOLD)
+	return true
+
+
 ## La trivella si fa sentire. goal ed entry a scelta solo nei test. Ritorna false se nella base non
 ## c'è niente da prendere.
-func start(level: int = -1, goal := "", target := -1) -> bool:
+func start(level: int = -1, goal := "", target := -1, siege := false) -> bool:
 	if is_active():
 		return false
 	if level < 0:
@@ -176,20 +241,32 @@ func start(level: int = -1, goal := "", target := -1) -> bool:
 	var plan := _plan(goal, target)
 	if plan.is_empty():
 		return false
+	var queue := squad(level)
+	var from := queue.map(func(_k): return 0)
+	var second := {}
+	if siege:                    # la seconda squadra entra insieme alla prima, uno per parte
+		second = _second_entry(plan)
+		var more := squad(level, 1.0 - StoryData.ALLY_SIEGE if StoryManager.has_ally() else 1.0)
+		for i in more.size():
+			queue.insert(mini(2 * i + 1, queue.size()), more[i])
+			from.insert(mini(2 * i + 1, from.size()), 0 if second.is_empty() else 1)
 	var radar := EnemyManager.radar_level()
 	var warning := WARNING + WARNING_PER_RADAR * radar
 	GameState.raid = { "phase": "scavo", "left": warning, "total": warning, "entry": plan["entry"], "side": plan["side"],
-		"target": plan["target"], "goal": plan["goal"], "res": plan["res"], "known": radar > 0, "level": level,
-		"job": 0.0, "done": false, "stolen": 0, "queue": squad(level), "units": [], "guards": {}, "turrets": {},
-		"focus": -1, "time": 0.0, "killed": 0, "escaped": 0, "spawn": 0.0, "last_id": 0 }
-	GameState.stats["raids"] = GameState.stats.get("raids", 0) + 1
+		"target": plan["target"], "goal": plan["goal"], "res": plan["res"], "known": radar > 0 or plan["goal"] in ["macchina", "nucleo"],
+		"level": level, "job": 0.0, "done": false, "stolen": 0, "queue": queue, "from": from, "second": second, "units": [], "guards": {},
+		"turrets": {}, "focus": -1, "time": 0.0, "killed": 0, "escaped": 0, "spawn": 0.0, "last_id": 0 }
+	if siege and StoryManager.sends_soldiers():
+		_send_soldiers()
+	for key: String in ["raids", "machine_raids"] if on_machine() else ["raids"]:
+		GameState.stats[key] = GameState.stats.get(key, 0) + 1
 	announced.emit()
 	return true
 
 
-## I componenti della squadra per il livello dei nemici.
-static func squad(level: int) -> Array:
-	var points := SQUAD_BASE + SQUAD_PER_LEVEL * level
+## I componenti della squadra per il livello dei nemici; share: quanta parte ne arriva.
+static func squad(level: int, share := 1.0) -> Array:
+	var points := (SQUAD_BASE + SQUAD_PER_LEVEL * level) * share
 	var result := []
 	while result.size() < SQUAD_MAX:
 		var fit: Array = KINDS.keys().filter(func(k): return KINDS[k]["from"] <= level and KINDS[k]["points"] <= points + 0.05)
@@ -204,6 +281,10 @@ static func squad(level: int) -> Array:
 ## Obiettivo e punto d'ingresso: { target, goal, res, entry, side }, vuoto se non c'è niente.
 func _plan(goal: String, target: int) -> Dictionary:
 	var graph: BaseGraph = GameState.base_graph
+	if goal in ["macchina", "nucleo"]:
+		var room := FinalProject.raid_target()
+		var way := _pick_entry(room) if graph.nodes.has(room) else {}
+		return {} if way.is_empty() else { "target": room, "goal": _machine_goal(room), "res": "", "entry": way["cell"], "side": way["side"] }
 	var choices := []
 	for id: int in graph.nodes:
 		var room: RoomData = graph.nodes[id]
@@ -222,7 +303,8 @@ func _plan(goal: String, target: int) -> Dictionary:
 
 
 ## Da dove entrano: un punto della rete che tocca la roccia, tra i più lontani dall'obiettivo.
-## Solo se non ce n'è nessuno bucano la parete di una stanza.
+## Solo se non ce n'è nessuno bucano la parete di una stanza; e se al Cantiere non si arriva da
+## nessuna parte, sbucano dritti lì dentro.
 func _pick_entry(target: int) -> Dictionary:
 	var way := _map.field(RaidMap.floor_cells(target), DOOR_DETOUR)
 	for from_rooms: bool in [false, true]:
@@ -232,6 +314,33 @@ func _pick_entry(target: int) -> Dictionary:
 		var most: float = gates.map(func(g): return way[g["cell"]]).max()
 		var far := gates.filter(func(g): return way[g["cell"]] >= most * 0.6)
 		return far[randi() % far.size()]
+	if GameState.base_graph.nodes[target].type == FinalProject.SITE_TYPE:
+		var walls := entry_points(_map, true).filter(func(g): return _map.room_at(g["cell"]) == target)
+		return {} if walls.is_empty() else walls[randi() % walls.size()]
+	return {}
+
+
+## «macchina» se vanno al Cantiere, «nucleo» se il nucleo è ancora in un Laboratorio.
+static func _machine_goal(room: int) -> String:
+	return "macchina" if GameState.base_graph.nodes[room].type == FinalProject.SITE_TYPE else "nucleo"
+
+
+## L'altro ingresso dell'assedio: lontano dal primo e non proprio accanto all'obiettivo, anche bucando
+## la parete di una stanza. Vuoto se nella base non c'è un secondo punto abbastanza lontano.
+func _second_entry(plan: Dictionary) -> Dictionary:
+	var way := _map.field(RaidMap.floor_cells(plan["target"]), DOOR_DETOUR)
+	var apart := _map.field([plan["entry"]])
+	for from_rooms: bool in [false, true]:
+		var best := {}
+		for gate: Dictionary in entry_points(_map, from_rooms):
+			if not way.has(gate["cell"]) or _map.room_at(gate["cell"]) == plan["target"] or apart.get(gate["cell"], 0.0) < SIEGE_APART:
+				continue
+			var worth := minf(apart[gate["cell"]], way[gate["cell"]])
+			if worth > best.get("worth", 0.0):
+				best = { "entry": gate["cell"], "side": gate["side"], "worth": worth }
+		if not best.is_empty():
+			best.erase("worth")
+			return best
 	return {}
 
 
@@ -252,15 +361,20 @@ static func entry_points(map: RaidMap, from_rooms := false) -> Array:
 	return result
 
 
-## La strada che faranno, per disegnarla (solo se il Radar dice dove vanno).
-func route() -> Array[Vector2i]:
-	var raid: Dictionary = GameState.raid
-	if raid.is_empty():
+## La strada che faranno, per disegnarla (solo se si sa dove vanno). gate: da quale ingresso.
+func route(gate := 0) -> Array[Vector2i]:
+	if gate >= gates().size():
 		return []
 	_refresh_map()
-	var way: Array[Vector2i] = [raid["entry"]]
-	way.append_array(_map.path(raid["entry"], _field("meta"), DOOR_DETOUR))
+	var entry: Vector2i = gates()[gate]["entry"]
+	var way: Array[Vector2i] = [entry]
+	way.append_array(_map.path(entry, _field("meta"), DOOR_DETOUR))
 	return way
+
+
+## Le strade da tutti gli ingressi.
+func routes() -> Array:
+	return range(gates().size()).map(func(g): return route(g))
 
 
 # --- La simulazione ---
@@ -286,6 +400,7 @@ func step(dt: float) -> void:
 			_look -= dt
 			if _look <= 0.0:
 				_look = 0.5
+				_follow_the_core()
 				_mark_rooms()
 				_lit = GameState.base_graph.lit_cells()
 				_fields.erase("caccia")
@@ -315,10 +430,22 @@ func _refresh_map() -> void:
 		_map = RaidMap.new(GameState.base_graph)
 		_fields.clear()
 		if coming():
-			GameState.raid.erase("muster")      # una porta in più: forse ci si apposta altrove
+			GameState.raid.erase("posts")      # una porta in più: forse ci si apposta altrove
 
 
-## Un campo di distanze, calcolato una volta sola: "meta", "uscita", "caccia" o "casa <stanza>".
+## Il nucleo è uscito dal Laboratorio mentre arrivavano: cambiano strada e vanno al Cantiere.
+func _follow_the_core() -> void:
+	var raid: Dictionary = GameState.raid
+	var room := FinalProject.raid_target() if raid["goal"] == "nucleo" and raid["job"] <= 0.0 and not raid["done"] else -1
+	if room == -1 or _machine_goal(room) == "nucleo":
+		return
+	raid["target"] = room
+	raid["goal"] = "macchina"
+	_fields.erase("meta")
+
+
+## Un campo di distanze, calcolato una volta sola: "meta", "uscita <ingresso>", "posto <ingresso>",
+## "caccia", "casa <stanza>" o "cella <x> <y>".
 func _field(name: String) -> Dictionary:
 	if not _fields.has(name):
 		var goals: Array = []
@@ -326,11 +453,13 @@ func _field(name: String) -> Dictionary:
 		if name == "meta":
 			goals = RaidMap.floor_cells(GameState.raid["target"])
 			shut = DOOR_DETOUR
-		elif name == "uscita":
-			goals = [GameState.raid["entry"]]
+		elif name.begins_with("uscita"):
+			goals = [gates()[int(name.get_slice(" ", 1))]["entry"]]
 			shut = DOOR_DETOUR
-		elif name == "posto":
-			goals = _muster()
+		elif name.begins_with("posto"):
+			goals = _muster(int(name.get_slice(" ", 1)))
+		elif name.begins_with("cella"):
+			goals = [Vector2i(int(name.get_slice(" ", 1)), int(name.get_slice(" ", 2)))]
 		elif name == "caccia":
 			var prey: Array = alive().filter(func(u): return u["id"] == GameState.raid["focus"])
 			goals = (prey if not prey.is_empty() else alive()).map(func(u): return u["cell"])
@@ -343,14 +472,21 @@ func _field(name: String) -> Dictionary:
 ## La trivella buca la parete.
 func _break_in() -> void:
 	var raid: Dictionary = GameState.raid
+	_follow_the_core()
 	# Nel frattempo la base può essere cambiata: se il punto o l'obiettivo non ci sono più, se ne cercano altri
 	if not _map.links.has(raid["entry"]) or not _field("meta").has(raid["entry"]):
-		var plan := _plan("", -1)
+		var plan := _plan(raid["goal"] if on_machine() else "", -1)
 		if plan.is_empty():
 			GameState.raid = {}
 			return
 		raid.merge(plan, true)
-		raid.erase("muster")
+		raid.erase("posts")
+		_fields.clear()
+	if is_siege() and not _field("meta").has(raid["second"]["entry"]):
+		raid["second"] = _second_entry(raid)
+		if raid["second"].is_empty():
+			raid["from"] = raid["from"].map(func(_g): return 0)
+		raid.erase("posts")
 		_fields.clear()
 	raid["phase"] = "dentro"
 	raid["left"] = 0.0
@@ -365,12 +501,15 @@ func _spawn(dt: float) -> void:
 	raid["spawn"] -= dt
 	if raid["spawn"] > 0.0 or raid["queue"].is_empty():
 		return
-	raid["spawn"] = SPAWN_EVERY
+	raid["spawn"] = SPAWN_EVERY / gates().size()
 	var kind: String = raid["queue"].pop_front()
+	var lines: Array = raid.get("from", [])
+	var g: int = 0 if lines.is_empty() else lines.pop_front()
+	var gate: Dictionary = gates()[mini(g, gates().size() - 1)]
 	raid["last_id"] += 1
 	var hp: float = KINDS[kind]["hp"] * (1.0 + HP_PER_LEVEL * (raid["level"] - 1))
-	raid["units"].append({ "id": raid["last_id"], "kind": kind, "hp": hp, "max_hp": hp, "cell": raid["entry"],
-		"next": raid["entry"], "t": 0.0, "state": "va", "doing": "entra", "cool": 0.4, "loot": 0, "face": -signi(raid["side"].x) if raid["side"].x != 0 else 1,
+	raid["units"].append({ "id": raid["last_id"], "kind": kind, "hp": hp, "max_hp": hp, "cell": gate["entry"], "gate": g,
+		"next": gate["entry"], "t": 0.0, "state": "va", "doing": "entra", "cool": 0.4, "loot": 0, "face": -signi(gate["side"].x) if gate["side"].x != 0 else 1,
 		"stuck": 0.0 })
 
 
@@ -406,11 +545,17 @@ func _act(unit: Dictionary, dt: float) -> void:
 		unit["doing"] = "lavora"
 		_work(unit, dt)
 		return
-	_walk(unit, "uscita" if unit["state"] == "torna" else "meta", kind["speed"], dt, true)
-	if unit["state"] == "torna" and unit["cell"] == raid["entry"] and unit["next"] == raid["entry"]:
+	_walk(unit, _way_of(unit), kind["speed"], dt, true)
+	var out: Vector2i = gates()[mini(unit.get("gate", 0), gates().size() - 1)]["entry"]
+	if unit["state"] == "torna" and unit["cell"] == out and unit["next"] == out:
 		_escape(unit)
 	elif unit["stuck"] > 10.0:
 		_escape(unit)            # tagliato fuori: si scava una via di fuga
+
+
+## Dove sta andando un intruso: alla meta, o al buco da cui è entrato.
+static func _way_of(unit: Dictionary) -> String:
+	return "uscita %d" % mini(unit.get("gate", 0), gates().size() - 1) if unit["state"] == "torna" else "meta"
 
 
 ## Un tratto di strada verso le mete del campo. Le porte blindate fermano gli intrusi (shut).
@@ -444,7 +589,7 @@ static func _face(actor: Dictionary, x: float) -> void:
 func _work(unit: Dictionary, dt: float) -> void:
 	var raid: Dictionary = GameState.raid
 	var first: Array = raid["units"].filter(func(u): return u["state"] == "lavora")
-	raid["job"] += dt / JOB_TIME * (1.0 if is_same(first[0], unit) else JOB_HELP)
+	raid["job"] += dt / JOB_TIME / (MACHINE_JOB if on_machine() else 1.0) * (1.0 if is_same(first[0], unit) else JOB_HELP)
 	if raid["job"] < 1.0:
 		return
 	raid["job"] = 1.0
@@ -452,14 +597,16 @@ func _work(unit: Dictionary, dt: float) -> void:
 	for u: Dictionary in raid["units"]:
 		u["state"] = "torna"
 	raid["queue"].clear()
+	raid["from"] = []
 	var room: RoomData = GameState.base_graph.nodes[raid["target"]]
 	var name := room_name(room.type)
-	if raid["goal"] == "sabotaggio":
+	if raid["goal"] in WRECKING:
 		# Non la distruggono mai del tutto: una stanza persa così sarebbe una beffa
 		var damage: int = mini(SABOTAGE + SABOTAGE_PER_LEVEL * raid["level"], room.hp - 5)
 		if damage > 0:
 			_damage.apply_damage_to_room(raid["target"], damage, "sabotaggio alieno")
-		job_done.emit("💥 Gli intrusi hanno sabotato %s: −%d HP. Ora scappano." % [name, maxi(damage, 0)])
+		job_done.emit("💥 Gli intrusi hanno sabotato %s: −%d HP. %sOra scappano." % [name, maxi(damage, 0),
+			FinalProject.sabotage() + " " if on_machine() else ""])
 	else:
 		var there: int = GameState.resources[raid["res"]]
 		var loot := mini(LOOT + LOOT_PER_LEVEL * raid["level"] + int(there * LOOT_SHARE), int(there * LOOT_MAX))
@@ -470,6 +617,22 @@ func _work(unit: Dictionary, dt: float) -> void:
 			hands[i]["loot"] = loot / hands.size() + (1 if i < loot % hands.size() else 0)
 		GameState.resources_changed.emit()
 		job_done.emit("💥 Gli intrusi hanno preso %d%s e scappano: fermali prima che escano!" % [loot, resource_icon(raid["res"])])
+
+
+## Che cosa vogliono, per le frasi: «sabotare l'Officina», «distruggere la macchina nel Cantiere»; o,
+## con doing, che cosa stanno facendo: «sabotando l'Officina».
+static func aim(doing := false) -> String:
+	var verb: String = GOAL_NAMES[GameState.raid["goal"]][1 if doing else 0]
+	var room: RoomData = GameState.base_graph.nodes.get(GameState.raid["target"])
+	if room == null:
+		return verb.trim_suffix(" nel") + ("" if on_machine() else " la stanza")
+	return "%s %s" % [verb, StaffRules.room_name(room.type) if on_machine() else room_name(room.type)]
+
+
+## I piani da cui entrano: floors("il piano", "i piani") → «il piano 3» o «i piani 3 e 6».
+static func floors(one: String, many: String) -> String:
+	var at := gates().map(func(g): return -g["entry"].y)
+	return "%s %d" % [one, at[0]] if at.size() < 2 or at[0] == at[1] else "%s %d e %d" % [many, maxi(at[0], at[1]), mini(at[0], at[1])]
 
 
 ## Il nome della stanza con l'articolo, per le frasi.
@@ -562,6 +725,19 @@ static func ready_guards() -> Array:
 		and home_of(s) != -1 and is_fit(s) and s.on_break != ShiftManager.Break.CURE)
 
 
+## Ha una strada per arrivare dove vanno gli intrusi? Il conto si rifà solo se cambiano la base o la meta.
+static func can_reach(s: StaffData) -> bool:
+	var stamp := [RaidMap.stamp_of(GameState.base_graph), GameState.raid.get("target", -1)].hash()
+	if _reach_stamp != stamp:
+		_reach_stamp = stamp
+		_reach = RaidMap.new(GameState.base_graph).field(RaidMap.floor_cells(GameState.raid.get("target", -1)))
+	return RaidMap.floor_cells(home_of(s)).any(func(c): return _reach.has(c))
+
+
+static var _reach := {}
+static var _reach_stamp := 0
+
+
 ## Da dove parte e dove torna: la stanza in cui si trova o, per chi dorme senza un letto, il suo posto.
 static func home_of(s: StaffData) -> int:
 	if GameState.base_graph.nodes.has(s.assigned_room_id):
@@ -596,7 +772,9 @@ func _call_guards() -> void:
 			for key in ["cell", "next", "t", "face"]:
 				guard[key] = GameState.patrols[s.id][key]
 		if PatrolManager.gear(s) > 0:
+			# Nell'assedio si dividono: metà da una parte e metà dall'altra
 			guard["state"] = "apposta"
+			guard["gate"] = guards.values().filter(func(g): return g["state"] == "apposta").size() % gates().size()
 		guards[s.id] = guard
 	for id: int in guards.keys():
 		if staff_by_id(id) == null:
@@ -605,14 +783,16 @@ func _call_guards() -> void:
 	GameState.patrols.clear()
 
 
-## Dove si appostano: sulla strada tra la trivella e la Guardiola, tre caselle prima, oppure subito
-## dietro la prima porta blindata che trovano.
-func _muster() -> Array:
+## Dove si appostano contro chi entra da quell'ingresso: sulla strada tra la trivella e la Guardiola,
+## tre caselle prima, oppure subito dietro la prima porta blindata che trovano.
+func _muster(gate := 0) -> Array:
 	var raid: Dictionary = GameState.raid
-	if not raid.has("muster"):
-		raid["muster"] = []
+	var posts: Dictionary = raid.get_or_add("posts", {})
+	if not posts.has(gate):
+		posts[gate] = []
+		var entry: Vector2i = gates()[mini(gate, gates().size() - 1)]["entry"]
 		for room: RoomData in PatrolManager.guardhouses():
-			var way: Array[Vector2i] = _map.path(raid["entry"], _map.field(RaidMap.floor_cells(room.id)))
+			var way: Array[Vector2i] = _map.path(entry, _map.field(RaidMap.floor_cells(room.id)))
 			if way.is_empty():
 				continue
 			var spot := way[mini(MUSTER_FAR, way.size()) - 1]
@@ -620,8 +800,8 @@ func _muster() -> Array:
 				if GameState.base_graph.is_sealed(way[i]):
 					spot = way[i + 1]
 					break
-			raid["muster"].append(spot)
-	return raid["muster"]
+			posts[gate].append(spot)
+	return posts[gate]
 
 
 ## Chi è appostato resta lì finché gli intrusi devono ancora passarci davanti.
@@ -632,10 +812,14 @@ func _keep_posted() -> void:
 	var expected := {}
 	for unit: Dictionary in raid["units"]:
 		expected[unit["cell"]] = true
-		for cell in _map.path(unit["cell"], _field("uscita" if unit["state"] == "torna" else "meta"), DOOR_DETOUR):
+		for cell in _map.path(unit["cell"], _field(_way_of(unit)), DOOR_DETOUR):
 			expected[cell] = true
+	# Chi deve ancora entrare da quella parte
+	var later: Array = raid.get("from", []).map(func(g): return gates()[mini(g, gates().size() - 1)]["entry"])
 	for guard: Dictionary in raid["guards"].values():
-		if guard["state"] == "apposta" and not _muster().any(func(c): return expected.has(c)):
+		var post: int = guard.get("gate", 0)
+		if guard["state"] == "apposta" and not _muster(post).any(func(c): return expected.has(c)) \
+				and (not is_siege() or gates()[mini(post, gates().size() - 1)]["entry"] not in later):
 			guard["state"] = "corre"
 
 
@@ -650,12 +834,19 @@ func _move_guards(dt: float) -> void:
 		guard["cool"] -= dt
 		var over: bool = raid["phase"] == "rientro" or (inside() and raid["units"].is_empty() and raid["queue"].is_empty())
 		if guard["state"] == "apposta" and not over and _unit_in_sight(guard).is_empty():
-			if not _walk(guard, "posto", GUARD_SPEED, dt, false):
+			var post: int = mini(guard.get("gate", 0), gates().size() - 1)
+			if not _walk(guard, "posto %d" % post, GUARD_SPEED, dt, false):
 				guard["doing"] = "fermo"
-				_face(guard, raid["entry"].x + 0.5)
+				_face(guard, gates()[post]["entry"].x + 0.5)
+			continue
+		# I soldati non inseguono nessuno: restano al Cantiere finché c'è qualcuno da fermare
+		if guard["state"] == "presidia" and not over and _unit_in_sight(guard).is_empty():
+			guard["wait"] -= dt               # scendono uno alla volta
+			if guard["wait"] <= 0.0 and not _walk(guard, "cella %d %d" % [guard["post"].x, guard["post"].y], GUARD_SPEED, dt, false):
+				guard["doing"] = "fermo"
 			continue
 		if guard["state"] == "torna" or over:
-			var home := "casa %d" % home_of(s)
+			var home := "casa %d" % home_of(s) if id >= 0 else "cella %d %d" % [guard["from"].x, guard["from"].y]
 			if not _walk(guard, home, GUARD_SPEED, dt, false) and guard["cell"] == guard["next"] \
 					and (raid["phase"] == "rientro" or guard["state"] == "torna"):
 				if guard["state"] != "torna":
@@ -709,16 +900,71 @@ func _hurt_guard(id: int, amount: float) -> void:
 	guard["wound"] += amount * (1.0 - GUARD_ARMOR * s.stats.get("resistenza", 5)) * (1.0 - PatrolManager.ARMOR_PER_LEVEL * PatrolManager.gear(s))
 	s.salute = maxi(s.salute - int(guard["wound"]), 0)
 	guard["wound"] -= int(guard["wound"])
+	if id < 0:
+		GameState.raid["soldiers"][id]["salute"] = s.salute
 	if s.salute < GUARD_RETREAT:
 		guard["state"] = "torna"
 		guard_down.emit(s)
 
 
 static func staff_by_id(id: int) -> StaffData:
+	if id < 0:
+		return _soldier(id)
 	for s: StaffData in GameState.staff:
 		if s.id == id:
 			return s
 	return null
+
+
+# --- I soldati ---
+
+## Fanno i conti come una guardia, ma non sono personale: la persona si rifà ogni volta dai dati salvati.
+static var _soldiers := {}
+
+
+static func _soldier(id: int) -> StaffData:
+	var data: Dictionary = GameState.raid.get("soldiers", {}).get(id, {})
+	if data.is_empty():
+		return null
+	if not _soldiers.has(id):
+		var s := StaffData.new()
+		s.id = id
+		s.name = "Soldato"
+		s.role = StaffData.Role.ADDETTO_SICUREZZA
+		s.stats = { "vigilanza": SOLDIER_SKILL, "reattivita": SOLDIER_SKILL, "resistenza": SOLDIER_SKILL }
+		s.stress = 0
+		s.stanchezza = 0
+		_soldiers[id] = s
+	_soldiers[id].salute = data["salute"]
+	return _soldiers[id]
+
+
+## Scendono dall'hangar più vicino al Cantiere e ne presidiano il pavimento, uno per lato e uno in mezzo.
+func _send_soldiers() -> void:
+	var raid: Dictionary = GameState.raid
+	var site := FinalProject.site()
+	var floor_cells: Array = RaidMap.floor_cells(site.id)
+	var far := _map.field(floor_cells)
+	var from: Vector2i = floor_cells[0]
+	var best := INF
+	for room: RoomData in GameState.base_graph.nodes.values():
+		if LaunchBays.is_hangar(room):
+			for cell: Vector2i in RaidMap.floor_cells(room.id):
+				if far.get(cell, INF) < best:
+					best = far[cell]
+					from = cell
+	raid["soldiers"] = {}
+	_soldiers.clear()
+	for i in StoryData.SOLDIERS:
+		var post: Vector2i = floor_cells[roundi((floor_cells.size() - 1) * float(i) / maxi(StoryData.SOLDIERS - 1, 1))]
+		raid["soldiers"][-1 - i] = { "salute": 100, "look": i }
+		raid["guards"][-1 - i] = { "cell": from, "next": from, "t": 0.0, "state": "presidia", "doing": "fermo", "cool": 0.0, "wound": 0.0,
+			"face": 1, "from": from, "post": post, "wait": 0.7 * i }
+
+
+## Quanti soldati sono ancora in piedi.
+static func soldiers_ready() -> int:
+	return GameState.raid.get("soldiers", {}).values().filter(func(d): return d["salute"] >= GUARD_RETREAT).size()
 
 
 # --- Le stanze attraversate ---
@@ -752,13 +998,13 @@ func _harm_bystanders() -> void:
 
 func _report() -> void:
 	var raid: Dictionary = GameState.raid
-	var report := { "killed": raid["killed"], "escaped": raid["escaped"], "done": raid["done"], "goal": raid["goal"],
+	var report := { "killed": raid["killed"], "escaped": raid["escaped"], "done": raid["done"], "goal": raid["goal"], "siege": is_siege(),
 		"stolen": raid["stolen"], "res": raid["res"], "target": raid["target"], "scrap": {},
 		"dati": raid["killed"] * KILL_DATA, "leghe": raid["killed"] * KILL_METAL }
 	if raid["escaped"] == 0:
 		report["scrap"] = ResearchManager.add_scrap(raid["level"])
 	if _sanity != null:
-		_sanity.modify_sanita(LOSS_SANITY if raid["done"] and (raid["goal"] == "sabotaggio" or raid["stolen"] > 0) else WIN_SANITY, "incursioni")
+		_sanity.modify_sanita(LOSS_SANITY if raid["done"] and (raid["goal"] in WRECKING or raid["stolen"] > 0) else WIN_SANITY, "incursioni")
 	for key: String in ["killed", "escaped"]:
 		GameState.stats["raid_" + key] = GameState.stats.get("raid_" + key, 0) + raid[key]
 	if not raid["done"]:

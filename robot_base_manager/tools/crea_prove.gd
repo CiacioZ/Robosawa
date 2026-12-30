@@ -7,7 +7,7 @@ extends SceneTree
 
 ## Tesi → [Bioma, tipo di Robot, seme]: basi diverse, per vedere il Cantiere in posti diversi
 const TRIALS := {
-	"NUCLEARE": ["GEOFRONT", "TITANO_SOLITARIO", 11],
+	"NUCLEARE": ["GEOFRONT", "TITANO_SOLITARIO", 21],
 	"PSICOTRONICA": ["MONTAGNA", "SQUADRA_COMBINATA", 12],
 	"XENOBIOLOGIA": ["SOTTOMARINO", "TITANO_SOLITARIO", 13],
 	"FOTONICA": ["STAZIONE_SPAZIALE", "SQUADRA_COMBINATA", 14],

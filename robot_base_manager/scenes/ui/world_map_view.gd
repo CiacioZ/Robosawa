@@ -1,7 +1,7 @@
 # world_map_view.gd - Planisfero in pixel art della mappa del mondo (GDD §6.3)
 # Tre piani: le terre e il mare (mondo.png con mappa.gdshader: regioni tinte secondo il Panico,
-# onde, notte, nuvole), le figurine (base, navi aliene, città, bandiera ONU) in pixel d'arte,
-# le targhette coi nomi. Passando col mouse si vede la regione, cliccando la si sceglie.
+# onde, notte, nuvole), le figurine (base, navi aliene, città, bandiera ONU, Robot nero e, nell'Atto
+# III, il varco che si allarga a ogni attacco) in pixel d'arte, le targhette coi nomi. Passando col mouse si vede la regione, cliccando la si sceglie.
 # I disegni e i loro dati ("world" in art.json) vengono da tools/art/scontro/mondo.py.
 class_name WorldMapView
 extends Control
@@ -232,6 +232,8 @@ func _notification(what: int) -> void:
 
 func _get_tooltip(at_position: Vector2) -> String:
 	var id := region_at(at_position)
+	if id == "" and _gate_rect().has_point(at_position):
+		return "Il varco che sta aprendo il mondo alieno: si allarga a ogni attacco.\n%s, e ne uscirà l'Imperatore." % ProjectText.gate()
 	if id == "" or not GameState.regions.has(id):
 		return ""
 	var region: Dictionary = GameState.regions[id]
@@ -283,6 +285,7 @@ func _is_night(cell: Vector2) -> bool:
 # --- Figurine (in pixel d'arte) ---
 
 func _paint_figures(layer: SectionLayer) -> void:
+	_paint_gate(layer)
 	_paint_towns(layer)
 	var home := anchor(GameState.home_region)
 	var to := home
@@ -295,13 +298,59 @@ func _paint_figures(layer: SectionLayer) -> void:
 			if id != GameState.home_region:
 				_route(layer, home, anchor(id), UiPalette.YELLOW)
 			_target(layer, anchor(id))
+	var black := black_robot_at()
+	if black != "":        # accanto al nostro stemma, o nella città che difende
+		var by_us := black == GameState.home_region
+		if not by_us and StoryManager.has_ally():
+			_route(layer, home, anchor(black), UiPalette.WARNING)
+		_figure(layer, "stemma_nero", 0, ((pin + Vector2(17, 1) if by_us else anchor(black) + Vector2(12, 1)) - Vector2(0, absf(sin(_clock * 2.0 + 1.0)) * 1.5)).round())
 	if GameState.regions.has(GameState.home_region):
 		_figure(layer, "stemma", 0, (pin - Vector2(0, absf(sin(_clock * 2.0)) * 1.5)).round())
 	for id in region_ids():
 		if not GameState.mission.is_empty() and GameState.mission.get("region", GameState.home_region) == id:
-			_figure(layer, "bandiera", int(_clock * 7.0), anchor(id) + Vector2(18 if id == GameState.home_region else 6, 0))
+			var aside := 6 if id != GameState.home_region else 18 if black != id else 34
+			_figure(layer, "bandiera", int(_clock * 7.0), anchor(id) + Vector2(aside, 0))
 		if _under_attack(id):
 			_alien(layer, anchor(id) + Vector2(-24 if id == GameState.home_region else 0, 0))
+
+
+## La regione in cui si trova il Robot nero: con noi se è reclutato o se ci sfida a duello, se no
+## nella città dov'è arrivato prima lui, o che gli abbiamo affidato. "" quando non si sa dov'è.
+static func black_robot_at() -> String:
+	if GameState.attack.get("ally", "") != "":
+		return GameState.attack["ally"]
+	if GameState.attack.get("rival", false):
+		return GameState.attack["targets"][0]
+	return GameState.home_region if StoryManager.has_ally() or GameState.attack.get("duel", false) else ""
+
+
+## A che punto è il varco: 0 appena si apre, poi sempre più largo a ogni attacco; quando manca
+## l'ultimo ci si affaccia l'Imperatore. -1 fuori dall'Atto III.
+static func gate_stage() -> int:
+	if StoryManager.act() != 3 or not _info().has("gate"):
+		return -1
+	var gone := (StoryData.ACT3_ATTACKS - int(GameState.story.get("countdown", 0))) / (StoryData.ACT3_ATTACKS - 1.0)
+	return roundi(clampf(gone, 0.0, 1.0) * (int(_info()["gate"]["stages"]) - 1))
+
+
+func _paint_gate(layer: SectionLayer) -> void:
+	var stage := gate_stage()
+	if stage < 0:
+		return
+	var info: Dictionary = _info()["gate"]
+	var cell := PixelArt.vec(info["size"])
+	layer.draw_texture_rect_region(PixelArt.texture(info["image"]), Rect2(PixelArt.vec(info["at"]) - cell / 2.0, cell),
+		Rect2(Vector2(int(_clock * 9.0) % int(info["frames"]), stage) * cell, cell))
+
+
+## Il varco nel controllo, in punti (vuoto fuori dall'Atto III).
+func _gate_rect() -> Rect2:
+	var stage := gate_stage()
+	if stage < 0:
+		return Rect2()
+	var half := Vector2(9, 5).lerp(Vector2(33, 29), stage / (float(_info()["gate"]["stages"]) - 1.0))
+	var l := _layout()
+	return Rect2(l[1] + (PixelArt.vec(_info()["gate"]["at"]) - half) * l[0], half * 2.0 * l[0])
 
 
 ## Una figurina col piede (centro in basso) in un punto.
@@ -398,9 +447,33 @@ func _tag_rect(id: String) -> Rect2:
 	return Rect2((at - Vector2(box.x / 2.0, 0)).round(), box)
 
 
+static func _gate_note() -> String:
+	var left := int(GameState.story.get("countdown", 0))
+	return "aperto" if left == 0 else "al prossimo attacco" if left == 1 else "tra %d attacchi" % left
+
+
+## Il cartellino del varco, sotto di lui.
+func _gate_tag_rect() -> Rect2:
+	var gate := _gate_rect()
+	var box := Vector2(ceilf(RobosawaTheme.font("forte").get_string_size(_gate_note(), HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_SIZE).x) + 14.0, 33.0)
+	return Rect2(Vector2(gate.get_center().x - box.x / 2.0, minf(gate.end.y + 1.0, map_rect().end.y - box.y - 2.0)).round(), box)
+
+
+## Tra quanti attacchi si apre il varco.
+func _paint_gate_tag(layer: SectionLayer, bold: Font) -> void:
+	var rect := _gate_tag_rect()
+	var plate := PixelStyle.plate(Color(UiPalette.INK, 0.86), UiPalette.DANGER if int(GameState.story.get("countdown", 0)) <= 2 else UiPalette.WARNING)
+	plate.notch = 1
+	layer.draw_style_box(plate, rect)
+	layer.draw_string(bold, rect.position + Vector2(7, 15), "VARCO", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 14.0, NAME_SIZE, UiPalette.TEXT)
+	layer.draw_string(bold, rect.position + Vector2(7, 28), _gate_note(), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 14.0, SMALL_SIZE, UiPalette.WARNING)
+
+
 ## Nome della regione con la barra del Panico, sotto il suo punto.
 func _paint_tags(layer: SectionLayer) -> void:
 	var bold := RobosawaTheme.font("forte")
+	if gate_stage() >= 0:
+		_paint_gate_tag(layer, bold)
 	for id in region_ids():
 		if not GameState.regions.has(id):
 			continue

@@ -441,6 +441,8 @@ func _deserialize_world(world: Dictionary) -> void:
 		for flag in ["rival", "duel", "final", "general"]:
 			if attack.has(flag):
 				GameState.attack[flag] = bool(attack[flag])
+		if attack.has("ally"):
+			GameState.attack["ally"] = str(attack["ally"])
 	GameState.attack_timer = int(world.get("attack_timer", WorldManager.ATTACK_INTERVAL))
 	GameState.mission = {}
 	var mission: Dictionary = world.get("mission", {})

@@ -175,7 +175,8 @@ static func _charge_now(pm: PowerManager, grid: Dictionary) -> Dictionary:
 	var need := FinalProject.needed_kw()
 	var there := pm.spare_for(FinalProject.site().id, need)
 	if there >= need - PowerNet.EPS:
-		return { "text": "La corrente c'è: premi «⚡ Carica».", "blocked": false }
+		return { "text": "La corrente c'è: premi «⚡ Carica».%s" % (
+			" Prima prepara le difese: appena si accende, gli alieni verranno a spegnerla." if p["raids"] < FinalProject.PHASES else ""), "blocked": false }
 	if FinalProject.is_dark():
 		return { "text": "Di notte senza sole la corrente non basta. Se premi «⚡ Carica» adesso, comincia da sola all'alba, tra %s." % dawn, "blocked": false }
 	if pm.free_kw() < need - PowerNet.EPS:

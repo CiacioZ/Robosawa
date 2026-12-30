@@ -973,7 +973,7 @@ func _damage_to_boss(cmd: Dictionary, factor: float) -> int:
 	if ResearchManager.has("neurostimolanti"):
 		harmony += 0.1
 	# Atto III: il Black Robot, reclutato, combatte al fianco del Robot
-	if StoryManager.act() == 3 and GameState.story.get("rival", "") == "ally":
+	if StoryManager.ally_beside_us():
 		harmony += StoryData.ALLY_DAMAGE - 1.0
 	var adapted := ABLATIVE_ARMOR if cmd["command"] == "maglio_perforante" and EnemyManager.has_adaptation("corazza_ablativa") else 1.0
 	return maxi(1, int(cmd["damage"] * _survival_ratio() * (1.0 + harmony) * _crew_efficiency() * ROBOT_DAMAGE_SCALE

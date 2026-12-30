@@ -39,12 +39,24 @@ const CORE_WORK := 120           # per montarlo
 const CHARGE_KW := 40.0
 const CHARGE := 48               # cicli di carica (4 minuti)
 
+# --- Gli alieni ---
+## Vengono a fermarla una volta per fase, a lavoro avviato (RaidManager): quanto dev'essere avanti il
+## corpo, lo studio del nucleo (da 0 a 1) e la carica (in cicli). Durante la carica è un assedio
+const RAID_BODY := 0.4
+const RAID_STUDY := 0.25
+const RAID_CHARGE := 6
+## Che cosa si perde se arrivano: blocchi, e quale parte dello studio o della carica
+const LOST_BLOCKS := 2
+const LOST_SHARE := 0.5
+
 
 ## Lo stato di una partita nuova. blocks: montati; stock: fatti e non ancora montati; work: lavoro
 ## già fatto sul prossimo; mount: su quello che si sta montando (o sul nucleo); general: chi ha il
-## nucleo, { family, species }; first: l'Officina fa prima i blocchi, poi ripara.
+## nucleo, { family, species }; first: l'Officina fa prima i blocchi, poi ripara; raids: l'ultima fase
+## in cui gli alieni sono venuti a fermarla.
 static func blank() -> Dictionary:
-	return { "blocks": 0, "stock": 0, "work": 0, "mount": 0, "core": "", "general": {}, "study": 0, "charge": 0, "charging": false, "first": false }
+	return { "blocks": 0, "stock": 0, "work": 0, "mount": 0, "core": "", "general": {}, "study": 0, "charge": 0, "charging": false,
+		"first": false, "raids": 0 }
 
 
 static func state() -> Dictionary:
@@ -250,6 +262,84 @@ static func charge(on: bool) -> bool:
 	state()["charging"] = on
 	set_load()
 	return true
+
+
+# --- Gli alieni vengono a fermarla ---
+
+## La fase in cui tocca a un'incursione adesso (0 = nessuna): una per fase, a lavoro avviato.
+static func raid_due() -> int:
+	var p := state()
+	var at := phase()
+	if StoryManager.act() != 3 or site() == null or at > PHASES or p["raids"] >= at:
+		return 0
+	var ripe := false
+	match at:
+		1:
+			ripe = progress(1) >= RAID_BODY
+		2:
+			ripe = p["core"] == STUDIED or p["core"] == WON and p["study"] >= STUDY * RAID_STUDY
+		3:
+			ripe = p["charging"] and p["charge"] >= RAID_CHARGE
+	return at if ripe else 0
+
+
+## Al Cantiere non si arriva a piedi da nessun hangar: gli Addetti Sicurezza non possono difenderlo.
+static func is_cut_off() -> bool:
+	if site() == null:
+		return false
+	var reached := RaidMap.new(GameState.base_graph).field(RaidMap.floor_cells(site().id))
+	var hangars: Array = GameState.base_graph.nodes.values().filter(func(r): return LaunchBays.is_hangar(r))
+	return not hangars.is_empty() and not hangars.any(func(r): return reached.has(RaidMap.floor_cells(r.id)[0]))
+
+
+## La stanza a cui puntano: il Laboratorio che sta studiando il nucleo, se no il Cantiere (-1 se non c'è).
+static func raid_target() -> int:
+	if state()["core"] == WON:
+		var labs := ResearchManager.free_labs()
+		labs.sort_custom(func(a, b): return ResearchManager.lab_speed(a) > ResearchManager.lab_speed(b))
+		if not labs.is_empty():
+			return labs[0]
+	return site().id if site() != null else -1
+
+
+## Che cosa si perderebbe adesso, in poche parole ("" se niente).
+static func stake() -> String:
+	var p := state()
+	match phase():
+		1:
+			var lost: int = mini(p["stock"] + p["blocks"], LOST_BLOCKS)
+			return "" if lost == 0 else "un blocco" if lost == 1 else "%d blocchi" % lost
+		2:
+			return "metà dello studio" if p["core"] == WON else "il montaggio" if p["core"] == STUDIED and p["mount"] > 0 else ""
+		3:
+			return "metà della carica" if p["charge"] > 0 else ""
+	return ""
+
+
+## Ci sono arrivati: si perde una parte del lavoro della fase in corso, mai una fase finita.
+## Ritorna il testo per il giocatore ("" se non c'era niente da perdere).
+static func sabotage() -> String:
+	var p := state()
+	match phase():
+		1:
+			var lost := 0
+			while lost < LOST_BLOCKS and p["stock"] + p["blocks"] > 0:
+				var pile := "stock" if p["stock"] > 0 else "blocks"
+				p[pile] -= 1
+				lost += 1
+			p["mount"] = 0
+			return "" if lost == 0 else "Distrutto un blocco della macchina." if lost == 1 else "Distrutti %d blocchi della macchina." % lost
+		2:
+			if p["core"] == WON:
+				p["study"] = int(p["study"] * (1.0 - LOST_SHARE))
+				return "Lo studio del nucleo torna al %d%%." % int(100.0 * p["study"] / STUDY)
+			if p["core"] == STUDIED:
+				p["mount"] = 0
+				return "Il montaggio del nucleo ricomincia da capo."
+		3:
+			p["charge"] = int(p["charge"] * (1.0 - LOST_SHARE))
+			return "La carica scende al %d%%." % int(100.0 * p["charge"] / CHARGE)
+	return "La macchina ha retto."
 
 
 # --- Il ciclo ---

@@ -77,6 +77,8 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 		var saved := SaveManager.new()
 		assert(saved.load_game(start_from) == OK, "Partita non caricata")
 		saved.free()
+		if recruit_rival:                # nelle partite di prova è agli arresti
+			StoryManager.resolve_duel(true)
 	view = BaseViewScene.instantiate()
 	# Il tempo lo scandisce il bot: niente _process automatico
 	view.process_mode = Node.PROCESS_MODE_DISABLED
@@ -336,6 +338,8 @@ func _free_cell(type: int) -> Vector2i:
 	var kept: Array = []
 	if type != FinalProject.SITE_TYPE and StoryManager.act() >= 2 and FinalProject.site() == null and _site_cell() != BaseLayout.NO_CELL:
 		kept = RoomData.footprint(FinalProject.SITE_TYPE, _site_cell()).filter(func(c): return not GameState.base_graph.rubble.has(c))
+	if network:        # sotto la scala non si costruisce: più avanti deve poter scendere ancora
+		kept += _stairs_below().filter(func(c): return c not in kept and not GameState.base_graph.rubble.has(c))
 	if with_support and LaunchBays.required and SupportShip.hangar() == null and type != RoomData.RoomType.HANGAR_SUPPORTO:
 		var last := BaseLayout.grid_size().x - 1
 		kept += [Vector2i(last, 0), Vector2i(last - 1, 0)].filter(func(c): return c not in kept and not GameState.base_graph.rubble.has(c))
@@ -382,9 +386,36 @@ func _wire(id: int) -> bool:
 	return true
 
 
+const STAIRS_X := 2              # la colonna della scala centrale
+
+
+## Le caselle ancora libere sotto la scala centrale, e quelle per arrivare da lì al Cantiere.
+func _stairs_below() -> Array:
+	var rooms := BaseLayout.room_cells()
+	var result := []
+	for y in BaseLayout.grid_size().y:
+		if not rooms.has(Vector2i(STAIRS_X, y)) and not GameState.base_graph.passages.has(Vector2i(STAIRS_X, y)):
+			result.append(Vector2i(STAIRS_X, y))
+	if _site_spot != BaseLayout.NO_CELL and _site_spot.x == STAIRS_X + 3 and FinalProject.site() == null:
+		result += [Vector2i(STAIRS_X + 1, _site_spot.y + 1), Vector2i(STAIRS_X + 2, _site_spot.y + 1)]
+	return result
+
+
+## Le stanze a cui non si arriva a piedi dagli hangar: si apre la strada che manca.
+func _join_islands() -> bool:
+	if not network or not GameState.base_graph.nodes.has(_hangar) or _metal() < METAL_RESERVE:
+		return false
+	var reached := RaidMap.new(GameState.base_graph).field(RaidMap.floor_cells(_hangar))
+	for id: int in GameState.base_graph.nodes:
+		if not reached.has(RaidMap.floor_cells(id)[0]) and _link(id, reached):
+			return true
+	return false
+
+
 ## Collega una stanza rimasta isolata alla rete o alla stanza più vicina: cerca la strada più
 ## corta tra le caselle libere e la costruisce, corridoi in orizzontale e scale in verticale.
-func _link(id: int) -> bool:
+## reached: se c'è, bisogna arrivare a una di queste caselle.
+func _link(id: int, reached := {}) -> bool:
 	var graph: BaseGraph = GameState.base_graph
 	var rooms := BaseLayout.room_cells()
 	var shafts := BaseLayout.old_shafts()
@@ -401,7 +432,8 @@ func _link(id: int) -> bool:
 		var c: Vector2i = queue.pop_front()
 		if not BaseLayout.in_grid(c) or rooms.has(c) or shafts.has(c):
 			continue
-		if graph.is_open(c) or [Vector2i.LEFT, Vector2i.RIGHT].any(func(d): return rooms.get(c + d, id) != id):
+		if (graph.is_open(c) and (reached.is_empty() or reached.has(c))) \
+				or [Vector2i.LEFT, Vector2i.RIGHT].any(func(d): return rooms.get(c + d, id) != id and (reached.is_empty() or reached.has(c + d))):
 			var way: Array[Vector2i] = [c]
 			while from[way.back()] != way.back():
 				way.append(from[way.back()])
@@ -501,7 +533,7 @@ func _story_choice() -> String:
 		var race := rival == "race" or (rival == "auto" and recent.size() >= 4 and wins >= recent.size() - 1)
 		return "Gareggia" if race else "Lascia fare"
 	if title == StoryManager.scene("duel_won")["title"]:
-		return "Reclutalo" if recruit_rival else "Arrestalo"
+		return "Recluta" if recruit_rival else "Arresta"
 	if title == "Assalto finale":
 		return "Lancia l'assalto"
 	return ""
@@ -782,6 +814,14 @@ func _defences() -> bool:
 	var lit := graph.lit_cells()
 	var turrets: Array = graph.defenses.keys().filter(func(c): return graph.defenses[c]["kind"] == Defenses.TURRET)
 	var doors: int = graph.defenses.size() - turrets.size()
+	# Atto III: prima di tutto il corridoio davanti al Cantiere, con la torretta dietro la porta blindata
+	if FinalProject.site() != null:
+		var far := RaidMap.new(graph).field(RaidMap.floor_cells(FinalProject.site().id))
+		var near: Array = halls.filter(func(c): return far.get(c, INF) <= 3.0)
+		near.sort_custom(func(a, b): return far[a] < far[b])
+		for i in mini(near.size(), 2):
+			if not graph.defenses.has(near[i]) and view.base_manager.build_defense(Defenses.TURRET if i == 0 else Defenses.DOOR, near[i]) == "":
+				return true
 	if turrets.size() < mini(ceili(halls.size() / 4.0), 3) and GameState.resources["dati"] >= 60:
 		for c: Vector2i in halls:
 			if lit.has(c) and turrets.all(func(t): return absi(t.x - c.x) + absi(t.y - c.y) > 2) and view.base_manager.build_defense(Defenses.TURRET, c) == "":
@@ -858,6 +898,8 @@ func _emergencies() -> bool:
 	for id: int in graph.nodes:
 		if _wire(id):
 			return true
+	if _join_islands():
+		return true
 	# Una stanza tagliata fuori da un crollo: si apre un'altra strada
 	if network and _metal() >= METAL_RESERVE:
 		for id: int in graph.nodes:
@@ -1167,6 +1209,14 @@ func _site_cell() -> Vector2i:
 	if _site_spot != BaseLayout.NO_CELL and BaseLayout.space_error(type, _site_spot) == "":
 		return _site_spot
 	_site_spot = BaseLayout.NO_CELL
+	# Con la scala centrale: in fondo a un corridoio di due caselle, che si può difendere
+	if network:
+		var rooms := BaseLayout.room_cells()
+		for y in BaseLayout.grid_size().y - 1:
+			var way := range(y + 2).map(func(r): return Vector2i(STAIRS_X, r)) + [Vector2i(STAIRS_X + 1, y + 1), Vector2i(STAIRS_X + 2, y + 1)]
+			if way.all(func(c): return not rooms.has(c)) and BaseLayout.space_error(type, Vector2i(STAIRS_X + 3, y)) == "":
+				_site_spot = Vector2i(STAIRS_X + 3, y)
+				return _site_spot
 	var best := INF
 	var last := BaseLayout.grid_size().x - 1
 	for y in BaseLayout.grid_size().y:
@@ -1208,12 +1258,20 @@ func _project() -> bool:
 			String(ProjectText.now(view.resource_manager, view.power_manager, view._last_grid_report)["text"]).replace("\n", " "),
 			GameState.resources["leghe"], GameState.resources["fondi"], GameState.resources["dati"]])
 	if FinalProject.is_ready():
+		for id in _dimmed:
+			view.base_manager.set_room_active(id, true)
+		_dimmed.clear()
 		return false
 	var site := FinalProject.site()
 	if site == null:
 		var spot := _site_cell()
 		if spot != BaseLayout.NO_CELL:
-			return _place(FinalProject.SITE_TYPE, spot) != -1
+			if _place(FinalProject.SITE_TYPE, spot) == -1:
+				return false
+			if network and spot.x == STAIRS_X + 3:      # la scala fin lì, e il corridoio da difendere
+				view.base_manager.build_line(BaseGraph.SCALA, Vector2i(STAIRS_X, 0), Vector2i(STAIRS_X, spot.y + 1))
+				view.base_manager.build_line(BaseGraph.CORRIDOIO, Vector2i(STAIRS_X + 1, spot.y + 1), Vector2i(STAIRS_X + 2, spot.y + 1))
+			return true
 		return GameState.base_graph.rubble.is_empty() and _make_room(FinalProject.SITE_TYPE, BaseLayout.grid_size().y - 1)
 	if FinalProject.phase() < 3 and StaffRules.posted_count(site) < 2 and _hire_for(site):
 		return true
@@ -1251,13 +1309,30 @@ func _feed_site(site: RoomData) -> bool:
 	if not _daylight():
 		return false
 	if view.power_manager.free_kw() < need:
-		return _build_or_upgrade(RoomData.RoomType.GENERATORE)
+		return _build_or_upgrade(RoomData.RoomType.GENERATORE) or _spare_power()
 	var plan: Dictionary = view.power_manager.plan_feed(site.id, need)
 	if plan["error"] == "" and plan["cost"] <= _metal() and view.base_manager.build_wire(plan["kind"], plan["path"]) == "":
 		wires_laid += 1
 		view._refresh_ui()
 		return true
 	return false
+
+
+## Fortezza piena, e i Generatori sono già al massimo: per qualche minuto si spegne quello che serve meno.
+func _spare_power() -> bool:
+	var limit := GameData.max_rooms(GameState.base_type)
+	if limit == -1 or LaunchBays.counted_rooms() < limit or _rooms(RoomData.RoomType.GENERATORE).any(func(r): return r.can_upgrade()):
+		return false
+	for type in [RoomData.RoomType.ADDESTRAMENTO, RoomData.RoomType.SALA_GIOCHI, RoomData.RoomType.BIBLIOTECA, RoomData.RoomType.FONDERIA,
+			RoomData.RoomType.LABORATORIO, RoomData.RoomType.OFFICINA, RoomData.RoomType.BAR]:
+		for room: RoomData in _rooms(type):
+			if room.is_active and view.base_manager.set_room_active(room.id, false):
+				_dimmed.append(room.id)
+				return true
+	return false
+
+
+var _dimmed: Array[int] = []      # stanze spente per la carica
 
 
 ## Un addetto in più per questa stanza, se c'è un letto e si può pagare.
@@ -1523,4 +1598,5 @@ func _report(outcome: String) -> Dictionary:
 		"flows": flows,
 		"minutes_by_act": minutes_by_act,
 		"project": project_log, "charge_stops": charge_stops, "countdown": GameState.story.get("countdown", 0),
+		"rival": GameState.story.get("rival", ""), "risk": StoryManager.betrayal_risk(), "ally_cities": int(GameState.stats.get("ally_cities", 0)),
 	}

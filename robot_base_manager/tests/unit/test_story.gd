@@ -125,6 +125,121 @@ func test_countdown_forces_final_assault():
 	assert_true(StoryManager.can_launch_final())
 
 
+func test_the_last_attack_hits_one_city():
+	_to_act3()
+	GameState.story["countdown"] = 1
+	WorldManager.start_attack([], 0.0)
+	assert_true(WorldManager.is_dilemma())
+	StoryManager.on_alarm()
+	assert_true(GameState.attack["final"])
+	assert_false(WorldManager.is_dilemma(), "Nothing to choose against the Emperor")
+
+
+# --- Atto III: la sorte del Rivale ---
+
+func test_arresting_brings_funds_and_soldiers():
+	_to_act2()
+	GameState.stats["victories"] = 10
+	for id in GameState.regions:
+		GameState.regions[id]["panic"] = 0
+	var before := float(WorldManager.funding())
+	StoryManager.resolve_duel(false)
+	assert_almost_eq(float(WorldManager.funding()), before * StoryData.ARREST_FUNDING, 1.0)
+	assert_true(StoryManager.sends_soldiers())
+	assert_false(StoryManager.has_ally())
+	WorldManager.start_attack([GameState.home_region])
+	assert_false(StoryManager.ally_can_go())
+
+
+func test_two_cities_more_often_in_the_third_act():
+	var roll := (WorldManager.DILEMMA_CHANCE + StoryData.ACT3_DILEMMA) / 2.0
+	WorldManager.start_attack([], roll)
+	assert_false(WorldManager.is_dilemma())
+	_to_act3()
+	WorldManager.start_attack([], roll)
+	assert_true(WorldManager.is_dilemma())
+
+
+func test_the_ally_defends_the_other_city():
+	_to_act3()
+	var ids: Array = GameState.regions.keys()
+	for id: String in ids:
+		GameState.regions[id]["panic"] = 40
+	WorldManager.start_attack([ids[0], ids[1]])
+	assert_true(StoryManager.ally_beside_us())
+	assert_true(StoryManager.ally_can_go())
+	StoryManager.send_ally(ids[1])
+	assert_true(WorldManager.is_alarm(), "The other one is up to us")
+	assert_false(StoryManager.ally_can_go(), "One city at a time")
+	assert_false(StoryManager.ally_beside_us(), "He is somewhere else")
+	assert_eq(WorldManager.our_targets(), [ids[0]])
+	assert_eq(GameState.story["risk"], StoryData.RISK_START, "Trust comes at the end")
+	WorldManager.set_defending(ids[0])
+	var metal: int = GameState.resources["leghe"] + GameState.resources["energia"] + GameState.resources["fondi"] + GameState.resources["dati"]
+	seed(1)
+	var text := WorldManager.resolve_attack(true)
+	assert_string_contains(text, StoryManager.black_robot())
+	assert_eq(GameState.regions[ids[0]]["panic"], 40 + WorldManager.VICTORY_PANIC)
+	assert_has([40 + StoryData.ALLY_PANIC, 40 + WorldManager.DEFEAT_PANIC], GameState.regions[ids[1]]["panic"], "Saved or lost, not abandoned")
+	assert_eq(GameState.story["risk"], StoryData.RISK_START - StoryData.RISK_PER_CITY)
+	var bonus := 0
+	for res: String in WorldData.REGIONS[ids[0]]["bonus"]:
+		bonus += WorldData.REGIONS[ids[0]]["bonus"][res]
+	assert_eq(GameState.resources["leghe"] + GameState.resources["energia"] + GameState.resources["fondi"] + GameState.resources["dati"] - metal, bonus,
+		"No double prize with a helper")
+
+
+func test_the_ally_goes_even_if_we_never_launch():
+	_to_act3()
+	var ids: Array = GameState.regions.keys()
+	for id: String in ids:
+		GameState.regions[id]["panic"] = 40
+	WorldManager.start_attack([ids[0], ids[1]])
+	StoryManager.send_ally(ids[1])
+	WorldManager.resolve_attack(false)
+	assert_eq(GameState.regions[ids[0]]["panic"], 40 + WorldManager.UNDEFENDED_PANIC)
+	assert_ne(GameState.regions[ids[1]]["panic"], 40 + WorldManager.UNDEFENDED_PANIC)
+
+
+func test_the_ally_can_take_a_whole_attack():
+	_to_act3()
+	var id: String = GameState.home_region
+	GameState.regions[id]["panic"] = 40
+	WorldManager.start_attack([id])
+	GameState.attack_timer = 0
+	var before: Dictionary = GameState.resources.duplicate()
+	assert_string_contains(StoryManager.send_ally(id, 0.0), "salva")
+	assert_false(WorldManager.is_alarm(), "It is over")
+	assert_eq(GameState.attack_timer, WorldManager.ATTACK_INTERVAL)
+	assert_eq(GameState.regions[id]["panic"], 40 + StoryData.ALLY_PANIC)
+	assert_eq(GameState.resources, before, "No prize")
+	WorldManager.start_attack([id])
+	assert_string_contains(StoryManager.send_ally(id, 0.99), "non riesce")
+	assert_eq(GameState.regions[id]["panic"], 40 + StoryData.ALLY_PANIC + WorldManager.DEFEAT_PANIC)
+	assert_eq(GameState.story["risk"], StoryData.RISK_START - 2 * StoryData.RISK_PER_CITY)
+	for flag: String in ["general", "final"]:
+		WorldManager.start_attack([id])
+		GameState.attack[flag] = true
+		assert_false(StoryManager.ally_can_go(), "Not the %s" % flag)
+
+
+func test_betrayal_follows_the_risk():
+	_to_act3()
+	assert_eq(StoryManager.betrayal_risk(), StoryData.RISK_START)
+	assert_string_contains(StoryManager.risk_text(), "%d%%" % StoryData.RISK_START)
+	GameState.story.erase("risk")
+	assert_eq(StoryManager.betrayal_risk(), StoryData.RISK_START, "Games saved before the risk existed")
+	GameState.story["risk"] = 20
+	assert_false(StoryManager.betrays(0.21))
+	assert_eq(StoryManager.betrayal_risk(), 0, "He has chosen his side")
+	assert_false(StoryManager.betrays(0.0))
+	assert_string_contains(StoryManager.risk_text(), "dalla tua parte")
+	GameState.story["risk"] = 20
+	assert_true(StoryManager.betrays(0.19))
+	assert_eq(GameState.story["rival"], "betrayed")
+	assert_false(StoryManager.has_ally())
+
+
 ## La macchina finita, senza passare dal Cantiere (le sue regole le prova test_final_project.gd).
 func _machine_ready() -> void:
 	GameState.project.merge({ "blocks": FinalProject.BLOCKS, "core": FinalProject.FITTED, "charge": FinalProject.CHARGE }, true)
@@ -232,11 +347,17 @@ func test_story_survives_serialization():
 	_to_act3()
 	GameState.project["study"] = 750
 	GameState.stats["victories"] = 12
+	GameState.story["risk"] = 16
+	var ids: Array = GameState.regions.keys()
+	WorldManager.start_attack([ids[0], ids[1]])
+	StoryManager.send_ally(ids[1])
 	var data = JSON.parse_string(JSON.stringify(save.serialize_state()))
 	GameState.story = StoryManager.new_story()
 	assert_true(save.deserialize_state(data))
 	assert_eq(StoryManager.act(), 3)
 	assert_eq(GameState.story["rival"], "ally")
+	assert_eq(StoryManager.betrayal_risk(), 16)
+	assert_eq(GameState.attack["ally"], ids[1])
 	assert_eq(GameState.project["study"], 750)
 	assert_eq(GameState.stats["victories"], 12)
 

@@ -228,6 +228,7 @@ func start_trial(path: String) -> bool:
 	GameState.save_slot = SaveManager.new_slot_path()
 	GameState.story["intro_pending"] = true
 	GameState.story.merge(NameMaker.rival(), true)
+	GameState.story.erase("risk")        # la sorte del rivale si sceglie appena si comincia
 	_go_to(GAME_SCENE)
 	return true
 

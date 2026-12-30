@@ -17808,6 +17808,14 @@
      12
     ],
     "frames": 7
+   },
+   "stemma_nero": {
+    "image": "world/stemma_nero.png",
+    "size": [
+     19,
+     19
+    ],
+    "frames": 1
    }
   },
   "views": {
@@ -17817,6 +17825,19 @@
     48
    ],
    "frames": 8
+  },
+  "gate": {
+   "image": "world/varco.png",
+   "size": [
+    100,
+    88
+   ],
+   "frames": 8,
+   "stages": 10,
+   "at": [
+    206,
+    172
+   ]
   }
  },
  "raids": {
@@ -17880,6 +17901,25 @@
     0
    ],
    "note": "pronta, spara, senza corrente, rotta; guarda a destra"
+  },
+  "soldiers": {
+   "image": "base/incursioni/soldati.png",
+   "size": [
+    52,
+    52
+   ],
+   "anchor": [
+    22,
+    47
+   ],
+   "frames": 4,
+   "poses": [
+    "attesa",
+    "cammina",
+    "guardia",
+    "mira"
+   ],
+   "looks": 4
   }
  }
 }

@@ -234,7 +234,7 @@ static func is_far() -> bool:
 		return false
 	var where := WorldManager.defending()
 	if where == "":
-		where = GameState.attack["targets"][0]
+		where = WorldManager.our_targets()[0]
 	return where != GameState.home_region and where not in WorldData.NEAR.get(GameState.home_region, [])
 
 

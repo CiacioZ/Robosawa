@@ -156,7 +156,8 @@ var _places := {}
 var raid_art := RaidArt.new()
 ## Chi va a piedi da una stanza all'altra (lo dà la vista della base; senza, si ricompare di là)
 var walks: WalkManager
-var raid_route: Array[Vector2i] = []
+var raid_routes: Array = []            # una per trivella, vedi RaidManager.routes
+var _gate_looked := 0
 var _raider_boxes: Array = []
 
 ## I piani del disegno, dal più lontano al più vicino
@@ -320,10 +321,17 @@ func set_zoom(value: float, anchor: Vector2 = Vector2(-1, -1)) -> void:
 		scroll.scroll_vertical = int(target.y)
 
 
-## Dove guardare durante un'incursione: gli intrusi, o il punto dove sbucheranno.
+## Dove guardare durante un'incursione: gli intrusi, o il punto dove sbucheranno. Nell'assedio una
+## volta da una parte e una dall'altra.
 func raid_spot() -> Vector2:
-	var units := RaidManager.alive()
-	return RaidManager.place_of(units[0]) if not units.is_empty() else Vector2(GameState.raid.get("entry", Vector2i.ZERO)) + Vector2(0.5, 0)
+	var gates := RaidManager.gates()
+	if gates.is_empty():
+		return Vector2.ZERO
+	var gate := _gate_looked % gates.size()
+	_gate_looked += 1
+	var here := RaidManager.alive().filter(func(u): return u.get("gate", 0) == gate)
+	var units: Array = here if not here.is_empty() else RaidManager.alive()
+	return RaidManager.place_of(units[0]) if not units.is_empty() else Vector2(gates[gate]["entry"]) + Vector2(0.5, 0)
 
 
 ## Porta al centro della vista un punto della base (in caselle).
@@ -819,6 +827,8 @@ func _paint_people(layer: SectionLayer) -> void:
 			walks.saw(found[1], found[0].position + Vector2(8, 32))
 		_people_hits.append([_on_screen(found[0]), "%s (%s) — %s · Salute %d" % [found[1].name, StaffRules.ROLE_NAMES[found[1].role],
 			_guard_task(found[1].id), found[1].salute]])
+	for found: Array in raid_art.draw_soldiers(layer, _anim_time):
+		_people_hits.append([_on_screen(found[0]), "Soldato delle nazioni — presidia il Cantiere · Salute %d" % found[1]])
 	_raider_boxes = raid_art.draw_units(layer, _anim_time).map(func(found): return [_on_screen(found[0]), found[1]])
 
 
@@ -1000,7 +1010,9 @@ func _note_raid(layer: SectionLayer, font: Font, graph: BaseGraph) -> void:
 	var raid: Dictionary = GameState.raid
 	if raid.is_empty() or raid["phase"] == "rientro":
 		return
-	raid_art.draw_route(layer, raid_route if raid["phase"] == "scavo" else ([] as Array[Vector2i]), _origin, zoom, _anim_time)
+	if raid["phase"] == "scavo":
+		for route: Array[Vector2i] in raid_routes:
+			raid_art.draw_route(layer, route, _origin, zoom, _anim_time)
 	var target: RoomData = graph.nodes.get(raid["target"])
 	if target != null and (raid["known"] or raid["job"] > 0.0) and not raid["done"]:
 		var rect := room_rect(target)
@@ -1010,9 +1022,10 @@ func _note_raid(layer: SectionLayer, font: Font, graph: BaseGraph) -> void:
 			layer.draw_rect(bar.grow(2), UiPalette.INK)
 			layer.draw_rect(Rect2(bar.position, Vector2(bar.size.x * raid["job"], bar.size.y)), RaidArt.DANGER)
 	if raid["phase"] == "scavo":
-		var rect := cell_rect(raid["entry"])
-		rect.position.y -= _cell.y * 0.62
-		_tag(layer, font, rect, "👾 %d s" % ceili(raid["left"]), RaidArt.DANGER)
+		for gate: Dictionary in RaidManager.gates():
+			var rect := cell_rect(gate["entry"])
+			rect.position.y -= _cell.y * 0.62
+			_tag(layer, font, rect, "👾 %d s" % ceili(raid["left"]), RaidArt.DANGER)
 
 
 func _note_room(layer: SectionLayer, font: Font, room: RoomData) -> void:

@@ -64,7 +64,8 @@ static func tell(text: String) -> String:
 	return text.format({ "rivale": rival_name(), "cognome": rival_surname(), "robot_nero": black_robot(),
 		"progetto": project_name(), "il_progetto": the_project(), "del_progetto": the_project(1), "generale": FinalProject.general_name(),
 		"kw": int(FinalProject.CHARGE_KW), "minuti": roundi(FinalProject.CHARGE * ResourceManager.BASE_PRODUCTION_INTERVAL / 60.0),
-		"attacchi": "un attacco" if left == 1 else "%d attacchi" % left })
+		"attacchi": "un attacco" if left == 1 else "%d attacchi" % left, "rischio": betrayal_risk(),
+		"soldati": ["zero", "un", "due", "tre", "quattro", "cinque"][StoryData.SOLDIERS] })
 
 
 ## Una scena della trama, pronta da mostrare: { title, text }.
@@ -130,6 +131,7 @@ static func on_combat_ended(victory: bool) -> String:
 static func resolve_duel(recruit: bool) -> void:
 	var story: Dictionary = GameState.story
 	story["rival"] = "ally" if recruit else "arrested"
+	story["risk"] = StoryData.RISK_START if recruit else 0
 	if not recruit:
 		story["glory"] = 0
 		for id in GameState.regions:
@@ -144,8 +146,10 @@ static func _modify_glory(delta: int) -> void:
 	GameState.story["glory"] = clampi(GameState.story["glory"] + delta, 0, 100)
 
 
-## Finanziamento ridotto se le nazioni preferiscono il Rivale.
+## Finanziamento ridotto se le nazioni preferiscono il Rivale, più alto se nell'Atto III l'hai arrestato.
 static func funding_multiplier() -> float:
+	if act() == 3 and GameState.story.get("rival", "") == "arrested":
+		return StoryData.ARREST_FUNDING
 	return StoryData.GLORY_FUNDING if GameState.story.get("glory", 0) >= 100 else 1.0
 
 
@@ -164,10 +168,11 @@ static func on_alarm(roll: float = randf()) -> void:
 			if story["countdown"] == 0:
 				GameState.attack["final"] = true
 			elif FinalProject.waits_for_general():
-				# Una città sola: col nucleo in gioco non c'è da scegliere
 				GameState.attack["general"] = true
-				GameState.attack["targets"] = GameState.attack["targets"].slice(0, 1)
 				EnemyManager.plan_next()
+			if story["countdown"] == 0 or GameState.attack.get("general", false):
+				# Una città sola: con l'Imperatore, o col nucleo in gioco, non c'è da scegliere
+				GameState.attack["targets"] = GameState.attack["targets"].slice(0, 1)
 
 
 ## Il giocatore lascia la città al Black Robot: la città è salva, ma il merito è del Rivale.
@@ -180,6 +185,76 @@ static func rival_takes_attack() -> String:
 	GameState.resources_changed.emit()
 	return tell("[Il|La] {rivale} salva %s con {robot_nero}: la città è al sicuro, ma la Gloria è sua (%d).") % [
 		WorldManager.region_name(region), GameState.story["glory"]]
+
+
+# --- Atto III: il rivale ---
+
+## Reclutato, e ancora dalla nostra parte.
+static func has_ally() -> bool:
+	return act() == 3 and GameState.story.get("rival", "") == "ally"
+
+
+## Arrestato: le nazioni mandano soldati quando la base è assediata.
+static func sends_soldiers() -> bool:
+	return act() == 3 and GameState.story.get("rival", "") == "arrested"
+
+
+## Il rischio, su 100, che il rivale reclutato tradisca all'assalto finale.
+static func betrayal_risk() -> int:
+	return int(GameState.story.get("risk", StoryData.RISK_START))
+
+
+## Il rischio, in una frase.
+static func risk_text() -> String:
+	return tell("Rischio che {cognome} ti tradisca: {rischio}%" if betrayal_risk() > 0 else "{cognome} ormai è dalla tua parte")
+
+
+## Il Robot nero è con noi in questo scontro: sempre, tranne quando difende un'altra città.
+static func ally_beside_us() -> bool:
+	return has_ally() and GameState.attack.get("ally", "") == ""
+
+
+## Gli si può affidare una città: c'è un allarme, lui non ne difende già una, e non è il Generale né
+## l'assalto finale.
+static func ally_can_go() -> bool:
+	return has_ally() and WorldManager.is_alarm() and GameState.attack.get("ally", "") == "" \
+		and not GameState.attack.get("general", false) and not GameState.attack.get("final", false)
+
+
+## Affida al Robot nero una delle città attaccate. Se era l'unica l'attacco finisce qui: il nostro
+## Robot non parte, e non c'è ricompensa. Se ce n'è un'altra tocca a noi, e com'è andata a lui si sa
+## alla fine (WorldManager.resolve_attack). Ritorna il testo per il giocatore.
+static func send_ally(region: String, roll := randf()) -> String:
+	if WorldManager.is_dilemma():
+		GameState.attack["ally"] = region
+		GameState.resources_changed.emit()
+		return tell("{robot_nero} parte per difendere %s.") % WorldManager.region_name(region)
+	var text := ally_defends(region, roll)
+	GameState.attack = {}
+	GameState.attack_timer = WorldManager.ATTACK_INTERVAL
+	GameState.resources_changed.emit()
+	return text
+
+
+## Com'è andata a lui. Che la salvi o no, il rivale si fida un po' di più di noi.
+static func ally_defends(region: String, roll := randf()) -> String:
+	var saved := roll < StoryData.ALLY_SAVES
+	WorldManager.modify_panic(region, StoryData.ALLY_PANIC if saved else WorldManager.DEFEAT_PANIC, "città affidate al Rivale")
+	GameState.story["risk"] = maxi(betrayal_risk() - StoryData.RISK_PER_CITY, 0)
+	GameState.stats["ally_cities"] = int(GameState.stats.get("ally_cities", 0)) + 1
+	return "%s %s: Panico %s%d. %s." % [black_robot(), ("salva %s" if saved else "non riesce a salvare %s") % WorldManager.region_name(region),
+		"−" if saved else "+", absi(StoryData.ALLY_PANIC if saved else WorldManager.DEFEAT_PANIC), risk_text()]
+
+
+## Il rivale reclutato tradisce all'assalto finale? Se resta leale non ci ripensa più. roll per i test.
+static func betrays(roll := randf()) -> bool:
+	if not has_ally():
+		return false
+	if roll * 100.0 < betrayal_risk():
+		GameState.story["rival"] = "betrayed"
+		return true
+	GameState.story["risk"] = 0
+	return false
 
 
 # --- Atto III: l'assalto finale ---

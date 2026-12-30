@@ -15,5 +15,9 @@ def main(src, root):
     w = dict(size=g["size"], ground=put("mondo.png")[0], regions=put("regioni.png")[0], clouds=put("nuvole.png")[0], lon0=g["lon0"], top=round(g["top"], 5), names=g["regions"], anchors=g["anchors"], towns=g["cities"],
              figures=dict(stemma=fig("stemma.png", 1), bandiera=fig("bandiera.png", 6), citta=fig("citta.png", 7)))
     if os.path.exists(os.path.join(src, "vedute.png")): w["views"] = fig("vedute.png", len(g["regions"]))
-    p = os.path.join(D, "art.json"); J = json.load(open(p)); J["world"] = w; json.dump(J, open(p, "w"), indent=1, ensure_ascii=False)
+    p = os.path.join(D, "art.json"); J = json.load(open(p))
+    old = J.get("world", {})                    # il varco e lo stemma del Robot nero li mette varco.py: restano
+    if "gate" in old: w["gate"] = old["gate"]
+    if "stemma_nero" in old.get("figures", {}): w["figures"]["stemma_nero"] = old["figures"]["stemma_nero"]
+    J["world"] = w; json.dump(J, open(p, "w"), indent=1, ensure_ascii=False)
 main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))

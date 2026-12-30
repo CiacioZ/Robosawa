@@ -1,5 +1,6 @@
 {
 	"adaptations": [
+		"corazza_ablativa",
 		"formazioni_disperse"
 	],
 	"advice_seen": [
@@ -43,30 +44,6 @@
 			[
 				7,
 				1,
-				"porta_blindata",
-				160
-			],
-			[
-				11,
-				3,
-				"torretta",
-				60
-			],
-			[
-				8,
-				3,
-				"torretta",
-				60
-			],
-			[
-				10,
-				3,
-				"porta_blindata",
-				160
-			],
-			[
-				7,
-				3,
 				"porta_blindata",
 				160
 			]
@@ -435,7 +412,10 @@
 		"next_id": 15,
 		"nodes": {
 			"0": {
-				"assigned_staff": [],
+				"assigned_staff": [
+					0,
+					1
+				],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -466,7 +446,9 @@
 				"type": 18
 			},
 			"1": {
-				"assigned_staff": [],
+				"assigned_staff": [
+					2
+				],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -478,7 +460,7 @@
 				"level": 5,
 				"max_hp": 100,
 				"max_level": 5,
-				"polarity": 0,
+				"polarity": 1,
 				"polarity_cooldown": 0,
 				"position_x": 3,
 				"position_y": 0,
@@ -486,10 +468,10 @@
 			},
 			"10": {
 				"assigned_staff": [
-					0,
-					2,
-					3,
-					4
+					6,
+					8,
+					9,
+					11
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -510,7 +492,8 @@
 			},
 			"11": {
 				"assigned_staff": [
-					18
+					15,
+					22
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -531,7 +514,7 @@
 			},
 			"12": {
 				"assigned_staff": [
-					16,
+					19,
 					20
 				],
 				"battery_charge": 0.0,
@@ -566,12 +549,14 @@
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 0,
+				"position_x": 3,
 				"position_y": 3,
 				"type": 17
 			},
 			"14": {
-				"assigned_staff": [],
+				"assigned_staff": [
+					17
+				],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -602,7 +587,9 @@
 				"type": 19
 			},
 			"2": {
-				"assigned_staff": [],
+				"assigned_staff": [
+					3
+				],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -614,7 +601,7 @@
 				"level": 5,
 				"max_hp": 100,
 				"max_level": 5,
-				"polarity": 0,
+				"polarity": 1,
 				"polarity_cooldown": 0,
 				"position_x": 9,
 				"position_y": 1,
@@ -622,9 +609,8 @@
 			},
 			"3": {
 				"assigned_staff": [
-					5,
-					15,
-					21
+					13,
+					18
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -645,8 +631,8 @@
 			},
 			"4": {
 				"assigned_staff": [
-					9,
-					11
+					5,
+					10
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -667,8 +653,8 @@
 			},
 			"5": {
 				"assigned_staff": [
-					6,
-					8
+					4,
+					7
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -689,9 +675,8 @@
 			},
 			"6": {
 				"assigned_staff": [
-					10,
-					17,
-					19
+					12,
+					21
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -712,8 +697,7 @@
 			},
 			"7": {
 				"assigned_staff": [
-					7,
-					1
+					16
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -733,9 +717,7 @@
 				"type": 3
 			},
 			"8": {
-				"assigned_staff": [
-					12
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -754,9 +736,7 @@
 				"type": 4
 			},
 			"9": {
-				"assigned_staff": [
-					13
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -841,89 +821,9 @@
 				0
 			],
 			[
-				12,
 				2,
-				"scala",
-				30,
-				30,
-				0
-			],
-			[
-				12,
 				3,
 				"scala",
-				30,
-				30,
-				0
-			],
-			[
-				11,
-				3,
-				"corridoio",
-				30,
-				30,
-				0
-			],
-			[
-				10,
-				3,
-				"corridoio",
-				30,
-				30,
-				0
-			],
-			[
-				9,
-				3,
-				"corridoio",
-				30,
-				30,
-				0
-			],
-			[
-				8,
-				3,
-				"corridoio",
-				30,
-				30,
-				0
-			],
-			[
-				7,
-				3,
-				"corridoio",
-				30,
-				30,
-				0
-			],
-			[
-				6,
-				3,
-				"corridoio",
-				30,
-				30,
-				0
-			],
-			[
-				5,
-				3,
-				"corridoio",
-				30,
-				30,
-				0
-			],
-			[
-				4,
-				3,
-				"corridoio",
-				30,
-				30,
-				0
-			],
-			[
-				3,
-				3,
-				"corridoio",
 				30,
 				30,
 				0
@@ -1084,7 +984,7 @@
 				20
 			],
 			[
-				1,
+				3,
 				2,
 				1,
 				"canalina",
@@ -1123,8 +1023,7 @@
 			"armi": [
 				"lama_stellare",
 				"attacco_combinato",
-				"salva_missili",
-				"maglio_perforante"
+				"salva_missili"
 			],
 			"colpi": [
 				"Morsa magnetica",
@@ -1145,10 +1044,9 @@
 		},
 		"robot_nero": {
 			"armi": [
-				"attacco_combinato",
 				"lama_stellare",
 				"salva_missili",
-				"maglio_perforante"
+				"attacco_combinato"
 			],
 			"colpi": [
 				"Pugno nero",
@@ -1157,11 +1055,63 @@
 		}
 	},
 	"biomassa": 0,
-	"combat_count": 14,
-	"day_cycle": 1021,
+	"combat_count": 15,
+	"day_cycle": 961,
 	"diverbi": [],
 	"energy_type": 5,
 	"event_log": [
+		{
+			"cycle": 179,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
+		},
+		{
+			"cycle": 179,
+			"text": "⚠ ATTACCO: Medio Oriente! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Proteggi Asia: Panico sotto 30 alla scadenza (180 s)."
+		},
+		{
+			"cycle": 180,
+			"text": "Scramble 🟢 19 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+		},
+		{
+			"cycle": 180,
+			"text": "💥 COLPO FINALE! Vittoria! +100 Leghe, +46 Dati, +90 Fondi, rottame meccanico Lv7, rottame meccanico Lv7, rottame organico Lv7. Robot al 97% (107/110 HP): l'Officina lo sta riparando. 🎖 Farhan Besson migliora in difesa (5). Medio Oriente è salva: Panico −15, +80⚡."
+		},
+		{
+			"cycle": 180,
+			"text": "BLACKOUT! Carico 47 kW su 126: saltano Laboratorio (sovratensione, -10 HP, feriti: Avi Sánchez, Min-seo Baek). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
+		},
+		{
+			"cycle": 181,
+			"text": "🔧 Robot riparato: di nuovo al 100%."
+		},
+		{
+			"cycle": 182,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
+		},
+		{
+			"cycle": 190,
+			"text": "🔬 Tecnologia sbloccata: Sincronia potenziata — Le relazioni crescono il doppio, Stress da combattimento dimezzato"
+		},
+		{
+			"cycle": 193,
+			"text": "Prometti un aumento a Kwame Boateng: tornerà a chiederlo."
+		},
+		{
+			"cycle": 197,
+			"text": "👾 Una trivella aliena punta il piano -2: arriva tra 35 s."
+		},
+		{
+			"cycle": 204,
+			"text": "🔬 Tecnologia sbloccata: Arma a chiamata — Nuovo carico per la navicella di supporto: l'arma gigante, un colpo fortissimo contro il Boss"
+		},
+		{
+			"cycle": 204,
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -2!"
+		},
+		{
+			"cycle": 207,
+			"text": "👾 Incursione respinta: 3 eliminati (+12💾 +9⚙️ dalle loro armi), dalla trivella: rottame meccanico Lv2."
+		},
 		{
 			"cycle": 215,
 			"text": "🇺🇳 Missione ONU compiuta (Proteggi Asia: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame strutturale Lv7."
@@ -1175,32 +1125,24 @@
 			"text": "🔬 Tecnologia sbloccata: Cavi schermati — Corridoi e canaline +50% HP, sovratensioni dimezzate"
 		},
 		{
-			"cycle": 222,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
-		},
-		{
-			"cycle": 225,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
-		},
-		{
 			"cycle": 239,
-			"text": "⚠ ATTACCO: Oceania! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Africa! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 240,
-			"text": "Scramble 🟢 5 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+			"text": "Scramble 🟢 4 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
 		},
 		{
 			"cycle": 240,
-			"text": "💥 COLPO FINALE! Vittoria! +120 Leghe, +52 Dati, +100 Fondi, rottame organico Lv7, rottame meccanico Lv7. Robot al 92% (102/110 HP): serve un'Officina accesa e alimentata per ripararlo. Oceania è salva: Panico −15, +30💰 +30💾."
+			"text": "💥 COLPO FINALE! Vittoria! +106 Leghe, +52 Dati, +100 Fondi, rottame organico Lv7, rottame organico Lv7. Robot al 93% (103/110 HP): serve un'Officina accesa e alimentata per ripararlo. Africa è salva: Panico −15, +40⚡ +20⚙️."
 		},
 		{
 			"cycle": 244,
-			"text": "Scoperto il carattere di Jiro Uchida: Impulsivo"
+			"text": "Scoperto il carattere di Otávio Teixeira: Impulsivo"
 		},
 		{
 			"cycle": 247,
-			"text": "Scoperto il carattere di Jiro Uchida: Prudente"
+			"text": "Scoperto il carattere di Otávio Teixeira: Cooperativo"
 		},
 		{
 			"cycle": 254,
@@ -1224,7 +1166,7 @@
 		},
 		{
 			"cycle": 275,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
+			"text": "🇺🇳 Nuova missione del Consiglio ONU: Proteggi Europa: Panico sotto 30 alla scadenza (180 s)."
 		},
 		{
 			"cycle": 279,
@@ -1240,43 +1182,31 @@
 		},
 		{
 			"cycle": 299,
-			"text": "⚠ ATTACCO: Africa! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Giappone! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 300,
-			"text": "Scramble 🟢 15 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+			"text": "Scramble 🟢 19 s (Verde): iniziativa! Al primo turno i nemici non rispondono. La navicella di supporto arriva 3 s dopo."
 		},
 		{
 			"cycle": 300,
-			"text": "💥 COLPO FINALE! Vittoria! +126 Leghe, +58 Dati, +110 Fondi, rottame meccanico Lv9, rottame meccanico Lv9, rottame strutturale Lv9. Robot al 86% (95/110 HP): l'Officina lo sta riparando. Africa è salva: Panico −15, +40⚡ +20⚙️."
+			"text": "💥 COLPO FINALE! Vittoria! +134 Leghe, +58 Dati, +110 Fondi, rottame meccanico Lv9, rottame meccanico Lv9, rottame strutturale Lv9. Robot al 80% (88/110 HP): l'Officina lo sta riparando. 🎖 Otávio Teixeira migliora in tecnica (2). Giappone è salva: Panico −15, +60💾."
 		},
 		{
-			"cycle": 303,
+			"cycle": 304,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 306,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
 		},
 		{
 			"cycle": 308,
 			"text": "🔬 Tecnologia sbloccata: Ascensori — Sblocca gli ascensori: collegamenti rapidi tra i piani"
 		},
 		{
-			"cycle": 309,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
-		},
-		{
-			"cycle": 310,
+			"cycle": 311,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 311,
-			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame organico Lv8."
-		},
-		{
-			"cycle": 316,
-			"text": "Prometti un aumento a Walid Thompson: tornerà a chiederlo."
+			"text": "🇺🇳 Missione ONU compiuta (Proteggi Europa: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame strutturale Lv8."
 		},
 		{
 			"cycle": 317,
@@ -1287,6 +1217,10 @@
 			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
 		},
 		{
+			"cycle": 325,
+			"text": "🔬 Tecnologia sbloccata: Automazione — +15% di produzione in tutte le stanze"
+		},
+		{
 			"cycle": 327,
 			"text": "📚 Farhan Besson migliora in difesa (6)"
 		},
@@ -1295,28 +1229,32 @@
 			"text": "🩹 Jarrah Faleolo è troppo ferito e si ritira."
 		},
 		{
-			"cycle": 334,
-			"text": "💥 Gli intrusi hanno preso 158💾 e scappano: fermali prima che escano!"
+			"cycle": 328,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
 		},
 		{
-			"cycle": 335,
-			"text": "👾 Incursione finita: 3 eliminati (+12💾 +9⚙️ dalle loro armi), 1 fuggito, rubati 158💾."
+			"cycle": 330,
+			"text": "👾 Incursione respinta: 5 eliminati (+20💾 +15⚙️ dalle loro armi), dalla trivella: rottame organico Lv5."
+		},
+		{
+			"cycle": 331,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
+		},
+		{
+			"cycle": 336,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
+		},
+		{
+			"cycle": 339,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
 		},
 		{
 			"cycle": 351,
 			"text": "📚 Wanjiru Ndlovu migliora in riparazione (3)"
 		},
 		{
-			"cycle": 352,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
-		},
-		{
-			"cycle": 355,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
-		},
-		{
 			"cycle": 359,
-			"text": "⚠ ATTACCO: Asia e Nord America! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
+			"text": "⚠ ATTACCO: Giappone! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 360,
@@ -1324,7 +1262,7 @@
 		},
 		{
 			"cycle": 360,
-			"text": "💥 COLPO FINALE! Vittoria! +100 Leghe, +58 Dati, +110 Fondi, rottame organico Lv8, rottame meccanico Lv8. Robot al 87% (96/110 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Farhan Besson migliora in difesa (7); 🎖 Jiro Uchida migliora in attacco (3). Asia è salva: Panico −15, +40⚙️ +20💾 ×2. Nord America è stata abbandonata: Panico +25."
+			"text": "💥 COLPO FINALE! Vittoria! +126 Leghe, +58 Dati, +110 Fondi, rottame meccanico Lv9, rottame meccanico Lv9, rottame strutturale Lv9. Robot al 90% (99/110 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Farhan Besson migliora in difesa (7). Giappone è salva: Panico −15, +60💾."
 		},
 		{
 			"cycle": 363,
@@ -1332,15 +1270,23 @@
 		},
 		{
 			"cycle": 364,
-			"text": "Scoperto il carattere di Torsten Richter: Impulsivo"
+			"text": "Scoperto il carattere di Rupert Gallagher: Aggressivo"
 		},
 		{
 			"cycle": 367,
-			"text": "Scoperto il carattere di Torsten Richter: Cooperativo"
+			"text": "Scoperto il carattere di Rupert Gallagher: Impulsivo"
+		},
+		{
+			"cycle": 367,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
+		},
+		{
+			"cycle": 370,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
 		},
 		{
 			"cycle": 371,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Proteggi Asia: Panico sotto 30 alla scadenza (180 s)."
+			"text": "🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
 		},
 		{
 			"cycle": 374,
@@ -1351,32 +1297,16 @@
 			"text": "📚 Shinji Nishimura migliora in meccanica (4)"
 		},
 		{
-			"cycle": 379,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
-		},
-		{
-			"cycle": 382,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
-		},
-		{
-			"cycle": 386,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
-		},
-		{
-			"cycle": 389,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
-		},
-		{
 			"cycle": 399,
 			"text": "📚 Kira Okada migliora in creativita (3)"
 		},
 		{
-			"cycle": 402,
+			"cycle": 400,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 407,
-			"text": "🇺🇳 Missione ONU compiuta (Proteggi Asia: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame strutturale Lv9."
+			"cycle": 409,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
 		},
 		{
 			"cycle": 411,
@@ -1384,31 +1314,43 @@
 		},
 		{
 			"cycle": 411,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
+			"text": "Scoperto il carattere di Grace Boudreaux: Solitario"
 		},
 		{
-			"cycle": 414,
+			"cycle": 412,
 			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
 		},
 		{
-			"cycle": 418,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
+			"cycle": 413,
+			"text": "Scoperto il carattere di Gang Srisai: Impulsivo"
+		},
+		{
+			"cycle": 414,
+			"text": "Scoperto il carattere di Grace Boudreaux: Cooperativo"
+		},
+		{
+			"cycle": 416,
+			"text": "Scoperto il carattere di Gang Srisai: Solitario"
+		},
+		{
+			"cycle": 416,
+			"text": "BLACKOUT! Carico 67 kW su 144: saltano Fonderia (sovratensione, -10 HP, feriti: Izumi Watanabe, Maryam Walker). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
 		},
 		{
 			"cycle": 419,
-			"text": "⚠ ATTACCO: Giappone! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Sud America e Asia! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
 		},
 		{
 			"cycle": 420,
-			"text": "Scramble 🟢 19 s (Verde): iniziativa! Al primo turno i nemici non rispondono. La navicella di supporto arriva 3 s dopo."
+			"text": "Prometti un aumento a Walid Thompson: tornerà a chiederlo."
 		},
 		{
 			"cycle": 420,
-			"text": "💥 COLPO FINALE! Vittoria! +110 Leghe, +64 Dati, +120 Fondi, rottame strutturale Lv9, rottame strutturale Lv9. Robot al 78% (86/110 HP): l'Officina lo sta riparando. Giappone è salva: Panico −15, +60💾."
+			"text": "Scramble 🟢 19 s (Verde): iniziativa! Al primo turno i nemici non rispondono. La navicella di supporto arriva 17 s dopo."
 		},
 		{
-			"cycle": 421,
-			"text": "🔬 Tecnologia sbloccata: Automazione — +15% di produzione in tutte le stanze"
+			"cycle": 420,
+			"text": "Vittoria! +110 Leghe, +64 Dati, +120 Fondi, rottame meccanico Lv9, rottame meccanico Lv9. Robot al 85% (94/110 HP): l'Officina lo sta riparando. 🎖 Otávio Teixeira migliora in tecnica (3). Sud America è salva: Panico −15, +60⚡ ×2. Asia è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame organico Lv10."
 		},
 		{
 			"cycle": 423,
@@ -1416,103 +1358,79 @@
 		},
 		{
 			"cycle": 423,
-			"text": "Scoperto il carattere di Zhen Wu: Impulsivo"
-		},
-		{
-			"cycle": 423,
-			"text": "Prometti un aumento a Jiro Uchida: tornerà a chiederlo."
-		},
-		{
-			"cycle": 424,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
-			"cycle": 424,
-			"text": "BLACKOUT! Carico 67 kW su 144: saltano Fonderia (sovratensione, -10 HP, feriti: Ivo Bianchi, Somchai Tran). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
-		},
-		{
-			"cycle": 425,
-			"text": "Scoperto il carattere di Rashid Demir: Solitario"
-		},
-		{
-			"cycle": 426,
-			"text": "Scoperto il carattere di Zhen Wu: Aggressivo"
-		},
-		{
-			"cycle": 428,
-			"text": "Scoperto il carattere di Rashid Demir: Cooperativo"
-		},
-		{
-			"cycle": 446,
+			"cycle": 436,
 			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
+		},
+		{
+			"cycle": 439,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
 		},
 		{
 			"cycle": 448,
 			"text": "📚 Shinji Nishimura migliora in precisione (4)"
 		},
 		{
-			"cycle": 449,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
+			"cycle": 450,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 451,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+			"cycle": 452,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
+		},
+		{
+			"cycle": 455,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
 		},
 		{
 			"cycle": 459,
 			"text": "📚 Somchai Tran migliora in riparazione (5); Bo Fu migliora in meccanica (5)"
 		},
 		{
-			"cycle": 467,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
-		},
-		{
 			"cycle": 471,
 			"text": "📚 Kira Okada migliora in concentrazione (3)"
 		},
 		{
-			"cycle": 474,
+			"cycle": 476,
 			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
 		},
 		{
-			"cycle": 477,
+			"cycle": 479,
 			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
 		},
 		{
 			"cycle": 479,
-			"text": "⚠ ATTACCO: Giappone e Africa! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
+			"text": "⚠ ATTACCO: Europa e Giappone! Hai 90 s per lanciare il Robot (puoi difenderne una sola). 🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
 		},
 		{
 			"cycle": 480,
-			"text": "Scramble 🟢 4 s (Verde): iniziativa! Al primo turno i nemici non rispondono. La navicella di supporto arriva 4 s dopo."
+			"text": "Scramble 🟢 5 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
 		},
 		{
 			"cycle": 480,
-			"text": "Vittoria! +120 Leghe, +70 Dati, +130 Fondi, rottame strutturale Lv10, rottame strutturale Lv10. Robot al 70% (78/110 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Jiro Uchida migliora in attacco (4). Giappone è salva: Panico −15, +60💾 ×2. Africa è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame meccanico Lv11."
+			"text": "Vittoria! +120 Leghe, +70 Dati, +130 Fondi, rottame organico Lv10, rottame organico Lv10. Robot al 56% (62/110 HP): serve un'Officina accesa e alimentata per ripararlo. Europa è salva: Panico −15, +60⚙️ ×2. Giappone è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame meccanico Lv11."
 		},
 		{
-			"cycle": 485,
-			"text": "Prometti un aumento a Torsten Richter: tornerà a chiederlo."
-		},
-		{
-			"cycle": 489,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
-		},
-		{
-			"cycle": 492,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
+			"cycle": 484,
+			"text": "Prometti un aumento a Rupert Gallagher: tornerà a chiederlo."
 		},
 		{
 			"cycle": 496,
 			"text": "📚 Wanjiru Ndlovu migliora in riparazione (4)"
 		},
 		{
-			"cycle": 496,
+			"cycle": 497,
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
+		},
+		{
+			"cycle": 498,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
-			"cycle": 497,
-			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
+			"cycle": 504,
+			"text": "🚀 Caricatore pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 504,
@@ -1520,31 +1438,39 @@
 		},
 		{
 			"cycle": 507,
-			"text": "👾 Incursione respinta: 3 eliminati (+12💾 +9⚙️ dalle loro armi), dalla trivella: rottame meccanico Lv8."
+			"text": "🩹 Jarrah Faleolo è troppo ferito e si ritira."
 		},
 		{
 			"cycle": 508,
 			"text": "📚 Min-seo Baek migliora in creativita (6)"
 		},
 		{
-			"cycle": 521,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+			"cycle": 511,
+			"text": "👾 Incursione respinta: 4 eliminati (+16💾 +12⚙️ dalle loro armi), dalla trivella: rottame organico Lv8."
 		},
 		{
-			"cycle": 526,
-			"text": "🚀 Caricatore pronto: l'Officina l'ha caricato sulla navicella di supporto."
+			"cycle": 512,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
+		},
+		{
+			"cycle": 515,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
+		},
+		{
+			"cycle": 520,
+			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 539,
-			"text": "⚠ ATTACCO: Medio Oriente! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
+			"text": "⚠ ATTACCO: Asia e Giappone! Hai 90 s per lanciare il Robot (puoi difenderne una sola). 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
 		},
 		{
 			"cycle": 540,
-			"text": "Scramble 🟢 19 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+			"text": "Scramble 🟢 19 s (Verde): iniziativa! Al primo turno i nemici non rispondono. La navicella di supporto arriva 3 s dopo."
 		},
 		{
 			"cycle": 540,
-			"text": "💥 COLPO FINALE! Vittoria! +211 Leghe, +76 Dati, +140 Fondi, rottame meccanico Lv12, rottame meccanico Lv12, rottame strutturale Lv12. Robot al 72% (80/110 HP): l'Officina lo sta riparando. Medio Oriente è salva: Panico −15, +80⚡. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame meccanico Lv11."
+			"text": "💥 COLPO FINALE! Vittoria! +130 Leghe, +76 Dati, +140 Fondi, rottame strutturale Lv11, rottame organico Lv11. Robot al 70% (78/110 HP): l'Officina lo sta riparando. Giappone è salva: Panico −15, +60💾 ×2. Asia è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame strutturale Lv11."
 		},
 		{
 			"cycle": 544,
@@ -1555,10 +1481,6 @@
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
-			"cycle": 546,
-			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
 			"cycle": 555,
 			"text": "📚 Somchai Tran migliora in resistenza (5)"
 		},
@@ -1567,20 +1489,40 @@
 			"text": "📚 Bo Fu migliora in meccanica (6)"
 		},
 		{
-			"cycle": 577,
+			"cycle": 569,
 			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
 		},
 		{
-			"cycle": 580,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
+			"cycle": 570,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 572,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
+		},
+		{
+			"cycle": 575,
+			"text": "🚀 Caricatore pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 589,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
+		},
+		{
+			"cycle": 590,
+			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 591,
 			"text": "📚 Wanjiru Ndlovu migliora in efficienza (4)"
 		},
 		{
+			"cycle": 592,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
+		},
+		{
 			"cycle": 599,
-			"text": "⚠ ATTACCO: Asia e Giappone! Hai 90 s per lanciare il Robot (puoi difenderne una sola). 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
+			"text": "⚠ ATTACCO: Oceania e Medio Oriente! Hai 90 s per lanciare il Robot (puoi difenderne una sola). 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
 		},
 		{
 			"cycle": 600,
@@ -1588,39 +1530,43 @@
 		},
 		{
 			"cycle": 600,
-			"text": "💥 COLPO FINALE! Vittoria! +130 Leghe, +76 Dati, +140 Fondi, rottame strutturale Lv11, rottame organico Lv11. Robot al 78% (86/110 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Farhan Besson migliora in difesa (8). Asia è salva: Panico −15, +40⚙️ +20💾 ×2. Giappone è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame organico Lv12."
+			"text": "💥 COLPO FINALE! Vittoria! +205 Leghe, +76 Dati, +140 Fondi, rottame meccanico Lv12, rottame meccanico Lv12, rottame meccanico Lv12. Robot al 93% (103/110 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Farhan Besson migliora in difesa (8). Oceania è salva: Panico −15, +30💰 +30💾 ×2. Medio Oriente è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame organico Lv12."
+		},
+		{
+			"cycle": 601,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
+		},
+		{
+			"cycle": 603,
+			"text": "Scoperto il carattere di Tesfaye Abebe: Cooperativo"
 		},
 		{
 			"cycle": 604,
 			"text": "📚 Kwame Boateng migliora in empatia (5)"
 		},
 		{
-			"cycle": 605,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
-		},
-		{
-			"cycle": 608,
+			"cycle": 604,
 			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
 		},
 		{
-			"cycle": 615,
+			"cycle": 606,
+			"text": "Scoperto il carattere di Tesfaye Abebe: Impulsivo"
+		},
+		{
+			"cycle": 613,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
-			"cycle": 617,
-			"text": "👾 Una trivella aliena punta il piano -2: arriva tra 35 s."
+			"cycle": 616,
+			"text": "Prometti un aumento a Grace Boudreaux: tornerà a chiederlo."
 		},
 		{
-			"cycle": 624,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -2!"
+			"cycle": 638,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 627,
-			"text": "🩹 Jarrah Faleolo è troppo ferito e si ritira."
-		},
-		{
-			"cycle": 628,
-			"text": "👾 Incursione respinta: 7 eliminati (+28💾 +21⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv11."
+			"cycle": 638,
+			"text": "La mediazione funziona: Walid Thompson e Tesfaye Abebe fanno pace."
 		},
 		{
 			"cycle": 639,
@@ -1628,23 +1574,7 @@
 		},
 		{
 			"cycle": 640,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 640,
 			"text": "📚 Shinji Nishimura migliora in precisione (5)"
-		},
-		{
-			"cycle": 641,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
-		},
-		{
-			"cycle": 644,
-			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 644,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
 		},
 		{
 			"cycle": 652,
@@ -1652,7 +1582,7 @@
 		},
 		{
 			"cycle": 659,
-			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Proteggi Sud America: Panico sotto 30 alla scadenza (180 s)."
+			"text": "⚠ ATTACCO: Oceania! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
 		},
 		{
 			"cycle": 660,
@@ -1660,7 +1590,7 @@
 		},
 		{
 			"cycle": 660,
-			"text": "Sconfitta! Recuperate 59 Leghe dai rottami. Robot al 80% (88/110 HP): l'Officina lo sta riparando. Nord America non è stata difesa: Panico +15."
+			"text": "Sconfitta! Recuperate 56 Leghe dai rottami. Robot al 80% (88/110 HP): l'Officina lo sta riparando. Oceania non è stata difesa: Panico +15. 🇺🇳 Missione ONU fallita (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): Panico +15 in Africa."
 		},
 		{
 			"cycle": 663,
@@ -1675,12 +1605,36 @@
 			"text": "📚 Bo Fu migliora in precisione (6)"
 		},
 		{
+			"cycle": 677,
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
+		},
+		{
+			"cycle": 684,
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
+		},
+		{
+			"cycle": 687,
+			"text": "🩹 Jarrah Faleolo è troppo ferito e si ritira."
+		},
+		{
+			"cycle": 689,
+			"text": "🩹 Rupert Gallagher è troppo ferito e si ritira."
+		},
+		{
 			"cycle": 695,
-			"text": "🇺🇳 Missione ONU compiuta (Proteggi Sud America: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame strutturale Lv12."
+			"text": "💥 Gli intrusi hanno preso 364💾 e scappano: fermali prima che escano!"
+		},
+		{
+			"cycle": 699,
+			"text": "👾 Incursione finita: 1 eliminato (+4💾 +3⚙️ dalle loro armi), 3 fuggiti, rubati 364💾."
+		},
+		{
+			"cycle": 712,
+			"text": "La mediazione funziona: Walid Thompson e Tesfaye Abebe fanno pace."
 		},
 		{
 			"cycle": 719,
-			"text": "⚠ ATTACCO: Giappone! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Asia! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
 		},
 		{
 			"cycle": 720,
@@ -1688,7 +1642,7 @@
 		},
 		{
 			"cycle": 720,
-			"text": "Sconfitta! Recuperate 53 Leghe dai rottami. Robot al 80% (88/110 HP): serve un'Officina accesa e alimentata per ripararlo. 🚀 Navicella di supporto abbattuta, persi: Piastre di ricambio, Arma a Chiamata, Caricatore, Refrigerante, braccia e gambe del Modulare. Jiro Uchida è in salvo. Giappone non è stata difesa: Panico +15."
+			"text": "💥 COLPO FINALE! Vittoria! +140 Leghe, +82 Dati, +150 Fondi, rottame meccanico Lv12, rottame organico Lv12. Robot al 85% (94/110 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Otávio Teixeira migliora in attacco (4). Asia è salva: Panico −15, +40⚙️ +20💾. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame meccanico Lv12."
 		},
 		{
 			"cycle": 723,
@@ -1696,67 +1650,43 @@
 		},
 		{
 			"cycle": 725,
-			"text": "Scoperto il carattere di Iracema Pereira: Solitario"
+			"text": "Scoperto il carattere di Sven Adeyemi: Solitario"
 		},
 		{
 			"cycle": 728,
-			"text": "Scoperto il carattere di Iracema Pereira: Cooperativo"
+			"text": "Scoperto il carattere di Sven Adeyemi: Cooperativo"
+		},
+		{
+			"cycle": 734,
+			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
 			"cycle": 735,
 			"text": "📚 Kira Okada migliora in analisi (5)"
 		},
 		{
-			"cycle": 735,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 737,
-			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
-		},
-		{
-			"cycle": 742,
-			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 744,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
-		},
-		{
-			"cycle": 747,
-			"text": "💥 Distrutta una torretta al piano -3: la ripara un Manutentore."
+			"cycle": 746,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
 		},
 		{
 			"cycle": 748,
 			"text": "📚 Walid Thompson migliora in concentrazione (4)"
 		},
 		{
-			"cycle": 748,
-			"text": "👾 Incursione respinta: 6 eliminati (+24💾 +18⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv12."
+			"cycle": 749,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
 		},
 		{
-			"cycle": 755,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
+			"cycle": 759,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 759,
 			"text": "📚 Shinji Nishimura migliora in meccanica (6)"
 		},
 		{
-			"cycle": 759,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
-		},
-		{
 			"cycle": 760,
 			"text": "📚 Wanjiru Ndlovu migliora in riparazione (5)"
-		},
-		{
-			"cycle": 762,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
-		},
-		{
-			"cycle": 766,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 771,
@@ -1764,39 +1694,39 @@
 		},
 		{
 			"cycle": 779,
-			"text": "⚠ ATTACCO: Nord America e Asia! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
+			"text": "⚠ ATTACCO: Medio Oriente e Sud America! Hai 90 s per lanciare il Robot (puoi difenderne una sola). 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
 		},
 		{
 			"cycle": 780,
-			"text": "Scramble 🟢 19 s (Verde): iniziativa! Al primo turno i nemici non rispondono. La navicella di supporto arriva 17 s dopo."
+			"text": "Scramble 🟢 19 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
 		},
 		{
 			"cycle": 780,
-			"text": "Vittoria! +140 Leghe, +82 Dati, +150 Fondi, rottame strutturale Lv12, rottame meccanico Lv12. Robot al 70% (78/110 HP): l'Officina lo sta riparando. 🎖 Jiro Uchida migliora in attacco (5). Nord America è salva: Panico −15, +60💰 ×2. Asia è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame organico Lv12."
+			"text": "💥 COLPO FINALE! Vittoria! +140 Leghe, +82 Dati, +150 Fondi, rottame strutturale Lv12, rottame meccanico Lv12. Robot al 63% (70/110 HP): l'Officina lo sta riparando. Medio Oriente è salva: Panico −15, +80⚡ ×2. Sud America è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame strutturale Lv13."
 		},
 		{
-			"cycle": 782,
-			"text": "Prometti un aumento a Zhen Wu: tornerà a chiederlo."
-		},
-		{
-			"cycle": 784,
+			"cycle": 785,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
+			"cycle": 786,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
+		},
+		{
+			"cycle": 789,
+			"text": "La mediazione funziona: Walid Thompson e Tesfaye Abebe fanno pace."
+		},
+		{
+			"cycle": 789,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
+		},
+		{
 			"cycle": 795,
-			"text": "📚 Rashid Demir migliora in creativita (3)"
+			"text": "📚 Rupert Gallagher migliora in vigilanza (3)"
 		},
 		{
-			"cycle": 809,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 812,
-			"text": "🚀 Caricatore pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 815,
-			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
+			"cycle": 830,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
 		},
 		{
 			"cycle": 831,
@@ -1804,19 +1734,19 @@
 		},
 		{
 			"cycle": 833,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
-		},
-		{
-			"cycle": 836,
 			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
 		},
 		{
 			"cycle": 839,
-			"text": "⚠ ATTACCO: Sud America! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
+			"text": "⚠ ATTACCO: Medio Oriente e Oceania! Hai 90 s per lanciare il Robot (puoi difenderne una sola). 🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
 		},
 		{
 			"cycle": 840,
-			"text": "Dr. Viktor Sarkan salva Sud America con Vesper Victor: la città è al sicuro, ma la Gloria è sua (35)."
+			"text": "Scramble 🟢 5 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+		},
+		{
+			"cycle": 840,
+			"text": "💥 COLPO FINALE! Vittoria! +150 Leghe, +88 Dati, +160 Fondi, rottame strutturale Lv13, rottame meccanico Lv13. Robot al 41% (46/110 HP): serve un'Officina accesa e alimentata per ripararlo. Medio Oriente è salva: Panico −15, +80⚡ ×2. Oceania è stata abbandonata: Panico +25."
 		},
 		{
 			"cycle": 844,
@@ -1831,52 +1761,80 @@
 			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
 		},
 		{
+			"cycle": 860,
+			"text": "🔧 Robot riparato: di nuovo al 100%."
+		},
+		{
 			"cycle": 864,
 			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
 		},
 		{
 			"cycle": 867,
-			"text": "👾 Incursione respinta: 7 eliminati (+28💾 +21⚙️ dalle loro armi), dalla trivella: rottame organico Lv12."
+			"text": "🩹 Jarrah Faleolo è troppo ferito e si ritira."
 		},
 		{
 			"cycle": 868,
-			"text": "📚 Rashid Demir migliora in creativita (4)"
+			"text": "📚 Rupert Gallagher migliora in vigilanza (4); Tesfaye Abebe migliora in concentrazione (6)"
+		},
+		{
+			"cycle": 870,
+			"text": "👾 Incursione respinta: 6 eliminati (+24💾 +18⚙️ dalle loro armi), dalla trivella: rottame organico Lv13."
 		},
 		{
 			"cycle": 875,
-			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame meccanico Lv12."
+			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame organico Lv13."
 		},
 		{
-			"cycle": 881,
+			"cycle": 880,
+			"text": "La mediazione funziona: Walid Thompson e Tesfaye Abebe fanno pace."
+		},
+		{
+			"cycle": 893,
 			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
 		},
 		{
-			"cycle": 884,
+			"cycle": 896,
 			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
 		},
 		{
 			"cycle": 899,
-			"text": "⚠ ATTACCO: Medio Oriente! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Oceania! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 900,
-			"text": "Scramble 🟢 19 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+			"text": "Scramble 🟢 19 s (Verde): iniziativa! Al primo turno i nemici non rispondono. La navicella di supporto arriva 17 s dopo."
 		},
 		{
 			"cycle": 900,
-			"text": "💥 COLPO FINALE! Vittoria! +206 Leghe, +82 Dati, +150 Fondi, rottame meccanico Lv13, rottame meccanico Lv13, rottame strutturale Lv13. Robot al 70% (77/110 HP): l'Officina lo sta riparando. Medio Oriente è salva: Panico −15, +80⚡."
+			"text": "💥 COLPO FINALE! Vittoria! +150 Leghe, +88 Dati, +160 Fondi, rottame strutturale Lv13, rottame meccanico Lv13. Robot al 78% (86/110 HP): l'Officina lo sta riparando. Oceania è salva: Panico −15, +30💰 +30💾."
 		},
 		{
-			"cycle": 905,
+			"cycle": 903,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
+		},
+		{
+			"cycle": 914,
+			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
+		},
+		{
+			"cycle": 917,
+			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 2) si è invertito: controlla le coppie N–S."
 		},
 		{
 			"cycle": 927,
 			"text": "📚 Kira Okada migliora in concentrazione (5)"
 		},
 		{
+			"cycle": 928,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 932,
+			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
 			"cycle": 935,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
+			"text": "🇺🇳 Nuova missione del Consiglio ONU: Proteggi Nord America: Panico sotto 30 alla scadenza (180 s)."
 		},
 		{
 			"cycle": 940,
@@ -1887,16 +1845,8 @@
 			"text": "📚 Wanjiru Ndlovu migliora in resistenza (5)"
 		},
 		{
-			"cycle": 954,
-			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
-		},
-		{
-			"cycle": 957,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
-		},
-		{
 			"cycle": 959,
-			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Giappone! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 960,
@@ -1904,75 +1854,23 @@
 		},
 		{
 			"cycle": 960,
-			"text": "Vittoria! +150 Leghe, +88 Dati, +160 Fondi, rottame meccanico Lv13, rottame strutturale Lv13. Robot al 85% (94/110 HP): serve un'Officina accesa e alimentata per ripararlo. Nord America è salva: Panico −15, +60💰. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame organico Lv13."
+			"text": "💥 COLPO FINALE! Vittoria! +229 Leghe, +94 Dati, +170 Fondi, rottame meccanico Lv15, rottame meccanico Lv15, rottame organico Lv15. Robot al 51% (57/110 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Farhan Besson migliora in difesa (9). Giappone è salva: Panico −15, +60💾."
 		},
 		{
-			"cycle": 964,
-			"text": "📚 Rashid Demir migliora in analisi (5)"
-		},
-		{
-			"cycle": 974,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 974,
+			"cycle": 960,
 			"text": "🧲 Tempesta magnetica in arrivo tra 15 s: un Generatore invertirà il polo."
-		},
-		{
-			"cycle": 975,
-			"text": "📚 Shinji Nishimura migliora in resistenza (6)"
-		},
-		{
-			"cycle": 977,
-			"text": "🧲 TEMPESTA MAGNETICA! Il polo di Generatore (ID 1) si è invertito: controlla le coppie N–S."
-		},
-		{
-			"cycle": 977,
-			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
-		},
-		{
-			"cycle": 984,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
-		},
-		{
-			"cycle": 985,
-			"text": "💥 Distrutta una torretta al piano -3: la ripara un Manutentore."
-		},
-		{
-			"cycle": 988,
-			"text": "🩹 Jarrah Faleolo è troppo ferito e si ritira."
-		},
-		{
-			"cycle": 988,
-			"text": "👾 Incursione respinta: 3 eliminati (+12💾 +9⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv13."
-		},
-		{
-			"cycle": 999,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 1019,
-			"text": "⚠ ATTACCO: Medio Oriente! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Proteggi Asia: Panico sotto 30 alla scadenza (180 s)."
-		},
-		{
-			"cycle": 1020,
-			"text": "Scramble 🟢 19 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
-		},
-		{
-			"cycle": 1020,
-			"text": "💥 COLPO FINALE! Vittoria! +213 Leghe, +88 Dati, +160 Fondi, rottame meccanico Lv13, rottame meccanico Lv13. Robot al 30% (34/110 HP): l'Officina lo sta riparando. 🎖 Farhan Besson migliora in difesa (9). Medio Oriente è salva: Panico −15, +80⚡."
 		}
 	],
 	"gravity_cycles": 0,
 	"hangar_priority": false,
 	"meta": {
-		"saved_at": 1798615208
+		"saved_at": 1798626184
 	},
 	"next_enemy": {
 		"ability": "",
-		"family": "rigeneranti",
+		"family": "corazzati",
 		"level": 14,
-		"name": "Rigeneranti",
+		"name": "Corazzati",
 		"nemesis": false
 	},
 	"professor_name": "Prova Atto III",
@@ -1984,6 +1882,7 @@
 		"first": false,
 		"general": {},
 		"mount": 0,
+		"raids": 0,
 		"stock": 0,
 		"study": 0,
 		"work": 0
@@ -2001,12 +1900,13 @@
 		"0_16": 50,
 		"0_17": 100,
 		"0_18": 60,
-		"0_19": 60,
+		"0_19": 50,
 		"0_2": 100,
-		"0_20": 50,
-		"0_21": 50,
+		"0_20": 60,
+		"0_21": 60,
+		"0_22": 50,
 		"0_3": 40,
-		"0_4": 100,
+		"0_4": 98,
 		"0_5": 60,
 		"0_6": 60,
 		"0_7": 50,
@@ -2022,61 +1922,71 @@
 		"10_18": 60,
 		"10_19": 60,
 		"10_20": 60,
-		"10_21": 60,
+		"10_21": 40,
+		"10_22": 60,
 		"11_12": 100,
 		"11_13": 84,
 		"11_14": 50,
 		"11_15": 60,
 		"11_16": 66,
 		"11_17": 40,
-		"11_18": 40,
-		"11_19": 40,
-		"11_20": 58,
+		"11_18": 68,
+		"11_19": 50,
+		"11_20": 40,
 		"11_21": 50,
+		"11_22": 50,
 		"12_13": 86,
 		"12_14": 40,
 		"12_15": 50,
 		"12_16": 60,
 		"12_17": 50,
-		"12_18": 50,
+		"12_18": 60,
 		"12_19": 60,
 		"12_20": 60,
-		"12_21": 60,
+		"12_21": 40,
+		"12_22": 60,
 		"13_14": 40,
 		"13_15": 50,
 		"13_16": 68,
-		"13_17": 50,
-		"13_18": 60,
-		"13_19": 50,
+		"13_17": 60,
+		"13_18": 50,
+		"13_19": 60,
 		"13_20": 60,
-		"13_21": 60,
+		"13_21": 40,
+		"13_22": 60,
 		"14_15": 50,
 		"14_16": 40,
 		"14_17": 60,
 		"14_18": 60,
-		"14_19": 60,
-		"14_20": 40,
-		"14_21": 40,
+		"14_19": 40,
+		"14_20": 60,
+		"14_21": 60,
+		"14_22": 40,
 		"15_16": 50,
 		"15_17": 40,
-		"15_18": 40,
-		"15_19": 40,
-		"15_20": 50,
-		"15_21": 100,
-		"16_17": 50,
-		"16_18": 60,
-		"16_19": 52,
-		"16_20": 100,
-		"16_21": 60,
+		"15_18": 52,
+		"15_19": 50,
+		"15_20": 40,
+		"15_21": 50,
+		"15_22": 100,
+		"16_17": 60,
+		"16_18": 88,
+		"16_19": 60,
+		"16_20": 60,
+		"16_21": 27,
+		"16_22": 60,
 		"17_18": 60,
 		"17_19": 60,
-		"17_20": 50,
-		"17_21": 50,
-		"18_19": 60,
+		"17_20": 60,
+		"17_21": 60,
+		"17_22": 60,
+		"18_19": 50,
 		"18_20": 60,
-		"18_21": 60,
-		"19_20": 50,
-		"19_21": 50,
+		"18_21": 78,
+		"18_22": 50,
+		"19_20": 100,
+		"19_21": 40,
+		"19_22": 60,
 		"1_10": 40,
 		"1_11": 50,
 		"1_12": 40,
@@ -2084,12 +1994,13 @@
 		"1_14": 60,
 		"1_15": 50,
 		"1_16": 40,
-		"1_17": 50,
-		"1_18": 60,
-		"1_19": 50,
+		"1_17": 60,
+		"1_18": 50,
+		"1_19": 40,
 		"1_2": 100,
-		"1_20": 40,
-		"1_21": 40,
+		"1_20": 60,
+		"1_21": 60,
+		"1_22": 40,
 		"1_3": 100,
 		"1_4": 100,
 		"1_5": 50,
@@ -2097,7 +2008,9 @@
 		"1_7": 60,
 		"1_8": 60,
 		"1_9": 50,
-		"20_21": 60,
+		"20_21": 62,
+		"20_22": 60,
+		"21_22": 40,
 		"2_10": 50,
 		"2_11": 50,
 		"2_12": 50,
@@ -2106,10 +2019,11 @@
 		"2_15": 60,
 		"2_16": 60,
 		"2_17": 60,
-		"2_18": 60,
-		"2_19": 50,
-		"2_20": 60,
+		"2_18": 40,
+		"2_19": 60,
+		"2_20": 50,
 		"2_21": 60,
+		"2_22": 60,
 		"2_3": 100,
 		"2_4": 100,
 		"2_5": 60,
@@ -2125,12 +2039,13 @@
 		"3_15": 60,
 		"3_16": 50,
 		"3_17": 40,
-		"3_18": 40,
-		"3_19": 40,
-		"3_20": 50,
-		"3_21": 50,
+		"3_18": 60,
+		"3_19": 50,
+		"3_20": 40,
+		"3_21": 60,
+		"3_22": 50,
 		"3_4": 100,
-		"3_5": 66,
+		"3_5": 60,
 		"3_6": 60,
 		"3_7": 60,
 		"3_8": 50,
@@ -2143,11 +2058,12 @@
 		"4_15": 60,
 		"4_16": 50,
 		"4_17": 60,
-		"4_18": 60,
-		"4_19": 60,
-		"4_20": 50,
-		"4_21": 50,
-		"4_5": 66,
+		"4_18": 40,
+		"4_19": 50,
+		"4_20": 60,
+		"4_21": 60,
+		"4_22": 50,
+		"4_5": 60,
 		"4_6": 40,
 		"4_7": 100,
 		"4_8": 51,
@@ -2160,10 +2076,11 @@
 		"5_15": 60,
 		"5_16": 50,
 		"5_17": 60,
-		"5_18": 60,
-		"5_19": 60,
-		"5_20": 50,
-		"5_21": 50,
+		"5_18": 40,
+		"5_19": 50,
+		"5_20": 60,
+		"5_21": 60,
+		"5_22": 50,
 		"5_6": 40,
 		"5_7": 50,
 		"5_8": 50,
@@ -2177,9 +2094,10 @@
 		"6_16": 50,
 		"6_17": 60,
 		"6_18": 60,
-		"6_19": 60,
-		"6_20": 50,
-		"6_21": 50,
+		"6_19": 50,
+		"6_20": 60,
+		"6_21": 60,
+		"6_22": 50,
 		"6_7": 50,
 		"6_8": 100,
 		"6_9": 100,
@@ -2190,11 +2108,12 @@
 		"7_14": 60,
 		"7_15": 60,
 		"7_16": 40,
-		"7_17": 50,
-		"7_18": 60,
-		"7_19": 50,
-		"7_20": 40,
-		"7_21": 40,
+		"7_17": 60,
+		"7_18": 50,
+		"7_19": 40,
+		"7_20": 50,
+		"7_21": 60,
+		"7_22": 40,
 		"7_8": 61,
 		"7_9": 60,
 		"8_10": 40,
@@ -2204,11 +2123,12 @@
 		"8_14": 63,
 		"8_15": 50,
 		"8_16": 40,
-		"8_17": 50,
+		"8_17": 60,
 		"8_18": 60,
-		"8_19": 60,
-		"8_20": 40,
-		"8_21": 40,
+		"8_19": 40,
+		"8_20": 50,
+		"8_21": 60,
+		"8_22": 40,
 		"8_9": 100,
 		"9_10": 50,
 		"9_11": 100,
@@ -2218,50 +2138,51 @@
 		"9_15": 60,
 		"9_16": 50,
 		"9_17": 40,
-		"9_18": 40,
-		"9_19": 40,
-		"9_20": 50,
-		"9_21": 50
+		"9_18": 50,
+		"9_19": 50,
+		"9_20": 40,
+		"9_21": 50,
+		"9_22": 50
 	},
 	"research": {},
 	"resources": {
-		"dati": 2529.10800782,
-		"energia": 1405.70732500022,
-		"fondi": 349,
-		"leghe": 1229.11896289062
+		"dati": 4516.29951214,
+		"energia": 1243.01952500022,
+		"fondi": 397,
+		"leghe": 1611
 	},
 	"robot": {
 		"archetype": 2,
 		"assigned_pilots": [
 			0
 		],
-		"attacco": 18,
+		"attacco": 17,
 		"difesa": 17,
-		"hp": 42,
+		"hp": 57,
 		"max_hp": 110,
 		"parts": [
 			{
-				"hp": 11,
+				"hp": 19,
 				"max_hp": 37,
 				"name": "Navicella"
 			},
 			{
-				"hp": 13,
+				"hp": 9,
 				"max_hp": 18,
 				"name": "Braccio sinistro"
 			},
 			{
-				"hp": 5,
+				"hp": 9,
 				"max_hp": 18,
 				"name": "Braccio destro"
 			},
 			{
-				"hp": 5,
+				"hp": 9,
 				"max_hp": 18,
 				"name": "Gamba sinistra"
 			},
 			{
-				"hp": 8,
+				"hp": 11,
 				"max_hp": 19,
 				"name": "Gamba destra"
 			}
@@ -2311,7 +2232,7 @@
 		},
 		{
 			"level": 7,
-			"type": 0
+			"type": 2
 		},
 		{
 			"level": 9,
@@ -2322,15 +2243,15 @@
 			"type": 0
 		},
 		{
-			"level": 8,
+			"level": 5,
 			"type": 2
 		},
 		{
-			"level": 8,
-			"type": 2
+			"level": 9,
+			"type": 0
 		},
 		{
-			"level": 8,
+			"level": 9,
 			"type": 0
 		},
 		{
@@ -2338,8 +2259,16 @@
 			"type": 1
 		},
 		{
+			"level": 10,
+			"type": 2
+		},
+		{
 			"level": 9,
-			"type": 1
+			"type": 0
+		},
+		{
+			"level": 9,
+			"type": 0
 		},
 		{
 			"level": 11,
@@ -2347,35 +2276,19 @@
 		},
 		{
 			"level": 10,
-			"type": 1
+			"type": 2
 		},
 		{
 			"level": 10,
-			"type": 1
+			"type": 2
 		},
 		{
 			"level": 8,
-			"type": 0
+			"type": 2
 		},
 		{
 			"level": 11,
-			"type": 0
-		},
-		{
-			"level": 12,
-			"type": 0
-		},
-		{
-			"level": 12,
-			"type": 0
-		},
-		{
-			"level": 12,
 			"type": 1
-		},
-		{
-			"level": 12,
-			"type": 2
 		},
 		{
 			"level": 11,
@@ -2386,30 +2299,6 @@
 			"type": 2
 		},
 		{
-			"level": 11,
-			"type": 1
-		},
-		{
-			"level": 12,
-			"type": 1
-		},
-		{
-			"level": 12,
-			"type": 1
-		},
-		{
-			"level": 12,
-			"type": 2
-		},
-		{
-			"level": 12,
-			"type": 1
-		},
-		{
-			"level": 12,
-			"type": 0
-		},
-		{
 			"level": 12,
 			"type": 2
 		},
@@ -2418,16 +2307,44 @@
 			"type": 0
 		},
 		{
-			"level": 13,
+			"level": 12,
 			"type": 0
 		},
 		{
+			"level": 12,
+			"type": 0
+		},
+		{
+			"level": 12,
+			"type": 0
+		},
+		{
+			"level": 12,
+			"type": 0
+		},
+		{
+			"level": 12,
+			"type": 2
+		},
+		{
 			"level": 13,
+			"type": 1
+		},
+		{
+			"level": 12,
+			"type": 1
+		},
+		{
+			"level": 12,
 			"type": 0
 		},
 		{
 			"level": 13,
 			"type": 1
+		},
+		{
+			"level": 13,
+			"type": 0
 		},
 		{
 			"level": 13,
@@ -2435,7 +2352,7 @@
 		},
 		{
 			"level": 13,
-			"type": 0
+			"type": 2
 		},
 		{
 			"level": 13,
@@ -2443,25 +2360,29 @@
 		},
 		{
 			"level": 13,
-			"type": 1
-		},
-		{
-			"level": 13,
 			"type": 0
 		},
 		{
-			"level": 13,
+			"level": 15,
 			"type": 0
+		},
+		{
+			"level": 15,
+			"type": 0
+		},
+		{
+			"level": 15,
+			"type": 2
 		}
 	],
 	"staff": [
 		{
-			"assigned_room_id": 10,
+			"assigned_room_id": 0,
 			"assigned_to_robot": true,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
-			"experience": 0,
+			"experience": 2,
 			"face": 19,
 			"focus": "",
 			"id": 0,
@@ -2469,7 +2390,7 @@
 			"mad": false,
 			"name": "Farhan Besson",
 			"night_shift": false,
-			"on_break": 2,
+			"on_break": 0,
 			"post_room_id": -1,
 			"primary_trait": 3,
 			"primary_trait_discovered": true,
@@ -2483,19 +2404,19 @@
 			"schedule": {},
 			"secondary_trait": 0,
 			"secondary_trait_discovered": true,
-			"stanchezza": 12,
+			"stanchezza": 2,
 			"stats": {
 				"attacco": 9,
 				"difesa": 9,
 				"tecnica": 8
 			},
-			"stress": 0,
+			"stress": 2,
 			"training": {},
 			"trauma": 5,
-			"work_cycles": 1021
+			"work_cycles": 961
 		},
 		{
-			"assigned_room_id": 7,
+			"assigned_room_id": 0,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2508,7 +2429,7 @@
 			"mad": false,
 			"name": "Shinji Nishimura",
 			"night_shift": false,
-			"on_break": 1,
+			"on_break": 0,
 			"post_room_id": 0,
 			"primary_trait": 4,
 			"primary_trait_discovered": true,
@@ -2516,25 +2437,27 @@
 			"raise_cooldown": 0,
 			"raise_promises": 0,
 			"role": 1,
-			"room_cycles": 1,
+			"room_cycles": 2,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 5,
 			"secondary_trait_discovered": true,
-			"stanchezza": 17,
+			"stanchezza": 3,
 			"stats": {
 				"meccanica": 6,
 				"precisione": 6,
-				"resistenza": 6
+				"resistenza": 5
 			},
-			"stress": 6,
-			"training": {},
+			"stress": 1,
+			"training": {
+				"resistenza": 8
+			},
 			"trauma": 0,
-			"work_cycles": 1021
+			"work_cycles": 961
 		},
 		{
-			"assigned_room_id": 10,
+			"assigned_room_id": 1,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2547,7 +2470,7 @@
 			"mad": false,
 			"name": "Kamille Faure",
 			"night_shift": false,
-			"on_break": 2,
+			"on_break": 0,
 			"post_room_id": 1,
 			"primary_trait": 1,
 			"primary_trait_discovered": true,
@@ -2561,19 +2484,19 @@
 			"schedule": {},
 			"secondary_trait": 4,
 			"secondary_trait_discovered": true,
-			"stanchezza": 19,
+			"stanchezza": 3,
 			"stats": {
 				"efficienza": 8,
 				"resistenza": 6,
 				"riparazione": 9
 			},
-			"stress": 0,
+			"stress": 1,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1021
+			"work_cycles": 961
 		},
 		{
-			"assigned_room_id": 10,
+			"assigned_room_id": 2,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2586,7 +2509,7 @@
 			"mad": false,
 			"name": "Wanjiru Ndlovu",
 			"night_shift": false,
-			"on_break": 2,
+			"on_break": 0,
 			"post_room_id": 2,
 			"primary_trait": 2,
 			"primary_trait_discovered": true,
@@ -2600,21 +2523,19 @@
 			"schedule": {},
 			"secondary_trait": 3,
 			"secondary_trait_discovered": true,
-			"stanchezza": 20,
+			"stanchezza": 3,
 			"stats": {
 				"efficienza": 5,
 				"resistenza": 5,
 				"riparazione": 5
 			},
-			"stress": 0,
-			"training": {
-				"riparazione": 4
-			},
+			"stress": 1,
+			"training": {},
 			"trauma": 0,
-			"work_cycles": 1021
+			"work_cycles": 961
 		},
 		{
-			"assigned_room_id": 10,
+			"assigned_room_id": 5,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2627,7 +2548,7 @@
 			"mad": false,
 			"name": "Kira Okada",
 			"night_shift": false,
-			"on_break": 2,
+			"on_break": 0,
 			"post_room_id": 5,
 			"primary_trait": 1,
 			"primary_trait_discovered": true,
@@ -2641,21 +2562,21 @@
 			"schedule": {},
 			"secondary_trait": 3,
 			"secondary_trait_discovered": true,
-			"stanchezza": 24,
+			"stanchezza": 4,
 			"stats": {
 				"analisi": 5,
 				"concentrazione": 5,
 				"creativita": 5
 			},
-			"stress": 4,
+			"stress": 5,
 			"training": {
-				"analisi": 7
+				"analisi": 3
 			},
 			"trauma": 0,
-			"work_cycles": 1020
+			"work_cycles": 960
 		},
 		{
-			"assigned_room_id": 3,
+			"assigned_room_id": 4,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2668,7 +2589,7 @@
 			"mad": false,
 			"name": "Izumi Watanabe",
 			"night_shift": false,
-			"on_break": 1,
+			"on_break": 0,
 			"post_room_id": 4,
 			"primary_trait": 1,
 			"primary_trait_discovered": true,
@@ -2682,21 +2603,19 @@
 			"schedule": {},
 			"secondary_trait": 3,
 			"secondary_trait_discovered": true,
-			"stanchezza": 15,
+			"stanchezza": 3,
 			"stats": {
 				"efficienza": 1,
 				"resistenza": 1,
 				"riparazione": 1
 			},
-			"stress": 8,
-			"training": {
-				"riparazione": 3
-			},
+			"stress": 19,
+			"training": {},
 			"trauma": 0,
-			"work_cycles": 1020
+			"work_cycles": 960
 		},
 		{
-			"assigned_room_id": 5,
+			"assigned_room_id": 10,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2709,7 +2628,7 @@
 			"mad": false,
 			"name": "Avi Sánchez",
 			"night_shift": true,
-			"on_break": 0,
+			"on_break": 2,
 			"post_room_id": 5,
 			"primary_trait": 0,
 			"primary_trait_discovered": true,
@@ -2723,19 +2642,19 @@
 			"schedule": {},
 			"secondary_trait": 3,
 			"secondary_trait_discovered": true,
-			"stanchezza": 4,
+			"stanchezza": 24,
 			"stats": {
 				"analisi": 6,
 				"concentrazione": 8,
 				"creativita": 7
 			},
-			"stress": 1,
+			"stress": 0,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1018
+			"work_cycles": 958
 		},
 		{
-			"assigned_room_id": 7,
+			"assigned_room_id": 5,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2748,7 +2667,7 @@
 			"mad": false,
 			"name": "Raul Carvalho",
 			"night_shift": false,
-			"on_break": 1,
+			"on_break": 0,
 			"post_room_id": 5,
 			"primary_trait": 4,
 			"primary_trait_discovered": true,
@@ -2762,19 +2681,19 @@
 			"schedule": {},
 			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 16,
+			"stanchezza": 4,
 			"stats": {
 				"analisi": 4,
 				"concentrazione": 3,
 				"creativita": 6
 			},
-			"stress": 5,
+			"stress": 7,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1017
+			"work_cycles": 957
 		},
 		{
-			"assigned_room_id": 5,
+			"assigned_room_id": 10,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2787,7 +2706,7 @@
 			"mad": false,
 			"name": "Min-seo Baek",
 			"night_shift": true,
-			"on_break": 0,
+			"on_break": 2,
 			"post_room_id": 5,
 			"primary_trait": 4,
 			"primary_trait_discovered": true,
@@ -2801,19 +2720,19 @@
 			"schedule": {},
 			"secondary_trait": 0,
 			"secondary_trait_discovered": true,
-			"stanchezza": 4,
+			"stanchezza": 24,
 			"stats": {
 				"analisi": 6,
 				"concentrazione": 10,
 				"creativita": 6
 			},
-			"stress": 1,
+			"stress": 0,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1015
+			"work_cycles": 955
 		},
 		{
-			"assigned_room_id": 4,
+			"assigned_room_id": 10,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2826,7 +2745,7 @@
 			"mad": false,
 			"name": "Ivo Bianchi",
 			"night_shift": true,
-			"on_break": 0,
+			"on_break": 2,
 			"post_room_id": 4,
 			"primary_trait": 2,
 			"primary_trait_discovered": true,
@@ -2840,19 +2759,19 @@
 			"schedule": {},
 			"secondary_trait": 1,
 			"secondary_trait_discovered": true,
-			"stanchezza": 3,
+			"stanchezza": 18,
 			"stats": {
 				"efficienza": 6,
 				"resistenza": 7,
 				"riparazione": 7
 			},
-			"stress": 1,
+			"stress": 0,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1014
+			"work_cycles": 954
 		},
 		{
-			"assigned_room_id": 6,
+			"assigned_room_id": 4,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2865,7 +2784,7 @@
 			"mad": false,
 			"name": "Maryam Walker",
 			"night_shift": false,
-			"on_break": 1,
+			"on_break": 0,
 			"post_room_id": 4,
 			"primary_trait": 5,
 			"primary_trait_discovered": true,
@@ -2879,19 +2798,19 @@
 			"schedule": {},
 			"secondary_trait": 3,
 			"secondary_trait_discovered": true,
-			"stanchezza": 10,
+			"stanchezza": 3,
 			"stats": {
 				"efficienza": 5,
 				"resistenza": 8,
 				"riparazione": 4
 			},
-			"stress": 5,
+			"stress": 13,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1013
+			"work_cycles": 953
 		},
 		{
-			"assigned_room_id": 4,
+			"assigned_room_id": 10,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2904,7 +2823,7 @@
 			"mad": false,
 			"name": "Somchai Tran",
 			"night_shift": true,
-			"on_break": 0,
+			"on_break": 2,
 			"post_room_id": 4,
 			"primary_trait": 2,
 			"primary_trait_discovered": true,
@@ -2918,19 +2837,19 @@
 			"schedule": {},
 			"secondary_trait": 0,
 			"secondary_trait_discovered": true,
-			"stanchezza": 3,
+			"stanchezza": 19,
 			"stats": {
 				"efficienza": 9,
 				"resistenza": 6,
 				"riparazione": 6
 			},
-			"stress": 1,
+			"stress": 0,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1012
+			"work_cycles": 952
 		},
 		{
-			"assigned_room_id": 8,
+			"assigned_room_id": 6,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2943,7 +2862,7 @@
 			"mad": false,
 			"name": "Bo Fu",
 			"night_shift": true,
-			"on_break": 0,
+			"on_break": 1,
 			"post_room_id": 8,
 			"primary_trait": 5,
 			"primary_trait_discovered": true,
@@ -2957,19 +2876,19 @@
 			"schedule": {},
 			"secondary_trait": 0,
 			"secondary_trait_discovered": true,
-			"stanchezza": 3,
+			"stanchezza": 11,
 			"stats": {
 				"meccanica": 6,
 				"precisione": 6,
 				"resistenza": 6
 			},
-			"stress": 40,
+			"stress": 44,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1009
+			"work_cycles": 949
 		},
 		{
-			"assigned_room_id": 9,
+			"assigned_room_id": 3,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -2982,7 +2901,7 @@
 			"mad": false,
 			"name": "Kwame Boateng",
 			"night_shift": true,
-			"on_break": 0,
+			"on_break": 1,
 			"post_room_id": 9,
 			"primary_trait": 5,
 			"primary_trait_discovered": true,
@@ -2996,16 +2915,16 @@
 			"schedule": {},
 			"secondary_trait": 4,
 			"secondary_trait_discovered": true,
-			"stanchezza": 2,
+			"stanchezza": 9,
 			"stats": {
 				"empatia": 6,
 				"medicina": 9,
 				"resistenza": 9
 			},
-			"stress": 18,
+			"stress": 22,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1008
+			"work_cycles": 948
 		},
 		{
 			"assigned_room_id": -1,
@@ -3047,7 +2966,7 @@
 			"work_cycles": 13
 		},
 		{
-			"assigned_room_id": 3,
+			"assigned_room_id": 11,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3060,7 +2979,7 @@
 			"mad": false,
 			"name": "Jarrah Faleolo",
 			"night_shift": false,
-			"on_break": 1,
+			"on_break": 0,
 			"post_room_id": 11,
 			"primary_trait": 2,
 			"primary_trait_discovered": true,
@@ -3074,19 +2993,19 @@
 			"schedule": {},
 			"secondary_trait": 1,
 			"secondary_trait_discovered": true,
-			"stanchezza": 14,
+			"stanchezza": 3,
 			"stats": {
 				"reattivita": 3,
 				"resistenza": 2,
 				"vigilanza": 10
 			},
-			"stress": 26,
+			"stress": 11,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 890
+			"work_cycles": 830
 		},
 		{
-			"assigned_room_id": 12,
+			"assigned_room_id": 7,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3099,6 +3018,125 @@
 			"mad": false,
 			"name": "Walid Thompson",
 			"night_shift": true,
+			"on_break": 1,
+			"post_room_id": 12,
+			"primary_trait": 5,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 1,
+			"role": 4,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 4,
+			"secondary_trait_discovered": true,
+			"stanchezza": 16,
+			"stats": {
+				"analisi": 9,
+				"concentrazione": 5,
+				"creativita": 5
+			},
+			"stress": 52,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 801
+		},
+		{
+			"assigned_room_id": 14,
+			"assigned_to_robot": true,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 10,
+			"face": 0,
+			"focus": "",
+			"id": 17,
+			"lealta": 100,
+			"mad": false,
+			"name": "Otávio Teixeira",
+			"night_shift": false,
+			"on_break": 0,
+			"post_room_id": -1,
+			"primary_trait": 3,
+			"primary_trait_discovered": true,
+			"promotions": 3,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 0,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 75,
+			"schedule": {},
+			"secondary_trait": 4,
+			"secondary_trait_discovered": true,
+			"stanchezza": 2,
+			"stats": {
+				"attacco": 4,
+				"difesa": 6,
+				"tecnica": 3
+			},
+			"stress": 2,
+			"training": {},
+			"trauma": 25,
+			"work_cycles": 720
+		},
+		{
+			"assigned_room_id": 3,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 6,
+			"focus": "",
+			"id": 18,
+			"lealta": 100,
+			"mad": false,
+			"name": "Rupert Gallagher",
+			"night_shift": true,
+			"on_break": 1,
+			"post_room_id": 11,
+			"primary_trait": 0,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 1,
+			"role": 3,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 3,
+			"secondary_trait_discovered": true,
+			"stanchezza": 8,
+			"stats": {
+				"reattivita": 5,
+				"resistenza": 10,
+				"vigilanza": 4
+			},
+			"stress": 32,
+			"training": {
+				"vigilanza": 6
+			},
+			"trauma": 0,
+			"work_cycles": 600
+		},
+		{
+			"assigned_room_id": 12,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 10,
+			"focus": "",
+			"id": 19,
+			"lealta": 100,
+			"mad": false,
+			"name": "Grace Boudreaux",
+			"night_shift": false,
 			"on_break": 0,
 			"post_room_id": 12,
 			"primary_trait": 5,
@@ -3115,133 +3153,14 @@
 			"secondary_trait_discovered": true,
 			"stanchezza": 4,
 			"stats": {
-				"analisi": 9,
-				"concentrazione": 5,
-				"creativita": 5
+				"analisi": 4,
+				"concentrazione": 8,
+				"creativita": 10
 			},
-			"stress": 66,
-			"training": {
-				"creativita": 6
-			},
-			"trauma": 0,
-			"work_cycles": 861
-		},
-		{
-			"assigned_room_id": 6,
-			"assigned_to_robot": true,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 4,
-			"face": 23,
-			"focus": "",
-			"id": 17,
-			"lealta": 100,
-			"mad": false,
-			"name": "Jiro Uchida",
-			"night_shift": false,
-			"on_break": 1,
-			"post_room_id": -1,
-			"primary_trait": 3,
-			"primary_trait_discovered": true,
-			"promotions": 3,
-			"raise_cooldown": 0,
-			"raise_promises": 1,
-			"role": 0,
-			"room_cycles": 2,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 1,
-			"secondary_trait_discovered": true,
-			"stanchezza": 4,
-			"stats": {
-				"attacco": 5,
-				"difesa": 7,
-				"tecnica": 8
-			},
-			"stress": 0,
+			"stress": 1,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 780
-		},
-		{
-			"assigned_room_id": 11,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 6,
-			"focus": "",
-			"id": 18,
-			"lealta": 100,
-			"mad": false,
-			"name": "Torsten Richter",
-			"night_shift": true,
-			"on_break": 0,
-			"post_room_id": 11,
-			"primary_trait": 3,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 1,
-			"role": 3,
-			"room_cycles": 2,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 4,
-			"secondary_trait_discovered": true,
-			"stanchezza": 3,
-			"stats": {
-				"reattivita": 10,
-				"resistenza": 8,
-				"vigilanza": 9
-			},
-			"stress": 26,
-			"training": {},
-			"trauma": 0,
-			"work_cycles": 660
-		},
-		{
-			"assigned_room_id": 6,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 0,
-			"focus": "",
-			"id": 19,
-			"lealta": 100,
-			"mad": false,
-			"name": "Zhen Wu",
-			"night_shift": false,
-			"on_break": 1,
-			"post_room_id": 12,
-			"primary_trait": 3,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 1,
-			"role": 4,
-			"room_cycles": 2,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 0,
-			"secondary_trait_discovered": true,
-			"stanchezza": 16,
-			"stats": {
-				"analisi": 6,
-				"concentrazione": 6,
-				"creativita": 8
-			},
-			"stress": 5,
-			"training": {},
-			"trauma": 0,
-			"work_cycles": 601
+			"work_cycles": 553
 		},
 		{
 			"assigned_room_id": 12,
@@ -3253,13 +3172,13 @@
 			"face": 20,
 			"focus": "",
 			"id": 20,
-			"lealta": 100,
+			"lealta": 96,
 			"mad": false,
-			"name": "Rashid Demir",
-			"night_shift": true,
+			"name": "Gang Srisai",
+			"night_shift": false,
 			"on_break": 0,
 			"post_room_id": 12,
-			"primary_trait": 5,
+			"primary_trait": 3,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
@@ -3269,36 +3188,73 @@
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 4,
+			"secondary_trait": 5,
 			"secondary_trait_discovered": true,
 			"stanchezza": 4,
 			"stats": {
-				"analisi": 5,
-				"concentrazione": 6,
-				"creativita": 4
+				"analisi": 10,
+				"concentrazione": 2,
+				"creativita": 8
 			},
-			"stress": 26,
-			"training": {
-				"creativita": 4
-			},
+			"stress": 1,
+			"training": {},
 			"trauma": 0,
-			"work_cycles": 599
+			"work_cycles": 551
 		},
 		{
-			"assigned_room_id": 3,
+			"assigned_room_id": 6,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 2,
+			"face": 23,
 			"focus": "",
 			"id": 21,
-			"lealta": 75,
+			"lealta": 100,
 			"mad": false,
-			"name": "Iracema Pereira",
-			"night_shift": false,
+			"name": "Tesfaye Abebe",
+			"night_shift": true,
 			"on_break": 1,
+			"post_room_id": 12,
+			"primary_trait": 4,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 4,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 3,
+			"secondary_trait_discovered": true,
+			"stanchezza": 16,
+			"stats": {
+				"analisi": 7,
+				"concentrazione": 6,
+				"creativita": 10
+			},
+			"stress": 38,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 361
+		},
+		{
+			"assigned_room_id": 11,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 9,
+			"focus": "",
+			"id": 22,
+			"lealta": 70,
+			"mad": false,
+			"name": "Sven Adeyemi",
+			"night_shift": false,
+			"on_break": 0,
 			"post_room_id": 11,
 			"primary_trait": 5,
 			"primary_trait_discovered": true,
@@ -3312,35 +3268,35 @@
 			"schedule": {},
 			"secondary_trait": 4,
 			"secondary_trait_discovered": true,
-			"stanchezza": 10,
+			"stanchezza": 3,
 			"stats": {
-				"reattivita": 6,
-				"resistenza": 8,
-				"vigilanza": 10
+				"reattivita": 2,
+				"resistenza": 3,
+				"vigilanza": 3
 			},
-			"stress": 20,
+			"stress": 6,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 299
+			"work_cycles": 239
 		}
 	],
 	"stats": {
-		"cycles": 1021,
-		"defeats": 2,
-		"mission_calma_ok": 2,
-		"mission_cattura_ko": 1,
-		"mission_cattura_ok": 3,
-		"mission_proteggi_ok": 3,
-		"mission_vinci_ok": 3,
-		"raid_escaped": 1,
-		"raid_killed": 32,
-		"raids": 7,
-		"raids_stopped": 6,
-		"regions_saved": 14,
+		"cycles": 961,
+		"defeats": 1,
+		"mission_calma_ok": 1,
+		"mission_cattura_ko": 2,
+		"mission_cattura_ok": 2,
+		"mission_proteggi_ok": 2,
+		"mission_vinci_ok": 5,
+		"raid_escaped": 3,
+		"raid_killed": 19,
+		"raids": 5,
+		"raids_stopped": 4,
+		"regions_saved": 15,
 		"staff_lost": 0,
-		"victories": 14
+		"victories": 15
 	},
-	"storm_countdown": -1,
+	"storm_countdown": 3,
 	"story": {
 		"act": 3,
 		"act2_combats": 8,
@@ -3354,6 +3310,7 @@
 		"had_pilot": true,
 		"intro_pending": false,
 		"reactor_built": true,
+		"risk": 0,
 		"rival": "arrested",
 		"rival_name": "Dr. Viktor Sarkan",
 		"rival_surname": "Sarkan",
@@ -3371,33 +3328,36 @@
 		"launcher": "",
 		"pilot": 17,
 		"stock": {
-			"arma": 1,
-			"caricatore": 1,
-			"piastre": 1,
-			"refrigerante": 1
+			"arma": 0,
+			"caricatore": 0,
+			"piastre": 0,
+			"refrigerante": 0
 		},
 		"work": {}
 	},
 	"tactics_history": [
 		{
-			"attacco_combinato": 1,
+			"attacca": 8,
 			"colpo_finale": 1,
-			"lama_stellare": 1,
-			"salva_missili": 1
+			"concentra_fuoco": 8,
+			"maglio_perforante": 8,
+			"sbarramento": 6
 		},
 		{
 			"arma_a_chiamata": 1,
 			"attacca": 8,
+			"colpo_finale": 1,
 			"concentra_fuoco": 8,
 			"maglio_perforante": 2,
 			"sbarramento": 6
 		},
 		{
-			"attacco_combinato": 2,
+			"arma_a_chiamata": 1,
+			"attacco_combinato": 1,
 			"colpo_finale": 1,
 			"lama_stellare": 1,
-			"maglio_perforante": 1,
-			"salva_missili": 1
+			"salva_missili": 1,
+			"scudo_energetico": 1
 		}
 	],
 	"techs": [
@@ -3422,10 +3382,10 @@
 		"base_travel": {},
 		"home_region": "africa",
 		"mission": {
-			"cycles_left": 35,
+			"cycles_left": 11,
 			"progress": 0,
-			"region": "asia",
-			"text": "Proteggi Asia: Panico sotto 30 alla scadenza",
+			"region": "nord_america",
+			"text": "Proteggi Nord America: Panico sotto 30 alla scadenza",
 			"type": 0
 		},
 		"mission_timer": 0,

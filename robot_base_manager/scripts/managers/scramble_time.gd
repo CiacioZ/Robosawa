@@ -264,7 +264,7 @@ static func _way_out(from: int, hangar_id: int, tube_users: Dictionary) -> float
 	if QuantumManager.is_gravity_inverted() and not ResearchManager.has("stivali_gravitazionali"):
 		seconds *= QuantumManager.GRAVITY_SCRAMBLE
 	# Attacco nella regione della base: il Robot è già vicino
-	if WorldManager.is_alarm() and GameState.home_region in GameState.attack["targets"]:
+	if WorldManager.is_alarm() and GameState.home_region in WorldManager.our_targets():
 		seconds *= WorldManager.HOME_SCRAMBLE
 	return seconds
 

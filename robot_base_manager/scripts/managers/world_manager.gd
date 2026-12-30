@@ -119,6 +119,16 @@ static func is_dilemma() -> bool:
 	return GameState.attack.get("targets", []).size() > 1
 
 
+## Le città attaccate che toccano a noi: tutte, tranne quella affidata al Robot nero.
+static func our_targets() -> Array:
+	return GameState.attack.get("targets", []).filter(func(t): return t != GameState.attack.get("ally", ""))
+
+
+## Quanto spesso il nemico attacca due città insieme.
+static func dilemma_chance() -> float:
+	return StoryData.ACT3_DILEMMA if StoryManager.act() == 3 else DILEMMA_CHANCE
+
+
 ## Fa scattare un attacco sulle regioni indicate (o a caso; due nel dilemma).
 static func start_attack(targets: Array = [], roll: float = randf()) -> void:
 	if targets.is_empty():
@@ -126,7 +136,7 @@ static func start_attack(targets: Array = [], roll: float = randf()) -> void:
 		if ids.is_empty():
 			ids = GameState.regions.keys()
 		ids.shuffle()
-		targets = ids.slice(0, 2 if roll < DILEMMA_CHANCE and ids.size() > 1 else 1)
+		targets = ids.slice(0, 2 if roll < dilemma_chance() and ids.size() > 1 else 1)
 	GameState.attack = { "targets": targets, "countdown": ATTACK_COUNTDOWN + EnemyManager.extra_countdown(), "defending": "" }
 	GameState.resources_changed.emit()   # l'allarme compare subito nell'interfaccia
 
@@ -152,12 +162,13 @@ static func resolve_attack(victory: bool) -> String:
 	if not is_alarm():
 		return ""
 	var defended := defending()
+	var helper: String = GameState.attack.get("ally", "")      # la città affidata al Robot nero
 	var texts: Array[String] = []
 	if defended != "":
 		if victory:
 			modify_panic(defended, VICTORY_PANIC, "vittorie")
 			GameState.stats["regions_saved"] = GameState.stats.get("regions_saved", 0) + 1
-			var mult := DILEMMA_BONUS if is_dilemma() else 1
+			var mult := DILEMMA_BONUS if is_dilemma() and helper == "" else 1
 			# Atto II: battere sul tempo il Black Robot vale il doppio
 			if StoryManager.fight() == StoryManager.Fight.RACE:
 				mult *= StoryData.RACE_BONUS
@@ -170,7 +181,9 @@ static func resolve_attack(victory: bool) -> String:
 			modify_panic(defended, DEFEAT_PANIC, "sconfitte")
 			texts.append("%s non è stata difesa: Panico +%d." % [region_name(defended), DEFEAT_PANIC])
 	for target in GameState.attack["targets"]:
-		if target != defended:
+		if target == helper:
+			texts.append(StoryManager.ally_defends(target))
+		elif target != defended:
 			modify_panic(target, UNDEFENDED_PANIC, "dilemmi" if defended != "" else "allarmi senza lancio")
 			texts.append("%s è stata abbandonata: Panico +%d." % [region_name(target), UNDEFENDED_PANIC])
 	GameState.attack = {}

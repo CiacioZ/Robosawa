@@ -1542,6 +1542,75 @@ func test_launch_needs_an_alarm_and_dilemma_asks_which_city():
 	assert_string_contains(_view.hud.alert_label.text, WorldManager.region_name(ids[0]))
 
 
+func test_with_the_ally_both_cities_are_defended():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_setup_base_and_robot()
+	GameState.story["act"] = 3
+	GameState.story["rival"] = "ally"
+	GameState.story["countdown"] = 6
+	var ids: Array = WorldData.REGIONS.keys()
+	WorldManager.start_attack([ids[0], ids[1]])
+	_view._on_launch()
+	assert_string_contains(_view.dilemma_dialog.dialog_text, StoryManager.black_robot())
+	assert_string_contains(_view.dilemma_dialog.dialog_text, "%d%%" % StoryData.RISK_START)
+	_view.dilemma_dialog.hide()
+	_view._choose_defense(ids[0])
+	assert_not_null(_view._combat_view)
+	assert_eq(GameState.attack["ally"], ids[1], "The other one is his")
+	assert_eq(WorldManager.defending(), ids[0])
+
+
+func test_the_robot_panel_sends_the_ally():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_setup_base_and_robot()
+	var panel = _view.robot_panel
+	GameState.story["act"] = 3
+	GameState.story["rival"] = "ally"
+	GameState.story["countdown"] = 6
+	GameState.staff_changed.emit()
+	assert_false(panel.ally_button.visible, "No alarm")
+	assert_gt(panel.launch_button.get_index(), panel.stats_label.get_index())
+	assert_string_contains(panel.pilots_label.text, "tradisca")
+	var ids: Array = WorldData.REGIONS.keys()
+	WorldManager.start_attack([ids[0], ids[1]])
+	assert_true(panel.ally_button.visible)
+	assert_lt(panel.launch_button.get_index(), panel.stats_label.get_index(), "In an alarm the buttons go on top")
+	assert_eq(panel.ally_button.get_index(), panel.launch_button.get_index() + 1)
+	# Due città: gliene si affida una, l'altra resta a noi e non si chiede più niente
+	panel.ally_button.pressed.emit()
+	assert_true(_view.story_overlay.visible)
+	assert_eq(_view.story_choices.get_child_count(), 3)
+	_view.story_choices.get_child(1).pressed.emit()
+	assert_eq(GameState.attack["ally"], ids[1])
+	assert_false(panel.ally_button.visible)
+	assert_string_contains(panel.pilots_label.text, "difende " + WorldManager.region_name(ids[1]))
+	assert_string_contains(_view.hud.alert_label.text, WorldManager.region_name(ids[0]))
+	assert_does_not_have(_view.hud.alert_label.text.split(" "), WorldManager.region_name(ids[1]), "That one is no longer ours")
+	_view._on_launch()
+	assert_false(_view.dilemma_dialog.visible)
+	assert_eq(WorldManager.defending(), ids[0])
+
+
+func test_an_attack_left_to_the_ally():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_setup_base_and_robot()
+	GameState.story["act"] = 3
+	GameState.story["rival"] = "ally"
+	WorldManager.start_attack([GameState.home_region])
+	_view._on_send_ally()
+	await wait_process_frames(1)
+	var last: Button = _view.story_choices.get_child(_view.story_choices.get_child_count() - 1)
+	assert_eq(last.text, "Annulla")
+	last.pressed.emit()
+	assert_true(WorldManager.is_alarm(), "Nothing happens")
+	_view._on_send_ally()
+	await wait_process_frames(1)
+	_view.story_choices.get_child(0).pressed.emit()
+	assert_false(WorldManager.is_alarm())
+	assert_null(_view._combat_view)
+	assert_string_contains(_view.error_label.text, StoryManager.black_robot())
+
+
 func test_map_panel_and_funding_cut():
 	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
 	_view.hud.map_button.pressed.emit()
@@ -1853,7 +1922,7 @@ func test_a_raid_from_the_warning_to_the_report():
 	assert_true(_view.raid_panel.visible)
 	assert_string_contains(_view.raid_panel._title.text, "%d s" % RaidManager.WARNING)
 	assert_string_contains(_view.raid_panel._text.text, "Radar", "Without a Radar nobody knows what they want")
-	assert_eq(_view.section_view.raid_route[0], Vector2i(12, 0))
+	assert_eq(_view.section_view.raid_routes[0][0], Vector2i(12, 0))
 	GameState.raid["queue"] = ["incursore"]
 	GameState.raid["left"] = 0.0
 	for i in 30:
@@ -1929,3 +1998,59 @@ func test_every_raid_sound_exists():
 	for who in _view.RAID_SOUNDS:
 		assert_false(Audio.variants(_view.RAID_SOUNDS[who]).is_empty(), who)
 	await wait_physics_frames(1)
+
+
+func test_the_siege_is_told_and_drawn():
+	_raid_base()
+	_view.base_manager.build_line(BaseGraph.SCALA, Vector2i(4, 0), Vector2i(4, 2))
+	GameState.stats["raids"] = 3
+	GameState.story["act"] = 3
+	GameState.story["rival"] = "arrested"
+	assert_ne(_view.base_manager.place_room(FinalProject.SITE_TYPE, Vector2i(5, 1)), -1)
+	GameState.project["blocks"] = 3
+	_view.raid_manager.start(1, "macchina")
+	await wait_process_frames(2)
+	assert_eq(_view.story_title.text, StoryManager.scene("machine_raid")["title"])
+	_view.story_choices.get_child(0).pressed.emit()
+	GameState.raid = {}
+	GameState.project.merge({ "blocks": FinalProject.BLOCKS, "core": FinalProject.FITTED, "charge": 10, "charging": true }, true)
+	assert_true(_view.raid_manager.start_siege(1))
+	await wait_process_frames(2)
+	assert_eq(_view.story_title.text, "Assedio")
+	assert_string_contains(_view.story_text.text, "soldati")
+	_view.story_choices.get_child(0).pressed.emit()
+	assert_eq(_view.section_view.raid_routes.size(), 2)
+	_view.raid_panel.refresh()
+	assert_string_contains(_view.raid_panel._title.text, "DUE TRIVELLE")
+	await wait_physics_frames(4)
+	assert_eq(_view.section_view._people_hits.filter(func(h): return "Soldato" in h[1]).size(), StoryData.SOLDIERS)
+	assert_ne(_view.section_view.raid_spot(), _view.section_view.raid_spot(), "The button shows one side, then the other")
+	for unit in 200:
+		_view.raid_manager.step(0.5)
+		if not RaidManager.is_active():
+			break
+	assert_false(RaidManager.is_active())
+	assert_true(GameState.event_log.any(func(e): return "Assedio" in e["text"]))
+
+
+func test_trial_games_begin_with_the_rival():
+	var menu = load("res://scenes/main_menu.tscn").instantiate()
+	add_child_autofree(menu)
+	menu.scene_changer = func(_scene): pass
+	var path := "%s/atto3_nucleare.json" % menu.TRIALS
+	if not FileAccess.file_exists(path):
+		pass_test("No trial games here")
+		return
+	assert_true(menu.start_trial(path))
+	GameState.save_slot = ""      # nei test non si salva
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	await wait_process_frames(2)
+	assert_eq(_view.story_title.text, StoryManager.scene("duel_won")["title"])
+	assert_string_contains(_view.story_text.text, "%d%%" % StoryData.RISK_START)
+	_view.story_choices.get_child(1).pressed.emit()
+	assert_true(StoryManager.has_ally(), "Recruited")
+	await wait_process_frames(2)
+	assert_eq(_view.story_title.text, StoryManager.scene("act3")["title"])
+	_view.story_choices.get_child(0).pressed.emit()
+	assert_eq(GameState.story["countdown"], StoryData.ACT3_ATTACKS)

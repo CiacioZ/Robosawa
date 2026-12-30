@@ -8,7 +8,6 @@
 		"dati_fermi",
 		"difese",
 		"linea_piena",
-		"senza_energia",
 		"addestramento",
 		"supporto",
 		"stanza_rovinata",
@@ -99,7 +98,7 @@
 				"cells": [],
 				"column": -1,
 				"from": 11,
-				"hp": 23,
+				"hp": 27,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
@@ -165,7 +164,7 @@
 				"cells": [],
 				"column": -1,
 				"from": 12,
-				"hp": 23,
+				"hp": 27,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
@@ -363,11 +362,15 @@
 				0
 			],
 			[
-				0,
+				3,
 				3
 			],
 			[
-				1,
+				4,
+				3
+			],
+			[
+				5,
 				3
 			],
 			[
@@ -466,7 +469,7 @@
 				"assigned_staff": [
 					9,
 					11,
-					19
+					17
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -487,8 +490,7 @@
 			},
 			"12": {
 				"assigned_staff": [
-					10,
-					22
+					10
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -550,7 +552,7 @@
 			"15": {
 				"assigned_staff": [
 					16,
-					23
+					21
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -570,9 +572,7 @@
 				"type": 16
 			},
 			"16": {
-				"assigned_staff": [
-					17
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -633,18 +633,19 @@
 				"id": 18,
 				"infested": false,
 				"is_active": true,
-				"level": 1,
+				"level": 3,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 0,
+				"position_x": 3,
 				"position_y": 3,
 				"type": 17
 			},
 			"2": {
 				"assigned_staff": [
-					2
+					2,
+					19
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -871,6 +872,14 @@
 				"corridoio",
 				30,
 				30,
+				0
+			],
+			[
+				2,
+				3,
+				"scala",
+				45,
+				45,
 				0
 			]
 		],
@@ -1181,16 +1190,8 @@
 				30
 			],
 			[
-				0,
+				5,
 				2,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				0,
-				1,
 				1,
 				"canalina",
 				30,
@@ -1216,7 +1217,7 @@
 				14,
 				2,
 				1,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1224,7 +1225,7 @@
 				14,
 				3,
 				1,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1232,7 +1233,7 @@
 				13,
 				4,
 				0,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1240,7 +1241,7 @@
 				12,
 				4,
 				0,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1248,7 +1249,7 @@
 				11,
 				4,
 				0,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1256,7 +1257,7 @@
 				10,
 				4,
 				0,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1264,7 +1265,7 @@
 				9,
 				4,
 				0,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1272,7 +1273,7 @@
 				8,
 				4,
 				0,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1280,7 +1281,7 @@
 				7,
 				4,
 				0,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1288,7 +1289,7 @@
 				6,
 				4,
 				0,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1296,7 +1297,7 @@
 				6,
 				3,
 				1,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1304,7 +1305,7 @@
 				6,
 				2,
 				1,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			],
@@ -1312,7 +1313,7 @@
 				6,
 				1,
 				1,
-				"canalina",
+				"dorsale",
 				30,
 				30
 			]
@@ -1327,28 +1328,15 @@
 				"maglio_perforante"
 			],
 			"colpi": [
-				"Artigliata",
-				"Lancia di ghiaccio"
-			]
-		},
-		"muskorr": {
-			"armi": [
-				"attacco_combinato",
-				"lama_stellare",
-				"maglio_perforante",
-				"salva_missili"
-			],
-			"colpi": [
-				"Carica del branco",
-				"Zoccolata"
+				"Lancia di ghiaccio",
+				"Artigliata"
 			]
 		},
 		"robot_nero": {
 			"armi": [
-				"attacco_combinato"
+				"lama_stellare"
 			],
 			"colpi": [
-				"Pugno nero",
 				"Lama d'ombra"
 			]
 		},
@@ -1366,8 +1354,8 @@
 		"spettri": {
 			"armi": [
 				"lama_stellare",
-				"attacco_combinato",
-				"maglio_perforante"
+				"maglio_perforante",
+				"attacco_combinato"
 			],
 			"colpi": [
 				"Mano dal nulla",
@@ -1382,80 +1370,60 @@
 	"energy_type": 1,
 	"event_log": [
 		{
-			"cycle": 128,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
-		},
-		{
-			"cycle": 129,
-			"text": "Scoperto il carattere di Shreya Joshi: Prudente"
-		},
-		{
-			"cycle": 130,
-			"text": "🔬 Tecnologia sbloccata: Terapia avanzata — L'Infermeria cura il doppio (Salute e Trauma)"
-		},
-		{
-			"cycle": 130,
-			"text": "🔬 Tecnologia sbloccata: Lanciarazzi — +20% di fuoco nella Sortita"
-		},
-		{
-			"cycle": 133,
-			"text": "Scoperto il carattere di Arjun Desai: Impulsivo"
-		},
-		{
 			"cycle": 136,
 			"text": "Scoperto il carattere di Arjun Desai: Prudente"
 		},
 		{
-			"cycle": 153,
-			"text": "Scoperto il carattere di Felix Neumann: Analitico"
+			"cycle": 145,
+			"text": "Scoperto il carattere di Nomvula Abebe: Cooperativo"
+		},
+		{
+			"cycle": 148,
+			"text": "Scoperto il carattere di Nomvula Abebe: Impulsivo"
 		},
 		{
 			"cycle": 155,
-			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
+			"text": "🇺🇳 Nuova missione del Consiglio ONU: Proteggi Asia: Panico sotto 30 alla scadenza (180 s)."
 		},
 		{
-			"cycle": 155,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Proteggi Nord America: Panico sotto 30 alla scadenza (180 s)."
-		},
-		{
-			"cycle": 156,
-			"text": "Scoperto il carattere di Felix Neumann: Cooperativo"
-		},
-		{
-			"cycle": 163,
-			"text": "BLACKOUT! Carico 66 kW su 86: saltano Fonderia (sovratensione, -10 HP, feriti: Mathieu Mercier, Sunita Nair). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
-		},
-		{
-			"cycle": 172,
+			"cycle": 170,
 			"text": "Prometti un aumento a Sunita Nair: tornerà a chiederlo."
 		},
 		{
 			"cycle": 179,
-			"text": "⚠ ATTACCO: Europa! Hai 90 s per lanciare il Robot."
+			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
+		},
+		{
+			"cycle": 179,
+			"text": "BLACKOUT! Carico 66 kW su 108: saltano Fonderia (sovratensione, -10 HP, feriti: Efua Mwangi, Jack Brooks). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
+		},
+		{
+			"cycle": 179,
+			"text": "⚠ ATTACCO: Oceania! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 180,
-			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Europa subisce danni (Panico +5)."
+			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Oceania subisce danni (Panico +5)."
 		},
 		{
 			"cycle": 180,
-			"text": "💥 COLPO FINALE! Vittoria! +114 Leghe, +46 Dati, +90 Fondi, rottame strutturale Lv6, rottame strutturale Lv6. Robot al 80% (101/125 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Abigail Calloway migliora in tecnica (3); 🎖 Dewi Faleolo migliora in difesa (6); 🎖 Odile Marchand migliora in difesa (6). Europa è salva: Panico −15, +60⚙️."
+			"text": "💥 COLPO FINALE! Vittoria! +102 Leghe, +46 Dati, +90 Fondi, rottame strutturale Lv6, rottame organico Lv6. Robot al 80% (101/125 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Abigail Calloway migliora in tecnica (3); 🎖 Dewi Faleolo migliora in difesa (6); 🎖 Odile Marchand migliora in difesa (6). Oceania è salva: Panico −15, +30💰 +30💾."
 		},
 		{
-			"cycle": 186,
+			"cycle": 188,
 			"text": "🔬 Tecnologia sbloccata: Cavi schermati — Corridoi e canaline +50% HP, sovratensioni dimezzate"
 		},
 		{
+			"cycle": 188,
+			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
+		},
+		{
 			"cycle": 191,
-			"text": "🇺🇳 Missione ONU compiuta (Proteggi Nord America: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame strutturale Lv7."
+			"text": "🇺🇳 Missione ONU compiuta (Proteggi Asia: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame strutturale Lv7."
 		},
 		{
-			"cycle": 192,
-			"text": "BLACKOUT! Carico 70 kW su 130: saltano Fonderia (sovratensione, -10 HP, feriti: Felix Neumann). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
-		},
-		{
-			"cycle": 196,
-			"text": "🔬 Tecnologia sbloccata: Ascensori — Sblocca gli ascensori: collegamenti rapidi tra i piani"
+			"cycle": 195,
+			"text": "BLACKOUT! Carico 73 kW su 130: saltano Fonderia (sovratensione, -10 HP). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
 		},
 		{
 			"cycle": 196,
@@ -1463,15 +1431,15 @@
 		},
 		{
 			"cycle": 197,
-			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
-		},
-		{
-			"cycle": 197,
 			"text": "👾 Una trivella aliena punta il piano -2: arriva tra 35 s."
 		},
 		{
-			"cycle": 198,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
+			"cycle": 201,
+			"text": "🔬 Tecnologia sbloccata: Sincronia potenziata — Le relazioni crescono il doppio, Stress da combattimento dimezzato"
+		},
+		{
+			"cycle": 204,
+			"text": "🔬 Tecnologia sbloccata: Ascensori — Sblocca gli ascensori: collegamenti rapidi tra i piani"
 		},
 		{
 			"cycle": 204,
@@ -1479,71 +1447,59 @@
 		},
 		{
 			"cycle": 209,
-			"text": "👾 Incursione respinta: 3 eliminati (+12💾 +9⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv2."
+			"text": "👾 Incursione respinta: 3 eliminati (+12💾 +9⚙️ dalle loro armi), dalla trivella: rottame organico Lv2."
 		},
 		{
-			"cycle": 211,
-			"text": "🔬 Tecnologia sbloccata: Automazione — +15% di produzione in tutte le stanze"
-		},
-		{
-			"cycle": 219,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
+			"cycle": 227,
+			"text": "Prometti un aumento a Shreya Joshi: tornerà a chiederlo."
 		},
 		{
 			"cycle": 239,
-			"text": "⚠ ATTACCO: Medio Oriente! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Sud America! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 240,
-			"text": "Scramble 🟢 10 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+			"text": "Rifornimento insufficiente (92⚡): Robot a secco! Scramble 🟢 10 s (Verde): Robot freddo: scudi al 50%, armi scariche nei primi 2 turni."
 		},
 		{
 			"cycle": 240,
-			"text": "Vittoria! +112 Leghe, +52 Dati, +100 Fondi, rottame organico Lv7, rottame organico Lv7. Robot al 77% (97/125 HP): l'Officina lo sta riparando. Medio Oriente è salva: Panico −15, +80⚡."
+			"text": "Vittoria! +102 Leghe, +52 Dati, +100 Fondi, rottame organico Lv8, rottame strutturale Lv8. Robot al 89% (112/125 HP): l'Officina lo sta riparando. Sud America è salva: Panico −15, +60⚡."
 		},
 		{
-			"cycle": 244,
+			"cycle": 243,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
+		},
+		{
+			"cycle": 248,
+			"text": "Scoperto il carattere di Ramiro Navarro: Aggressivo"
+		},
+		{
+			"cycle": 248,
+			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
+		},
+		{
+			"cycle": 251,
+			"text": "Scoperto il carattere di Ramiro Navarro: Prudente"
 		},
 		{
 			"cycle": 251,
 			"text": "🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
 		},
 		{
-			"cycle": 252,
-			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
+			"cycle": 258,
+			"text": "🔬 Tecnologia sbloccata: Automazione — +15% di produzione in tutte le stanze"
 		},
 		{
-			"cycle": 254,
-			"text": "🔬 Tecnologia sbloccata: Sincronia potenziata — Le relazioni crescono il doppio, Stress da combattimento dimezzato"
-		},
-		{
-			"cycle": 256,
-			"text": "Scoperto il carattere di Kwang Han: Aggressivo"
-		},
-		{
-			"cycle": 259,
-			"text": "Scoperto il carattere di Kwang Han: Prudente"
-		},
-		{
-			"cycle": 268,
-			"text": "🔬 Tecnologia sbloccata: Rigenerazione cellulare — +1 Salute a ciclo per tutto il personale"
-		},
-		{
-			"cycle": 272,
+			"cycle": 267,
 			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 274,
-			"text": "Prometti un aumento a Shreya Joshi: tornerà a chiederlo."
-		},
-		{
-			"cycle": 289,
+			"cycle": 269,
 			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 292,
-			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
+			"cycle": 269,
+			"text": "🔬 Tecnologia sbloccata: Rigenerazione cellulare — +1 Salute a ciclo per tutto il personale"
 		},
 		{
 			"cycle": 294,
@@ -1559,47 +1515,51 @@
 		},
 		{
 			"cycle": 300,
-			"text": "💥 COLPO FINALE! Vittoria! +126 Leghe, +58 Dati, +110 Fondi, rottame organico Lv9, rottame meccanico Lv9. Robot al 84% (105/125 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Kwang Han migliora in attacco (2). Oceania è salva: Panico −15, +30💰 +30💾. 🇺🇳 Missione ONU fallita (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): Panico +15 in Africa."
+			"text": "Vittoria! +100 Leghe, +58 Dati, +110 Fondi, rottame strutturale Lv8, rottame strutturale Lv8. Robot al 71% (89/125 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Ramiro Navarro migliora in attacco (6). Oceania è salva: Panico −15, +30💰 +30💾. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame organico Lv8."
 		},
 		{
-			"cycle": 308,
-			"text": "🔬 Tecnologia sbloccata: Arma a chiamata — Nuovo carico per la navicella di supporto: l'arma gigante, un colpo fortissimo contro il Boss"
-		},
-		{
-			"cycle": 315,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 317,
+			"cycle": 313,
 			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
 		},
 		{
 			"cycle": 317,
-			"text": "👾 Una trivella aliena punta il piano -1: arriva tra 35 s."
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
+		},
+		{
+			"cycle": 318,
+			"text": "🔧 Robot riparato: di nuovo al 100%."
+		},
+		{
+			"cycle": 323,
+			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 324,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -1!"
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
 		},
 		{
-			"cycle": 327,
+			"cycle": 328,
 			"text": "🩹 Arjun Desai è troppo ferito e si ritira."
 		},
 		{
-			"cycle": 337,
-			"text": "BLACKOUT! Carico 86 kW su 216: saltano Hangar Supporto (sovratensione, -10 HP, feriti: Kwang Han). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
+			"cycle": 328,
+			"text": "BLACKOUT! Carico 90 kW su 216: saltano Hangar Supporto (sovratensione, -10 HP). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
+		},
+		{
+			"cycle": 335,
+			"text": "💥 Gli intrusi hanno sabotato l'Officina: −40 HP. Ora scappano."
+		},
+		{
+			"cycle": 338,
+			"text": "Scoperto il carattere di Emeka Diop: Impulsivo"
 		},
 		{
 			"cycle": 339,
-			"text": "💥 Gli intrusi hanno preso 110⚙️ e scappano: fermali prima che escano!"
+			"text": "👾 Incursione finita: 2 eliminati (+8💾 +6⚙️ dalle loro armi), 2 fuggiti."
 		},
 		{
-			"cycle": 342,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 342,
-			"text": "👾 Incursione respinta: 4 eliminati (+16💾 +12⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv5."
+			"cycle": 341,
+			"text": "Scoperto il carattere di Emeka Diop: Aggressivo"
 		},
 		{
 			"cycle": 352,
@@ -1607,7 +1567,7 @@
 		},
 		{
 			"cycle": 359,
-			"text": "⚠ ATTACCO: Giappone! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
+			"text": "⚠ ATTACCO: Nord America e Europa! Hai 90 s per lanciare il Robot (puoi difenderne una sola). 🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
 		},
 		{
 			"cycle": 360,
@@ -1615,63 +1575,71 @@
 		},
 		{
 			"cycle": 360,
-			"text": "💥 COLPO FINALE! Vittoria! +136 Leghe, +58 Dati, +110 Fondi, rottame organico Lv9, rottame organico Lv9. 🎖 Abigail Calloway migliora in tecnica (4); 🎖 Dewi Faleolo migliora in difesa (7); 🎖 Odile Marchand migliora in tecnica (6). Giappone è salva: Panico −15, +60💾. 🇺🇳 Missione ONU fallita (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): Panico +15 in Africa."
+			"text": "Vittoria! +100 Leghe, +58 Dati, +110 Fondi, rottame organico Lv8, rottame meccanico Lv8. Robot al 76% (95/125 HP): l'Officina lo sta riparando. 🎖 Abigail Calloway migliora in tecnica (4); 🎖 Dewi Faleolo migliora in difesa (7); 🎖 Odile Marchand migliora in tecnica (6). Nord America è salva: Panico −15, +60💰 ×2. Europa è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame strutturale Lv9."
 		},
 		{
 			"cycle": 363,
 			"text": "📚 Dustin Foster migliora in medicina (2)"
 		},
 		{
+			"cycle": 363,
+			"text": "BLACKOUT! Carico 99 kW su 216: saltano Fonderia (sovratensione, -10 HP). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
+		},
+		{
 			"cycle": 364,
 			"text": "📚 Beatriz Fonseca migliora in analisi (3)"
 		},
 		{
-			"cycle": 364,
-			"text": "Scoperto il carattere di Arif Hayashi: Cooperativo"
+			"cycle": 365,
+			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
-			"cycle": 367,
-			"text": "Scoperto il carattere di Arif Hayashi: Impulsivo"
+			"cycle": 370,
+			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 372,
+			"text": "🔬 Tecnologia sbloccata: Arma a chiamata — Nuovo carico per la navicella di supporto: l'arma gigante, un colpo fortissimo contro il Boss"
 		},
 		{
 			"cycle": 376,
 			"text": "📚 Abigail Calloway migliora in tecnica (5)"
 		},
 		{
-			"cycle": 387,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
 			"cycle": 388,
 			"text": "📚 Mathieu Mercier migliora in riparazione (5)"
 		},
 		{
-			"cycle": 414,
-			"text": "Prometti un aumento a Kwang Han: tornerà a chiederlo."
+			"cycle": 397,
+			"text": "Prometti un aumento a Ramiro Navarro: tornerà a chiederlo."
+		},
+		{
+			"cycle": 411,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 419,
-			"text": "⚠ ATTACCO: Medio Oriente! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Proteggi Giappone: Panico sotto 30 alla scadenza (180 s)."
+			"text": "⚠ ATTACCO: Europa! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Proteggi Sud America: Panico sotto 30 alla scadenza (180 s)."
 		},
 		{
 			"cycle": 420,
-			"text": "Scramble 🟡 32 s (Gialla): il Robot parte, ma intanto Medio Oriente subisce danni (Panico +5). La navicella di supporto arriva 20 s dopo."
+			"text": "Scramble 🟡 32 s (Gialla): il Robot parte, ma intanto Europa subisce danni (Panico +5). La navicella di supporto arriva 30 s dopo."
 		},
 		{
 			"cycle": 420,
-			"text": "Vittoria! +110 Leghe, +64 Dati, +120 Fondi, rottame meccanico Lv9, rottame strutturale Lv9. Robot al 96% (120/125 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Kwang Han migliora in attacco (3). Medio Oriente è salva: Panico −15, +80⚡."
+			"text": "💥 COLPO FINALE! Vittoria! +150 Leghe, +64 Dati, +120 Fondi, rottame organico Lv10, rottame meccanico Lv10. Robot al 95% (119/125 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Ramiro Navarro migliora in attacco (7). Europa è salva: Panico −15, +60⚙️."
 		},
 		{
-			"cycle": 431,
-			"text": "🔬 Tecnologia sbloccata: Telaio avanzato — +2 a tutte le statistiche del Robot e limite di potenziamento +5"
+			"cycle": 426,
+			"text": "Scoperto il carattere di Ivo Greco: Aggressivo"
+		},
+		{
+			"cycle": 429,
+			"text": "Scoperto il carattere di Ivo Greco: Analitico"
 		},
 		{
 			"cycle": 433,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 433,
-			"text": "La mediazione fallisce: Efua Mwangi e Jack Brooks tornano a picchiarsi."
 		},
 		{
 			"cycle": 435,
@@ -1683,58 +1651,66 @@
 		},
 		{
 			"cycle": 437,
-			"text": "👾 Una trivella aliena punta il piano -1: arriva tra 35 s."
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
+		},
+		{
+			"cycle": 438,
+			"text": "🔬 Tecnologia sbloccata: Telaio avanzato — +2 a tutte le statistiche del Robot e limite di potenziamento +5"
+		},
+		{
+			"cycle": 443,
+			"text": "Prometti un aumento a Emeka Diop: tornerà a chiederlo."
 		},
 		{
 			"cycle": 444,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -1!"
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
 		},
 		{
 			"cycle": 447,
 			"text": "📚 Daisuke Kimura migliora in riparazione (4)"
 		},
 		{
-			"cycle": 447,
-			"text": "🩹 Arjun Desai è troppo ferito e si ritira."
-		},
-		{
 			"cycle": 448,
 			"text": "📚 Harish Bhatt migliora in riparazione (5)"
 		},
 		{
-			"cycle": 451,
-			"text": "👾 Incursione respinta: 3 eliminati (+12💾 +9⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv8."
+			"cycle": 449,
+			"text": "👾 Incursione respinta: 3 eliminati (+12💾 +9⚙️ dalle loro armi), dalla trivella: rottame meccanico Lv8."
 		},
 		{
 			"cycle": 455,
-			"text": "🇺🇳 Missione ONU compiuta (Proteggi Giappone: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame organico Lv10."
+			"text": "🇺🇳 Missione ONU compiuta (Proteggi Sud America: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame strutturale Lv10."
 		},
 		{
-			"cycle": 459,
-			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
+			"cycle": 463,
+			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 460,
+			"cycle": 465,
+			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
+		},
+		{
+			"cycle": 467,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 479,
-			"text": "⚠ ATTACCO: Giappone! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Africa! Hai 90 s per lanciare il Robot."
+		},
+		{
+			"cycle": 479,
+			"text": "💥 L'avanguardia nemica ha colpito il pozzo di lancio di Dewi Faleolo: chi parte di lì farà 13 s di ritardo, se un Manutentore non lo ripara prima"
 		},
 		{
 			"cycle": 480,
-			"text": "Scramble 🟢 10 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+			"text": "Scramble 🟢 8 s (Verde): iniziativa! Al primo turno i nemici non rispondono. Pozzo di lancio rovinato: Dewi Faleolo arriva 4 s dopo."
 		},
 		{
 			"cycle": 480,
-			"text": "💥 COLPO FINALE! Vittoria! +120 Leghe, +70 Dati, +130 Fondi, rottame organico Lv10, rottame meccanico Lv10. Robot al 92% (115/125 HP): l'Officina lo sta riparando. Giappone è salva: Panico −15, +60💾."
+			"text": "💥 COLPO FINALE! Vittoria! +171 Leghe, +70 Dati, +130 Fondi, rottame organico Lv11, rottame organico Lv11. Robot al 84% (106/125 HP): l'Officina lo sta riparando. Africa è salva: Panico −15, +40⚡ +20⚙️."
 		},
 		{
-			"cycle": 481,
-			"text": "BLACKOUT! Carico 90 kW su 213: saltano Fonderia (sovratensione, -10 HP, feriti: Felix Neumann). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
-		},
-		{
-			"cycle": 482,
+			"cycle": 483,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
@@ -1754,11 +1730,11 @@
 			"text": "📚 Dustin Foster migliora in resistenza (3)"
 		},
 		{
-			"cycle": 509,
+			"cycle": 510,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 514,
+			"cycle": 515,
 			"text": "🚀 Caricatore pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
@@ -1766,24 +1742,20 @@
 			"text": "🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
 		},
 		{
-			"cycle": 528,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
-		},
-		{
 			"cycle": 531,
 			"text": "📚 Beatriz Fonseca migliora in analisi (4)"
 		},
 		{
 			"cycle": 539,
-			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Giappone e Oceania! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
 		},
 		{
 			"cycle": 540,
-			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Nord America subisce danni (Panico +5)."
+			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Giappone subisce danni (Panico +5)."
 		},
 		{
 			"cycle": 540,
-			"text": "Vittoria! +130 Leghe, +76 Dati, +140 Fondi, rottame organico Lv11, rottame strutturale Lv11. Robot al 95% (119/125 HP): serve un'Officina accesa e alimentata per ripararlo. Nord America è salva: Panico −15, +60💰. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame strutturale Lv11."
+			"text": "Vittoria! +178 Leghe, +76 Dati, +140 Fondi, rottame organico Lv12, rottame meccanico Lv12. Giappone è salva: Panico −15, +60💾 ×2. Oceania è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame strutturale Lv11."
 		},
 		{
 			"cycle": 543,
@@ -1794,24 +1766,12 @@
 			"text": "📚 Harish Bhatt migliora in efficienza (5)"
 		},
 		{
-			"cycle": 553,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
 			"cycle": 557,
-			"text": "👾 Una trivella aliena punta il piano -2: arriva tra 35 s."
-		},
-		{
-			"cycle": 562,
-			"text": "Scoperto il carattere di Farhan Banerjee: Impulsivo"
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
 		},
 		{
 			"cycle": 564,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -2!"
-		},
-		{
-			"cycle": 565,
-			"text": "Scoperto il carattere di Farhan Banerjee: Cooperativo"
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
 		},
 		{
 			"cycle": 567,
@@ -1822,56 +1782,32 @@
 			"text": "🩹 Arjun Desai è troppo ferito e si ritira."
 		},
 		{
-			"cycle": 568,
-			"text": "🩹 Arif Hayashi è troppo ferito e si ritira."
+			"cycle": 569,
+			"text": "🩹 Ivo Greco è troppo ferito e si ritira."
+		},
+		{
+			"cycle": 575,
+			"text": "💥 Gli intrusi hanno preso 332💾 e scappano: fermali prima che escano!"
 		},
 		{
 			"cycle": 579,
-			"text": "💥 Gli intrusi hanno sabotato l'Officina: −52 HP. Ora scappano."
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 579,
-			"text": "🔌 Bruciata una canalina: la ripara un Manutentore, o rifalla dall'impianto (E)"
+			"text": "📚 Nomvula Abebe migliora in resistenza (4)"
+		},
+		{
+			"cycle": 579,
+			"text": "👾 Incursione finita: 1 eliminato (+4💾 +3⚙️ dalle loro armi), 2 fuggiti, rubati 332💾."
 		},
 		{
 			"cycle": 580,
 			"text": "📚 Dustin Foster migliora in medicina (4)"
 		},
 		{
-			"cycle": 581,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
-		},
-		{
-			"cycle": 582,
-			"text": "Scoperto il carattere di Nomvula Gallagher: Analitico"
-		},
-		{
-			"cycle": 583,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 583,
-			"text": "Scoperto il carattere di Kofi Keita: Prudente"
-		},
-		{
-			"cycle": 583,
-			"text": "💥 Distrutta una torretta al piano -1: la ripara un Manutentore."
-		},
-		{
-			"cycle": 585,
-			"text": "Scoperto il carattere di Nomvula Gallagher: Cooperativo"
-		},
-		{
-			"cycle": 586,
-			"text": "Scoperto il carattere di Kofi Keita: Impulsivo"
-		},
-		{
-			"cycle": 592,
-			"text": "👾 Incursione finita: 1 eliminato (+4💾 +3⚙️ dalle loro armi), 2 fuggiti."
-		},
-		{
 			"cycle": 599,
-			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Proteggi Oceania: Panico sotto 30 alla scadenza (180 s)."
+			"text": "⚠ ATTACCO: Europa! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
 		},
 		{
 			"cycle": 600,
@@ -1879,79 +1815,91 @@
 		},
 		{
 			"cycle": 600,
-			"text": "💥 COLPO FINALE! Vittoria! +175 Leghe, +76 Dati, +140 Fondi, rottame organico Lv11, rottame meccanico Lv11. Robot al 87% (109/125 HP): l'Officina lo sta riparando. 🎖 Abigail Calloway migliora in attacco (7); 🎖 Dewi Faleolo migliora in tecnica (7); 🎖 Odile Marchand migliora in attacco (7); 🎖 Kwang Han migliora in attacco (4). Nord America è salva: Panico −15, +60💰 ×2."
+			"text": "Vittoria! +130 Leghe, +76 Dati, +140 Fondi, rottame meccanico Lv11, rottame meccanico Lv11. Robot al 96% (120/125 HP): l'Officina lo sta riparando. 🎖 Abigail Calloway migliora in attacco (7); 🎖 Dewi Faleolo migliora in tecnica (7); 🎖 Odile Marchand migliora in attacco (7); 🎖 Ramiro Navarro migliora in tecnica (7). Europa è salva: Panico −15, +60⚙️. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame strutturale Lv12."
 		},
 		{
-			"cycle": 602,
+			"cycle": 601,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
 			"cycle": 603,
-			"text": "📚 Mathieu Mercier migliora in riparazione (6)"
+			"text": "📚 Mathieu Mercier migliora in riparazione (6); Sunita Nair migliora in efficienza (6); Ivo Greco migliora in resistenza (4)"
 		},
 		{
 			"cycle": 604,
 			"text": "📚 Beatriz Fonseca migliora in creativita (4)"
 		},
 		{
-			"cycle": 628,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+			"cycle": 626,
+			"text": "Prometti un aumento a Ivo Greco: tornerà a chiederlo."
 		},
 		{
-			"cycle": 635,
-			"text": "🇺🇳 Missione ONU compiuta (Proteggi Oceania: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame organico Lv12."
+			"cycle": 628,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 640,
 			"text": "📚 Daisuke Kimura migliora in riparazione (6); Rohan Singh migliora in analisi (4)"
 		},
 		{
-			"cycle": 642,
-			"text": "La mediazione funziona: Calvin McCoy e Nomvula Gallagher fanno pace."
+			"cycle": 652,
+			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
+		},
+		{
+			"cycle": 658,
+			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
 		},
 		{
 			"cycle": 659,
-			"text": "⚠ ATTACCO: Oceania e Medio Oriente! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
+			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
 		},
 		{
 			"cycle": 660,
-			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Oceania subisce danni (Panico +5)."
+			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Nord America subisce danni (Panico +5)."
 		},
 		{
 			"cycle": 660,
-			"text": "Vittoria! +197 Leghe, +82 Dati, +150 Fondi, rottame organico Lv13, rottame meccanico Lv13. Robot al 59% (74/125 HP): serve un'Officina accesa e alimentata per ripararlo. Oceania è salva: Panico −15, +30💰 +30💾 ×2. Medio Oriente è stata abbandonata: Panico +25."
+			"text": "Vittoria! +140 Leghe, +82 Dati, +150 Fondi, rottame meccanico Lv12, rottame meccanico Lv12. Robot al 95% (119/125 HP): serve un'Officina accesa e alimentata per ripararlo. Nord America è salva: Panico −15, +60💰. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame meccanico Lv12."
 		},
 		{
 			"cycle": 663,
 			"text": "📚 Harish Bhatt migliora in riparazione (6)"
 		},
 		{
-			"cycle": 675,
-			"text": "📚 Dustin Foster migliora in resistenza (4)"
-		},
-		{
-			"cycle": 679,
+			"cycle": 673,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
-			"cycle": 695,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
+			"cycle": 675,
+			"text": "📚 Dustin Foster migliora in resistenza (4); Nomvula Abebe migliora in riparazione (5)"
+		},
+		{
+			"cycle": 687,
+			"text": "📚 Efua Mwangi migliora in efficienza (4)"
+		},
+		{
+			"cycle": 699,
+			"text": "📚 Ivo Greco migliora in resistenza (5)"
+		},
+		{
+			"cycle": 700,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 700,
 			"text": "📚 Beatriz Fonseca migliora in analisi (5); Mathieu Mercier migliora in efficienza (6)"
 		},
 		{
-			"cycle": 704,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+			"cycle": 700,
+			"text": "La mediazione fallisce: Efua Mwangi e Jack Brooks tornano a picchiarsi."
 		},
 		{
-			"cycle": 707,
-			"text": "Prometti un aumento a Kofi Keita: tornerà a chiederlo."
+			"cycle": 712,
+			"text": "📚 Abigail Calloway migliora in tecnica (7); Odile Marchand migliora in difesa (7)"
 		},
 		{
 			"cycle": 719,
-			"text": "⚠ ATTACCO: Medio Oriente! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Oceania! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
 		},
 		{
 			"cycle": 720,
@@ -1959,19 +1907,23 @@
 		},
 		{
 			"cycle": 720,
-			"text": "Vittoria! +203 Leghe, +82 Dati, +150 Fondi, rottame organico Lv13, rottame meccanico Lv13. Medio Oriente è salva: Panico −15, +80⚡ ×2. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame meccanico Lv13."
+			"text": "💥 COLPO FINALE! Vittoria! +203 Leghe, +82 Dati, +150 Fondi, rottame strutturale Lv12, rottame organico Lv12. Oceania è salva: Panico −15, +30💰 +30💾 ×2."
+		},
+		{
+			"cycle": 723,
+			"text": "📚 Sunita Nair migliora in efficienza (7)"
+		},
+		{
+			"cycle": 724,
+			"text": "La mediazione fallisce: Efua Mwangi e Jack Brooks tornano a picchiarsi."
 		},
 		{
 			"cycle": 725,
-			"text": "Scoperto il carattere di Gang Li: Impulsivo"
+			"text": "Scoperto il carattere di Naoki Fujita: Analitico"
 		},
 		{
 			"cycle": 728,
-			"text": "Scoperto il carattere di Gang Li: Prudente"
-		},
-		{
-			"cycle": 730,
-			"text": "La mediazione fallisce: Efua Mwangi e Jack Brooks tornano a picchiarsi."
+			"text": "Scoperto il carattere di Naoki Fujita: Prudente"
 		},
 		{
 			"cycle": 736,
@@ -1979,23 +1931,31 @@
 		},
 		{
 			"cycle": 737,
-			"text": "👾 Una trivella aliena punta il piano -2: arriva tra 35 s."
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
 		},
 		{
 			"cycle": 744,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -2!"
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
 		},
 		{
-			"cycle": 745,
+			"cycle": 747,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 749,
-			"text": "👾 Incursione respinta: 8 eliminati (+32💾 +24⚙️ dalle loro armi), dalla trivella: rottame organico Lv13."
+			"cycle": 747,
+			"text": "🩹 Arjun Desai è troppo ferito e si ritira."
 		},
 		{
-			"cycle": 751,
+			"cycle": 748,
+			"text": "👾 Incursione respinta: 4 eliminati (+16💾 +12⚙️ dalle loro armi), dalla trivella: rottame meccanico Lv13."
+		},
+		{
+			"cycle": 754,
 			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
+		},
+		{
+			"cycle": 755,
+			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame strutturale Lv13."
 		},
 		{
 			"cycle": 759,
@@ -2003,67 +1963,79 @@
 		},
 		{
 			"cycle": 760,
-			"text": "📚 Harish Bhatt migliora in efficienza (6)"
+			"text": "📚 Odile Marchand migliora in tecnica (7); Harish Bhatt migliora in efficienza (6)"
 		},
 		{
 			"cycle": 769,
-			"text": "La mediazione fallisce: Efua Mwangi e Jack Brooks tornano a picchiarsi."
+			"text": "La mediazione funziona: Arjun Desai e Naoki Fujita fanno pace."
 		},
 		{
 			"cycle": 771,
-			"text": "📚 Dustin Foster migliora in medicina (5)"
+			"text": "📚 Dustin Foster migliora in medicina (5); Nomvula Abebe migliora in resistenza (5)"
+		},
+		{
+			"cycle": 774,
+			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
 		},
 		{
 			"cycle": 779,
-			"text": "⚠ ATTACCO: Giappone! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
+			"text": "⚠ ATTACCO: Oceania! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 780,
-			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Giappone subisce danni (Panico +5). La navicella di supporto arriva 26 s dopo."
+			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Oceania subisce danni (Panico +5). La navicella di supporto arriva 26 s dopo."
 		},
 		{
 			"cycle": 780,
-			"text": "💥 COLPO FINALE! Vittoria! +219 Leghe, +88 Dati, +160 Fondi, rottame organico Lv14, rottame organico Lv14. Robot al 93% (117/125 HP): serve un'Officina accesa e alimentata per ripararlo. Giappone è salva: Panico −15, +60💾. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame strutturale Lv13."
+			"text": "💥 COLPO FINALE! Vittoria! +150 Leghe, +88 Dati, +160 Fondi, rottame organico Lv13, rottame meccanico Lv13. Robot al 92% (115/125 HP): serve un'Officina accesa e alimentata per ripararlo. Oceania è salva: Panico −15, +30💰 +30💾."
 		},
 		{
-			"cycle": 793,
+			"cycle": 783,
+			"text": "📚 Efua Mwangi migliora in efficienza (5); Saverio Barbieri migliora in analisi (2)"
+		},
+		{
+			"cycle": 794,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
+			"cycle": 794,
+			"text": "La mediazione fallisce: Efua Mwangi e Jack Brooks tornano a picchiarsi."
+		},
+		{
 			"cycle": 796,
-			"text": "📚 Beatriz Fonseca migliora in creativita (5)"
+			"text": "📚 Beatriz Fonseca migliora in creativita (5); Ivo Greco migliora in resistenza (6)"
 		},
 		{
-			"cycle": 797,
+			"cycle": 807,
+			"text": "📚 Abigail Calloway migliora in attacco (8); Odile Marchand migliora in attacco (8)"
+		},
+		{
+			"cycle": 815,
+			"text": "🇺🇳 Nuova missione del Consiglio ONU: Proteggi Asia: Panico sotto 30 alla scadenza (180 s)."
+		},
+		{
+			"cycle": 819,
 			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
 		},
 		{
-			"cycle": 803,
-			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
+			"cycle": 820,
+			"text": "📚 Mathieu Mercier migliora in riparazione (7)"
 		},
 		{
-			"cycle": 818,
+			"cycle": 821,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 819,
-			"text": "📚 Sunita Nair migliora in efficienza (6)"
-		},
-		{
-			"cycle": 819,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
-		},
-		{
-			"cycle": 831,
-			"text": "📚 Saverio Barbieri migliora in analisi (2)"
+			"cycle": 824,
+			"text": "La mediazione fallisce: Efua Mwangi e Jack Brooks tornano a picchiarsi."
 		},
 		{
 			"cycle": 832,
-			"text": "📚 Efua Mwangi migliora in efficienza (4)"
+			"text": "📚 Saverio Barbieri migliora in concentrazione (2); Calvin McCoy migliora in precisione (3)"
 		},
 		{
 			"cycle": 839,
-			"text": "⚠ ATTACCO: Sud America! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
+			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 840,
@@ -2071,11 +2043,15 @@
 		},
 		{
 			"cycle": 840,
-			"text": "Vittoria! +150 Leghe, +88 Dati, +160 Fondi, rottame strutturale Lv13, rottame organico Lv13. Robot al 96% (120/125 HP): l'Officina lo sta riparando. 🎖 Kwang Han migliora in attacco (5). Sud America è salva: Panico −15, +60⚡."
+			"text": "💥 COLPO FINALE! Vittoria! +216 Leghe, +88 Dati, +160 Fondi, rottame strutturale Lv13, rottame meccanico Lv13. 🎖 Ramiro Navarro migliora in attacco (8). Nord America è salva: Panico −15, +60💰 ×2."
 		},
 		{
-			"cycle": 841,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
+			"cycle": 843,
+			"text": "La mediazione funziona: Arjun Desai e Naoki Fujita fanno pace."
+		},
+		{
+			"cycle": 851,
+			"text": "🇺🇳 Missione ONU compiuta (Proteggi Asia: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame organico Lv14."
 		},
 		{
 			"cycle": 855,
@@ -2083,15 +2059,15 @@
 		},
 		{
 			"cycle": 857,
-			"text": "👾 Una trivella aliena punta il piano -2: arriva tra 35 s."
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
 		},
 		{
 			"cycle": 864,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -2!"
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
 		},
 		{
-			"cycle": 864,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
+			"cycle": 865,
+			"text": "La mediazione funziona: Arjun Desai e Naoki Fujita fanno pace."
 		},
 		{
 			"cycle": 866,
@@ -2099,99 +2075,111 @@
 		},
 		{
 			"cycle": 867,
+			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
+		},
+		{
+			"cycle": 867,
 			"text": "📚 Dustin Foster migliora in resistenza (5)"
 		},
 		{
 			"cycle": 868,
-			"text": "🩹 Arjun Desai è troppo ferito e si ritira."
+			"text": "📚 Nomvula Abebe migliora in riparazione (6)"
 		},
 		{
-			"cycle": 870,
-			"text": "🩹 Arif Hayashi è troppo ferito e si ritira."
+			"cycle": 868,
+			"text": "👾 Incursione respinta: 6 eliminati (+24💾 +18⚙️ dalle loro armi), dalla trivella: rottame organico Lv14."
 		},
 		{
-			"cycle": 872,
-			"text": "👾 Incursione respinta: 6 eliminati (+24💾 +18⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv14."
-		},
-		{
-			"cycle": 875,
-			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame organico Lv14."
+			"cycle": 879,
+			"text": "📚 Daisuke Kimura migliora in riparazione (7); Efua Mwangi migliora in resistenza (5)"
 		},
 		{
 			"cycle": 880,
-			"text": "📚 Saverio Barbieri migliora in concentrazione (2)"
+			"text": "📚 Harish Bhatt migliora in riparazione (7)"
 		},
 		{
-			"cycle": 899,
-			"text": "⚠ ATTACCO: Africa e Nord America! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
-		},
-		{
-			"cycle": 899,
-			"text": "💥 L'avanguardia nemica ha colpito il pozzo di lancio di Dewi Faleolo: chi parte di lì farà 14 s di ritardo, se un Manutentore non lo ripara prima"
-		},
-		{
-			"cycle": 900,
-			"text": "Scramble 🟢 28 s (Verde): iniziativa! Al primo turno i nemici non rispondono. Pozzo di lancio rovinato: Dewi Faleolo arriva 6 s dopo."
-		},
-		{
-			"cycle": 900,
-			"text": "Vittoria! +214 Leghe, +94 Dati, +170 Fondi, rottame organico Lv15, rottame meccanico Lv15. 🎖 Abigail Calloway migliora in tecnica (7); 🎖 Dewi Faleolo migliora in difesa (8); 🎖 Odile Marchand migliora in difesa (7). Africa è salva: Panico −15, +40⚡ +20⚙️ ×2. Nord America è stata abbandonata: Panico +25."
-		},
-		{
-			"cycle": 915,
-			"text": "📚 Beatriz Fonseca migliora in analisi (6); Arif Hayashi migliora in vigilanza (5)"
-		},
-		{
-			"cycle": 927,
-			"text": "📚 Calvin McCoy migliora in precisione (3)"
-		},
-		{
-			"cycle": 928,
-			"text": "📚 Efua Mwangi migliora in efficienza (5)"
-		},
-		{
-			"cycle": 935,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
-		},
-		{
-			"cycle": 937,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 941,
+			"cycle": 888,
 			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
 		},
 		{
-			"cycle": 952,
+			"cycle": 899,
+			"text": "⚠ ATTACCO: Sud America! Hai 90 s per lanciare il Robot."
+		},
+		{
+			"cycle": 900,
+			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Sud America subisce danni (Panico +5)."
+		},
+		{
+			"cycle": 900,
+			"text": "Vittoria! +160 Leghe, +94 Dati, +170 Fondi, rottame strutturale Lv14, rottame meccanico Lv14. Robot al 96% (120/125 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Abigail Calloway migliora in tecnica (8); 🎖 Dewi Faleolo migliora in difesa (8); 🎖 Odile Marchand migliora in difesa (8). Sud America è salva: Panico −15, +60⚡."
+		},
+		{
+			"cycle": 904,
 			"text": "📚 Saverio Barbieri migliora in analisi (3)"
 		},
 		{
-			"cycle": 959,
-			"text": "⚠ ATTACCO: Africa e Sud America! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
+			"cycle": 911,
+			"text": "🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
+		},
+		{
+			"cycle": 913,
+			"text": "🔧 Robot riparato: di nuovo al 100%."
+		},
+		{
+			"cycle": 915,
+			"text": "📚 Emilio Adeyemi migliora in creativita (8); Beatriz Fonseca migliora in analisi (6); Sunita Nair migliora in efficienza (8)"
+		},
+		{
+			"cycle": 916,
+			"text": "📚 Ivo Greco migliora in resistenza (7)"
+		},
+		{
+			"cycle": 927,
+			"text": "📚 Dewi Faleolo migliora in tecnica (8); Calvin McCoy migliora in precisione (4)"
+		},
+		{
+			"cycle": 939,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 940,
+			"text": "📚 Mathieu Mercier migliora in efficienza (7)"
+		},
+		{
+			"cycle": 942,
+			"text": "La mediazione fallisce: Efua Mwangi e Jack Brooks tornano a picchiarsi."
+		},
+		{
+			"cycle": 947,
+			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame meccanico Lv14."
+		},
+		{
+			"cycle": 951,
+			"text": "📚 Jack Brooks migliora in riparazione (2)"
 		},
 		{
 			"cycle": 959,
-			"text": "💥 L'avanguardia nemica ha colpito il pozzo di lancio di Odile Marchand: chi parte di lì farà 20 s di ritardo, se un Manutentore non lo ripara prima"
+			"text": "⚠ ATTACCO: Europa! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 960,
-			"text": "Scramble 🟢 8 s (Verde): iniziativa! Al primo turno i nemici non rispondono. Pozzo di lancio rovinato: Odile Marchand arriva 4 s dopo."
+			"text": "Scramble 🟢 10 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
 		},
 		{
 			"cycle": 960,
-			"text": "Vittoria! +217 Leghe, +94 Dati, +170 Fondi, rottame organico Lv15, rottame organico Lv15. Robot al 76% (96/125 HP): l'Officina lo sta riparando. Africa è salva: Panico −15, +40⚡ +20⚙️ ×2. Sud America è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame strutturale Lv15."
+			"text": "💥 COLPO FINALE! Vittoria! +217 Leghe, +94 Dati, +170 Fondi, rottame meccanico Lv14, rottame meccanico Lv14. Robot al 58% (73/125 HP): l'Officina lo sta riparando. Europa è salva: Panico −15, +60⚙️."
 		}
 	],
 	"gravity_cycles": 0,
 	"hangar_priority": false,
 	"meta": {
-		"saved_at": 1798615044
+		"saved_at": 1798626003
 	},
 	"next_enemy": {
 		"ability": "",
-		"family": "corazzati",
+		"family": "rigeneranti",
 		"level": 15,
-		"name": "Corazzati",
+		"name": "Rigeneranti",
 		"nemesis": false
 	},
 	"professor_name": "Prova Atto III",
@@ -2203,12 +2191,13 @@
 		"first": false,
 		"general": {},
 		"mount": 0,
+		"raids": 0,
 		"stock": 0,
 		"study": 0,
 		"work": 0
 	},
 	"raid": "{}",
-	"raid_in": 2,
+	"raid_in": 1,
 	"relations": {
 		"0_1": 100,
 		"0_10": 100,
@@ -2217,21 +2206,19 @@
 		"0_13": 50,
 		"0_14": 100,
 		"0_15": 100,
-		"0_16": 98,
-		"0_17": 100,
+		"0_16": 100,
+		"0_17": 50,
 		"0_18": 100,
-		"0_19": 50,
+		"0_19": 100,
 		"0_2": 100,
-		"0_20": 50,
-		"0_21": 60,
-		"0_22": 40,
-		"0_23": 68,
+		"0_20": 60,
+		"0_21": 100,
 		"0_3": 100,
 		"0_4": 100,
 		"0_5": 100,
 		"0_6": 100,
 		"0_7": 50,
-		"0_8": 80,
+		"0_8": 100,
 		"0_9": 60,
 		"10_11": 50,
 		"10_12": 60,
@@ -2239,85 +2226,65 @@
 		"10_14": 100,
 		"10_15": 95,
 		"10_16": 100,
-		"10_17": 40,
+		"10_17": 60,
 		"10_18": 80,
-		"10_19": 60,
+		"10_19": 100,
 		"10_20": 60,
-		"10_21": 80,
-		"10_22": 100,
-		"10_23": 100,
+		"10_21": 40,
 		"11_12": 100,
 		"11_13": 100,
 		"11_14": 60,
 		"11_15": 60,
 		"11_16": 60,
-		"11_17": 60,
+		"11_17": 100,
 		"11_18": 40,
-		"11_19": 100,
-		"11_20": 100,
+		"11_19": 52,
+		"11_20": 40,
 		"11_21": 60,
-		"11_22": 60,
-		"11_23": 60,
 		"12_13": 100,
 		"12_14": 51,
 		"12_15": 60,
 		"12_16": 50,
-		"12_17": 60,
+		"12_17": 40,
 		"12_18": 50,
-		"12_19": 40,
+		"12_19": 50,
 		"12_20": 100,
 		"12_21": 60,
-		"12_22": 50,
-		"12_23": 50,
 		"13_14": 61,
 		"13_15": 50,
 		"13_16": 60,
-		"13_17": 40,
+		"13_17": 100,
 		"13_18": 50,
-		"13_19": 90,
-		"13_20": 98,
+		"13_19": 60,
+		"13_20": 100,
 		"13_21": 40,
-		"13_22": 60,
-		"13_23": 60,
 		"14_15": 95,
 		"14_16": 100,
-		"14_17": 40,
+		"14_17": 60,
 		"14_18": 80,
-		"14_19": 60,
-		"14_20": 60,
+		"14_19": 100,
+		"14_20": 50,
 		"14_21": 40,
-		"14_22": 100,
-		"14_23": 100,
 		"15_16": 100,
-		"15_17": 100,
+		"15_17": 40,
 		"15_18": 100,
-		"15_19": 40,
+		"15_19": 86,
 		"15_20": 50,
-		"15_21": 50,
-		"15_22": 100,
-		"15_23": 72,
-		"16_17": 40,
+		"15_21": 100,
+		"16_17": 60,
 		"16_18": 84,
-		"16_19": 62,
-		"16_20": 60,
-		"16_21": 40,
-		"16_22": 100,
-		"16_23": 100,
-		"17_18": 100,
-		"17_19": 60,
-		"17_20": 40,
-		"17_21": 60,
-		"17_22": 98,
-		"17_23": 40,
-		"18_19": 50,
-		"18_20": 50,
-		"18_21": 56,
-		"18_22": 40,
-		"18_23": 72,
-		"19_20": 100,
-		"19_21": 60,
-		"19_22": 60,
-		"19_23": 60,
+		"16_19": 100,
+		"16_20": 50,
+		"16_21": 42,
+		"17_18": 50,
+		"17_19": 62,
+		"17_20": 100,
+		"17_21": 50,
+		"18_19": 92,
+		"18_20": 60,
+		"18_21": 100,
+		"19_20": 60,
+		"19_21": 40,
 		"1_10": 100,
 		"1_11": 40,
 		"1_12": 60,
@@ -2325,14 +2292,12 @@
 		"1_14": 100,
 		"1_15": 100,
 		"1_16": 100,
-		"1_17": 100,
+		"1_17": 50,
 		"1_18": 100,
-		"1_19": 50,
+		"1_19": 100,
 		"1_2": 100,
-		"1_20": 50,
-		"1_21": 60,
-		"1_22": 40,
-		"1_23": 92,
+		"1_20": 60,
+		"1_21": 78,
 		"1_3": 100,
 		"1_4": 100,
 		"1_5": 100,
@@ -2340,12 +2305,7 @@
 		"1_7": 50,
 		"1_8": 100,
 		"1_9": 60,
-		"20_21": 40,
-		"20_22": 60,
-		"20_23": 60,
-		"21_22": 54,
-		"21_23": 40,
-		"22_23": 90,
+		"20_21": 60,
 		"2_10": 100,
 		"2_11": 60,
 		"2_12": 60,
@@ -2353,13 +2313,11 @@
 		"2_14": 100,
 		"2_15": 100,
 		"2_16": 100,
-		"2_17": 100,
+		"2_17": 40,
 		"2_18": 100,
-		"2_19": 40,
-		"2_20": 60,
-		"2_21": 60,
-		"2_22": 100,
-		"2_23": 74,
+		"2_19": 100,
+		"2_20": 50,
+		"2_21": 86,
 		"2_3": 100,
 		"2_4": 100,
 		"2_5": 100,
@@ -2374,13 +2332,11 @@
 		"3_14": 100,
 		"3_15": 100,
 		"3_16": 100,
-		"3_17": 100,
+		"3_17": 50,
 		"3_18": 100,
-		"3_19": 50,
-		"3_20": 50,
-		"3_21": 50,
-		"3_22": 40,
-		"3_23": 96,
+		"3_19": 100,
+		"3_20": 60,
+		"3_21": 84,
 		"3_4": 100,
 		"3_5": 100,
 		"3_6": 100,
@@ -2394,13 +2350,11 @@
 		"4_14": 100,
 		"4_15": 100,
 		"4_16": 100,
-		"4_17": 100,
+		"4_17": 40,
 		"4_18": 100,
-		"4_19": 40,
-		"4_20": 60,
-		"4_21": 60,
-		"4_22": 100,
-		"4_23": 74,
+		"4_19": 100,
+		"4_20": 50,
+		"4_21": 86,
 		"4_5": 100,
 		"4_6": 100,
 		"4_7": 60,
@@ -2413,13 +2367,11 @@
 		"5_14": 100,
 		"5_15": 100,
 		"5_16": 100,
-		"5_17": 100,
+		"5_17": 50,
 		"5_18": 100,
-		"5_19": 50,
-		"5_20": 50,
-		"5_21": 60,
-		"5_22": 40,
-		"5_23": 86,
+		"5_19": 100,
+		"5_20": 60,
+		"5_21": 84,
 		"5_6": 100,
 		"5_7": 51,
 		"5_8": 100,
@@ -2428,16 +2380,14 @@
 		"6_11": 50,
 		"6_12": 60,
 		"6_13": 40,
-		"6_14": 59,
+		"6_14": 1,
 		"6_15": 100,
 		"6_16": 40,
-		"6_17": 100,
+		"6_17": 60,
 		"6_18": 100,
-		"6_19": 60,
-		"6_20": 40,
-		"6_21": 60,
-		"6_22": 100,
-		"6_23": 40,
+		"6_19": 40,
+		"6_20": 60,
+		"6_21": 100,
 		"6_7": 60,
 		"6_8": 100,
 		"6_9": 40,
@@ -2448,13 +2398,11 @@
 		"7_14": 60,
 		"7_15": 60,
 		"7_16": 60,
-		"7_17": 50,
+		"7_17": 40,
 		"7_18": 50,
-		"7_19": 40,
+		"7_19": 60,
 		"7_20": 100,
 		"7_21": 50,
-		"7_22": 60,
-		"7_23": 60,
 		"7_8": 40,
 		"7_9": 100,
 		"8_10": 100,
@@ -2464,13 +2412,11 @@
 		"8_14": 100,
 		"8_15": 40,
 		"8_16": 100,
-		"8_17": 100,
+		"8_17": 60,
 		"8_18": 100,
-		"8_19": 60,
-		"8_20": 60,
-		"8_21": 60,
-		"8_22": 90,
-		"8_23": 100,
+		"8_19": 100,
+		"8_20": 50,
+		"8_21": 72,
 		"8_9": 51,
 		"9_10": 60,
 		"9_11": 100,
@@ -2479,20 +2425,18 @@
 		"9_14": 60,
 		"9_15": 50,
 		"9_16": 60,
-		"9_17": 40,
+		"9_17": 100,
 		"9_18": 50,
-		"9_19": 100,
-		"9_20": 78,
-		"9_21": 40,
-		"9_22": 60,
-		"9_23": 60
+		"9_19": 60,
+		"9_20": 100,
+		"9_21": 40
 	},
 	"research": {},
 	"resources": {
-		"dati": 3329.67782304,
-		"energia": 1486.39221284991,
-		"fondi": 422,
-		"leghe": 2236.31858801874
+		"dati": 3939.79719303999,
+		"energia": 1291.46569224987,
+		"fondi": 507,
+		"leghe": 2788.48018951251
 	},
 	"robot": {
 		"archetype": 1,
@@ -2503,27 +2447,27 @@
 		],
 		"attacco": 18,
 		"difesa": 18,
-		"hp": 105,
+		"hp": 81,
 		"max_hp": 125,
 		"parts": [
 			{
-				"hp": 41,
+				"hp": 32,
 				"max_hp": 42,
 				"name": "Navicella 1"
 			},
 			{
-				"hp": 32,
+				"hp": 24,
 				"max_hp": 42,
 				"name": "Navicella 2"
 			},
 			{
-				"hp": 32,
+				"hp": 25,
 				"max_hp": 41,
 				"name": "Navicella 3"
 			}
 		],
 		"pilot_slots": 3,
-		"velocita": 15
+		"velocita": 16
 	},
 	"robot_archetype": 1,
 	"sanita": 98,
@@ -2563,26 +2507,14 @@
 	"scraps": [
 		{
 			"level": 2,
-			"type": 1
-		},
-		{
-			"level": 9,
 			"type": 2
 		},
 		{
-			"level": 5,
-			"type": 1
-		},
-		{
-			"level": 9,
+			"level": 8,
 			"type": 2
 		},
 		{
-			"level": 9,
-			"type": 2
-		},
-		{
-			"level": 9,
+			"level": 8,
 			"type": 1
 		},
 		{
@@ -2590,7 +2522,11 @@
 			"type": 1
 		},
 		{
-			"level": 10,
+			"level": 9,
+			"type": 1
+		},
+		{
+			"level": 8,
 			"type": 2
 		},
 		{
@@ -2598,12 +2534,16 @@
 			"type": 2
 		},
 		{
-			"level": 10,
+			"level": 8,
 			"type": 0
 		},
 		{
-			"level": 11,
+			"level": 10,
 			"type": 1
+		},
+		{
+			"level": 11,
+			"type": 2
 		},
 		{
 			"level": 11,
@@ -2614,8 +2554,20 @@
 			"type": 1
 		},
 		{
-			"level": 11,
+			"level": 12,
 			"type": 2
+		},
+		{
+			"level": 12,
+			"type": 0
+		},
+		{
+			"level": 12,
+			"type": 1
+		},
+		{
+			"level": 11,
+			"type": 0
 		},
 		{
 			"level": 11,
@@ -2623,7 +2575,31 @@
 		},
 		{
 			"level": 12,
+			"type": 0
+		},
+		{
+			"level": 12,
+			"type": 0
+		},
+		{
+			"level": 12,
+			"type": 0
+		},
+		{
+			"level": 12,
+			"type": 1
+		},
+		{
+			"level": 12,
 			"type": 2
+		},
+		{
+			"level": 13,
+			"type": 0
+		},
+		{
+			"level": 13,
+			"type": 1
 		},
 		{
 			"level": 13,
@@ -2635,38 +2611,18 @@
 		},
 		{
 			"level": 13,
-			"type": 0
-		},
-		{
-			"level": 13,
-			"type": 2
+			"type": 1
 		},
 		{
 			"level": 13,
 			"type": 0
 		},
 		{
-			"level": 13,
-			"type": 2
-		},
-		{
-			"level": 13,
-			"type": 1
-		},
-		{
 			"level": 14,
 			"type": 2
 		},
 		{
 			"level": 14,
-			"type": 2
-		},
-		{
-			"level": 13,
-			"type": 1
-		},
-		{
-			"level": 13,
 			"type": 2
 		},
 		{
@@ -2675,27 +2631,19 @@
 		},
 		{
 			"level": 14,
-			"type": 2
-		},
-		{
-			"level": 15,
-			"type": 2
-		},
-		{
-			"level": 15,
 			"type": 0
 		},
 		{
-			"level": 15,
-			"type": 1
+			"level": 14,
+			"type": 0
 		},
 		{
-			"level": 15,
-			"type": 2
+			"level": 14,
+			"type": 0
 		},
 		{
-			"level": 15,
-			"type": 2
+			"level": 14,
+			"type": 0
 		}
 	],
 	"staff": [
@@ -2729,12 +2677,14 @@
 			"secondary_trait_discovered": true,
 			"stanchezza": 2,
 			"stats": {
-				"attacco": 7,
+				"attacco": 8,
 				"difesa": 10,
+				"tecnica": 8
+			},
+			"stress": 2,
+			"training": {
 				"tecnica": 7
 			},
-			"stress": 10,
-			"training": {},
 			"trauma": 5,
 			"work_cycles": 961
 		},
@@ -2762,7 +2712,7 @@
 			"role": 0,
 			"room_cycles": 2,
 			"salary_bonus": 0,
-			"salute": 97,
+			"salute": 99,
 			"schedule": {},
 			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
@@ -2770,10 +2720,12 @@
 			"stats": {
 				"attacco": 10,
 				"difesa": 8,
-				"tecnica": 7
+				"tecnica": 8
 			},
-			"stress": 20,
-			"training": {},
+			"stress": 2,
+			"training": {
+				"difesa": 10
+			},
 			"trauma": 5,
 			"work_cycles": 961
 		},
@@ -2801,18 +2753,19 @@
 			"role": 0,
 			"room_cycles": 2,
 			"salary_bonus": 0,
-			"salute": 92,
+			"salute": 93,
 			"schedule": {},
 			"secondary_trait": 4,
 			"secondary_trait_discovered": true,
 			"stanchezza": 2,
 			"stats": {
-				"attacco": 7,
-				"difesa": 7,
-				"tecnica": 6
+				"attacco": 8,
+				"difesa": 8,
+				"tecnica": 7
 			},
-			"stress": 24,
+			"stress": 2,
 			"training": {
+				"difesa": 7,
 				"tecnica": 6
 			},
 			"trauma": 5,
@@ -2850,10 +2803,12 @@
 			"stats": {
 				"efficienza": 7,
 				"resistenza": 6,
-				"riparazione": 6
+				"riparazione": 7
 			},
 			"stress": 1,
-			"training": {},
+			"training": {
+				"resistenza": 7
+			},
 			"trauma": 0,
 			"work_cycles": 961
 		},
@@ -2889,10 +2844,12 @@
 			"stats": {
 				"efficienza": 6,
 				"resistenza": 7,
-				"riparazione": 6
+				"riparazione": 7
 			},
 			"stress": 1,
-			"training": {},
+			"training": {
+				"efficienza": 6
+			},
 			"trauma": 0,
 			"work_cycles": 961
 		},
@@ -2931,7 +2888,9 @@
 				"creativita": 8
 			},
 			"stress": 1,
-			"training": {},
+			"training": {
+				"analisi": 9
+			},
 			"trauma": 0,
 			"work_cycles": 961
 		},
@@ -2966,12 +2925,12 @@
 			"stanchezza": 3,
 			"stats": {
 				"efficienza": 5,
-				"resistenza": 4,
+				"resistenza": 5,
 				"riparazione": 9
 			},
 			"stress": 1,
 			"training": {
-				"resistenza": 2
+				"efficienza": 7
 			},
 			"trauma": 0,
 			"work_cycles": 961
@@ -3008,7 +2967,7 @@
 			"stats": {
 				"analisi": 9,
 				"concentrazione": 9,
-				"creativita": 7
+				"creativita": 8
 			},
 			"stress": 0,
 			"training": {},
@@ -3050,7 +3009,9 @@
 				"creativita": 2
 			},
 			"stress": 1,
-			"training": {},
+			"training": {
+				"creativita": 4
+			},
 			"trauma": 0,
 			"work_cycles": 954
 		},
@@ -3126,7 +3087,7 @@
 			"stanchezza": 3,
 			"stats": {
 				"meccanica": 5,
-				"precisione": 3,
+				"precisione": 4,
 				"resistenza": 6
 			},
 			"stress": 1,
@@ -3207,9 +3168,9 @@
 			"secondary_trait_discovered": true,
 			"stanchezza": 19,
 			"stats": {
-				"efficienza": 6,
+				"efficienza": 7,
 				"resistenza": 6,
-				"riparazione": 6
+				"riparazione": 7
 			},
 			"stress": 0,
 			"training": {},
@@ -3246,7 +3207,7 @@
 			"secondary_trait_discovered": true,
 			"stanchezza": 18,
 			"stats": {
-				"efficienza": 6,
+				"efficienza": 8,
 				"resistenza": 8,
 				"riparazione": 10
 			},
@@ -3287,10 +3248,12 @@
 			"stats": {
 				"efficienza": 1,
 				"resistenza": 1,
-				"riparazione": 1
+				"riparazione": 2
 			},
 			"stress": 1,
-			"training": {},
+			"training": {
+				"efficienza": 1
+			},
 			"trauma": 0,
 			"work_cycles": 897
 		},
@@ -3368,27 +3331,29 @@
 				"vigilanza": 3
 			},
 			"stress": 1,
-			"training": {},
+			"training": {
+				"reattivita": 3
+			},
 			"trauma": 0,
 			"work_cycles": 831
 		},
 		{
-			"assigned_room_id": 16,
+			"assigned_room_id": 11,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 23,
+			"face": 14,
 			"focus": "",
 			"id": 17,
 			"lealta": 100,
 			"mad": false,
-			"name": "Felix Neumann",
-			"night_shift": false,
-			"on_break": 0,
+			"name": "Nomvula Abebe",
+			"night_shift": true,
+			"on_break": 2,
 			"post_room_id": 16,
-			"primary_trait": 2,
+			"primary_trait": 4,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
@@ -3398,18 +3363,20 @@
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 4,
+			"secondary_trait": 3,
 			"secondary_trait_discovered": true,
-			"stanchezza": 3,
+			"stanchezza": 20,
 			"stats": {
-				"efficienza": 2,
-				"resistenza": 8,
-				"riparazione": 5
+				"efficienza": 9,
+				"resistenza": 5,
+				"riparazione": 6
 			},
-			"stress": 1,
-			"training": {},
+			"stress": 0,
+			"training": {
+				"resistenza": 6
+			},
 			"trauma": 0,
-			"work_cycles": 811
+			"work_cycles": 819
 		},
 		{
 			"assigned_room_id": 17,
@@ -3418,12 +3385,12 @@
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 8,
-			"face": 5,
+			"face": 19,
 			"focus": "",
 			"id": 18,
 			"lealta": 100,
 			"mad": false,
-			"name": "Kwang Han",
+			"name": "Ramiro Navarro",
 			"night_shift": false,
 			"on_break": 0,
 			"post_room_id": -1,
@@ -3435,61 +3402,59 @@
 			"role": 0,
 			"room_cycles": 2,
 			"salary_bonus": 0,
-			"salute": 96,
+			"salute": 99,
 			"schedule": {},
 			"secondary_trait": 1,
 			"secondary_trait_discovered": true,
 			"stanchezza": 2,
 			"stats": {
-				"attacco": 5,
-				"difesa": 10,
-				"tecnica": 8
+				"attacco": 8,
+				"difesa": 9,
+				"tecnica": 7
 			},
 			"stress": 2,
 			"training": {},
 			"trauma": 5,
-			"work_cycles": 708
+			"work_cycles": 716
 		},
 		{
-			"assigned_room_id": 11,
+			"assigned_room_id": 2,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 19,
+			"face": 5,
 			"focus": "",
 			"id": 19,
 			"lealta": 100,
 			"mad": false,
-			"name": "Arif Hayashi",
-			"night_shift": true,
-			"on_break": 2,
-			"post_room_id": 15,
-			"primary_trait": 4,
+			"name": "Emeka Diop",
+			"night_shift": false,
+			"on_break": 0,
+			"post_room_id": 2,
+			"primary_trait": 3,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 3,
+			"raise_promises": 1,
+			"role": 2,
 			"room_cycles": 2,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 3,
+			"secondary_trait": 0,
 			"secondary_trait_discovered": true,
-			"stanchezza": 20,
+			"stanchezza": 3,
 			"stats": {
-				"reattivita": 4,
-				"resistenza": 5,
-				"vigilanza": 5
+				"efficienza": 8,
+				"resistenza": 7,
+				"riparazione": 6
 			},
-			"stress": 0,
-			"training": {
-				"reattivita": 3
-			},
+			"stress": 1,
+			"training": {},
 			"trauma": 0,
-			"work_cycles": 600
+			"work_cycles": 626
 		},
 		{
 			"assigned_room_id": 7,
@@ -3501,112 +3466,36 @@
 			"face": 9,
 			"focus": "",
 			"id": 20,
-			"lealta": 84,
+			"lealta": 100,
 			"mad": false,
-			"name": "Farhan Banerjee",
+			"name": "Ivo Greco",
 			"night_shift": true,
 			"on_break": 2,
-			"post_room_id": 16,
-			"primary_trait": 3,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 2,
-			"room_cycles": 2,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 4,
-			"secondary_trait_discovered": true,
-			"stanchezza": 23,
-			"stats": {
-				"efficienza": 1,
-				"resistenza": 1,
-				"riparazione": 4
-			},
-			"stress": 0,
-			"training": {},
-			"trauma": 0,
-			"work_cycles": 402
-		},
-		{
-			"assigned_room_id": -1,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 14,
-			"focus": "",
-			"id": 21,
-			"lealta": 87,
-			"mad": false,
-			"name": "Nomvula Gallagher",
-			"night_shift": false,
-			"on_break": 0,
-			"post_room_id": -1,
-			"primary_trait": 2,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 2,
-			"room_cycles": 3,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 4,
-			"secondary_trait_discovered": true,
-			"stanchezza": 0,
-			"stats": {
-				"efficienza": 4,
-				"resistenza": 1,
-				"riparazione": 2
-			},
-			"stress": 2,
-			"training": {},
-			"trauma": 0,
-			"work_cycles": 6
-		},
-		{
-			"assigned_room_id": 12,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 6,
-			"focus": "",
-			"id": 22,
-			"lealta": 87,
-			"mad": false,
-			"name": "Kofi Keita",
-			"night_shift": false,
-			"on_break": 0,
-			"post_room_id": 12,
-			"primary_trait": 1,
+			"post_room_id": 15,
+			"primary_trait": 0,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
 			"raise_promises": 1,
-			"role": 2,
+			"role": 3,
 			"room_cycles": 2,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 3,
+			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 2,
+			"stanchezza": 18,
 			"stats": {
-				"efficienza": 10,
-				"resistenza": 10,
-				"riparazione": 9
+				"reattivita": 8,
+				"resistenza": 7,
+				"vigilanza": 10
 			},
-			"stress": 1,
-			"training": {},
+			"stress": 0,
+			"training": {
+				"resistenza": 2
+			},
 			"trauma": 0,
-			"work_cycles": 381
+			"work_cycles": 538
 		},
 		{
 			"assigned_room_id": 15,
@@ -3615,16 +3504,16 @@
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 21,
+			"face": 23,
 			"focus": "",
-			"id": 23,
-			"lealta": 70,
+			"id": 21,
+			"lealta": 85,
 			"mad": false,
-			"name": "Gang Li",
+			"name": "Naoki Fujita",
 			"night_shift": false,
 			"on_break": 0,
 			"post_room_id": 15,
-			"primary_trait": 3,
+			"primary_trait": 2,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
@@ -3638,9 +3527,9 @@
 			"secondary_trait_discovered": true,
 			"stanchezza": 3,
 			"stats": {
-				"reattivita": 1,
+				"reattivita": 10,
 				"resistenza": 2,
-				"vigilanza": 3
+				"vigilanza": 10
 			},
 			"stress": 1,
 			"training": {},
@@ -3651,17 +3540,17 @@
 	"stats": {
 		"cycles": 961,
 		"defeats": 0,
-		"mission_calma_ok": 1,
-		"mission_cattura_ko": 2,
+		"mission_calma_ok": 2,
+		"mission_cattura_ok": 3,
 		"mission_proteggi_ok": 4,
-		"mission_vinci_ok": 4,
-		"raid_escaped": 2,
-		"raid_killed": 25,
+		"mission_vinci_ok": 2,
+		"raid_escaped": 4,
+		"raid_killed": 19,
 		"raids": 6,
 		"raids_stopped": 4,
 		"regions_saved": 16,
 		"staff_lost": 0,
-		"vanguards": 2,
+		"vanguards": 1,
 		"victories": 16
 	},
 	"storm_countdown": -1,
@@ -3678,6 +3567,7 @@
 		"had_pilot": true,
 		"intro_pending": false,
 		"reactor_built": true,
+		"risk": 0,
 		"rival": "arrested",
 		"rival_name": "Dr.ssa Valeria Strand",
 		"rival_surname": "Strand",
@@ -3705,6 +3595,11 @@
 	"tactics_history": [
 		{
 			"arma_a_chiamata": 1,
+			"colpo_finale": 1,
+			"lama_stellare": 1
+		},
+		{
+			"arma_a_chiamata": 1,
 			"attacca": 4,
 			"concentra_fuoco": 3,
 			"maglio_perforante": 1,
@@ -3712,12 +3607,8 @@
 		},
 		{
 			"arma_a_chiamata": 1,
+			"colpo_finale": 1,
 			"lama_stellare": 1,
-			"maglio_perforante": 1
-		},
-		{
-			"arma_a_chiamata": 1,
-			"attacco_combinato": 2,
 			"scudo_energetico": 1
 		}
 	],
@@ -3728,9 +3619,9 @@
 		"terapia_avanzata",
 		"lanciarazzi",
 		"cavi_schermati",
+		"sincronia",
 		"ascensori",
 		"automazione",
-		"sincronia",
 		"rigenerazione",
 		"arma_chiamata",
 		"telaio"
@@ -3743,7 +3634,7 @@
 		"base_travel": {},
 		"home_region": "africa",
 		"mission": {},
-		"mission_timer": 59,
+		"mission_timer": 47,
 		"regions": {
 			"africa": {
 				"panic": 0,
@@ -3766,7 +3657,7 @@
 				"withdrawn": false
 			},
 			"nord_america": {
-				"panic": 10,
+				"panic": 0,
 				"withdrawn": false
 			},
 			"oceania": {
@@ -3774,7 +3665,7 @@
 				"withdrawn": false
 			},
 			"sud_america": {
-				"panic": 15,
+				"panic": 0,
 				"withdrawn": false
 			}
 		}

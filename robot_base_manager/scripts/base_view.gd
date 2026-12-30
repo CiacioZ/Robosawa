@@ -288,7 +288,10 @@ func _ready() -> void:
 	# La scena d'apertura, solo per le partite avviate dalla schermata iniziale (o quelle di prova)
 	if GameState.story.get("intro_pending", false):
 		GameState.story["intro_pending"] = false
-		_show_scene.call_deferred("act3" if StoryManager.act() == 3 else "intro")
+		if StoryManager.act() == 3:
+			_play_story_scene.call_deferred("duel_won", true)      # si sceglie la sorte del rivale
+		else:
+			_show_scene.call_deferred("intro")
 
 	# La chiusura della finestra passa da request_quit(): salva ed esce (durante un
 	# combattimento chiede conferma, perché lo scontro in corso non si può salvare)
@@ -562,6 +565,7 @@ func _connect_signals() -> void:
 	GameState.staff_changed.connect(_update_assign_targets)
 	robot_panel.upgrade_requested.connect(_on_upgrade_robot)
 	robot_panel.launch_requested.connect(_on_launch)
+	robot_panel.ally_requested.connect(_on_send_ally)
 	robot_panel.support_pilot_chosen.connect(_on_assign_support)
 	staff_panel.schedule_requested.connect(open_schedule)
 	hud.schedule_requested.connect(open_schedule)
@@ -1125,7 +1129,8 @@ func _on_launch() -> void:
 			return
 		if not WorldManager.is_alarm():
 			if StoryManager.can_launch_final():
-				show_story("Assalto finale", "La macchina è pronta: %s aspetta solo te. Una volta partiti non si torna indietro: l'esito di questo scontro deciderà il destino della Terra." % StoryManager.the_project(),
+				show_story("Assalto finale", "La macchina è pronta: %s aspetta solo te. Una volta partiti non si torna indietro: l'esito di questo scontro deciderà il destino della Terra.%s" % [
+						StoryManager.the_project(), "\n\n%s." % StoryManager.risk_text() if StoryManager.has_ally() else ""],
 					[{ "label": "Lancia l'assalto", "action": _start_final_assault }, { "label": "Non ancora", "action": func(): pass }])
 				return
 			_refuse("Nessun attacco in corso: il Robot parte quando suona l'allarme")
@@ -1147,7 +1152,7 @@ func _on_launch() -> void:
 		return
 	# Dilemma del tram: due città attaccate, se ne può difendere una sola
 	if WorldManager.is_active() and WorldManager.defending() == "":
-		var targets: Array = GameState.attack["targets"]
+		var targets := WorldManager.our_targets()
 		if targets.size() == 1:
 			WorldManager.set_defending(targets[0])
 		else:
@@ -1191,8 +1196,10 @@ func _on_launch() -> void:
 
 
 func _show_dilemma(targets: Array) -> void:
-	dilemma_dialog.dialog_text = "%s e %s sono sotto attacco. Puoi difenderne solo una: quella salvata dà il bonus doppio, l'altra subirà Panico +%d." % [
-		WorldManager.region_name(targets[0]), WorldManager.region_name(targets[1]), WorldManager.UNDEFENDED_PANIC]
+	var both := "%s e %s sono sotto attacco. " % [WorldManager.region_name(targets[0]), WorldManager.region_name(targets[1])]
+	dilemma_dialog.dialog_text = both + ("Dove vai tu? L'altra città la difende %s: ce la fa %d volte su 10, ma così combatti senza il suo aiuto.\n%s." % [
+		StoryManager.black_robot(), roundi(StoryData.ALLY_SAVES * 10), StoryManager.risk_text()] if StoryManager.ally_can_go() \
+		else "Puoi difenderne solo una: quella salvata dà il bonus doppio, l'altra subirà Panico +%d." % WorldManager.UNDEFENDED_PANIC)
 	dilemma_dialog.ok_button_text = "Difendi %s (%s)" % [WorldManager.region_name(targets[0]), WorldData.bonus_text(targets[0])]
 	if not dilemma_dialog.has_meta("second_button"):
 		dilemma_dialog.set_meta("second_button", dilemma_dialog.add_button("", true, ""))
@@ -1211,7 +1218,27 @@ func _choose_defense(region_id: String) -> void:
 	if not WorldManager.is_alarm():
 		return
 	WorldManager.set_defending(region_id)
+	if StoryManager.ally_can_go():
+		for other: String in GameState.attack["targets"]:
+			if other != region_id:
+				_log_event(StoryManager.send_ally(other))
 	_on_launch()
+
+
+## Atto III: una città affidata al Robot nero, mentre il nostro resta a casa (o va nell'altra).
+func _on_send_ally() -> void:
+	if not StoryManager.ally_can_go() or _combat_view != null or _launching:
+		return
+	var targets: Array = GameState.attack["targets"]
+	var choices := targets.map(func(t): return { "label": "%s (Panico %d)" % [WorldManager.region_name(t), GameState.regions[t]["panic"]],
+		"action": func():
+			if StoryManager.ally_can_go() and t in GameState.attack["targets"]:
+				_log_event(StoryManager.send_ally(t))
+				_refresh_ui() })
+	choices.append({ "label": "Annulla", "action": func(): pass })
+	show_story(StoryManager.tell("Mandare {robot_nero}?"), StoryManager.tell("Ce la fa %d volte su 10, e ogni città che gli affidi il rischio cala di %d punti: adesso è del {rischio}%%.\n\n%s") % [
+		roundi(StoryData.ALLY_SAVES * 10), StoryData.RISK_PER_CITY,
+		"Il tuo Robot resta a casa: niente ricompensa, e l'attacco è chiuso." if targets.size() == 1 else "L'altra città aspetta il tuo Robot: se non parti, resta senza difesa."], choices)
 
 
 func _traumatized_pilots() -> Array:
@@ -1747,12 +1774,8 @@ func _start_final_assault() -> void:
 ## Prima dell'assalto, il Black Robot reclutato può tradire. Ritorna false se va mostrata
 ## la scena del tradimento (il lancio riprende dopo).
 func _check_betrayal() -> bool:
-	if GameState.story.get("rival", "") != "ally" or GameState.attack.get("betrayal_checked", false):
+	if not StoryManager.betrays():
 		return true
-	GameState.attack["betrayal_checked"] = true
-	if randf() >= StoryData.BETRAYAL_CHANCE:
-		return true
-	GameState.story["rival"] = "betrayed"
 	_show_scene("betrayal", [{ "label": "Lancia comunque", "action": _on_launch }])
 	return false
 
@@ -1811,7 +1834,7 @@ func _on_world_cycle(report: Dictionary) -> void:
 		texts.append("⚠ %s: %s! Hai %d s per lanciare il Robot%s." % [
 			"IL GENERALE %s ATTACCA" % FinalProject.general_name().to_upper() if GameState.attack.get("general", false) else "ATTACCO", " e ".join(names),
 			GameState.attack["countdown"] * ResourceManager.BASE_PRODUCTION_INTERVAL,
-			" (puoi difenderne una sola)" if names.size() > 1 else ": ha lui il nucleo" if GameState.attack.get("general", false) else ""])
+			" (%s)" % (StoryManager.tell("una la può difendere {robot_nero}") if StoryManager.ally_can_go() else "puoi difenderne una sola") if names.size() > 1 else ": ha lui il nucleo" if GameState.attack.get("general", false) else ""])
 	for key in ["undefended", "mission"]:
 		if report[key] != "":
 			texts.append(report[key])
@@ -1858,10 +1881,11 @@ func _connect_raids() -> void:
 	raid_manager.announced.connect(_on_raid_announced)
 	raid_manager.entered.connect(func():
 		Audio.play("esplosione_grande")
-		section_view.show_break(GameState.raid["entry"])
+		for gate: Dictionary in RaidManager.gates():
+			section_view.show_break(gate["entry"])
 		if link_bar.visible:
 			_stop_building()             # da adesso i lavori sono fermi
-		_log_alert("👾 GLI INTRUSI SONO ENTRATI dal piano %d!" % -GameState.raid["entry"].y))
+		_log_alert("👾 GLI INTRUSI SONO ENTRATI %s!" % RaidManager.floors("dal piano", "dai piani")))
 	raid_manager.fired.connect(func(who, from, to):
 		section_view.show_shot(who, from, to)
 		var sound: String = RAID_SOUNDS[who]
@@ -1872,7 +1896,7 @@ func _connect_raids() -> void:
 		if unit["loot"] > 0:
 			_show_error("Bottino recuperato: +%d%s" % [unit["loot"], RaidManager.resource_icon(GameState.raid["res"])]))
 	raid_manager.guard_down.connect(func(s: StaffData):
-		_log_alert("🩹 %s è troppo ferito e si ritira." % s.name))
+		_log_alert("🩹 %s è troppo ferito e si ritira." % (s.name if s.id >= 0 else "Un soldato")))
 	raid_manager.job_done.connect(func(text):
 		Audio.play("danno")
 		_log_alert(text))
@@ -1887,16 +1911,24 @@ func _connect_raids() -> void:
 		Audio.play("mira_ok", -6.0))
 
 
-## La trivella si fa sentire. La prima volta si spiega che cosa sta per succedere.
+## La trivella si fa sentire. La prima volta, e quando vengono per la macchina, si spiega che cosa
+## sta per succedere.
 func _on_raid_announced() -> void:
 	Audio.play("sirena")
 	Audio.play("trivella", 0.0, 1.0, 1.2)
 	if not GameState.base_graph.defenses.is_empty():
 		Audio.play("porta_blindata", 0.0, 1.0, 0.6)
-	section_view.raid_route = raid_manager.route()
+	section_view.raid_routes = raid_manager.routes()
 	var raid: Dictionary = GameState.raid
-	_log_alert("👾 Una trivella aliena punta il piano %d: arriva tra %d s." % [-raid["entry"].y, raid["left"]])
-	if GameState.stats.get("raids", 0) == 1 and UiSettings.advice:
+	_log_alert("👾 %s %s: arriva%s tra %d s." % ["ASSEDIO! Due trivelle aliene puntano" if RaidManager.is_siege() else "Una trivella aliena punta",
+		RaidManager.floors("il piano", "i piani"), "no" if RaidManager.is_siege() else "", raid["left"]])
+	if RaidManager.is_siege():
+		Audio.play("trivella", -2.0, 0.85, 2.4)
+		_tell("siege_soldiers" if StoryManager.sends_soldiers() else "siege")
+	elif RaidManager.on_machine():
+		if GameState.stats["machine_raids"] == 1:
+			_tell("machine_raid")
+	elif GameState.stats.get("raids", 0) == 1 and UiSettings.advice:
 		show_story(StoryData.RAID["title"], StoryData.RAID["text"] % int(raid["left"]))
 
 
@@ -1910,7 +1942,9 @@ func _on_raid_finished(report: Dictionary) -> void:
 		parts.append("rubati %d%s" % [report["stolen"], RaidManager.resource_icon(report["res"])])
 	if not report["scrap"].is_empty():
 		parts.append("dalla trivella: %s" % ResearchManager.scrap_name(report["scrap"]))
-	var text := "%s: %s." % ["👾 Incursione respinta" if not report["done"] or report["goal"] == "furto" and report["stolen"] == 0 else "👾 Incursione finita", ", ".join(parts)]
+	var repelled: bool = not report["done"] or report["goal"] == "furto" and report["stolen"] == 0
+	var text := "👾 %s: %s." % [("Assedio respinto" if repelled else "Assedio finito") if report["siege"] else "Incursione respinta" if repelled else "Incursione finita",
+		", ".join(parts)]
 	if report["done"]:
 		_log_event(text)
 	else:
@@ -2479,7 +2513,7 @@ func _refresh_ui(update_grid: bool = true) -> void:
 		signs[id] = _room_signs(id)
 	section_view.power_report = _last_grid_report
 	if RaidManager.coming():
-		section_view.raid_route = raid_manager.route()     # una porta in più può far cambiare strada
+		section_view.raid_routes = raid_manager.routes()     # una porta in più può far cambiare strada
 	section_view.refresh(signs, _selected_room_id)
 	power_board.refresh()
 	elevator_button.disabled = not ResearchManager.has(BaseLayout.ELEVATOR_TECH)

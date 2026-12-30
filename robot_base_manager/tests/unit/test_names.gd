@@ -174,7 +174,7 @@ func test_every_scene_reads_well_for_him_and_for_her():
 		for id in StoryData.SCENES:
 			var told := StoryManager.scene(id)
 			for text: String in [told["title"], told["text"]]:
-				for mark in ["[", "]", "{", "}", "|", "%"]:
+				for mark in ["[", "]", "{", "}", "|", "%d", "%s", "%%"]:
 					assert_false(text.contains(mark), "%s in %s" % [mark, id])
 		var act2: String = StoryManager.scene("act2")["text"]
 		assert_string_contains(act2, "La Dr.ssa Ilse Krell, tua ex collega" if woman else "Il Dr. Egon Krell, tuo ex collega")
