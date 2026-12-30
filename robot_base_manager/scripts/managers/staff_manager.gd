@@ -7,13 +7,6 @@ signal diverbio_generated(staff_a: StaffData, staff_b_or_professor: Variant, cau
 ## Letti per livello di Alloggi: quante persone può ospitare la base
 const BEDS_PER_LEVEL := 4
 
-# Nomi casuali per il personale generato
-const STAFF_NAMES := [
-	"Koji", "Tetsuya", "Sayaka", "Jun", "Shiro", "Ryoma", "Hayato", "Musashi",
-	"Akira", "Daijiro", "Michi", "Hikaru", "Shinji", "Asuka", "Rei", "Misato",
-	"Amuro", "Char", "Kamille", "Judau", "Uso", "Loran", "Kira", "Athrun"
-]
-
 
 ## Recluta un nuovo membro del personale con il ruolo specificato.
 ## Crea stats casuali, tratti nascosti, sottrae il costo in Fondi.
@@ -40,7 +33,9 @@ func recruit(role: String) -> StaffData:
 	var staff := StaffData.new()
 	staff.id = _next_staff_id()
 	staff.role = role_enum
-	staff.name = _pick_name()
+	var who := NameMaker.person(GameState.staff, GameState.home_region)
+	staff.name = who["name"]
+	staff.face = who["face"]
 
 	# Stats casuali nel range [1, 10] (Req 3.3-3.7)
 	staff.generate_random_stats()
@@ -272,28 +267,6 @@ func _leave_room(staff: StaffData) -> void:
 	if graph != null and graph.nodes.has(staff.assigned_room_id):
 		graph.nodes[staff.assigned_room_id].assigned_staff.erase(staff.id)
 	staff.assigned_room_id = -1
-
-## Nome casuale non ancora in uso. Esauriti i nomi della lista,
-## aggiunge un numerale ("Koji II", "Koji III", ...) per restare univoco.
-func _pick_name() -> String:
-	var used: Array[String] = []
-	for s in GameState.staff:
-		used.append(s.name)
-
-	var free := STAFF_NAMES.filter(func(n): return n not in used)
-	if not free.is_empty():
-		return free[randi() % free.size()]
-
-	var base: String = STAFF_NAMES[randi() % STAFF_NAMES.size()]
-	for numeral in ["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]:
-		var candidate := "%s %s" % [base, numeral]
-		if candidate not in used:
-			return candidate
-	var n := used.size()
-	while "%s %d" % [base, n] in used:
-		n += 1
-	return "%s %d" % [base, n]
-
 
 ## Primo ID libero: deriva dal personale esistente (equipaggio iniziale, partite caricate).
 func _next_staff_id() -> int:

@@ -10,6 +10,7 @@
 #   tactics=smart|naive            tattiche del giocatore automatico
 #   rival=auto|race|let            scelta col Black Robot
 #   out=res://../balance.csv       file CSV con una riga per partita
+#   da=atto3                       parte dalle basi già fatte di tools/prove, all'inizio dell'Atto III
 #   sala_giochi=si                 manda il personale libero in Sala Giochi per l'Armonia
 #   rete=si                        costruisce attorno a una scala, con corridoi per le stanze lontane
 #   trace=60                       stampa lo stato della partita ogni 60 cicli
@@ -55,6 +56,8 @@ func _initialize() -> void:
 					_bot.with_raids = opts.get("raids", "si") == "si"
 					_bot.with_support = opts.get("supporto", "si") == "si"
 					_bot.network = opts.get("rete", "no") == "si"
+					if opts.get("da", "") == "atto3":
+						_bot.start_from = "res://tools/prove/atto3_%s.json" % String(GameData.EnergyType.keys()[energy]).to_lower()
 					var row: Dictionary = await _bot.play(self, energy, base, archetype)
 					row["seed"] = game_seed - 1
 					rows.append(row)
@@ -85,6 +88,7 @@ func _initialize() -> void:
 	_mission_summary(rows)
 	_raid_summary(rows)
 	_life_summary(rows)
+	_project_summary(rows)
 	if opts.has("out"):
 		_write_csv(ProjectSettings.globalize_path(opts["out"]) if opts["out"].begins_with("res://") else opts["out"], rows)
 	quit()
@@ -114,6 +118,26 @@ func _life_summary(rows: Array) -> void:
 				if key != "cicli":
 					parts.append("%s %.1f" % [key, sums[key] / sums["cicli"]])
 			print("atto %d  %s" % [act, "  ".join(parts)])
+
+
+## L'Atto III: quanti minuti dopo il suo inizio finisce ogni fase del Progetto Finale, e com'è andata.
+func _project_summary(rows: Array) -> void:
+	print("\n== Atto III ==")
+	for r in rows:
+		var log: Dictionary = r["project"]
+		var minute: float = r["minutes"] / r["cycles"]      # un ciclo in minuti
+		if not log.has("inizio"):
+			continue
+		var parts := []
+		for key: String in log:
+			if key != "inizio":
+				parts.append("%s %.1f" % [key, (log[key] - log["inizio"]) * minute])
+		var generals: Array = r["fight_log"].filter(func(f): return f["general"])
+		var finals: Array = r["fight_log"].filter(func(f): return f["final"])
+		print("progetto: %s, fine %.1f min | generale %d/%d | assalti %d/%d | varco a %d | carica ferma %d cicli | atto I %.1f II %.1f III %.1f" % [
+			", ".join(parts), (r["cycles"] - log["inizio"]) * minute,
+			generals.filter(func(f): return f["victory"]).size(), generals.size(), finals.filter(func(f): return f["victory"]).size(), finals.size(),
+			r["countdown"], r["charge_stops"], r["minutes_by_act"].get(1, 0.0), r["minutes_by_act"].get(2, 0.0), r["minutes_by_act"].get(3, 0.0)])
 
 
 func _options() -> Dictionary:

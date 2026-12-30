@@ -448,7 +448,7 @@ func _refresh_live() -> void:
 
 func _pilot_name() -> String:
 	var pilot := combat_manager.lead_pilot()
-	return pilot.name if pilot != null else "Il Pilota"
+	return pilot.short_name() if pilot != null else "Il Pilota"
 
 
 ## Testo dell'esito di uno scambio.

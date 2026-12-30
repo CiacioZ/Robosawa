@@ -10,14 +10,17 @@ extends RefCounted
 const FIGHT_WEIGHT := 2
 # Durata (partita di circa 2 ore e mezza con un attacco ogni 5 minuti)
 const ACT1_VICTORIES := 7         # vittorie per passare all'Atto II
-const ACT2_COMBATS := 11          # scontri dell'Atto II prima del duello col Rivale
-const ACT3_ATTACKS := 15          # attacchi di conto alla rovescia all'invasione
+const ACT2_COMBATS := 8           # scontri dell'Atto II prima del duello col Rivale (11 fino al 2026-12-29)
+const ACT3_ATTACKS := 9           # al nono attacco il varco si apre (15 fino al 2026-12-29: non pesavano)
 ## Forza dei nemici per atto (HP e attacco): gli invasori mandano truppe migliori man
 ## mano che la guerra avanza (bilanciamento 2026-11-07: vittorie 90% → 85% → 75%)
 const ACT_STRENGTH := { 1: 1.0, 2: 1.1, 3: 1.12 }
 
-const RIVAL := "Dr. Viktor Raske"
-const BLACK_ROBOT := "Kurogane"
+## Il Rivale e il suo Robot nero hanno un nome diverso a ogni partita (NameMaker.rival); questi
+## restano nelle partite salvate prima del 2026-12-30. Nei testi ci sono dei segnaposto: {rivale},
+## {robot_nero}, {il_progetto}… e [un modo|un altro] secondo se il Rivale è un uomo o una donna
+## (StoryManager.tell).
+const OLD_NAMES := { "rival_name": "Dr. Viktor Raske", "rival_surname": "Raske", "rival_woman": false, "black_robot": "Kurogane" }
 
 # Atto II: il Rivale
 const RIVAL_CHANCE := 0.4         # il Black Robot si presenta a un allarme
@@ -28,17 +31,16 @@ const GLORY_DUEL_LOSS := 20
 const GLORY_FUNDING := 0.7        # finanziamento con la Gloria del Rivale a 100
 const RACE_STRENGTH := 1.2        # nemici più forti quando si gareggia col Black Robot
 const RACE_BONUS := 2             # bonus della regione se si vince la gara
-const DUEL_HP := 1.5              # Kurogane rispetto a un Boss normale
+const DUEL_HP := 1.5              # il Robot nero rispetto a un Boss normale
 const DUEL_ATTACK := 1.3
 const ARREST_PANIC := -10         # Panico in tutte le regioni dopo l'arresto
-const ALLY_DAMAGE := 1.25         # Kurogane alleato nell'Atto III
+const ALLY_DAMAGE := 1.25         # il Robot nero alleato nell'Atto III
 const BETRAYAL_CHANCE := 0.3
 const BETRAYAL_STRENGTH := 1.25
 
-# Atto III: Progetto Finale (3 fasi) e assalto
-const PROJECT_STAGES := 3
-const PROJECT_CYCLES := 72        # per fase, con un Laboratorio libero (6 minuti)
-const PROJECT_COST := { "energia": 100, "leghe": 100, "dati": 50 }   # × numero di fase
+# Atto III: il Generale col nucleo e l'assalto (la macchina si costruisce in FinalProject)
+const GENERAL_HP := 1.3           # il Generale rispetto a un Boss normale
+const GENERAL_ATTACK := 1.15
 const FINAL_LEVEL_BONUS := 1
 const FINAL_BOSS_HP := 1.2
 const MISSING_STAGE_STRENGTH := 0.5   # per fase mancante se il conto alla rovescia finisce
@@ -53,22 +55,41 @@ const PROJECTS := {
 	GameData.EnergyType.QUANTISTICA: "Portale dimensionale",
 	GameData.EnergyType.MAGNETICA: "Generatore di scudo planetario",
 }
+## Gli articoli per metterle in una frase: «la Testata…», «della Testata…»
+const PROJECT_ARTICLES := {
+	GameData.EnergyType.NUCLEARE: ["la ", "della "],
+	GameData.EnergyType.PSICOTRONICA: ["l'", "dell'"],
+	GameData.EnergyType.XENOBIOLOGIA: ["il ", "del "],
+	GameData.EnergyType.FOTONICA: ["lo ", "dello "],
+	GameData.EnergyType.QUANTISTICA: ["il ", "del "],
+	GameData.EnergyType.MAGNETICA: ["il ", "del "],
+}
 
 const SCENES := {
 	"intro": { "title": "Atto I — Sopravvivenza",
 		"text": "I primi mostri sono emersi dall'oceano tre settimane fa. Gli eserciti non sono serviti a nulla.\n\nIl mondo ha affidato le sue ultime speranze a te, Professore, e a una base ancora vuota. Costruisci, recluta, e quando suonerà l'allarme… lancia il Robot." },
 	"act2": { "title": "Atto II — Il Rivale",
-		"text": "Le tue vittorie hanno fatto notizia. Troppa, per qualcuno.\n\nIl %s, tuo ex collega, si presenta in diretta mondiale accanto al suo Black Robot, %s: «Il Dr. Genesis ha avuto fortuna. Ora ci penso io.»\n\nDa oggi, a ogni allarme, potresti trovarlo già sul posto." % [RIVAL, BLACK_ROBOT] },
+		"text": "Le tue vittorie hanno fatto notizia. Troppa, per qualcuno.\n\n[Il|La] {rivale}, [tuo|tua] ex collega, si presenta in diretta mondiale accanto al suo Black Robot, {robot_nero}: «Il Dr. Genesis ha avuto fortuna. Ora ci penso io.»\n\nDa oggi, a ogni allarme, potresti trovar[lo|la] già sul posto." },
 	"duel": { "title": "Il duello",
-		"text": "%s ha smesso di nascondersi: %s è schierato davanti alla tua base.\n\n«Il mondo ha bisogno di un solo salvatore, Genesis. Dimostrami che sei tu.»\n\nAl prossimo allarme sarà lui il tuo avversario." % [RIVAL, BLACK_ROBOT] },
-	"duel_won": { "title": "Kurogane è a terra",
-		"text": "Il Black Robot è fuori combattimento. %s esce dalla cabina, ferito ma sprezzante.\n\nPuoi consegnarlo alle autorità… oppure offrirgli un posto al tuo fianco per quello che sta per arrivare." % RIVAL },
+		"text": "[Il|La] {rivale} ha smesso di nascondersi: {robot_nero} è schierato davanti alla tua base.\n\n«Il mondo ha bisogno di un solo salvatore, Genesis. Dimostrami che sei tu.»\n\nAl prossimo allarme sarà lui il tuo avversario." },
+	"duel_won": { "title": "{robot_nero} è a terra",
+		"text": "Il Black Robot è fuori combattimento. [Il|La] {rivale} esce dalla cabina, ferit[o|a] ma sprezzante.\n\nPuoi consegnar[lo|la] alle autorità… oppure offrir[gli|le] un posto al tuo fianco per quello che sta per arrivare." },
 	"act3": { "title": "Atto III — Apocalisse",
-		"text": "I radar captano il segnale: il mondo alieno sta aprendo il varco. L'invasione finale arriverà tra %d attacchi.\n\nC'è un'unica speranza: completare il Progetto Finale e lanciare l'assalto prima che il varco si apra." % ACT3_ATTACKS },
+		"text": "I radar captano il segnale: il mondo alieno sta aprendo un varco. Tra %d attacchi ne uscirà l'Imperatore in persona.\n\nC'è un solo modo per fermarlo: costruire {il_progetto}. Ci vuole un posto adatto, un Cantiere: la stanza più grande che tu abbia mai scavato. Lo trovi in «🏗 Costruisci»." % ACT3_ATTACKS },
+	"body_done": { "title": "Manca il motore",
+		"text": "La macchina ha un corpo, ma è ancora un guscio vuoto: per accendersi le serve un nucleo che sulla Terra non esiste.\n\nI radar l'hanno trovato. Lo custodisce il Generale {generale}, un mostro che da queste parti non si era mai visto. Verrà a cercarti col prossimo attacco: battilo, e il nucleo è tuo." },
+	"core_won": { "title": "Il nucleo è nostro",
+		"text": "{generale} è a terra, e nel suo petto il nucleo batte ancora.\n\nAdesso tocca ai Laboratori: quelli liberi da altre ricerche lo studieranno, un po' di Dati alla volta. Poi i Manutentori lo monteranno nella macchina." },
+	"core_lost": { "title": "Il Generale si ritira",
+		"text": "{generale} se ne va col nucleo, convinto di aver vinto. Tornerà col prossimo attacco.\n\nRipara il Robot, prepara i carichi e riprova: senza nucleo la macchina resta un guscio vuoto." },
+	"engine_done": { "title": "Manca solo il pieno",
+		"text": "Il nucleo è al suo posto e la macchina è completa, ma è spenta. Per caricarla servono {kw} kW per circa {minuti} minuti: quasi metà di quello che consuma tutta la base.\n\nPrima controlla che i Generatori ce la facciano e che al Cantiere arrivi una dorsale. Poi selezionalo e premi «⚡ Carica»." },
+	"machine_ready": { "title": "La macchina è pronta",
+		"text": "Le luci della base si abbassano per un istante, poi tornano: {il_progetto} non aspetta altro che un ordine.\n\nDa adesso puoi lanciare l'assalto finale quando vuoi, dal pannello «🤖 Robot». Non partire malconcio: ripara il Robot e prepara i carichi. Ma non aspettare troppo: il varco si apre tra {attacchi}." },
 	"final_failed": { "title": "Assalto respinto",
 		"text": "Il Robot rientra a pezzi: il varco ha retto. Il mondo ha visto la ritirata e il panico dilaga.\n\nFinché il conto alla rovescia non si esaurisce c'è ancora tempo: ripara, rinforza e riprova." },
 	"betrayal": { "title": "Tradimento",
-		"text": "Al momento dell'assalto, %s spegne le comunicazioni. %s si schiera con gli invasori: «Se non posso salvare il mondo, ne erediterò ciò che resta.»\n\nL'assalto sarà più duro del previsto." % [RIVAL, BLACK_ROBOT] },
+		"text": "Al momento dell'assalto [il|la] {rivale} spegne le comunicazioni. {robot_nero} si schiera con gli invasori: «Se non posso salvare il mondo, ne erediterò ciò che resta.»\n\nL'assalto sarà più duro del previsto." },
 }
 
 ## La prima incursione (RaidManager): %d = secondi che mancano

@@ -121,7 +121,7 @@ const ATTACKS := {
 	"micelion": [["Spore", "D ~D"], ["Filamenti", "B A"], ["Nube tossica", "A D ~B +B"]],
 	"muskorr": [["Carica del branco", "C"], ["Zoccolata", "B +B"], ["Furia di montagna", "C ~C +B"]],
 	"nebulon": [["Impulso", "A +D"], ["Tentacoli", "B +A ~B"], ["Collasso", "D +A +B +D"]],
-	"robot_nero": [["Pugno nero", "D +D"], ["Lama d'ombra", "A +B"], ["Kurogane Finale", "D A +D ~C"]],
+	"robot_nero": [["Pugno nero", "D +D"], ["Lama d'ombra", "A +B"], ["{robot_nero} Finale", "D A +D ~C"]],
 	"rocciodonte": [["Testata", "~C"], ["Pestone", "B D"], ["Valanga", "B +B ~C"]],
 	"sciame": [["Pungiglioni", "D +D +D"], ["Volo radente", "A +A"], ["Regina furiosa", "D +D A +D +D"]],
 	"scorpiakon": [["Pungiglione", "~A"], ["Chele", "D B"], ["Danza del deserto", "A +D B ~A"]],

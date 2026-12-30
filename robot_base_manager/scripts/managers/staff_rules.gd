@@ -31,6 +31,7 @@ const WORKERS := {
 	RoomData.RoomType.OFFICINA: StaffData.Role.TECNICO_HANGAR,
 	RoomData.RoomType.INFERMERIA: StaffData.Role.MEDICO,
 	RoomData.RoomType.GUARDIOLA: StaffData.Role.ADDETTO_SICUREZZA,
+	RoomData.RoomType.CANTIERE: StaffData.Role.MANUTENTORE_BASE,
 }
 
 ## Stanza che funziona da sola, ma dove questo ruolo può lavorare: nell'hangar di una navicella un

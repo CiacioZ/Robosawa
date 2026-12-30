@@ -50,6 +50,10 @@ static func current_level() -> int:
 
 ## Pianifica il prossimo nemico. roll: numeri casuali per i test (nemesi, famiglia).
 static func plan_next(rolls: Array = []) -> Dictionary:
+	# Atto III: chi arriva col prossimo attacco si sa già, è il Generale che ha il nucleo
+	if FinalProject.waits_for_general():
+		GameState.next_enemy = FinalProject.general_encounter()
+		return GameState.next_enemy
 	var level := current_level()
 	var nemesis: Dictionary = EnemyData.NEMESES.get(GameState.energy_type, {})
 	var encounter := {}
@@ -66,8 +70,10 @@ static func plan_next(rolls: Array = []) -> Dictionary:
 
 
 ## Che mostro è il Boss di uno scontro: [disegno, nome]. Le famiglie dipendono dal Bioma
-## della base, le nemesi dalla Tesi.
+## della base, le nemesi dalla Tesi; un Generale viene da un altro Bioma e lo sa già.
 static func species(encounter: Dictionary) -> Array:
+	if encounter.get("general", false):
+		return encounter["species"]
 	var ability: String = encounter.get("ability", "")
 	if EnemyData.NEMESIS_SPECIES.has(ability):
 		return EnemyData.NEMESIS_SPECIES[ability]
@@ -77,6 +83,8 @@ static func species(encounter: Dictionary) -> Array:
 ## Il nome da mostrare: «Karapax (Corazzati)», o solo la famiglia se la specie non c'è.
 static func title(encounter: Dictionary) -> String:
 	var family: String = encounter.get("name", "Nemici")
+	if encounter.get("general", false):
+		return "Generale %s (%s)" % [encounter["species"][1], family]
 	var beast: String = encounter["species"][1] if encounter.has("species") else species(encounter)[1]
 	return family if beast == "" or beast == family else "%s (%s)" % [beast, family]
 
@@ -163,7 +171,8 @@ static func intelligence_report() -> String:
 	if e.is_empty():
 		return ""
 	var radar := radar_level()
-	if radar < RADAR_FAMILY:
+	# Il Generale si è annunciato da solo: chi è si sa anche senza Radar
+	if radar < RADAR_FAMILY and not e.get("general", false):
 		return "Prossimo nemico: sconosciuto (%s)" % ("Radar fuori uso" if has_radar() else "serve un Radar")
 	var text := "Prossimo nemico: %s Lv%d%s" % [title(e), e["level"], " (NEMESI)" if e["nemesis"] else ""]
 	if radar >= RADAR_DETAILS and not GameState.adaptations.is_empty():

@@ -146,6 +146,8 @@ static func draw_room(ci: CanvasItem, room: RoomData, now: float) -> void:
 		var robots := PixelArt.texture(info["robot"])
 		if robots != null:
 			ci.draw_texture_rect_region(robots, Rect2(at, size), Rect2(Vector2(GameState.robot_archetype * size.x, 0), size), tint)
+	if info.has("machine"):
+		_draw_machine(ci, info["machine"], at, now if is_working(room) else 0.0, tint)
 	var health := float(room.hp) / maxf(room.max_hp, 1.0)
 	for x in room.get_width():
 		for y in room.get_height():
@@ -156,6 +158,43 @@ static func draw_room(ci: CanvasItem, room: RoomData, now: float) -> void:
 				PixelArt.draw_piece(ci, PixelArt.terrain("pests"), cell, int(now * 4.0) + x)
 	if room.breached:
 		PixelArt.draw_piece(ci, PixelArt.terrain("breach"), at + Vector2(roundf((size.x - CELL.x) / 2.0), size.y - CELL.y))
+
+
+## La macchina del Progetto Finale, nel Cantiere: i blocchi montati finora e, sopra, in trasparenza,
+## il progetto di quello che manca. Mentre si carica si accende un po' alla volta.
+static func _draw_machine(ci: CanvasItem, info: Dictionary, room_at: Vector2, now: float, tint: Color) -> void:
+	var p := FinalProject.state()
+	var built := int(info["built"]) - 1          # l'ultima colonna ferma: completa, col nucleo
+	var done: int = built if p["core"] == FinalProject.FITTED else mini(p["blocks"], built - 1)
+	var at := room_at + PixelArt.vec(info["at"])
+	if done < built:
+		draw_machine_state(ci, info, at, built, Color(0.45, 0.85, 1.0, 0.17 + 0.05 * sin(now * 2.0)))
+	draw_machine_state(ci, info, at, done, tint)
+	var lit := FinalProject.progress(3) if done == built else 0.0
+	if lit > 0.0:
+		draw_machine_state(ci, info, at, built + 1 + int(now * 7.0) % int(info["running"]), Color(tint, lit))
+
+
+## Una colonna del foglio delle macchine: 0-6 blocchi, poi col nucleo, poi accesa. at: l'angolo in alto a sinistra.
+static func draw_machine_state(ci: CanvasItem, info: Dictionary, at: Vector2, column: int, tint := Color.WHITE) -> void:
+	var tex := PixelArt.texture(info["image"])
+	var size := PixelArt.vec(info["size"])
+	if tex != null:
+		ci.draw_texture_rect_region(tex, Rect2(at, size), Rect2(Vector2(column, GameState.energy_type) * size, size), tint)
+
+
+## Il nucleo che brilla, e durante la carica gli impulsi che corrono nei cavi.
+static func _draw_machine_lights(ci: CanvasItem, info: Dictionary, bounds: Rect2, now: float) -> void:
+	var p := FinalProject.state()
+	if p["core"] != FinalProject.FITTED:
+		return
+	var hue := Color(info["glow"][GameState.energy_type])
+	var lit := FinalProject.progress(3)
+	_draw_glow(ci, bounds, PixelArt.vec(info["core"]), roundi(20.0 + 28.0 * lit), hue * GLOW * (0.5 + lit * (0.9 + 0.25 * sin(now * 5.0))))
+	if p["charging"]:
+		for i in 4:
+			var way := fposmod(now * 0.9 + i / 4.0, 1.0)
+			_draw_glow(ci, bounds, Vector2(lerpf(194.0, 142.0, way), 97.0 + 2.0 * sin(way * PI)), 9, hue * 0.9)
 
 
 ## L'acqua, davanti a chi è nella stanza.
@@ -183,6 +222,9 @@ static func draw_lights(ci: CanvasItem, room: RoomData, now: float) -> void:
 		var hue: String = light[3][frame % light[3].size()] if light[3] is Array else light[3]
 		_draw_glow(ci, bounds, Vector2(float(light[0]), float(light[1])), int(light[2]),
 			Color(hue) * _strength(light[4], now + room.id * 1.3 + i * 0.7) * dim)
+	var info := PixelArt.room_info(room.type)
+	if info.has("machine"):
+		_draw_machine_lights(ci, info["machine"], bounds, now)
 
 
 ## Quanto brilla una luce adesso, secondo il suo tipo.

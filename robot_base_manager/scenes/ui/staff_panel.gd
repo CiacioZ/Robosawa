@@ -126,9 +126,9 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 	if bonds["friend"] != null or bonds["rival"] != null:
 		var parts: Array[String] = []
 		if bonds["friend"] != null:
-			parts.append("🤝 %s %d" % [bonds["friend"].name, bonds["friend_value"]])
+			parts.append("🤝 %s %d" % [bonds["friend"].short_name(), bonds["friend_value"]])
 		if bonds["rival"] != null:
-			parts.append("💢 %s %d" % [bonds["rival"].name, bonds["rival_value"]])
+			parts.append("💢 %s %d" % [bonds["rival"].short_name(), bonds["rival_value"]])
 		var bonds_label := Label.new()
 		bonds_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bonds_label.text = " · ".join(parts)

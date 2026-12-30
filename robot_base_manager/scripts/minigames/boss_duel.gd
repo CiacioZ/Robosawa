@@ -544,7 +544,7 @@ func _prepare_attack() -> void:
 		intent = _next_auto_intent()
 		return
 	if intent == "accumulo" and exchange > 1 and not is_broken("testa"):
-		attack = { "name": list[2][0], "pattern": list[2][1], "power": DuelData.DEVASTATING_POWER, "big": true }
+		attack = { "name": StoryManager.tell(list[2][0]), "pattern": list[2][1], "power": DuelData.DEVASTATING_POWER, "big": true }
 		intent = "devastante"
 		return
 	if exchange > 2 and intent != "devastante" and not is_broken("testa") and _rng.randf() < 0.24:

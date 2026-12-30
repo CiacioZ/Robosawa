@@ -73,7 +73,7 @@ Il posizionamento delle stanze non è estetico, è funzionale.
         *   **Zona Rossa (>60s):** Robot parte "Freddo" (Scudi al 50%, Armi non cariche).
 
 ### 2.3 Catalogo Stanze (Categorie)
-*   **Operative:** Reattore, Officina (ogni addetto ripara un elemento del Robot per volta), Laboratorio, Radar (Livelli 1-3 per previsione nemici).
+*   **Operative:** Reattore, Officina (ogni addetto ripara un elemento del Robot per volta), Laboratorio, Radar (Livelli 1-3 per previsione nemici), Cantiere (nell'Atto III, 4 caselle su 2 piani: ci si costruisce la macchina finale).
 *   **Logistiche:** Ascensori, Tubi Pneumatici (viaggio istantaneo), Magazzini.
 *   **Addestramento:** una stanza sola per tutti i ruoli, con un programma diverso per ciascuno (simulatore, poligono, banco di prova, lavagna); il livello dice fin dove si può migliorare.
 *   **Vitali:** Dormitori, Mensa (Cibo), Infermeria.
@@ -112,7 +112,7 @@ Il giocatore sceglie un Archetipo. Questo definisce lo stile di gioco e la gesti
 
 ### 4.1 Statistiche e Tratti
 Statistiche **C.R.I.S.I.** (Coraggio, Riflessi, Intelletto, Sintonia, Ingegneria).
-Ogni personaggio ha tratti procedurali (es. *Narcisista, Claustrofobico, Leader, Codardo*).
+Ogni personaggio ha tratti procedurali (es. *Narcisista, Claustrofobico, Leader, Codardo*), un volto e un nome con cognome da ogni parte del mondo.
 
 *   **Orari** (dal 2026-12-28): la giornata è di 24 ore, due minuti veri. Un turno sono 12 ore di lavoro, di giorno o di notte; le altre 12 si dividono tra **sonno**, **ricreazione** e **addestramento**, per ruolo o persona per persona. Quello che manca alla somma sono straordinari. Una stanza lavora quando c'è qualcuno di turno: con due addetti non si ferma mai.
 
@@ -144,7 +144,7 @@ Schermo diviso: 70% Azione Cinematografica (AI vs AI) / 30% Console Comandi (Int
     *   **Imprevisti Energia:** (Es. Nucleare: Sfiato vapore obbligatorio / Dimensionale: Comandi invertiti). *(Implementati il 2026-11-10, uno per Tesi: Nucleare sfiato del vapore, Quantistica comandi invertiti, Magnetica polarità invertita, Fotonica blackout di luce, Psicotronica risonanza psichica, Xenobiologia infezione organica.)*
 3.  **Fase Finisher:** Cutscene interattiva per l'arma finale (Sblocco tasti di sicurezza + Pressione sincrona). *(Implementata il 2026-11-10: codice di tre tasti, se scade il tempo il colpo è annullato; poi anelli da premere quando si chiudono, diversi per archetipo; danno da ×0,7 a ×1,5.)*
 
-**Ritmo (2026-12-26).** Circa 20 scontri a partita, uno ogni 5 minuti. I primi aggiungono le fasi un po' alla volta (Sortita; poi Aggancio e Boss; poi Colpo Finale). Poi si giocano per intero gli scontri che contano (nemesi, Black Robot, duello, assalto finale); quelli comuni si risolvono con un ordine per la Sortita e uno per il Boss. L'Aggancio si gioca sempre: senza, il Robot non esiste (2026-12-28).
+**Ritmo (2026-12-26).** Circa 20 scontri a partita, uno ogni 5 minuti. I primi aggiungono le fasi un po' alla volta (Sortita; poi Aggancio e Boss; poi Colpo Finale). Poi si giocano per intero gli scontri che contano (nemesi, Black Robot, duello, Generale, assalto finale); quelli comuni si risolvono con un ordine per la Sortita e uno per il Boss. L'Aggancio si gioca sempre: senza, il Robot non esiste (2026-12-28).
 
 ---
 
@@ -171,8 +171,13 @@ Mappa del Mondo divisa in nazioni con barra **Panico**.
 
 ### 6.4 Struttura Narrativa (Stagioni)
 1.  **Atto I (Survival):** Costruire la base. Primi mostri.
-2.  **Atto II (Il Rivale):** Appare uno scienziato nemico con un "Black Robot". Interviene nelle battaglie per rubare gloria o risorse.
-3.  **Atto III (Apocalisse):** Countdown finale. Preparazione all'assalto al mondo alieno.
+2.  **Atto II (Il Rivale):** Appare uno scienziato nemico con un "Black Robot". Interviene nelle battaglie per rubare gloria o risorse. *(Dal 2026-12-30 lui, o lei, e il suo Robot hanno un nome diverso a ogni partita.)*
+3.  **Atto III (Apocalisse):** Countdown finale. Preparazione all'assalto al mondo alieno. *(Dal 2026-12-30: gli alieni aprono un varco in 9 attacchi. Nel frattempo si costruisce dentro la base, nel **Cantiere**, la macchina della propria Tesi, in tre fasi che mettono al lavoro tutti:*
+    *   ***Il corpo:*** *l'Officina fa sei blocchi, e intanto non ripara il Robot; i Manutentori li montano.*
+    *   ***Il motore:*** *il nucleo ce l'ha un Generale alieno, un mostro mai visto in quella partita. Va battuto, il nucleo studiato nei Laboratori e poi montato.*
+    *   ***Il pieno:*** *40 kW per qualche minuto, presi dalla corrente che avanza, con una dorsale apposta.*
+
+    *La macchina si vede crescere pezzo per pezzo. Poi l'assalto; ogni fase che manca rende più forte l'Imperatore.)*
 
 ---
 
@@ -186,7 +191,7 @@ Mappa del Mondo divisa in nazioni con barra **Panico**.
 
 ## 8. CONDIZIONI DI VITTORIA (FINALI)
 
-Il finale dipende dall'Energia scelta all'inizio:
+Il finale dipende dall'Energia scelta all'inizio, e così la macchina che si costruisce nell'Atto III (testata planetaria, amplificatore di coscienza, ponte simbiotico, specchio orbitale, portale dimensionale, generatore di scudo planetario):
 *   **Nucleare:** Vittoria Militare (Distruzione del pianeta nemico).
 *   **Psichica:** Vittoria Diplomatica (Ascensione/Contatto mentale).
 *   **Bio:** Vittoria Evolutiva (Simbiosi tra specie).

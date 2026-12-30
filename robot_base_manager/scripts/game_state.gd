@@ -31,6 +31,8 @@ var robot: RobotData
 
 # La navicella di supporto, vedi SupportShip: chi la guida, che cosa porta, i carichi pronti
 var support: Dictionary = SupportShip.blank()
+# La macchina che chiude la guerra, vedi FinalProject: blocchi, nucleo, carica
+var project: Dictionary = FinalProject.blank()
 
 # Armonia e Diverbi
 var armonia: int = 50
@@ -160,6 +162,7 @@ func start_new_game(prof_name: String, energy: GameData.EnergyType, base: GameDa
 	advice_seen = []
 	bestiary = {}
 	support = SupportShip.blank()
+	project = FinalProject.blank()
 
 	base_graph = BaseGraph.new()
 	base_graph.excavated = BaseLayout.initial_excavation(base)

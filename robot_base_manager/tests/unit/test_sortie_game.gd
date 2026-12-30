@@ -202,6 +202,7 @@ func test_plan_changes_with_the_enemy():
 	assert_eq(_game()._plan_waves().size(), 4)
 	assert_eq(_game({ "intro": true })._plan_waves().size(), 3, "The first fight is short")
 	assert_eq(_game({ "kind": "sciame" })._plan_waves()[0][0][1], _game()._plan_waves()[0][0][1] * 2, "Swarms come in numbers")
+	assert_lt(_game({ "kind": "corazzati" })._plan_waves()[0][0][1], _game()._plan_waves()[0][0][1], "Armoured ships are fewer: each one takes long")
 	assert_gt(_game({ "dispersed": true })._plan_waves()[0][0][1], _game()._plan_waves()[0][0][1], "Adaptation: more ships")
 	var kinds := {}
 	for wave in _game({ "kind": "imperatore" }).waves:

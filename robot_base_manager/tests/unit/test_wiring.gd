@@ -40,6 +40,12 @@ func _room(type: RoomData.RoomType, cell: Vector2i, level := 1) -> int:
 	return id
 
 
+## Scava tutto il piano.
+func _dig(floor_y: int) -> void:
+	for x in BaseLayout.grid_size().x:
+		_graph().excavated[Vector2i(x, floor_y)] = true
+
+
 func _on(id: int) -> bool:
 	return _graph().nodes[id].powered
 
@@ -327,6 +333,29 @@ func test_connect_avoids_a_full_line():
 	# Una stanza che da sola vuole più di 15 kW parte con una dorsale
 	var big := _room(HAN, Vector2i(9, 0), 5)
 	assert_eq(_pm.plan_connection(big)["kind"], Wiring.DORSALE)
+
+
+## I kW ci sono, ma le linee piene attorno alla stanza non lasciano passare una canalina: fino al
+## 2026-12-30 «Seconda linea» diceva che mancavano i kW.
+func test_connect_reinforces_the_lines_when_there_is_no_way_out():
+	for y in BaseLayout.grid_size().y:
+		_dig(y)
+	var gen := _room(GEN, Vector2i(4, 5), 5)
+	var lab := _room(LAB, Vector2i(0, 6), 5)
+	var bar := _room(BAR, Vector2i(0, 7))
+	_line([Vector2i(4, 5), Vector2i(3, 5)])
+	_line([Vector2i(3, 5), Vector2i(3, 6)])
+	_line([Vector2i(3, 6), Vector2i(0, 6)])
+	_line([Vector2i(0, 6), Vector2i(0, 7)])
+	_line([Vector2i(2, 6), Vector2i(2, 7)])
+	_bm.build_box(Vector2i(1, 6))
+	assert_eq(_pm.update_grid()["why"], { bar: "linea" })
+	assert_gt(_pm.free_kw(), 20.0)
+	assert_string_contains(Wiring.plan_connection(bar, _graph().power_net(), _pm._spare)["error"], "kW liberi")
+	var plan := _connect(bar)
+	assert_eq(plan["error"], "")
+	assert_eq(plan["kind"], Wiring.DORSALE)
+	assert_true(_on(bar) and _on(lab) and _on(gen))
 
 
 func test_connect_says_when_it_is_useless():

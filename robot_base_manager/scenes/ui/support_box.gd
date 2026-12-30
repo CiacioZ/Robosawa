@@ -124,7 +124,7 @@ func _refresh_candidates(bay: RoomData, pilot: StaffData) -> void:
 	UiBits.clear(candidates)
 	for s: StaffData in free:
 		var b := Button.new()
-		b.text = "Affidala a %s" % s.name
+		b.text = "Affidala a %s" % s.short_name()
 		b.pressed.connect(func(): pilot_chosen.emit(s))
 		candidates.add_child(b)
 	if free.is_empty():

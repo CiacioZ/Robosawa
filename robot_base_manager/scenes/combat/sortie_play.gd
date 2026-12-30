@@ -87,8 +87,8 @@ func _build_console() -> void:
 	for i in game.ships.size():
 		var card := ShipCard.create(game.ships[i]["nav"].get("slot", i), game.ships[i]["nav"]["pilot"])
 		card.tooltip_text = "%s — %s: %s.\nPremi per prendere i comandi della sua navicella (o Tab)." % [
-			game.ships[i]["nav"]["pilot"].name, _weapon_of(i)["name"], _weapon_of(i)["hint"]] if game.ships.size() > 1 \
-			else "%s, da solo contro tutti: con Tab cambi arma." % game.ships[i]["nav"]["pilot"].name
+			game.ships[i]["nav"]["pilot"].short_name(), _weapon_of(i)["name"], _weapon_of(i)["hint"]] if game.ships.size() > 1 \
+			else "%s, da solo contro tutti: con Tab cambi arma." % game.ships[i]["nav"]["pilot"].short_name()
 		card.pressed.connect(func(): _switch(i if game.ships.size() > 1 else -1))
 		if game.ships.size() == 1:
 			card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -167,7 +167,7 @@ func _switch(to: int) -> void:
 	if paused or not game.switch_ship(to):
 		return
 	var w := _weapon_of(game.lead)
-	_say(w["name"].to_upper(), "%s — %s" % [game.ships[game.lead]["nav"]["pilot"].name, w["hint"]])
+	_say(w["name"].to_upper(), "%s — %s" % [game.ships[game.lead]["nav"]["pilot"].short_name(), w["hint"]])
 
 
 func _refresh() -> void:
@@ -293,7 +293,7 @@ func _announce(news: Array) -> void:
 					kinds.append(ALIEN_HINTS[g[0]])
 				_say("ONDATA %d DI %d" % [e[2], game.waves.size()], kinds[0])
 			"arrivo":
-				_say("%s È QUI" % game.ships[e[2]]["nav"]["pilot"].name.to_upper(), "Il suo pozzo di lancio era rovinato: è partito dopo gli altri")
+				_say("%s È QUI" % game.ships[e[2]]["nav"]["pilot"].short_name().to_upper(), "Il suo pozzo di lancio era rovinato: è partito dopo gli altri")
 			"supporto_arriva":
 				_say("LA NAVICELLA DI SUPPORTO È QUI", "Vola in fondo, dietro a voi")
 			"supporto_abbattuta":
@@ -303,7 +303,7 @@ func _announce(news: Array) -> void:
 			"abbattuta":
 				if not game.alive_ships().is_empty():
 					var pilot: StaffData = game.ships[e[2]]["nav"]["pilot"]
-					_say("%s ABBATTUTO" % pilot.name.to_upper(), "Hai preso i comandi di %s" % game.ships[game.lead]["nav"]["pilot"].name)
+					_say("%s ABBATTUTO" % pilot.short_name().to_upper(), "Hai preso i comandi di %s" % game.ships[game.lead]["nav"]["pilot"].short_name())
 					Audio.say(pilot, "urlo")
 
 
@@ -327,7 +327,7 @@ const ALIEN_HINTS := {
 	"vampiri": "Vampiri: il filo di luce è l'avviso, poi arriva il raggio",
 	"viaggiatori": "Viaggiatori: saltano da un punto all'altro",
 	"ferrofagi": "Ferrofagi: seminano mine, falle scoppiare da lontano",
-	"kurogane": "Droni di Kurogane: ti restano davanti e sparano a raffica",
+	"kurogane": "Droni del Robot nero: ti restano davanti e sparano a raffica",
 }
 
 
@@ -419,7 +419,7 @@ func _draw_ship_label(i: int) -> void:
 	_overlay.draw_rect(Rect2(p.x - half - 2, y - 2, half * 2 + 4, 8), Color("#0b0916"))
 	_overlay.draw_rect(Rect2(p.x - half, y, half * 2 * ratio, 4), color)
 	if mine:
-		_text(game.ships[i]["nav"]["pilot"].name, Vector2(p.x, y + 19), 13, UiPalette.YELLOW, 5, CombatLook.TEXT_BOLD)
+		_text(game.ships[i]["nav"]["pilot"].short_name(), Vector2(p.x, y + 19), 13, UiPalette.YELLOW, 5, CombatLook.TEXT_BOLD)
 
 
 func _draw_banner() -> void:

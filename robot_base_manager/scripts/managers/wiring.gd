@@ -256,8 +256,9 @@ static func _live_cells(net: PowerNet, reached: Dictionary, except: int) -> Dict
 
 
 ## La strada più economica da una delle caselle own a una di goals. Dove passa una linea viva a cui
-## non ci si vuole attaccare (live ma non in goals) si può solo attraversarla dritti.
-static func _cheapest(kind: String, own: Dictionary, goals: Dictionary, live: Dictionary) -> Array[Vector2i]:
+## non ci si vuole attaccare (live ma non in goals) si può solo attraversarla dritti. full: tratti da
+## non usare, perché sono pieni e non si possono rinforzare.
+static func _cheapest(kind: String, own: Dictionary, goals: Dictionary, live: Dictionary, full := {}) -> Array[Vector2i]:
 	var graph: BaseGraph = GameState.base_graph
 	var rooms := BaseLayout.room_cells()
 	var best := {}               # Vector3i(x, y, lato da cui si arriva) → costo
@@ -291,6 +292,8 @@ static func _cheapest(kind: String, own: Dictionary, goals: Dictionary, live: Di
 			if not BaseLayout.in_grid(next) or own.has(next) or (only != -1 and d != only):
 				continue
 			var wire := between(cell, next)
+			if full.has(wire):
+				continue
 			var there: Dictionary = graph.wires.get(wire, {})
 			var ready: bool = not there.is_empty() and there["hp"] > 0
 			if ready and live.has(cell) and live.has(next) and not goals.has(next):

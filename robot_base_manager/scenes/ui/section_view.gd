@@ -709,8 +709,13 @@ func _electric_tooltip(cell: Vector2i) -> String:
 	return "\n".join(lines)
 
 
+## «Officina Lv2», o solo il nome se la stanza non si potenzia.
+static func _name_and_level(room: RoomData) -> String:
+	return "%s Lv%d" % [_room_name(room.type), room.level] if room.max_level > 1 else _room_name(room.type)
+
+
 func _electric_room(room: RoomData) -> String:
-	var title := "%s Lv%d" % [_room_name(room.type), room.level]
+	var title := _name_and_level(room)
 	if room.type == RoomData.RoomType.GENERATORE:
 		var source: Array = power_report.get("sources", {}).get(room.id, [0.0, 0.0])
 		if source[1] <= 0.0:
@@ -732,7 +737,7 @@ func _electric_room(room: RoomData) -> String:
 
 
 func _room_tooltip(room: RoomData) -> String:
-	var parts: Array[String] = ["%s Lv%d" % [_room_name(room.type), room.level]]
+	var parts: Array[String] = [_name_and_level(room)]
 	for key: String in signs.get(room.id, []):
 		parts.append(SIGN_NAMES.get(key, key))
 	parts.append("HP %d/%d" % [room.hp, room.max_hp])
@@ -740,6 +745,8 @@ func _room_tooltip(room: RoomData) -> String:
 	if room.hp < room.max_hp:
 		text += "\nRovinata%s.\nLa ripara un Manutentore libero, piano; uno assegnato qui fa prima" % (
 			" da: %s" % room.damage_text() if not room.damage_by.is_empty() else "")
+	if room.type == FinalProject.SITE_TYPE:
+		text += "\n☄ " + ProjectText.summary()
 	return text
 
 
@@ -1126,14 +1133,18 @@ func _draw_echo(layer: SectionLayer, font: Font, rect: Rect2, amount: int, age: 
 
 
 ## Il nome sulla trave col livello a destra: se lo spazio non basta il livello diventa un
-## numero, poi il nome si abbrevia, poi il livello sparisce (resta nel suggerimento).
+## numero, poi il nome si abbrevia, poi il livello sparisce (resta nel suggerimento). Il Cantiere non
+## ha livelli: a destra c'è a che punto è la macchina.
 func _draw_name(layer: SectionLayer, font: Font, room: RoomData, rect: Rect2) -> void:
 	var full := _room_name(room.type).to_upper()
 	var short := String(SHORT_NAMES.get(room.type, full)).to_upper()
 	var side := 9.0 * zoom
 	var space := rect.size.x - side - 7.0 * zoom
 	var baseline := rect.position.y + BEAM * zoom / 2.0 + _font_size * 0.36
-	for text: Array in [[full, "Lv%d" % room.level], [full, str(room.level)], [short, str(room.level)], [short, ""]]:
+	var tries := [[full, "Lv%d" % room.level], [full, str(room.level)], [short, str(room.level)], [short, ""]]
+	if room.type == FinalProject.SITE_TYPE:
+		tries = [[full, "%d%%" % FinalProject.percent()], [short, ""]]
+	for text: Array in tries:
 		var level_width := font.get_string_size(text[1], HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x
 		var left := space - level_width - (3.0 if text[1] != "" else 0.0)
 		if text[1] != "" and font.get_string_size(text[0], HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x > left:

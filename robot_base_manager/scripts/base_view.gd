@@ -7,6 +7,7 @@ const DockingScene := preload("res://scenes/combat/combat_phase_docking.tscn")
 const RobotScene := preload("res://scenes/combat/combat_phase_robot.tscn")
 
 const BUILD_TYPES := {
+	"site": RoomData.RoomType.CANTIERE,
 	"lab": RoomData.RoomType.LABORATORIO,
 	"generator": RoomData.RoomType.GENERATORE,
 	"hangar": RoomData.RoomType.HANGAR,
@@ -174,6 +175,7 @@ func _ready() -> void:
 	hud.resized.connect(_fit_below_hud)
 	_fit_below_hud()
 
+	%BuildPanel/Grid/BuildSite.pressed.connect(func(): _build_room("site"))
 	%BuildPanel/Grid/BuildLab.pressed.connect(func(): _build_room("lab"))
 	%BuildPanel/Grid/BuildGenerator.pressed.connect(func(): _build_room("generator"))
 	%BuildPanel/Grid/BuildHangar.pressed.connect(func(): _build_room("hangar"))
@@ -283,10 +285,10 @@ func _ready() -> void:
 	tutorial_panel.visible = not GameState.tutorial_completed
 	_update_tutorial_panel()
 	tutorial_manager.start()
-	# Atto I: la scena d'apertura, solo per le partite avviate dalla schermata iniziale
+	# La scena d'apertura, solo per le partite avviate dalla schermata iniziale (o quelle di prova)
 	if GameState.story.get("intro_pending", false):
 		GameState.story["intro_pending"] = false
-		show_story.call_deferred(StoryData.SCENES["intro"]["title"], StoryData.SCENES["intro"]["text"])
+		_show_scene.call_deferred("act3" if StoryManager.act() == 3 else "intro")
 
 	# La chiusura della finestra passa da request_quit(): salva ed esce (durante un
 	# combattimento chiede conferma, perché lo scontro in corso non si può salvare)
@@ -306,7 +308,7 @@ func _dress_build_card(card: Button, type: RoomData.RoomType) -> void:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.clip_text = true
 	var room_size := "%d %s%s" % [RoomData.width_of(type), "casella" if RoomData.width_of(type) == 1 else "caselle",
-		" × 3 piani" if RoomData.height_of(type) > 1 else ""]
+		" × %d piani" % RoomData.height_of(type) if RoomData.height_of(type) > 1 else ""]
 	card.tooltip_text = "%s — %s, %s%s" % [SectionView._room_name(type), RoomData.cost_text(type), room_size,
 		"\n" + card.tooltip_text if card.tooltip_text != "" else ""]
 	var picture := UiBits.room_view(type)
@@ -589,10 +591,17 @@ func _connect_signals() -> void:
 	map_panel.move_requested.connect(_on_move_base)
 	research_panel.closed.connect(func(): research_overlay.visible = false)
 	research_panel.research_started.connect(_on_research_started)
-	research_panel.project_stage_requested.connect(func():
-		if StoryManager.start_stage():
-			_log_event("☄ %s: fase %d avviata" % [StoryManager.project_name(), GameState.story["project_stage"] + 1])
-		research_panel.refresh())
+	research_panel.project_requested.connect(func():
+		research_overlay.visible = false
+		_open_project())
+	%ProjectButton.pressed.connect(_open_project)
+	project_box.resource_manager = resource_manager
+	project_box.power_manager = power_manager
+	project_box.charge_requested.connect(_on_charge)
+	project_box.line_requested.connect(_on_feed_line)
+	info_label.get_parent().add_child(project_box)
+	info_label.get_parent().move_child(project_box, 0)
+	resource_manager.project_moved.connect(_on_project_moved)
 
 	# CombatManager → cambio fase e fine combattimento
 	fight_report = FightReport.create(self)
@@ -614,7 +623,7 @@ func _connect_signals() -> void:
 
 ## Pulsanti di costruzione nel pannello → chiave di BUILD_TYPES
 const _BUILD_BUTTONS := {
-	"BuildLab": "lab", "BuildGenerator": "generator", "BuildHangar": "hangar", "BuildShipHangar": "ship_hangar",
+	"BuildSite": "site", "BuildLab": "lab", "BuildGenerator": "generator", "BuildHangar": "hangar", "BuildShipHangar": "ship_hangar",
 	"BuildSupportHangar": "support_hangar",
 	"BuildQuarters": "quarters", "BuildWorkshop": "workshop", "BuildFoundry": "foundry", "BuildRadar": "radar", "BuildGuardhouse": "guardhouse",
 	"BuildTraining": "training", "BuildBar": "bar",
@@ -674,8 +683,10 @@ func _show_link_bar(on: bool) -> void:
 
 ## Gli attrezzi della rete o dell'impianto prendono il posto dei pulsanti dei pannelli.
 func _update_toolbar() -> void:
+	var tools := link_bar.visible or power_board.bar.visible
 	for toggle: Button in [build_toggle, robot_toggle, power_toggle, staff_toggle, %PlantButton]:
-		toggle.visible = not (link_bar.visible or power_board.bar.visible)
+		toggle.visible = not tools
+	%ProjectButton.visible = not tools and StoryManager.act() == 3
 
 
 # --- Impianto elettrico ---
@@ -816,7 +827,7 @@ func _build_defense(kind: String, cell: Vector2i) -> void:
 ## Pulsante di costruzione: entra in modalità costruzione, poi si sceglie il posto nella sezione.
 func _build_room(type: String) -> void:
 	var room_type: RoomData.RoomType = BUILD_TYPES[type]
-	if room_type not in LaunchBays.SHIP_BAYS and not error_handler.check_room_limit(LaunchBays.counted_rooms()):
+	if room_type not in LaunchBays.UNCOUNTED and not error_handler.check_room_limit(LaunchBays.counted_rooms()):
 		return
 	if not error_handler.check_room_resources(room_type):
 		return
@@ -830,7 +841,7 @@ func _build_room(type: String) -> void:
 
 ## Costruisce la stanza nella casella scelta (angolo in alto a sinistra).
 func _place_room(room_type: RoomData.RoomType, cell: Vector2i) -> void:
-	if room_type not in LaunchBays.SHIP_BAYS and not error_handler.check_room_limit(LaunchBays.counted_rooms()):
+	if room_type not in LaunchBays.UNCOUNTED and not error_handler.check_room_limit(LaunchBays.counted_rooms()):
 		return
 	var error := BaseLayout.placement_error(room_type, cell)
 	if error != "":
@@ -844,6 +855,7 @@ func _place_room(room_type: RoomData.RoomType, cell: Vector2i) -> void:
 	_stop_building()
 	Audio.play("costruisci")
 	_selected_room_id = room_id
+	_box_on_right = _hides_the_machine(GameState.base_graph.nodes[room_id])
 	_refresh_ui()
 	var graph: BaseGraph = GameState.base_graph
 	var isolated := graph.nodes.size() > 1 and graph.get_neighbors(room_id, "corridoio").is_empty()
@@ -920,6 +932,7 @@ func _on_room_selected(room_id: int) -> void:
 		tube_button.set_pressed_no_signal(false)
 		_connect_tube(_selected_room_id, room_id)
 	_selected_room_id = room_id
+	_box_on_right = _hides_the_machine(GameState.base_graph.nodes.get(room_id))
 	power_board.close_box()
 	Audio.play("seleziona")
 	_refresh_ui()
@@ -1083,6 +1096,7 @@ func _on_work_cycle() -> void:
 			_log_event("Scoperto il carattere di %s: %s" % [staff.name, StaffData.Trait.keys()[staff.secondary_trait].capitalize()])
 	harmony_manager.tick_diverbi()
 	error_handler.check_harmony_critical()
+	_tell_waiting()
 	GameState.staff_changed.emit()
 	# Il tempo che passa: un salvataggio ogni AUTOSAVE_EVERY_CYCLES cicli
 	_cycles_since_autosave += 1
@@ -1111,7 +1125,7 @@ func _on_launch() -> void:
 			return
 		if not WorldManager.is_alarm():
 			if StoryManager.can_launch_final():
-				show_story("Assalto finale", "Il %s è pronto. Una volta partiti non si torna indietro: l'esito di questo scontro deciderà il destino della Terra." % StoryManager.project_name(),
+				show_story("Assalto finale", "La macchina è pronta: %s aspetta solo te. Una volta partiti non si torna indietro: l'esito di questo scontro deciderà il destino della Terra." % StoryManager.the_project(),
 					[{ "label": "Lancia l'assalto", "action": _start_final_assault }, { "label": "Non ancora", "action": func(): pass }])
 				return
 			_refuse("Nessun attacco in corso: il Robot parte quando suona l'allarme")
@@ -1139,10 +1153,12 @@ func _on_launch() -> void:
 		else:
 			_show_dilemma(targets)
 			return
-	# Trama: duello con Kurogane, assalto finale, Black Robot già sul posto
+	# Trama: duello con il Black Robot, Generale, assalto finale, Black Robot già sul posto
 	if WorldManager.is_alarm():
 		if GameState.attack.get("duel", false):
 			GameState.story["fight"] = StoryManager.Fight.DUEL
+		elif GameState.attack.get("general", false):
+			GameState.story["fight"] = StoryManager.Fight.GENERAL
 		elif GameState.attack.get("final", false):
 			GameState.story["fight"] = StoryManager.Fight.FINAL
 			if not _check_betrayal():
@@ -1417,6 +1433,7 @@ func _on_fight_report_closed() -> void:
 		var story := _pending_story
 		_pending_story = []
 		_play_story_scene(story[0], story[1])
+	_tell_waiting()
 
 
 func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
@@ -1539,10 +1556,8 @@ func _on_power_cycle() -> void:
 	_on_biome_report(biome_manager.on_cycle())
 	_on_world_cycle(world_manager.on_cycle(_combat_view != null))
 	raid_manager.on_cycle(_combat_view != null)
-	# Trama: Progetto Finale, morti, game over della base
-	if StoryManager.on_cycle():
-		_log_event("☄ %s: fase %d/%d completata%s" % [StoryManager.project_name(), GameState.story["project_stage"],
-			StoryData.PROJECT_STAGES, ". Puoi lanciare l'assalto finale!" if StoryManager.project_complete() else ""])
+	# Trama: il tempo che passa, morti, game over della base
+	StoryManager.on_cycle()
 	var deaths := _bury_dead()
 	if deaths != "":
 		_log_event(deaths)
@@ -1550,6 +1565,108 @@ func _on_power_cycle() -> void:
 	if reason != "" and not game_over_dialog.visible:
 		_game_over(StoryData.GAME_OVERS[reason])
 	_refresh_ui(false)
+
+
+# --- Progetto Finale: il Cantiere e la macchina (FinalProject) ---
+
+var project_box := ProjectBox.new()
+## Scene della trama che aspettano: durante uno scontro, o con un'altra finestra aperta, non si mostrano
+var _waiting_scenes: Array[String] = []
+
+
+## Il pulsante ☄: porta al Cantiere, o a costruirlo.
+func _open_project() -> void:
+	var site := FinalProject.site()
+	if site == null:
+		show_right_panel("build")
+		_show_error(ProjectText.now(resource_manager, power_manager)["text"])
+		return
+	if section_view.electric:
+		show_power_view(false)
+	section_view.center_on(Vector2(site.position) + Vector2(RoomData.width_of(site.type) / 2.0, 0.5))
+	_on_room_selected(site.id)
+
+
+## Comincia o ferma la carica della macchina.
+func _on_charge(on: bool) -> void:
+	if not FinalProject.charge(on):
+		return
+	Audio.play("corrente_su" if on else "corrente_giu")
+	_log_event("⚡ Comincia la carica %s: il Cantiere assorbe %d kW." % [StoryManager.the_project(1), FinalProject.CHARGE_KW] if on else
+		"⚡ Carica ferma al %d%%." % int(FinalProject.progress(3) * 100.0))
+	GameState.room_changed.emit()
+
+
+## La dorsale proposta per la carica.
+func _on_feed_line() -> void:
+	if FinalProject.site() == null:
+		return
+	if not FinalProject.site().powered and not GameState.project["charging"]:
+		_selected_room_id = FinalProject.site().id
+		_on_connect_room()
+		return
+	var plan := power_manager.plan_feed(FinalProject.site().id, FinalProject.needed_kw())
+	if plan["error"] != "":
+		_refuse(plan["error"])
+	else:
+		power_board.lay(plan["kind"], plan["path"])
+
+
+func _on_project_moved(event: String) -> void:
+	var p := FinalProject.state()
+	match event:
+		"fatto":
+			_log_event("⚙ Officina: pronto il blocco %d di %d per la macchina." % [p["blocks"] + p["stock"], FinalProject.BLOCKS])
+		"blocco":
+			Audio.play("costruisci")
+			_log_event("🏗 Cantiere: montato il blocco %d di %d." % [p["blocks"], FinalProject.BLOCKS])
+		"corpo":
+			_tell("body_done")
+		"studiato":
+			Audio.play("squillo_ricerca")
+			_log_event("🔬 I Laboratori hanno finito di studiare il nucleo: adesso i Manutentori lo montano.")
+		"motore":
+			_tell("engine_done")
+		"pieno":
+			Audio.play("corrente_su")
+			_log_event("☄ La macchina è carica: puoi lanciare l'assalto finale!")
+			_tell("machine_ready")
+			GameState.room_changed.emit()
+	_update_project_button()
+
+
+## Mostra una scena appena si può.
+func _tell(scene: String) -> void:
+	_waiting_scenes.append(scene)
+	_tell_waiting.call_deferred()
+
+
+func _tell_waiting() -> void:
+	if _waiting_scenes.is_empty() or _combat_view != null or _closing_view != null or _launching or story_overlay.visible \
+			or event_panel.visible or game_over_dialog.visible or _game_finished:
+		return
+	_show_scene(_waiting_scenes.pop_front())
+
+
+func _update_project_button() -> void:
+	%ProjectButton.visible = StoryManager.act() == 3 and build_toggle.visible
+	if StoryManager.act() != 3:
+		return
+	var now := ProjectText.now(resource_manager, power_manager, _last_grid_report)
+	%ProjectButton.text = "☄ %s%s · varco tra %d" % ["⚠ " if now["blocked"] else "",
+		"Pronta!" if FinalProject.is_ready() else "%d%%" % FinalProject.percent(), GameState.story["countdown"]]
+	%ProjectButton.tooltip_text = "%s\n%s. %s" % [ProjectText.summary(), ProjectText.gate(), now["text"]]
+	%ProjectButton.theme_type_variation = RobosawaTheme.PRIMARY_BUTTON if FinalProject.is_ready() else &""
+
+
+## La scheda del Cantiere compare nell'Atto II, per tenergli il posto, e si può usare dal terzo.
+func _update_site_card() -> void:
+	var card: Button = %BuildPanel.get_node("Grid/BuildSite")
+	card.visible = StoryManager.act() >= 2 and FinalProject.site() == null
+	card.disabled = StoryManager.act() < 3
+	if not card.has_meta("tip"):
+		card.set_meta("tip", card.tooltip_text)
+	card.tooltip_text = ("Arriva con l'Atto III: tienile libero un posto da adesso.\n" if card.disabled else "") + String(card.get_meta("tip"))
 
 
 # --- Trama (GDD §6.4) e fine partita (GDD §8) ---
@@ -1579,14 +1696,20 @@ func show_story(title: String, text: String, choices: Array = []) -> void:
 	get_tree().paused = true
 
 
+## Una scena di StoryData, con i nomi di questa partita.
+func _show_scene(id: String, choices: Array = []) -> void:
+	var told := StoryManager.scene(id)
+	show_story(told["title"], told["text"], choices)
+
+
 func _play_story_scene(scene: String, victory: bool) -> void:
 	match scene:
-		"act2", "duel", "final_failed":
-			show_story(StoryData.SCENES[scene]["title"], StoryData.SCENES[scene]["text"])
+		"act2", "duel", "final_failed", "core_won", "core_lost", "body_done", "engine_done", "machine_ready":
+			_show_scene(scene)
 		"duel_won":
-			show_story(StoryData.SCENES["duel_won"]["title"], StoryData.SCENES["duel_won"]["text"], [
-				{ "label": "Arrestalo", "action": func(): _resolve_duel(false) },
-				{ "label": "Reclutalo", "action": func(): _resolve_duel(true) }])
+			_show_scene("duel_won", [
+				{ "label": StoryManager.tell("Arresta[lo|la]"), "action": func(): _resolve_duel(false) },
+				{ "label": StoryManager.tell("Recluta[lo|la]"), "action": func(): _resolve_duel(true) }])
 		"ending":
 			var ending: Dictionary = StoryData.ENDINGS[GameState.energy_type]
 			show_story(ending["title"], ending["text"], [{ "label": "Fine", "action": func(): _end_game(
@@ -1597,15 +1720,15 @@ func _play_story_scene(scene: String, victory: bool) -> void:
 
 func _resolve_duel(recruit: bool) -> void:
 	StoryManager.resolve_duel(recruit)
-	show_story(StoryData.SCENES["act3"]["title"], StoryData.SCENES["act3"]["text"])
+	_show_scene("act3")
 
 
-## Il Black Robot è già sul posto: lasciar fare a Raske o gareggiare.
+## Il Black Robot è già sul posto: lasciar fare al Rivale o gareggiare.
 func _ask_rival_choice() -> void:
-	show_story(StoryData.BLACK_ROBOT + " è già sul posto",
-		"%s è arrivato prima di te a %s. «Torna a casa, Genesis: qui basto io.»" % [
-			StoryData.RIVAL, WorldManager.region_name(GameState.attack["targets"][0])], [
-		{ "label": "Lascia fare a Raske (Gloria +%d)" % StoryData.GLORY_LET, "action": func():
+	show_story(StoryManager.tell("{robot_nero} è già sul posto"),
+		StoryManager.tell("In %s [il|la] {rivale} è arrivat[o|a] prima di te. «Torna a casa, Genesis: qui basto io.»") \
+			% WorldManager.region_name(GameState.attack["targets"][0]), [
+		{ "label": StoryManager.tell("Lascia fare a {cognome} (Gloria +%d)") % StoryData.GLORY_LET, "action": func():
 			_log_event(StoryManager.rival_takes_attack())
 			_refresh_ui() },
 		{ "label": "Gareggia (nemici +20%%, bonus ×%d)" % StoryData.RACE_BONUS, "action": func():
@@ -1621,7 +1744,7 @@ func _start_final_assault() -> void:
 	_on_launch()
 
 
-## Prima dell'assalto, Kurogane reclutato può tradire. Ritorna false se va mostrata
+## Prima dell'assalto, il Black Robot reclutato può tradire. Ritorna false se va mostrata
 ## la scena del tradimento (il lancio riprende dopo).
 func _check_betrayal() -> bool:
 	if GameState.story.get("rival", "") != "ally" or GameState.attack.get("betrayal_checked", false):
@@ -1630,8 +1753,7 @@ func _check_betrayal() -> bool:
 	if randf() >= StoryData.BETRAYAL_CHANCE:
 		return true
 	GameState.story["rival"] = "betrayed"
-	show_story(StoryData.SCENES["betrayal"]["title"], StoryData.SCENES["betrayal"]["text"],
-		[{ "label": "Lancia comunque", "action": _on_launch }])
+	_show_scene("betrayal", [{ "label": "Lancia comunque", "action": _on_launch }])
 	return false
 
 
@@ -1686,9 +1808,10 @@ func _on_world_cycle(report: Dictionary) -> void:
 	var texts: Array[String] = []
 	if report["attack_started"]:
 		var names: Array = GameState.attack["targets"].map(func(t): return WorldManager.region_name(t))
-		texts.append("⚠ ATTACCO: %s! Hai %d s per lanciare il Robot%s." % [" e ".join(names),
+		texts.append("⚠ %s: %s! Hai %d s per lanciare il Robot%s." % [
+			"IL GENERALE %s ATTACCA" % FinalProject.general_name().to_upper() if GameState.attack.get("general", false) else "ATTACCO", " e ".join(names),
 			GameState.attack["countdown"] * ResourceManager.BASE_PRODUCTION_INTERVAL,
-			" (puoi difenderne una sola)" if names.size() > 1 else ""])
+			" (puoi difenderne una sola)" if names.size() > 1 else ": ha lui il nucleo" if GameState.attack.get("general", false) else ""])
 	for key in ["undefended", "mission"]:
 		if report[key] != "":
 			texts.append(report[key])
@@ -2348,6 +2471,8 @@ func _refresh_ui(update_grid: bool = true) -> void:
 
 	_update_grid_label()
 	_update_waste_label()
+	_update_project_button()
+	_update_site_card()
 
 	var signs := {}
 	for id in graph.nodes:
@@ -2490,6 +2615,8 @@ func _update_info_panel() -> void:
 
 	if _ROOM_EFFECTS.has(room.type):
 		power_text += "\n" + _ROOM_EFFECTS[room.type]
+	if room.type == RoomData.RoomType.OFFICINA and FinalProject.phase() == 1 and FinalProject.site() != null:
+		power_text += "\n☄ " + ProjectText.workshop(resource_manager, _last_grid_report)["text"]
 	if LaunchBays.is_hangar(room) and LaunchBays.required:
 		power_text += "\n" + LaunchBays.describe(room)
 	# Personale minimo e massimo (o posti, nelle stanze di cura)
@@ -2515,7 +2642,7 @@ func _update_info_panel() -> void:
 	if room.infested:
 		power_text += "\n🐛 INFESTATA: non lavora e chi c'è dentro si ammala. Assegna un Addetto Sicurezza o disinfesta."
 
-	room_title.text = "%s — Livello %d/%d" % [type_name, room.level, room.max_level]
+	room_title.text = "%s — Livello %d/%d" % [type_name, room.level, room.max_level] if room.max_level > 1 else type_name
 	var damage := ""
 	if room.hp < room.max_hp:
 		damage = "\n💥 ROVINATA%s. La ripara un Manutentore libero, piano; uno assegnato qui fa prima." % (
@@ -2527,6 +2654,8 @@ func _update_info_panel() -> void:
 	]
 	_update_power_buttons(room)
 	_update_connect_button(room)
+	project_box.visible = room.type == FinalProject.SITE_TYPE
+	project_box.refresh(_last_grid_report)
 	_place_room_box()
 	_fit_room_box.call_deferred()
 
@@ -2548,7 +2677,7 @@ const _ROOM_EFFECTS := {
 	RoomData.RoomType.BIBLIOTECA: "Ricreazione: −3 Stress e −1 Stanchezza all'ora, senza controindicazioni",
 	RoomData.RoomType.SALA_GIOCHI: "Ricreazione: −3 Stress all'ora, +1 Armonia con 2 o più persone · +1 Stanchezza, gli incompatibili litigano",
 	RoomData.RoomType.GIARDINO_ZEN: "Ricreazione: −2 Stress e −2 Stanchezza all'ora, attenua i traumi · solo 2 persone per livello",
-	RoomData.RoomType.OFFICINA: "Ripara il Robot, un elemento per volta: ogni Tecnico Hangar di turno ne prende uno e gli ridà %d HP all'ora per livello (di più se è bravo in Meccanica), 1⚙️ ogni %d HP. Con più Tecnici si riparano più elementi insieme. Prepara anche i carichi della navicella di supporto" % [
+	RoomData.RoomType.OFFICINA: "Ripara il Robot, un elemento per volta: ogni Tecnico Hangar di turno ne prende uno e gli ridà %d HP all'ora per livello (di più se è bravo in Meccanica), 1⚙️ ogni %d HP. Con più Tecnici si riparano più elementi insieme. Prepara anche i carichi della navicella di supporto e, nell'Atto III, i blocchi per il Cantiere" % [
 		int(ResourceManager.REPAIR_HP_PER_LEVEL), int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
 	RoomData.RoomType.FONDERIA: "Trasforma l'Energia in Leghe",
 	RoomData.RoomType.RADAR: "Rapporto d'intelligence (nel pannello del Robot), solo se acceso e alimentato\n" + EnemyManager.RADAR_HELP,
@@ -2660,6 +2789,8 @@ func _on_map_resized() -> void:
 func show_right_panel(which: String) -> void:
 	right_panel = which
 	right_drawer.visible = which != ""
+	if _box_on_right:
+		_place_room_box()        # i due riquadri non si coprono
 	%BuildPanel.visible = which == "build"
 	robot_panel.visible = which == "robot"
 	%PowerPanel.visible = which == "power"
@@ -2718,20 +2849,38 @@ func close_room_box() -> void:
 	_refresh_ui(false)
 
 
+const ROOM_BOX_WIDTH := 440.0
+
+## Il riquadro del Cantiere sta a destra, quando a sinistra coprirebbe la macchina
+var _box_on_right := false
+
+
 ## Il riquadro della stanza sta in basso a sinistra, accanto al Personale se è aperto.
 func _place_room_box() -> void:
 	var left: float = 8.0 + (staff_panel.size.x + 8.0 if staff_panel.visible else 0.0)
+	if _box_on_right and not right_drawer.visible:
+		left = maxf(left, %MapStage.size.x - ROOM_BOX_WIDTH - 20.0)
 	room_box.offset_left = left
-	room_box.offset_right = left + 440.0
+	room_box.offset_right = left + ROOM_BOX_WIDTH
 	_place_status_box()
+
+
+## Vero per il Cantiere, se il suo posto sullo schermo è quello dove si apre di solito il riquadro.
+func _hides_the_machine(room: RoomData) -> bool:
+	if room == null or room.type != FinalProject.SITE_TYPE or %MapStage.size.x < ROOM_BOX_WIDTH * 2.0 + 28.0:
+		return false
+	var spot: float = section_view.room_rect(room).get_center().x - %RoomScroll.scroll_horizontal + %RoomScroll.offset_left
+	return spot < ROOM_BOX_WIDTH + 80.0
 
 
 ## Il messaggio sta in mezzo, in basso; se c'è il riquadro della stanza si sposta per non coprirlo.
 func _place_status_box() -> void:
 	var middle: float = %MapStage.size.x / 2.0
-	var free: float = room_box.offset_right + 8.0 if room_box.visible else 8.0
-	status_box.offset_left = maxf(-320.0, free - middle)
-	status_box.offset_right = minf(status_box.offset_left + 640.0, middle - 8.0)
+	var on_right: bool = room_box.visible and room_box.offset_left > middle - 8.0
+	var free: float = room_box.offset_right + 8.0 if room_box.visible and not on_right else 8.0
+	var most: float = room_box.offset_left - 8.0 - middle if on_right else middle - 8.0
+	status_box.offset_left = maxf(minf(-320.0, most - 640.0), free - middle)
+	status_box.offset_right = minf(status_box.offset_left + 640.0, most)
 
 
 ## Altezza della parte che scorre del riquadro: tutto il testo, ma senza coprire la mappa

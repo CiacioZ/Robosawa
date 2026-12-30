@@ -53,10 +53,10 @@ static func portrait(staff: StaffData, side := 80.0) -> PanelContainer:
 	return frame
 
 
-## Il volto di chi ha questo nome (null se non c'è nel personale).
+## Il volto di chi ha questo nome, intero o di battesimo (null se non c'è nel personale).
 static func face_of(staff_name: String) -> Texture2D:
 	for s in GameState.staff:
-		if s.name == staff_name:
+		if staff_name in [s.name, s.short_name()]:
 			return StaffVisuals.portrait(s)
 	return null
 
@@ -69,7 +69,7 @@ static func named_portrait(staff: StaffData, side := 48.0) -> VBoxContainer:
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(frame)
 	var label := Label.new()
-	label.text = staff.name
+	label.text = staff.short_name()
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 13)
 	box.add_child(label)
@@ -103,6 +103,10 @@ static func room_view(type: int, size := ROOM_VIEW) -> Control:
 	if info.has("robot"):
 		area = Rect2(Vector2(GameState.robot_archetype * full.x + roundf((full.x - shown.x) / 2.0), top), shown)
 		back.add_child(_centered(art(region(info["robot"], area)), size))
+	if info.has("machine"):                 # finita, come sarà
+		var m: Dictionary = info["machine"]
+		area = Rect2(Vector2(m["built"] - 1, GameState.energy_type) * PixelArt.vec(m["size"]) + Vector2(roundf((float(m["size"][0]) - shown.x) / 2.0), top - float(m["at"][1])), shown)
+		back.add_child(_centered(art(region(m["image"], area)), size))
 	return back
 
 

@@ -37,16 +37,20 @@ Per la base (tre minuti in tutto):
     python3 installa_base.py  # copia in assets/art/base e aggiorna art.json
     python3 supporto.py ../../../assets/art  # navicella di supporto: Sortita, hangar, di fianco; spada gigante (scrive già al suo posto)
     python3 pozzi.py ../../../assets/art  # pozzi di lancio, portelli, navicelle ferme negli hangar (scrive già al suo posto)
+    python3 cantiere.py esporta ../../../assets/art  # il Cantiere e le sei macchine finali (scrive già al suo posto)
 
 * `stanze.py` — le 20 stanze: una funzione per stanza, che disegna i mobili nel tempo `t` (da 0 a 1,
   un giro dell'animazione) e dice dove sono le luci (`s.luce`). Il colore di pareti e trave è in
   `COL` e `TRV`. `python3 stanze.py BAR` fa solo un'anteprima.
 * `posti.py` — dove stanno le persone in ogni stanza, i letti e dove passeggia chi aspetta.
-* `volti.py`, `rodovetro.py` — i 24 volti, uno per ogni nome di `StaffManager.STAFF_NAMES`, disegnati in 2D
+* `cantiere.py` — la stanza dell'Atto III (4 caselle × 2 piani) e le sei macchine, una per Tesi: `macchina(tesi, stato, t)`,
+  stato 0-6 = blocchi montati, 7 = anche il nucleo, 8 = accesa. `python3 cantiere.py 3` fa l'anteprima di tutti gli stati
+  della macchina 3. Quello che manca (l'ologramma azzurro) lo disegna il gioco, dalla macchina finita.
+* `volti.py`, `rodovetro.py` — i 24 volti; chi li porta ha un nome a caso dello stesso genere (`NameMaker`). Disegnati in 2D
   come nei cartoni di robot degli anni '70 e '80 (serve anche `pycairo`). `A` sono le acconciature (ciocche:
   una lista di punti, `!` = punta), `VOLTI` dice per ogni nome acconciatura, colori, forma del viso, occhi e
-  tratti; `busto` e `cappello` sono le divise. Gli stessi disegni fanno i ritratti (80 × 80) e le teste sulla
-  mappa. Un nome nuovo: una riga in `VOLTI`, poi `export_base.py personale` e `installa_base.py`.
+  tratti (i nomi sono quelli che avevano i primi 24: ora servono solo a distinguerli); `busto` e `cappello` sono le divise. Gli stessi disegni fanno i ritratti (80 × 80) e le teste sulla
+  mappa. Un volto nuovo: una riga in `VOLTI`, poi `export_base.py personale` e `installa_base.py`.
 * `persone.py` — i corpi sulla mappa: `VEST` le divise, tre corporature (slanciato, donna, massiccio), `posa`
   le 17 pose. `rtesta` rimpicciolisce il volto e rifà a mano occhi e bocca.
 * `segni.py` — fumetti e segnali appesi nelle stanze (disegnati a quadretti).
@@ -59,7 +63,8 @@ Per la base (tre minuti in tutto):
 * `bestie.py` — i 22 mostri: una funzione per ognuno, i colori in `PAL`, angolo e grandezza in
   `VIEW`, `ZOOM` e `SHIFT`. Quale mostro esce lo decide il gioco (`EnemyData.SPECIES`): tre per
   Bioma, uno per Tesi, l'Imperatore nell'assalto finale.
-* `varianti.py` — le livree: due in più per ogni mostro, solo cambi di colore.
+* `varianti.py` — le livree: due in più per ogni mostro, solo cambi di colore; più `generale`, cremisi e oro, per i
+  Generali dell'Atto III.
 * `navi.py` — le navicelle: una funzione per ogni nave aliena (`ALIENS`: tre famiglie, sei nemesi,
   i droni di Kurogane, il disco generico), le cinque terrestri (`SHAPES`, colori in `TEAM`) e la
   nave madre. Le aliene si disegnano una volta sola: `dye` ricava le loro tinte dai colori del Boss

@@ -197,6 +197,7 @@ func serialize_state() -> Dictionary:
 		data["staff"].append(_serialize_staff(s))
 
 	data["support"] = GameState.support.duplicate(true)
+	data["project"] = GameState.project.duplicate(true)
 
 	# Robot
 	if GameState.robot != null:
@@ -277,7 +278,10 @@ func deserialize_state(data: Dictionary) -> bool:
 	var story: Dictionary = data.get("story", {})
 	for key in story:
 		var value = story[key]
-		GameState.story[key] = int(value) if value is float and key != "project_progress" else value
+		GameState.story[key] = int(value) if value is float else value
+	# Fino al 2026-12-30 il Rivale e il suo Robot si chiamavano sempre allo stesso modo
+	if not story.has("rival_name"):
+		GameState.story.merge(StoryData.OLD_NAMES, true)
 	if not story.is_empty() and not story.has("fight_weight"):
 		StoryManager.convert_old_pace()
 	GameState.stats = StoryManager.new_stats()
@@ -353,6 +357,7 @@ func deserialize_state(data: Dictionary) -> bool:
 				GameState.log_event("🚀 L'Arma a Chiamata ora la porta la navicella di supporto. Il suo hangar è costruito, gratis: affidale un Pilota in più dal pannello del Robot.")
 	else:
 		GameState.base_graph = BaseGraph.new()
+	_deserialize_project(data.get("project", {}))
 	# Prima degli orari lavoravano tutti insieme
 	if not data.has("schedules"):
 		Schedule.deal_shifts()
@@ -397,6 +402,29 @@ func _deserialize_support(data: Dictionary) -> void:
 				GameState.support[key][id] = int(data[key][id])
 
 
+## Il Progetto Finale: in JSON i numeri tornano float. Prima del 2026-12-30 le fasi stavano nella trama.
+func _deserialize_project(data: Dictionary) -> void:
+	GameState.project = FinalProject.blank()
+	if data.is_empty():
+		FinalProject.convert_old_story(GameState.story)
+	for key: String in FinalProject.blank():
+		match typeof(GameState.project[key]):
+			TYPE_INT:
+				GameState.project[key] = int(data.get(key, GameState.project[key]))
+			TYPE_BOOL:
+				GameState.project[key] = bool(data.get(key, GameState.project[key]))
+			TYPE_STRING:
+				GameState.project[key] = str(data.get(key, GameState.project[key]))
+	if not data.get("general", {}).is_empty():
+		GameState.project["general"] = { "family": str(data["general"]["family"]), "species": data["general"]["species"].map(func(t): return str(t)) }
+	for key: String in ["project_stage", "project_progress", "project_active"]:
+		GameState.story.erase(key)
+	# Il prossimo nemico è il Generale, tranne quando l'attacco in corso era cominciato prima di lui
+	if FinalProject.waits_for_general() and (not WorldManager.is_alarm() or GameState.attack.get("general", false)):
+		EnemyManager.plan_next()
+	FinalProject.set_load()
+
+
 ## Mappa del mondo: in JSON i numeri tornano float, le liste vanno ricostruite.
 func _deserialize_world(world: Dictionary) -> void:
 	GameState.regions = {}
@@ -410,7 +438,7 @@ func _deserialize_world(world: Dictionary) -> void:
 		GameState.attack = { "targets": attack["targets"].map(func(t): return str(t)),
 			"countdown": int(attack["countdown"]), "defending": str(attack["defending"]) }
 		# Flag della trama sull'allarme (Black Robot presente, duello, assalto finale)
-		for flag in ["rival", "duel", "final"]:
+		for flag in ["rival", "duel", "final", "general"]:
 			if attack.has(flag):
 				GameState.attack[flag] = bool(attack[flag])
 	GameState.attack_timer = int(world.get("attack_timer", WorldManager.ATTACK_INTERVAL))
@@ -443,6 +471,7 @@ func _serialize_staff(staff: StaffData) -> Dictionary:
 	return {
 		"id": staff.id,
 		"name": staff.name,
+		"face": staff.face,
 		"role": staff.role,
 		"stats": staff.stats.duplicate(),
 		"primary_trait": staff.primary_trait,
@@ -481,6 +510,7 @@ func _deserialize_staff(data: Dictionary) -> StaffData:
 	var s := StaffData.new()
 	s.id = int(data.get("id", 0))
 	s.name = str(data.get("name", ""))
+	s.face = int(data.get("face", -1))
 	s.role = int(data.get("role", 0)) as StaffData.Role
 	var stats_data = data.get("stats", {})
 	s.stats = {}

@@ -62,7 +62,7 @@ func _refresh() -> void:
 	for pilot_id in robot.assigned_pilots:
 		for s in GameState.staff:
 			if s.id == pilot_id:
-				names.append(s.name)
+				names.append(s.short_name())
 	pilots_label.text = "Piloti (%d/%d): %s" % [
 		robot.assigned_pilots.size(), robot.get_required_pilots(),
 		", ".join(names) if not names.is_empty() else "nessuno"
@@ -79,11 +79,10 @@ func _refresh() -> void:
 	match StoryManager.act():
 		2:
 			if GameState.story["rival"] == "active":
-				pilots_label.text += "\nGloria di Raske: %d/100%s" % [GameState.story["glory"],
+				pilots_label.text += "\nGloria di %s: %d/100%s" % [StoryManager.rival_surname(), GameState.story["glory"],
 					" — duello al prossimo allarme" if GameState.story["duel_pending"] else ""]
 		3:
-			pilots_label.text += "\n☄ Invasione tra %d attacchi · %s %d/%d" % [GameState.story["countdown"],
-				StoryManager.project_name(), GameState.story["project_stage"], StoryData.PROJECT_STAGES]
+			pilots_label.text += "\n☄ %s\n☄ %s" % [ProjectText.gate(), ProjectText.summary()]
 	# Rapporto d'intelligence sul prossimo nemico (GDD §6.1)
 	var report := EnemyManager.intelligence_report()
 	if report != "":
@@ -131,6 +130,8 @@ func _repair_text(robot: RobotData) -> String:
 	var workshops := resource_manager.repair_workshops()
 	if workshops.is_empty():
 		return text + "serve un'Officina accesa e alimentata"
+	if resource_manager.blocks_first():
+		return text + "aspetta, l'Officina fa prima i blocchi per il Cantiere"
 	var jobs := resource_manager.repair_jobs()
 	var rate := 0
 	for job: Dictionary in jobs:

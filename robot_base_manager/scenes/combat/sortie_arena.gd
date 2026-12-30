@@ -146,7 +146,7 @@ func _draw_pilots() -> void:
 		var state: Array = { TraumaManager.Breakdown.BERSERK: [" — berserk", Color("#ff8a6a")],
 			TraumaManager.Breakdown.CATATONIA: [" — catatonia", Color("#b8c4e0")] }.get(
 			nav.get("breakdown", TraumaManager.Breakdown.NONE), ["", Color("#fff2dc")])
-		_text(nav["pilot"].name + state[0], Vector2(p.x, y + 21), 14, state[1], 5, CombatLook.TEXT_BOLD)
+		_text(nav["pilot"].short_name() + state[0], Vector2(p.x, y + 21), 14, state[1], 5, CombatLook.TEXT_BOLD)
 
 
 ## Danni ed esiti: la scritta scatta in grande e poi sale.
@@ -224,4 +224,4 @@ func _draw_plain() -> void:
 		var p := _to_screen(nav["pos"])
 		_overlay.draw_colored_polygon(PackedVector2Array([p + Vector2(-SHIP_SIZE, SHIP_SIZE * 0.7),
 			p + Vector2(SHIP_SIZE, SHIP_SIZE * 0.7), p + Vector2(0, -SHIP_SIZE)]), COLOR_SHIP if nav["hp"] > 0 else Color(0.3, 0.3, 0.3))
-		_text(nav["pilot"].name, p + Vector2(0, SHIP_SIZE + 20), 12, Color.WHITE)
+		_text(nav["pilot"].short_name(), p + Vector2(0, SHIP_SIZE + 20), 12, Color.WHITE)

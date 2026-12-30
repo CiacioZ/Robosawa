@@ -6,6 +6,8 @@
 # in blackout. Una stanza tagliata dal blackout:
 #   - oltre una scatola col fusibile salta quello: si spegne tutto il ramo, e nessuno si fa male;
 #   - senza protezioni subisce una sovratensione (danni), poi si riaccende da sola.
+# Il Cantiere che carica la macchina (FinalProject) si serve per ultimo: prende quello che avanza e,
+# se non basta, si ferma lui e non le altre stanze.
 # Gli Accumulatori si caricano con la capacità in eccesso e la restituiscono
 # quando i Generatori non bastano (indispensabili di notte con la Fotonica).
 class_name PowerManager
@@ -16,6 +18,7 @@ signal grid_updated(report: Dictionary)
 
 const GENERATOR_KW_PER_LEVEL := 12.0
 const SURGE_DAMAGE := 10
+const LEFTOVERS := -9            # chi si serve per ultimo, dopo anche le scatole a bassa priorità
 const BATTERY_STORAGE_PER_LEVEL := 60.0  # kW × cicli immagazzinabili
 const BATTERY_RATE_PER_LEVEL := 6.0      # kW massimi in carica o scarica
 
@@ -142,6 +145,8 @@ func _share_power(tick: bool, was_powered: Dictionary) -> Dictionary:
 	var rank := {}
 	for room in consumers:
 		rank[room.id] = 2 if GameState.hangar_priority and LaunchBays.is_hangar(room) else _priority_of(room.id, branches)
+		if room.extra_kw > 0.0 and rank[room.id] <= Wiring.Priority.NORMALE:
+			rank[room.id] = LEFTOVERS
 	consumers.sort_custom(func(a: RoomData, b: RoomData) -> bool:
 		if rank[a.id] != rank[b.id]:
 			return rank[a.id] > rank[b.id]
@@ -298,7 +303,17 @@ func _find_open_boxes(detached: Array[RoomData], report: Dictionary) -> void:
 
 ## Progetto del pulsante «Collega» per una stanza, con i kW liberi dell'ultimo aggiornamento.
 func plan_connection(room_id: int) -> Dictionary:
-	return Wiring.plan_connection(room_id, GameState.base_graph.power_net(), _joined(_spare, _stored))
+	var plan := Wiring.plan_connection(room_id, GameState.base_graph.power_net(), _joined(_spare, _stored))
+	var room: RoomData = GameState.base_graph.nodes.get(room_id)
+	if plan["error"] == "" or not plan["weak"] or room == null or Wiring.is_source(room.type) or free_kw() < room.get_load_kw() - PowerNet.EPS:
+		return plan
+	# I kW ci sono, ma attorno alla stanza le linee sono piene e una canalina nuova non ha da dove passare:
+	# una dorsale che ne rinforza qualcuna
+	var feed := plan_feed(room_id, room.get_load_kw())
+	if feed["error"] != "" or feed["kw"] < room.get_load_kw() - PowerNet.EPS:
+		return plan
+	var line := Wiring.plan_wire(feed["kind"], feed["path"])
+	return { "error": "", "path": feed["path"], "kind": feed["kind"], "wires": line["wires"], "boxes": line["boxes"], "cost": line["cost"], "weak": false }
 
 
 ## kW in più che la stanza potrebbe ancora ricevere, contando Generatori e linee.
@@ -310,6 +325,89 @@ func spare_for(room_id: int, up_to := 100.0) -> float:
 	var free := net.bring(net.room_node[room_id], up_to, _joined(_spare, _stored))
 	net.flow = flow_before
 	return free
+
+
+## kW che avanzano in tutti i Generatori e gli Accumulatori, linee a parte.
+func free_kw() -> float:
+	var total := 0.0
+	for kw: float in _joined(_spare, _stored).values():
+		total += kw
+	return total
+
+
+## Progetto di una dorsale per la carica del Cantiere: vuole più kW di quanti ne avanzino di solito a
+## un Generatore solo. Verso ognuno si provano tre strade: una tutta sua, una che rinforza le linee che
+## ci sono già, e una che gira al largo delle dorsali piene. Si tiene la più economica che porta
+## abbastanza kW o, se nessuna basta, quella che ne porta di più (poi se ne può tirare un'altra).
+## need: kW oltre a quelli che la stanza riceve già. Ritorna { error, kind, path, cost, kw }.
+func plan_feed(room_id: int, need: float) -> Dictionary:
+	var graph: BaseGraph = GameState.base_graph
+	var plan := { "error": "", "kind": Wiring.DORSALE, "path": [] as Array[Vector2i], "cost": 0, "kw": spare_for(room_id, need) }
+	if free_kw() < need - PowerNet.EPS:
+		plan["error"] = "Ai Generatori avanzano %d kW su %d: potenziane uno, costruiscine un altro o spegni qualche stanza" % [free_kw(), need]
+		return plan
+	var net := graph.power_net()
+	var live := Wiring._live_cells(net, net.reach(net.generators()), room_id)
+	var full := _full_lines(net, room_id, need, need - plan["kw"])
+	var own := {}
+	for c in graph.nodes[room_id].cells():
+		own[c] = true
+	for id: int in graph.nodes:
+		if graph.nodes[id].type != RoomData.RoomType.GENERATORE or get_generator_capacity(graph.nodes[id]) <= 0.0:
+			continue
+		var goals := {}
+		for c: Vector2i in graph.nodes[id].cells():
+			goals[c] = true
+		for way: Array in [[live, {}], [{}, {}], [{}, full]]:
+			var path := Wiring._cheapest(Wiring.DORSALE, own, goals, way[0], way[1])
+			var line := Wiring.plan_wire(Wiring.DORSALE, path)
+			if line["error"] != "":
+				continue
+			var kw := _kw_with(line, room_id, need)
+			var enough: bool = plan["kw"] >= need - PowerNet.EPS
+			if kw >= need - PowerNet.EPS and (not enough or line["cost"] < plan["cost"]) or not enough and kw > plan["kw"] + 1.0:
+				plan["kw"] = kw
+				plan["path"] = path
+				plan["cost"] = line["cost"]
+	if plan["path"].is_empty():
+		plan["error"] = "Una dorsale sola non basta: rinforza tu le linee piene dall'impianto (E)"
+	return plan
+
+
+## Le dorsali dove, portati alla stanza i kW che già ci arrivano, non ne passano altri missing.
+func _full_lines(net: PowerNet, room_id: int, need: float, missing: float) -> Dictionary:
+	var flow_before := net.flow.duplicate()
+	net.bring(net.room_node[room_id], need, _joined(_spare, _stored))
+	var full := {}
+	for l in net.key.size():
+		if net.key[l] != null and GameState.base_graph.wires[net.key[l]]["kind"] == Wiring.DORSALE \
+				and net.cap[l] - absf(net.flow[l]) < missing - PowerNet.EPS:
+			full[net.key[l]] = true
+	net.flow = flow_before
+	return full
+
+
+## Quanti kW in più arriverebbero alla stanza con una linea in più, senza toglierne a chi li riceve già.
+func _kw_with(line: Dictionary, room_id: int, need: float) -> float:
+	var graph: BaseGraph = GameState.base_graph
+	var wires := graph.wires.duplicate()
+	var boxes := graph.boxes.duplicate()
+	BaseManager.lay_wire(Wiring.DORSALE, line["wires"], line["boxes"])
+	var trial := PowerNet.new(graph)
+	graph.wires = wires
+	graph.boxes = boxes
+	var sources := {}
+	for id: int in graph.nodes:
+		var room: RoomData = graph.nodes[id]
+		if room.type == RoomData.RoomType.GENERATORE:
+			sources[trial.room_node[id]] = get_generator_capacity(room)
+		elif room.type == RoomData.RoomType.ACCUMULATORE and room.is_active:
+			sources[trial.room_node[id]] = minf(get_battery_rate(room), room.battery_charge)
+	for id: int in graph.nodes:
+		var room: RoomData = graph.nodes[id]
+		if room.powered and not Wiring.is_source(room.type):
+			trial.bring(trial.room_node[id], room.get_load_kw(), sources)
+	return trial.bring(trial.room_node[room_id], need, sources)
 
 
 static func get_battery_storage(room: RoomData) -> float:

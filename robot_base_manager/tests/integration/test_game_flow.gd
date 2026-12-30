@@ -1581,7 +1581,7 @@ func test_rival_choice_on_launch():
 	_view._on_launch()
 	assert_true(_view.story_overlay.visible, "Asks what to do with the Black Robot")
 	assert_null(_view._combat_view)
-	_view.story_choices.get_child(0).pressed.emit()   # lascia fare a Raske
+	_view.story_choices.get_child(0).pressed.emit()   # lascia fare al Rivale
 	assert_false(WorldManager.is_alarm())
 	assert_eq(GameState.story["glory"], StoryData.GLORY_LET)
 
@@ -1591,7 +1591,7 @@ func test_final_assault_and_victory_screen():
 	GameState.resources["leghe"] = 2000
 	_setup_base_and_robot()
 	GameState.story["act"] = 3
-	GameState.story["project_stage"] = StoryData.PROJECT_STAGES
+	GameState.project.merge({ "blocks": FinalProject.BLOCKS, "core": FinalProject.FITTED, "charge": FinalProject.CHARGE }, true)
 	_view._on_launch()
 	assert_true(_view.story_overlay.visible, "Confirm the final assault")
 	_view.story_choices.get_child(0).pressed.emit()
@@ -1607,6 +1607,90 @@ func test_final_assault_and_victory_screen():
 	assert_string_contains(_view.game_over_dialog.dialog_text, "Vittorie: 1")
 	get_tree().paused = false
 	_view.game_over_dialog.hide()
+
+
+## Il Cantiere nella partita: scheda in «Costruisci», pulsante ☄, riquadro, scene e carica.
+func test_the_machine_in_the_game():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	GameState.resources = { "energia": 3000, "leghe": 5000, "fondi": 3000, "dati": 3000 }
+	_setup_base_and_robot()
+	var card: Button = _view.get_node("%BuildPanel/Grid/BuildSite")
+	assert_false(card.visible, "Not in the first act")
+	GameState.story["act"] = 2
+	_view._refresh_ui()
+	assert_true(card.visible and card.disabled, "In the second act it says to keep a place")
+	GameState.story.merge({ "act": 3, "countdown": StoryData.ACT3_ATTACKS }, true)
+	_view._refresh_ui()
+	assert_false(card.disabled)
+	assert_true(_view.get_node("%ProjectButton").visible)
+	_view._open_project()
+	assert_eq(_view.right_panel, "build", "No site yet: straight to building it")
+	var cell := BaseLayout.suggest_cell(FinalProject.SITE_TYPE)
+	_view._place_room(FinalProject.SITE_TYPE, cell)
+	var site := FinalProject.site()
+	assert_not_null(site)
+	_view._refresh_ui()
+	assert_false(card.visible, "One is enough")
+	_view._open_project()
+	assert_eq(_view._selected_room_id, site.id)
+	assert_true(_view.project_box.visible)
+	# Il riquadro non copre la macchina, e non finisce sotto ai pannelli di destra
+	_view.show_right_panel("")
+	_view._box_on_right = true
+	_view._place_room_box()
+	assert_gt(_view.room_box.offset_left, _view.get_node("%MapStage").size.x / 2.0 - 8.0)
+	assert_lte(_view.status_box.offset_right + _view.get_node("%MapStage").size.x / 2.0, _view.room_box.offset_left)
+	_view.show_right_panel("robot")
+	assert_eq(_view.room_box.offset_left, 8.0)
+	_view.show_right_panel("")
+	assert_false(_view.project_box.charge_button.visible)
+	# Finito il corpo si scopre chi ha il nucleo
+	GameState.project.merge({ "blocks": FinalProject.BLOCKS - 1, "stock": 1 }, true)
+	for event in FinalProject.on_cycle(FinalProject.MOUNT_WORK):
+		_view._on_project_moved(event)
+	await wait_process_frames(2)
+	assert_true(_view.story_overlay.visible)
+	assert_string_contains(_view.story_text.text, FinalProject.general_name())
+	_view.story_choices.get_child(0).pressed.emit()
+	WorldManager.start_attack([GameState.home_region])
+	StoryManager.on_alarm()
+	_view._on_launch()
+	assert_eq(StoryManager.fight(), StoryManager.Fight.GENERAL)
+	assert_not_null(_view._combat_view)
+	_view.combat_manager.current_phase = CombatManager.CombatPhase.ROBOT
+	_view.combat_manager._end_combat(true)
+	await wait_process_frames(2)
+	assert_eq(GameState.project["core"], FinalProject.WON)
+	assert_true(_view.story_overlay.visible, "The core is ours")
+	_view.story_choices.get_child(0).pressed.emit()
+	# La carica
+	GameState.project["core"] = FinalProject.FITTED
+	_view.project_box.refresh(_view._last_grid_report)
+	assert_true(_view.project_box.charge_button.visible)
+	_view._on_charge(true)
+	assert_true(GameState.project["charging"])
+	_view.project_box.refresh(_view._last_grid_report)
+	assert_string_contains(_view.project_box.charge_button.text, "Ferma")
+	_view._on_charge(false)
+	assert_false(GameState.project["charging"])
+
+
+func test_story_scenes_wait_for_the_end_of_the_fight():
+	_new_game(GameData.RobotArchetype.SQUADRA_COMBINATA, false)
+	_setup_base_and_robot()
+	GameState.story["act"] = 3
+	FinalProject.find_general()
+	_launch()
+	assert_not_null(_view._combat_view)
+	_view._tell("engine_done")
+	await wait_process_frames(2)
+	assert_false(_view.story_overlay.visible, "Not in the middle of a fight")
+	_view.combat_manager.current_phase = CombatManager.CombatPhase.ROBOT
+	_view.combat_manager._end_combat(true)
+	await wait_process_frames(2)
+	_view._tell_waiting()
+	assert_true(_view.story_overlay.visible)
+	_view.story_choices.get_child(0).pressed.emit()
 
 
 func test_new_game_plus_keeps_techs():

@@ -59,6 +59,8 @@ var robot_away := false
 var last_repair := { "hp": 0, "leghe": 0.0 }
 ## Un carico della navicella di supporto è pronto (SupportShip.LOADS)
 signal load_ready(id: String)
+## La macchina del Progetto Finale va avanti (FinalProject.on_cycle), "fatto" = un blocco è pronto in Officina
+signal project_moved(event: String)
 
 
 func _process(delta: float) -> void:
@@ -168,11 +170,13 @@ func _produce_all_rooms() -> void:
 		last_upkeep += upkeep
 		_note("energia", "Consumo delle stanze", -upkeep)
 
-	# Le Officine riparano il Robot danneggiato e preparano i carichi della navicella di supporto,
-	# prima che le altre stanze spendano le Leghe
+	# Le Officine riparano il Robot danneggiato, preparano i carichi della navicella di supporto e i
+	# blocchi del Progetto Finale, prima che le altre stanze spendano le Leghe
 	var loads := load_jobs()
+	var builders := block_crew()
 	_repair_robot()
 	_make_loads(loads)
+	_make_blocks(builders)
 	for room_id in order:
 		var room: RoomData = graph.nodes[room_id]
 		if room.type == RoomData.RoomType.GENERATORE or not _is_working(room, room_id, energy_network):
@@ -195,6 +199,11 @@ func _produce_all_rooms() -> void:
 			GameState.resources[resource_type] += production[resource_type]
 			_note(resource_type, "Laboratori" if room.type == RoomData.RoomType.LABORATORIO else "Fonderia", production[resource_type])
 
+	var data: float = GameState.resources["dati"]
+	for event in FinalProject.on_cycle(roundi(mount_rate())):
+		project_moved.emit(event)
+	if GameState.resources["dati"] < data:
+		_note("dati", "Studio del nucleo", GameState.resources["dati"] - data)
 	GameState.resources_changed.emit()
 
 
@@ -219,6 +228,8 @@ func repair_jobs(workshops: Array = repair_workshops()) -> Array:
 	if robot == null:
 		return jobs
 	var crew := workshop_crew(workshops)
+	if robot.is_damaged() and blocks_first():
+		return jobs
 	if robot.is_damaged() and GameState.support["first"]:
 		crew = crew.slice(load_jobs(workshops).size())
 	var work := robot.damaged_elements() if robot.is_damaged() else robot.elements()
@@ -234,7 +245,7 @@ func load_jobs(workshops: Array = repair_workshops()) -> Array:
 	var jobs := []
 	var loads := SupportShip.to_make().filter(func(id): return GameState.support["work"].has(id) \
 		or GameState.resources["leghe"] >= SupportShip.LOADS[id]["metal"])
-	if loads.is_empty():
+	if loads.is_empty() or blocks_first():
 		return jobs
 	var crew := workshop_crew(workshops)
 	var robot: RobotData = GameState.robot
@@ -244,6 +255,40 @@ func load_jobs(workshops: Array = repair_workshops()) -> Array:
 		crew[i]["load"] = loads[i]
 		jobs.append(crew[i])
 	return jobs
+
+
+## Chi fa i blocchi del Progetto Finale: tutti, con «prima i blocchi», se no chi non ha più niente da
+## riparare né carichi da preparare. Più persone lavorano allo stesso blocco. Ritorna come workshop_crew.
+func block_crew(workshops: Array = repair_workshops()) -> Array:
+	if not FinalProject.wants_blocks():
+		return []
+	var crew := workshop_crew(workshops)
+	if blocks_first():
+		return crew
+	var robot: RobotData = GameState.robot
+	var busy := load_jobs(workshops).size()
+	if robot != null and robot.is_damaged() and not robot_away:
+		busy += repair_jobs(workshops).size()
+	return crew.slice(busy)
+
+
+## L'ordine del giocatore: prima i blocchi per il Cantiere, poi il Robot e i carichi.
+func blocks_first() -> bool:
+	return GameState.project["first"] and FinalProject.wants_blocks()
+
+
+## Quanto montano in un'ora i Manutentori di turno nel Cantiere (FinalProject.MOUNT_WORK a blocco).
+func mount_rate() -> float:
+	if not FinalProject.is_working():
+		return 0.0
+	var site := FinalProject.site()
+	var hands := StaffRules.workers(site)
+	if hands.is_empty():
+		hands = [null]           # solo nei test con le stanze che lavorano da sole
+	var rate := 0.0
+	for s: StaffData in hands:
+		rate += FinalProject.MOUNT_RATE * (1.0 + (s.stats.get(FinalProject.MOUNT_SKILL, 0) / FinalProject.MOUNT_SKILL_DIVISOR if s != null else 0.0))
+	return _apply_work_modifiers(rate * StaffRules.shift_yield(site), site.id)
 
 
 ## Gli addetti delle Officine di turno adesso, dal più svelto: [{ room, staff, rate }].
@@ -325,6 +370,20 @@ func _make_loads(jobs: Array) -> void:
 					id = other
 					taken.append(other)
 					break
+
+
+## Un'ora di lavoro sui blocchi del Progetto Finale.
+func _make_blocks(crew: Array) -> void:
+	var total := 0.0
+	for job: Dictionary in crew:
+		total += job["rate"]
+	if total <= 0.0:
+		return
+	var done := FinalProject.make_blocks(roundi(total))
+	if done["metal"] > 0:
+		_note("leghe", "Blocchi del Progetto Finale", -done["metal"])
+	for i in done["made"]:
+		project_moved.emit("fatto")
 
 
 ## Xeno-Biologia: il Robot organico si rigenera da solo, lentamente e gratis.

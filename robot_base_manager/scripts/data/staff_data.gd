@@ -56,6 +56,8 @@ enum Trait { AGGRESSIVO, PRUDENTE, ANALITICO, IMPULSIVO, COOPERATIVO, SOLITARIO 
 ## Esperienza di combattimento (Piloti): a ogni soglia (xp_needed) +1 alla statistica più bassa
 @export var experience: int = 0
 @export var promotions: int = 0
+## Il volto (colonna dei fogli del personale); -1 = si ricava dal nome, come nelle partite di prima
+@export var face: int = -1
 
 const ROLE_STATS := {
 	Role.PILOTA: ["attacco", "difesa", "tecnica"],
@@ -123,6 +125,11 @@ const INCOMPATIBLE_PAIRS := [
 	[Trait.IMPULSIVO, Trait.ANALITICO],
 	[Trait.COOPERATIVO, Trait.SOLITARIO]
 ]
+
+
+## Il nome di battesimo, per gli spazi stretti e per la radio in battaglia.
+func short_name() -> String:
+	return name if face < 0 else name.get_slice(" ", 0)
 
 
 func generate_random_stats() -> void:

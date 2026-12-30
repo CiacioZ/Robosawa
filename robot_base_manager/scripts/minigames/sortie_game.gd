@@ -74,6 +74,10 @@ const ALIENS := {
 	"ferrofagi": { "hp": 7.0, "move": "lento", "fire": "mine", "speed": 0.8, "every": 3.6 },
 	"kurogane": { "hp": 4.5, "move": "specchio", "fire": "raffica", "speed": 1.0, "every": 3.0 },
 }
+## Quante sono rispetto alle altre: lo sciame il doppio, le corazzate meno. Fino al 2026-12-30 erano
+## tante quante le altre, e chi vola da solo (Titano e Modulare) non faceva in tempo ad abbatterle: il
+## Pilota automatico perdeva più di metà delle Sortite, con le altre famiglie quasi nessuna
+const CROWD := { "sciame": 2.0, "corazzati": 0.6 }
 const ALIEN_RADIUS := 14.0
 const TURRETS := [Vector2(61, 106), Vector2(104, 84), Vector2(335, 84), Vector2(378, 106)]
 const TURRET_HP := 13.0
@@ -194,7 +198,7 @@ func _plan_waves() -> Array:
 
 
 func _size(kind: String, n: int) -> int:
-	var many := n * 2 if kind == "sciame" else n
+	var many := ceili(n * CROWD.get(kind, 1.0))
 	return ceili(many * 1.4) if forces.get("dispersed", false) else many
 
 

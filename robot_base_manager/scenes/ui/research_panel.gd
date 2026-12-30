@@ -6,7 +6,7 @@ extends PanelContainer
 
 signal closed
 signal research_started(tech_id: String)
-signal project_stage_requested
+signal project_requested
 
 @onready var scraps_label := $VBox/ScrapsLabel
 @onready var columns := $VBox/Scroll/Columns
@@ -45,7 +45,7 @@ func _column(title_text: String, tech_ids: Array) -> VBoxContainer:
 	return column
 
 
-## Atto III: il Progetto Finale si costruisce nei Laboratori liberi dalla ricerca.
+## Atto III: a che punto è la macchina. I Laboratori liberi ne studiano il nucleo.
 func _refresh_project() -> void:
 	var box: Control = get_node_or_null("VBox/Project")
 	if box != null:
@@ -59,20 +59,13 @@ func _refresh_project() -> void:
 	var label := Label.new()
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var story: Dictionary = GameState.story
-	label.text = "☄ Progetto Finale — %s: fase %d/%d" % [StoryManager.project_name(), story["project_stage"], StoryData.PROJECT_STAGES]
-	if story["project_active"]:
-		label.text += " (in costruzione: %d%%)" % int(story["project_progress"] / StoryData.PROJECT_CYCLES * 100)
+	label.text = "☄ %s%s" % [ProjectText.summary(), ". Lo studiano i Laboratori liberi: una ricerca ne occupa uno." \
+		if FinalProject.state()["core"] == FinalProject.WON else ""]
 	project.add_child(label)
-	if not StoryManager.project_complete():
-		var cost := StoryManager.stage_cost(story["project_stage"] + 1)
-		var btn := Button.new()
-		btn.text = "Avvia fase %d (%d⚡ %d⚙️ %d💾)" % [story["project_stage"] + 1, cost["energia"], cost["leghe"], cost["dati"]]
-		var blocker := StoryManager.stage_blocker()
-		btn.disabled = blocker != ""
-		btn.tooltip_text = blocker
-		btn.pressed.connect(func(): project_stage_requested.emit())
-		project.add_child(btn)
+	var btn := Button.new()
+	btn.text = "Vai al Cantiere" if FinalProject.site() != null else "Costruisci il Cantiere"
+	btn.pressed.connect(func(): project_requested.emit())
+	project.add_child(btn)
 	$VBox.add_child(project)
 	$VBox.move_child(project, 1)
 

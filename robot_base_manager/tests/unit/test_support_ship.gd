@@ -643,6 +643,16 @@ func test_the_panel_explains_what_is_missing():
 	assert_eq(SupportShip.pilot(), extra, "One click and it is his")
 
 
+## Fino al 2026-12-30, morti o tolti tutti i Piloti del Robot, il riquadro andava in errore.
+func test_the_panel_works_when_the_robot_has_no_pilots():
+	_ready_base()
+	for s in GameState.staff.filter(func(s): return s.id in GameState.robot.assigned_pilots):
+		StoryManager.bury(s)
+	assert_eq(ScrambleTime.compute()["support"]["grounded"], "")
+	var panel: Control = add_child_autofree(load("res://scenes/ui/robot_panel.tscn").instantiate())
+	assert_string_contains(panel.support_box.status.text, SupportShip.pilot().name)
+
+
 func test_the_modular_chooses_in_the_panel():
 	_ready_base(MODULARE)
 	_technicians(LaunchBays.ship_hangars()[0].id)

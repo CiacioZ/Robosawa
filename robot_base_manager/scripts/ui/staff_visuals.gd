@@ -36,6 +36,7 @@ const ICONS := {"dorme": "z", "a_letto": "cuore", "rilassa": "nota", "brinda": "
 const LYING := ["dorme", "a_letto"]
 ## Corporature disegnate per ogni ruolo
 const BUILDS := 3
+const WOMAN_BUILD := 1
 
 
 ## È lì per lavorare, e non è malato né in pausa.
@@ -103,12 +104,27 @@ static func sort_for_room(people: Array, room: RoomData) -> Array:
 	return sorted
 
 
-## Quale volto ha una persona: ognuno dei nomi del gioco ha il suo ("Koji II" somiglia a
-## "Koji"); chi ha un altro nome ne riceve uno, sempre lo stesso.
+## Quale volto ha una persona: quello scelto quando è arrivata (NameMaker). Chi c'era già nelle
+## partite di prima lo prende dal nome ("Koji II" somiglia a "Koji"), o dal suo numero.
 static func face_index(s: StaffData) -> int:
-	var names: Array = PixelArt.sprite().get("names", [])
-	var i := names.find(s.name.get_slice(" ", 0))
-	return i if i >= 0 else posmod(s.id * 7 + 3, maxi(names.size(), 1))
+	if s.face >= 0 and s.face < face_count():
+		return s.face
+	var i := face_named(s.name.get_slice(" ", 0))
+	return i if i >= 0 else posmod(s.id * 7 + 3, face_count())
+
+
+static func face_count() -> int:
+	return maxi((PixelArt.sprite().get("names", []) as Array).size(), 1)
+
+
+## Il volto disegnato apposta per un nome (-1 se non c'è).
+static func face_named(first_name: String) -> int:
+	return (PixelArt.sprite().get("names", []) as Array).find(first_name)
+
+
+static func is_woman_face(face: int) -> bool:
+	var builds: Array = PixelArt.sprite().get("builds", [])
+	return face < builds.size() and int(builds[face]) == WOMAN_BUILD
 
 
 ## Riga del ruolo nei fogli del personale.

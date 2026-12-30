@@ -49,3 +49,17 @@ def table(kind):
                     if f not in a: a.append(f); b.append('#%02x%02x%02x'%tuple(int(v) for v in shift(c,h,cm,cx,lx)))
         out.append(dict(da=a,a=b))
     return out
+def generale(kind):
+    """la livrea dei Generali (Atto III), uguale per tutti: corazza cremisi scuro e dettagli d'oro"""
+    pelle,oro=[],[]
+    for spec in T[kind]:
+        pelle+=[m for m in spec[0][0] if m not in pelle]
+        for altri in spec[1:]: oro+=[m for m in altri[0] if m not in oro]
+    pelle=[m for m in pelle if m not in oro]; a,b=[],[]
+    for mats,h,cm,cx,lx in((oro,84,.14,1.1,1.06),(pelle,14,.10,.9,.60)):
+        for m in mats:
+            for c in bestie.PAL[kind][m].ramp:
+                f='#%02x%02x%02x'%tuple(int(v) for v in c)
+                if f not in a: a.append(f); b.append('#%02x%02x%02x'%tuple(int(v) for v in shift(c,h,cm,cx,lx)))
+    return dict(da=a,a=b)
+COMUNI=('rocciodonte','gelartiglio','muskorr','karapax','squalarion','idrakon','talpadon','centurix','micelion','cristallon','cometar','nebulon','scorpiakon','dunaraptor','kaktoro')

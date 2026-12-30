@@ -28,6 +28,7 @@ static func all() -> Array:
 		{ "id": "supporto", "title": "📦 Navicella di supporto", "text": _support() },
 		{ "id": "robot", "title": "🤖 Robot", "text": _robot() },
 		{ "id": "scontri", "title": "🎯 Gli scontri", "text": _fights() },
+		{ "id": "progetto", "title": "☄ La macchina finale", "text": _project() },
 	]
 	if _THESIS.has(GameState.energy_type):
 		pages.append({ "id": "tesi", "title": "🔬 La tua Tesi", "text": _THESIS[GameState.energy_type] })
@@ -83,6 +84,9 @@ static func live(id: String, resources: ResourceManager, grid: Dictionary) -> St
 			var robot: RobotData = GameState.robot
 			return "" if robot == null else "Adesso: HP %d su %d — Attacco %d, Difesa %d, Velocità %d." % [
 				robot.hp, robot.max_hp, robot.attacco, robot.difesa, robot.velocita]
+		"progetto":
+			return "Adesso: arriva con l'Atto III. Tieni libero un posto per il Cantiere." if StoryManager.act() < 3 else \
+				"Adesso: %s. %s." % [ProjectText.summary(), ProjectText.gate()]
 	return ""
 
 
@@ -114,7 +118,8 @@ static func _start() -> String:
 		"",
 		"Il tempo non si ferma mentre costruisci. Per ragionare con calma premi P: in pausa puoi costruire, assumere e dare ordini.",
 		"",
-		"La storia ha tre atti: vinci %d scontri per il secondo, dove arriva il Dr. Raske con il suo Robot nero; poi prepari l'arma che chiude la guerra." % StoryData.ACT1_VICTORIES])
+		"La storia ha tre atti: vinci %d scontri per il secondo, dove arriva %s; poi costruisci la macchina che chiude la guerra." % [StoryData.ACT1_VICTORIES,
+			"uno scienziato rivale con il suo Robot nero" if GameState.story.is_empty() else StoryManager.tell("[il|la] {rivale} con il suo Robot nero, {robot_nero}")]])
 
 
 static func _energy() -> String:
@@ -412,6 +417,28 @@ static func _fights() -> String:
 		"👹 Boss. A tempo fermo scegli l'arma e la parte del mostro da colpire. Ogni arma ha la sua prova di abilità, scalda il Robot e poi si ricarica. Quando attacca lui, guarda che colpo prepara: si salta, ci si abbassa, si schiva o si para.",
 		"",
 		"Gli scontri comuni si possono fare in fretta: un ordine per la Sortita, l'Aggancio come sempre, un ordine per il Boss."])
+
+
+static func _project() -> String:
+	return "\n".join([
+		StoryManager.tell("Nell'Atto III c'è un modo solo per chiudere la guerra: costruire {il_progetto}, la macchina della tua Tesi, e partire all'assalto."),
+		"",
+		"Si costruisce nel Cantiere, una stanza grande (%d caselle su %d piani) che trovi in «🏗 Costruisci». Ci lavorano i Manutentori: due si danno il cambio, e chi è bravo in Riparazione monta più in fretta. Le fasi sono tre." % [
+			RoomData.width_of(FinalProject.SITE_TYPE), RoomData.height_of(FinalProject.SITE_TYPE)],
+		"",
+		"1. Il corpo. L'Officina fa %d blocchi, %d⚙️ l'uno, e i Manutentori li montano. Chi fa un blocco intanto non ripara il Robot: nel riquadro del Cantiere decidi che cosa viene prima. Un'Officina di livello più alto, con più Tecnici, fa molto prima." % [
+			FinalProject.BLOCKS, FinalProject.BLOCK_METAL],
+		"",
+		"2. Il motore. Il nucleo ce l'ha un Generale: un mostro mai visto, che arriva con l'attacco successivo. Se lo batti, i Laboratori che non hanno ricerche in corso lo studiano (%d💾 in tutto) e poi va montato. Se perdi, il Generale torna all'attacco dopo." % FinalProject.STUDY_DATA,
+		"",
+		"3. Il pieno. Con «⚡ Carica» il Cantiere assorbe %d kW per circa %d minuti. Prende solo la corrente che avanza: se non basta si ferma lui, non le altre stanze, e poi riprende da solo. Serve una dorsale: se manca, il riquadro del Cantiere ti propone dove tirarla.%s" % [
+			FinalProject.CHARGE_KW, roundi(FinalProject.CHARGE / PER_MINUTE),
+			" Di notte, senza sole, la carica si ferma: con la tua Tesi ci vuole il doppio." if GameState.energy_type == GameData.EnergyType.FOTONICA else ""],
+		"",
+		"Il tempo. %s: ne esce l'Imperatore, e ogni fase che manca lo rende più forte del %d%%. Se perdi lì la partita finisce. Se invece parti tu prima e l'assalto è respinto, dopo %d minuti puoi riprovare." % [
+			ProjectText.gate() if StoryManager.act() == 3 else "Nell'Atto III gli alieni aprono un varco in %d attacchi" % StoryData.ACT3_ATTACKS, roundi(StoryData.MISSING_STAGE_STRENGTH * 100), roundi(StoryData.FINAL_RETRY_CYCLES / PER_MINUTE)],
+		"",
+		"Se il Cantiere crolla, o lo demolisci per spostarlo, la macchina non va persa: la ritrovi nel prossimo."])
 
 
 const _THESIS := {

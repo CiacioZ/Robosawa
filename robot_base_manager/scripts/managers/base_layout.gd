@@ -144,6 +144,8 @@ static func touches_excavation(cells: Array[Vector2i]) -> bool:
 static func placement_error(type: RoomData.RoomType, cell: Vector2i) -> String:
 	if type == RoomData.RoomType.HANGAR_SUPPORTO and SupportShip.hangar() != null:
 		return "La navicella di supporto è una sola: ha già il suo hangar"
+	if type == FinalProject.SITE_TYPE and FinalProject.site_error() != "":
+		return FinalProject.site_error()
 	var error := space_error(type, cell)
 	if error == "" and type in RoomData.HANGARS:
 		error = LaunchBays.plan_shaft(type, cell)["error"]

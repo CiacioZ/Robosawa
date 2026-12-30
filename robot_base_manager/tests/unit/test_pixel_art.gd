@@ -94,9 +94,9 @@ func test_staff_sheets_match_poses_roles_and_faces():
 		assert_eq((places as Array).size(), columns, "The neck of every frame")
 
 
-func test_every_recruit_name_has_its_own_face():
+func test_every_drawn_name_has_its_own_face():
 	var seen := {}
-	for person_name in StaffManager.STAFF_NAMES:
+	for person_name: String in PixelArt.sprite()["names"]:
 		var s := _person(Role.PILOTA, seen.size() + 1)
 		s.name = person_name
 		var face := StaffVisuals.face_index(s)
@@ -243,6 +243,7 @@ func test_zoom_snaps_to_levels():
 	assert_eq(SectionView.snap_zoom(1.37), 1.25)
 	assert_eq(SectionView.snap_zoom(0.1), SectionView.MIN_ZOOM)
 	assert_eq(SectionView.snap_zoom(9.0), SectionView.MAX_ZOOM)
+	GameState.start_new_game("Test", GameData.EnergyType.NUCLEARE, GameData.BaseType.MONTAGNA, GameData.RobotArchetype.TITANO_SOLITARIO)
 	var view := SectionView.new()
 	add_child_autofree(view)
 	view.set_zoom(1.0)

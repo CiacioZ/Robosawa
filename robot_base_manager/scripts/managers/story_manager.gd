@@ -1,21 +1,24 @@
-# story_manager.gd - Atti, Rivale, Progetto Finale e fine partita (GDD §6.4, §8)
+# story_manager.gd - Atti, Rivale, assalto finale e fine partita (GDD §6.4, §8)
 # Atto I fino a ACT1_VICTORIES vittorie; Atto II con il Rivale e il suo Black Robot
 # (a volte già sul posto all'allarme: lasciarlo fare o gareggiare; Gloria che a 100
-# taglia il finanziamento) fino al duello; Atto III con il conto alla rovescia, il
-# Progetto Finale della Tesi e l'assalto finale che decide il finale. Un assalto
-# respinto costa Panico e si può ritentare finché il conto alla rovescia non finisce.
+# taglia il finanziamento) fino al duello; Atto III con il conto alla rovescia del varco,
+# la macchina da costruire nel Cantiere (FinalProject), il Generale che ne ha il nucleo e
+# l'assalto finale che decide il finale. Un assalto respinto costa Panico e si può
+# ritentare finché il conto alla rovescia non finisce.
 # Stato in GameState.story; statistiche della partita in GameState.stats.
 class_name StoryManager
 extends RefCounted
 
-enum Fight { NORMAL, RACE, DUEL, FINAL }
+enum Fight { NORMAL, RACE, DUEL, FINAL, GENERAL }
 
 
 static func new_story() -> Dictionary:
-	return { "act": 1, "act2_combats": 0, "glory": 0, "rival": "none", "duel_pending": false,
-		"countdown": 0, "project_stage": 0, "project_progress": 0.0, "project_active": false,
+	var story := { "act": 1, "act2_combats": 0, "glory": 0, "rival": "none", "duel_pending": false,
+		"countdown": 0,
 		"reactor_built": false, "had_pilot": false, "intro_pending": false, "fight": Fight.NORMAL, "ending": "",
 		"fight_weight": StoryData.FIGHT_WEIGHT }
+	story.merge(NameMaker.rival())
+	return story
 
 
 ## Partite salvate quando gli scontri erano il doppio (fino al 2026-12-26): i contatori si
@@ -30,6 +33,43 @@ static func convert_old_pace() -> void:
 
 static func new_stats() -> Dictionary:
 	return { "cycles": 0, "victories": 0, "defeats": 0, "regions_saved": 0, "staff_lost": 0 }
+
+
+# --- Nomi e testi ---
+
+## Il Rivale di questa partita, col titolo: «Dr. Viktor Raske».
+static func rival_name() -> String:
+	return GameState.story.get("rival_name", StoryData.OLD_NAMES["rival_name"])
+
+
+static func rival_surname() -> String:
+	return GameState.story.get("rival_surname", StoryData.OLD_NAMES["rival_surname"])
+
+
+static func black_robot() -> String:
+	return GameState.story.get("black_robot", StoryData.OLD_NAMES["black_robot"])
+
+
+## Un testo con i nomi e i numeri di questa partita: {rivale}, {robot_nero}, {il_progetto}… Dei modi
+## tra parentesi quadre, [tuo|tua], resta il primo se il Rivale è un uomo e il secondo se è una donna.
+static func tell(text: String) -> String:
+	var woman: bool = GameState.story.get("rival_woman", false)
+	while text.contains("[") and text.contains("]"):
+		var start := text.find("[")
+		var end := text.find("]", start)
+		if end < 0:
+			break
+		text = text.substr(0, start) + text.substr(start + 1, end - start - 1).get_slice("|", 1 if woman else 0) + text.substr(end + 1)
+	var left: int = GameState.story.get("countdown", 0)
+	return text.format({ "rivale": rival_name(), "cognome": rival_surname(), "robot_nero": black_robot(),
+		"progetto": project_name(), "il_progetto": the_project(), "del_progetto": the_project(1), "generale": FinalProject.general_name(),
+		"kw": int(FinalProject.CHARGE_KW), "minuti": roundi(FinalProject.CHARGE * ResourceManager.BASE_PRODUCTION_INTERVAL / 60.0),
+		"attacchi": "un attacco" if left == 1 else "%d attacchi" % left })
+
+
+## Una scena della trama, pronta da mostrare: { title, text }.
+static func scene(id: String) -> Dictionary:
+	return { "title": tell(StoryData.SCENES[id]["title"]), "text": tell(StoryData.SCENES[id]["text"]) }
 
 
 static func act() -> int:
@@ -57,6 +97,9 @@ static func on_combat_ended(victory: bool) -> String:
 				story["duel_pending"] = false
 				return "duel_won"
 			_modify_glory(StoryData.GLORY_DUEL_LOSS)
+		Fight.GENERAL:
+			FinalProject.on_general_fought(victory)
+			return "core_won" if victory else "core_lost"
 		Fight.FINAL:
 			if victory:
 				story["ending"] = "victory"
@@ -107,7 +150,7 @@ static func funding_multiplier() -> float:
 
 
 ## All'inizio di un allarme: il Black Robot si presenta, scatta il duello o, nell'Atto
-## III, avanza il conto alla rovescia. roll per i test.
+## III, avanza il conto alla rovescia e arriva il Generale, se ha lui il nucleo. roll per i test.
 static func on_alarm(roll: float = randf()) -> void:
 	var story: Dictionary = GameState.story
 	match story.get("act", 1):
@@ -120,9 +163,14 @@ static func on_alarm(roll: float = randf()) -> void:
 			story["countdown"] = maxi(story["countdown"] - 1, 0)
 			if story["countdown"] == 0:
 				GameState.attack["final"] = true
+			elif FinalProject.waits_for_general():
+				# Una città sola: col nucleo in gioco non c'è da scegliere
+				GameState.attack["general"] = true
+				GameState.attack["targets"] = GameState.attack["targets"].slice(0, 1)
+				EnemyManager.plan_next()
 
 
-## Il giocatore lascia la città al Black Robot: la città è salva, ma il merito è di Raske.
+## Il giocatore lascia la città al Black Robot: la città è salva, ma il merito è del Rivale.
 static func rival_takes_attack() -> String:
 	var region: String = GameState.attack["targets"][0]
 	WorldManager.modify_panic(region, WorldManager.VICTORY_PANIC, "città lasciate al Rivale")
@@ -130,92 +178,41 @@ static func rival_takes_attack() -> String:
 	GameState.attack = {}
 	GameState.attack_timer = WorldManager.ATTACK_INTERVAL
 	GameState.resources_changed.emit()
-	return "%s salva %s con %s: la città è al sicuro, ma la Gloria è sua (%d)." % [
-		StoryData.RIVAL, WorldManager.region_name(region), StoryData.BLACK_ROBOT, GameState.story["glory"]]
+	return tell("[Il|La] {rivale} salva %s con {robot_nero}: la città è al sicuro, ma la Gloria è sua (%d).") % [
+		WorldManager.region_name(region), GameState.story["glory"]]
 
 
-# --- Atto III: Progetto Finale e assalto ---
+# --- Atto III: l'assalto finale ---
 
+## «Testata planetaria»: la macchina di questa Tesi (la si costruisce con FinalProject).
 static func project_name() -> String:
 	return StoryData.PROJECTS.get(GameState.energy_type, "Progetto Finale")
 
 
-static func stage_cost(stage: int) -> Dictionary:
-	var cost := {}
-	for res in StoryData.PROJECT_COST:
-		cost[res] = StoryData.PROJECT_COST[res] * stage
-	return cost
+## «la Testata planetaria», o con of = 1 «della Testata planetaria».
+static func the_project(of := 0) -> String:
+	return StoryData.PROJECT_ARTICLES.get(GameState.energy_type, ["il ", "del "])[of] + project_name()
 
 
-static func project_complete() -> bool:
-	return GameState.story.get("project_stage", 0) >= StoryData.PROJECT_STAGES
-
-
-## Perché la prossima fase non si può avviare ("" se si può).
-static func stage_blocker() -> String:
-	var story: Dictionary = GameState.story
-	if story.get("act", 1) != 3:
-		return "Disponibile nell'Atto III"
-	if project_complete():
-		return "Progetto completato"
-	if story["project_active"]:
-		return "Fase in corso"
-	var cost := stage_cost(story["project_stage"] + 1)
-	for res in cost:
-		if GameState.resources.get(res, 0) < cost[res]:
-			return "Servono %d %s" % [cost[res], res.capitalize()]
-	if _project_speed() <= 0.0:
-		return "Serve un Laboratorio libero e alimentato"
-	return ""
-
-
-static func start_stage() -> bool:
-	if stage_blocker() != "":
-		return false
-	var cost := stage_cost(GameState.story["project_stage"] + 1)
-	for res in cost:
-		GameState.resources[res] -= cost[res]
-	GameState.story["project_active"] = true
-	GameState.story["project_progress"] = 0.0
-	GameState.resources_changed.emit()
-	return true
-
-
-## Lavorano al progetto i Laboratori liberi dalla ricerca.
-static func _project_speed() -> float:
-	var speed := 0.0
-	for lab_id in ResearchManager.free_labs():
-		speed += ResearchManager.lab_speed(lab_id)
-	return speed
-
-
-## Un ciclo: avanza la fase in corso. Ritorna true se una fase si è appena conclusa.
-static func on_cycle() -> bool:
+## Un ciclo: il tempo di gioco e quello per riorganizzarsi dopo un assalto respinto.
+static func on_cycle() -> void:
 	var story: Dictionary = GameState.story
 	GameState.stats["cycles"] += 1
 	if story.get("final_retry", 0) > 0:
 		story["final_retry"] -= 1
-	if not story.get("project_active", false):
-		return false
-	story["project_progress"] += _project_speed()
-	if story["project_progress"] >= StoryData.PROJECT_CYCLES:
-		story["project_active"] = false
-		story["project_stage"] += 1
-		return true
-	return false
 
 
-## L'assalto finale si può lanciare quando il progetto è pronto (o è imposto dal conto
+## L'assalto finale si può lanciare quando la macchina è pronta (o è imposto dal conto
 ## alla rovescia); dopo un assalto respinto serve qualche minuto per riorganizzarsi.
 static func can_launch_final() -> bool:
 	if GameState.attack.get("final", false):
 		return act() == 3
-	return act() == 3 and project_complete() and GameState.story.get("final_retry", 0) <= 0
+	return act() == 3 and FinalProject.is_ready() and GameState.story.get("final_retry", 0) <= 0
 
 
 ## Forza dell'assalto finale: fasi mancanti e tradimento del Rivale lo rendono più duro.
 static func final_strength(betrayed: bool) -> float:
-	var missing: int = StoryData.PROJECT_STAGES - GameState.story.get("project_stage", 0)
+	var missing := FinalProject.PHASES - FinalProject.phases_done()
 	return (1.0 + StoryData.MISSING_STAGE_STRENGTH * missing) * (StoryData.BETRAYAL_STRENGTH if betrayed else 1.0)
 
 

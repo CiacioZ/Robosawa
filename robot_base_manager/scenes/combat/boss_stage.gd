@@ -219,13 +219,15 @@ func boss_height() -> float:
 
 ## La livrea: il primo incontro ha i colori del disegno, gli altri li sostituiscono.
 func _dress() -> void:
+	# Un Generale ha la sua divisa, cremisi e oro, qualunque mostro sia
+	var general: bool = duel.cm.encounter.get("general", false)
 	var coat := int(duel.cm.encounter.get("coat", 0))
-	var key := "%s/%d" % [boss_kind(), coat]
+	var key := "%s/%s" % [boss_kind(), "generale" if general else str(coat)]
 	if key == _coat_key:
 		return
 	_coat_key = key
 	var coats: Array = info(boss_kind()).get("tinte", [])
-	dress(_beast, coats[coat - 1] if coat > 0 and coat <= coats.size() else {})
+	dress(_beast, info(boss_kind()).get("generale", {}) if general else coats[coat - 1] if coat > 0 and coat <= coats.size() else {})
 
 
 func ground() -> float:

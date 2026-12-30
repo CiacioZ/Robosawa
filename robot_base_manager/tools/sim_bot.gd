@@ -19,7 +19,7 @@ const RESEARCH_ORDER := [
 ## Opzioni della politica di gioco
 var tactics := "smart"          # smart: alterna le tattiche; naive: sempre la stessa
 var rival := "auto"             # auto: gareggia se vince spesso; race; let
-var recruit_rival := false      # dopo il duello: reclutare Kurogane invece di arrestarlo
+var recruit_rival := false      # dopo il duello: reclutare il Rivale invece di arrestarlo
 var trace := 0                  # se > 0, stampa lo stato ogni trace cicli
 var lacking := {}               # atto → quante volte una spesa voluta è stata fermata da ogni risorsa
 var trace_fights := false       # stampa turno per turno gli scontri dell'Atto III
@@ -71,7 +71,12 @@ var _full_cycle := 0
 
 func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots: int = 0) -> Dictionary:
 	tree = scene_tree
-	GameState.start_new_game("Sim", energy, base, archetype, false, pilots)
+	if start_from == "":
+		GameState.start_new_game("Sim", energy, base, archetype, false, pilots)
+	else:
+		var saved := SaveManager.new()
+		assert(saved.load_game(start_from) == OK, "Partita non caricata")
+		saved.free()
 	view = BaseViewScene.instantiate()
 	# Il tempo lo scandisce il bot: niente _process automatico
 	view.process_mode = Node.PROCESS_MODE_DISABLED
@@ -84,7 +89,7 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 			var cm: CombatManager = view.combat_manager
 			_fight_kind = { "final": GameState.attack.get("final", false), "duel": GameState.attack.get("duel", false),
 				"nemesis": cm.encounter.get("nemesis", false), "ability": cm.encounter.get("ability", ""),
-				"adaptations": GameState.adaptations.duplicate(), "stage": GameState.story.get("project_stage", 0),
+				"adaptations": GameState.adaptations.duplicate(), "stage": FinalProject.phases_done(), "general": GameState.attack.get("general", false),
 				"cold": cm._cold_turns > 0, "green": cm._initiative_turns > 0, "level": cm.encounter.get("level", 0),
 				"betrayed": GameState.story.get("rival", "") == "betrayed",
 				"enemies": cm.enemies.size(), "enemy_hp": cm.enemies.reduce(func(a, e): return a + e["hp"], 0),
@@ -98,7 +103,11 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 		if trace > 0:
 			print("  [%4d] incursione %s: %s" % [cycle, report["goal"], raids[-1]]))
 	view.raid_manager.guard_down.connect(func(_s): guards_down += 1)
-	_build_starting_base()
+	if start_from == "":
+		_build_starting_base()
+	else:
+		var hangars := _rooms(RoomData.RoomType.HANGAR) + _rooms(RoomData.RoomType.HANGAR_NAVICELLA)
+		_hangar = hangars[0].id if not hangars.is_empty() else -1
 
 	var outcome := "timeout"
 	while cycle < MAX_CYCLES:
@@ -138,6 +147,10 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 		if view.game_over_dialog.visible:
 			outcome = view.game_over_dialog.title
 			break
+		if stop_at_act3 != "" and StoryManager.act() == 3 and view._combat_view == null and not RaidManager.is_active():
+			GameState.professor_name = "Prova Atto III"
+			outcome = "salvata" if view.save_manager.save_game(stop_at_act3) == OK else "non salvata"
+			break
 		snap = GameState.resources.duplicate()
 		_manage_base()
 		_flow(act, "spese", snap)
@@ -168,6 +181,8 @@ var guards_down := 0
 var _raid_time := 0.0
 var with_raids := true           # raids=no: si gioca senza, per confronto
 var with_support := true         # supporto=no: senza la navicella di supporto
+var stop_at_act3 := ""           # file in cui salvare la partita appena comincia l'Atto III, e poi si smette
+var start_from := ""             # partita salvata da cui partire, invece che da una base vuota
 
 
 ## I cinque secondi di un ciclo, a passi della simulazione.
@@ -316,12 +331,14 @@ func _staff_rooms() -> bool:
 
 
 ## Il posto suggerito dal gioco; ma le due caselle in superficie più a destra restano libere per
-## l'hangar della navicella di supporto.
+## l'hangar della navicella di supporto, e dall'Atto II ne resta libero uno per il Cantiere.
 func _free_cell(type: int) -> Vector2i:
 	var kept: Array = []
+	if type != FinalProject.SITE_TYPE and StoryManager.act() >= 2 and FinalProject.site() == null and _site_cell() != BaseLayout.NO_CELL:
+		kept = RoomData.footprint(FinalProject.SITE_TYPE, _site_cell()).filter(func(c): return not GameState.base_graph.rubble.has(c))
 	if with_support and LaunchBays.required and SupportShip.hangar() == null and type != RoomData.RoomType.HANGAR_SUPPORTO:
 		var last := BaseLayout.grid_size().x - 1
-		kept = [Vector2i(last, 0), Vector2i(last - 1, 0)].filter(func(c): return not GameState.base_graph.rubble.has(c))
+		kept += [Vector2i(last, 0), Vector2i(last - 1, 0)].filter(func(c): return c not in kept and not GameState.base_graph.rubble.has(c))
 	for c in kept:
 		GameState.base_graph.rubble[c] = 1
 	var cell := BaseLayout.suggest_cell(type, -1)
@@ -335,7 +352,7 @@ func _place(type: int, cell: Vector2i = BaseLayout.NO_CELL) -> int:
 		cell = _free_cell(type)
 	if cell == BaseLayout.NO_CELL:
 		return -1
-	if type not in LaunchBays.SHIP_BAYS and GameData.max_rooms(GameState.base_type) != -1 \
+	if type not in LaunchBays.UNCOUNTED and GameData.max_rooms(GameState.base_type) != -1 \
 			and LaunchBays.counted_rooms() >= GameData.max_rooms(GameState.base_type):
 		return -1
 	var id: int = view.base_manager.place_room(type, cell)
@@ -405,25 +422,36 @@ func _link(id: int) -> bool:
 ## Fortezza Itinerante: se l'Hangar distrutto non ci sta più, demolisce le stanze che
 ## valgono meno tra quelle che occupano due colonne affiancate (mai i Generatori).
 func _make_room_for_hangar() -> void:
+	if _make_room(RoomData.RoomType.HANGAR, 1):
+		_hangar = _place(RoomData.RoomType.HANGAR)
+
+
+## Demolisce le stanze meno care che stanno dove andrebbe questa, nelle prime righe della sezione.
+## Mai Generatori, hangar e stanze che la Tesi vuole. Ritorna se ha demolito qualcosa.
+func _make_room(type: int, rows: int) -> bool:
 	var cells := BaseLayout.room_cells()
 	var best: Array = []
 	var best_value := INF
-	for x in BaseLayout.grid_size().x - 1:
-		var ids := {}
-		for cell in RoomData.footprint(RoomData.RoomType.HANGAR, Vector2i(x, 0)):
-			if cells.has(cell):
-				ids[cells[cell]] = true
-		var value := 0.0
-		for id in ids:
-			var room: RoomData = GameState.base_graph.nodes[id]
-			value += INF if room.type == RoomData.RoomType.GENERATORE else float(room.invested_metal())
-		if value < best_value:
-			best_value = value
-			best = ids.keys()
+	for y in rows:
+		for x in BaseLayout.grid_size().x - RoomData.width_of(type) + 1:
+			var ids := {}
+			var value := 0.0
+			for cell in RoomData.footprint(type, Vector2i(x, y)):
+				if cells.has(cell):
+					ids[cells[cell]] = true
+				elif LaunchBays.shaft_cells().has(cell):
+					value = INF
+			for id in ids:
+				var room: RoomData = GameState.base_graph.nodes[id]
+				var needed: bool = room.type in [RoomData.RoomType.GENERATORE, FinalProject.SITE_TYPE, GameData.THESIS_ROOMS.get(GameState.energy_type, -1)] \
+					or LaunchBays.is_hangar(room) or (room.type in [RoomData.RoomType.OFFICINA, RoomData.RoomType.LABORATORIO, RoomData.RoomType.ALLOGGI] and _rooms(room.type).size() == 1)
+				value += INF if needed else float(room.invested_metal())
+			if value < best_value and not ids.is_empty():
+				best_value = value
+				best = ids.keys()
 	for id in best:
 		view.base_manager.demolish_room(id)
-	if not best.is_empty():
-		_hangar = _place(RoomData.RoomType.HANGAR)
+	return not best.is_empty()
 
 
 func _recruit_pilot() -> bool:
@@ -472,7 +500,7 @@ func _story_choice() -> String:
 		var wins := recent.filter(func(f): return f["victory"]).size()
 		var race := rival == "race" or (rival == "auto" and recent.size() >= 4 and wins >= recent.size() - 1)
 		return "Gareggia" if race else "Lascia fare"
-	if title == StoryData.SCENES["duel_won"]["title"]:
+	if title == StoryManager.scene("duel_won")["title"]:
 		return "Reclutalo" if recruit_rival else "Arrestalo"
 	if title == "Assalto finale":
 		return "Lancia l'assalto"
@@ -513,7 +541,7 @@ func _defend() -> void:
 	if WorldManager.is_alarm() and GameState.attack["countdown"] > 6 \
 			and ScrambleTime.compute()["pilots"].any(func(p): return "crollato" in p["grounded"]):
 		return
-	if WorldManager.is_alarm() or StoryManager.can_launch_final():
+	if WorldManager.is_alarm() or (StoryManager.can_launch_final() and _ready_for_final()):
 		view._on_launch()
 		_handle_overlays()
 		if view._combat_view == null and WorldManager.is_alarm():
@@ -628,7 +656,7 @@ func _robot_command(cm: CombatManager, turn: int) -> String:
 func _on_combat_ended(victory: bool, _rewards: Dictionary) -> void:
 	var robot: RobotData = GameState.robot
 	fights.append({ "act": StoryManager.act(), "victory": victory, "level": view.combat_manager.encounter.get("level", 0),
-		"cycle": cycle, "sortie_s": view.combat_manager.sortie_time, "final": _fight_kind.get("final", false), "duel": _fight_kind.get("duel", false),
+		"cycle": cycle, "sortie_s": view.combat_manager.sortie_time, "final": _fight_kind.get("final", false), "duel": _fight_kind.get("duel", false), "general": _fight_kind.get("general", false),
 		"power": robot.attacco + robot.difesa + robot.velocita, "hp_left": _hp_before,
 		"boss_left": float(view.combat_manager.boss.get("hp", 0)) / max(1, view.combat_manager.boss.get("max_hp", 1)),
 		"info": _fight_kind.duplicate() })
@@ -667,6 +695,8 @@ func _manage_base() -> void:
 	# Robot indietro rispetto ai nemici: i potenziamenti vengono prima della ricerca e
 	# della crescita della base, e se le risorse non bastano si mette da parte invece
 	# di costruire (come farebbe un giocatore che perde metà degli scontri)
+	if _project():
+		return
 	var behind := _robot_behind()
 	if behind and _upgrade_robot():
 		return
@@ -680,8 +710,6 @@ func _manage_base() -> void:
 	# è indietro fa perdere tecnologie decisive (Telaio, Neurostimolanti) e peggiora tutto
 	# (5 vittorie su 39 partite invece di 39 su 54). La ricerca resta prioritaria.
 	if _research():
-		return
-	if _project():
 		return
 	if not behind and _grow():
 		return
@@ -1130,8 +1158,122 @@ func _research() -> bool:
 	return false
 
 
+## Il posto che si tiene libero per il Cantiere: vicino a una stanza o a un corridoio, il meno caro.
+var _site_spot := BaseLayout.NO_CELL
+
+
+func _site_cell() -> Vector2i:
+	var type := FinalProject.SITE_TYPE
+	if _site_spot != BaseLayout.NO_CELL and BaseLayout.space_error(type, _site_spot) == "":
+		return _site_spot
+	_site_spot = BaseLayout.NO_CELL
+	var best := INF
+	var last := BaseLayout.grid_size().x - 1
+	for y in BaseLayout.grid_size().y:
+		for x in BaseLayout.grid_size().x:
+			var cell := Vector2i(x, y)
+			if BaseLayout.space_error(type, cell) != "" or (with_support and SupportShip.hangar() == null and y == 0 and x + 3 >= last - 1):
+				continue
+			var cost := float(BaseLayout.placement_cost(type, cell))
+			if not BaseLayout.touches_network(type, cell):
+				cost += 40.0
+			for c in RoomData.footprint(type, cell):
+				if GameState.base_graph.passages.has(c):
+					cost += 100.0
+			if cost < best:
+				best = cost
+				_site_spot = cell
+	return _site_spot
+
+
+## Quando ogni fase dell'Atto III è finita, in cicli, per capire dove si perde tempo
+var project_log := {}
+var charge_stops := 0            # cicli di carica persi perché mancava la corrente o chi la segue
+
+
+## Atto III: il Cantiere coi suoi Manutentori, un'Officina che regge, la corrente per la carica.
 func _project() -> bool:
-	return StoryManager.act() == 3 and StoryManager.stage_blocker() == "" and StoryManager.start_stage()
+	if StoryManager.act() != 3:
+		return false
+	for key in ["inizio"] + (["cantiere"] if FinalProject.site() != null else []) + ["corpo", "motore", "pieno"].slice(0, FinalProject.phases_done()):
+		if not project_log.has(key):
+			project_log[key] = cycle
+	if GameState.project["charging"] and not FinalProject.is_working():
+		charge_stops += 1
+		if trace > 0 and charge_stops % 24 == 1:
+			print("  [%4d] carica ferma: %s, kW %.0f/%.0f, liberi %.0f" % [cycle, ProjectText.site_problem(view._last_grid_report),
+				view._last_grid_report.get("load", 0.0), view._last_grid_report.get("capacity", 0.0), view.power_manager.free_kw()])
+	if trace > 0 and (cycle - project_log["inizio"]) % 24 == 23:
+		print("  [%4d] %s | %s | leghe %d fondi %d dati %d" % [cycle, ProjectText.summary(),
+			String(ProjectText.now(view.resource_manager, view.power_manager, view._last_grid_report)["text"]).replace("\n", " "),
+			GameState.resources["leghe"], GameState.resources["fondi"], GameState.resources["dati"]])
+	if FinalProject.is_ready():
+		return false
+	var site := FinalProject.site()
+	if site == null:
+		var spot := _site_cell()
+		if spot != BaseLayout.NO_CELL:
+			return _place(FinalProject.SITE_TYPE, spot) != -1
+		return GameState.base_graph.rubble.is_empty() and _make_room(FinalProject.SITE_TYPE, BaseLayout.grid_size().y - 1)
+	if FinalProject.phase() < 3 and StaffRules.posted_count(site) < 2 and _hire_for(site):
+		return true
+	var shops := _rooms(RoomData.RoomType.OFFICINA)
+	match FinalProject.phase():
+		1:
+			if shops.is_empty():
+				return _build_or_upgrade(RoomData.RoomType.OFFICINA) or (_metal() >= RoomData.BASE_COSTS[RoomData.RoomType.OFFICINA] \
+					and GameState.base_graph.rubble.is_empty() and _make_room(RoomData.RoomType.OFFICINA, BaseLayout.grid_size().y))
+			GameState.project["first"] = GameState.robot.integrity() > 0.6
+			if StaffRules.posted_count(shops[0]) < 2 and _hire_for(shops[0]):
+				return true
+			if shops[0].level < 3 and _upgrade(shops[0]):
+				return true
+		3:
+			return not (GameState.project["charging"] and site.powered) and _feed_site(site)
+	# La corrente per la carica si prepara prima, mentre i Laboratori studiano
+	if FinalProject.phase() == 2 and FinalProject.state()["core"] != FinalProject.SOUGHT \
+			and view.power_manager.free_kw() < FinalProject.extra_kw() and _daylight():
+		return _build_or_upgrade(RoomData.RoomType.GENERATORE)
+	return false
+
+
+## Con la Fotonica i conti della corrente si fanno di giorno.
+func _daylight() -> bool:
+	return GameState.energy_type != GameData.EnergyType.FOTONICA or GameState.is_daytime()
+
+
+## La carica: subito se la corrente arriva, se no una dorsale o un Generatore più grande.
+func _feed_site(site: RoomData) -> bool:
+	var need := FinalProject.needed_kw()
+	if not GameState.project["charging"] and site.powered and view.power_manager.spare_for(site.id, need) >= need - PowerNet.EPS:
+		view._on_charge(true)
+		return true
+	if not _daylight():
+		return false
+	if view.power_manager.free_kw() < need:
+		return _build_or_upgrade(RoomData.RoomType.GENERATORE)
+	var plan: Dictionary = view.power_manager.plan_feed(site.id, need)
+	if plan["error"] == "" and plan["cost"] <= _metal() and view.base_manager.build_wire(plan["kind"], plan["path"]) == "":
+		wires_laid += 1
+		view._refresh_ui()
+		return true
+	return false
+
+
+## Un addetto in più per questa stanza, se c'è un letto e si può pagare.
+func _hire_for(room: RoomData) -> bool:
+	var role := StaffRules.worker_role(room.type)
+	if view.staff_manager.get_current_count() >= view.staff_manager.get_max_capacity():
+		return _build_or_upgrade(RoomData.RoomType.ALLOGGI)
+	if GameState.resources["fondi"] < StaffData.RECRUIT_COSTS[role] + FUNDS_RESERVE:
+		return false
+	var hired: StaffData = view.staff_manager.recruit(StaffData.Role.keys()[role])
+	return hired != null and view.staff_manager.assign_to_room(hired, room.id)
+
+
+## Prima dell'assalto si ripara il Robot e si preparano i carichi, se il tempo c'è.
+func _ready_for_final() -> bool:
+	return GameState.story["countdown"] <= 1 or (GameState.robot.integrity() >= 0.95 and SupportShip.to_make().is_empty())
 
 
 ## Crescita: Fonderia (Leghe), Officina (riparazione del Robot), Laboratori e personale,
@@ -1380,4 +1522,5 @@ func _report(outcome: String) -> Dictionary:
 		"cycles": cycle,
 		"flows": flows,
 		"minutes_by_act": minutes_by_act,
+		"project": project_log, "charge_stops": charge_stops, "countdown": GameState.story.get("countdown", 0),
 	}

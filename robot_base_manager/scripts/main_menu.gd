@@ -14,10 +14,13 @@ const LOGO := LOGO_PIXEL
 const LOGO_WIDTH := 600.0
 ## Spazio che serve sotto al logo per i quattro pulsanti
 const BUTTONS_HEIGHT := 300.0
+const BUTTON_ROW := 64.0
 ## Larghezza di ogni colonna delle Opzioni
 const OPTIONS_COLUMN := 440.0
 const GAME_SCENE := "res://scenes/base_view.tscn"
 const ACTS := ["I", "II", "III"]
+## Le partite di prova (tools/crea_prove.gd le prepara)
+const TRIALS := "res://tools/prove"
 const BRIEFING_NAMES := {
 	CombatBriefings.SORTITA: "Sortita",
 	CombatBriefings.AGGANCIO: "Aggancio",
@@ -29,6 +32,7 @@ var home: VBoxContainer
 var logo: TextureRect
 var load_panel: VBoxContainer
 var options_panel: VBoxContainer
+var trial_panel: VBoxContainer
 var load_button: Button
 var _save_list: VBoxContainer
 var _load_message: Label
@@ -51,7 +55,8 @@ func _ready() -> void:
 	home = _build_home()
 	load_panel = _build_load_panel()
 	options_panel = _build_options_panel()
-	for panel in [home, load_panel, options_panel]:
+	trial_panel = _build_trial_panel()
+	for panel in [home, load_panel, options_panel, trial_panel]:
 		center.add_child(panel)
 	_delete_confirm = ConfirmationDialog.new()
 	_delete_confirm.title = "Elimina partita"
@@ -68,7 +73,7 @@ func _ready() -> void:
 ## pixel art si ingrandisce di un numero di punti per pixel multiplo di ½ (pixel tutti
 ## uguali anche sugli schermi Retina).
 func _fit_logo() -> void:
-	var height := clampf(get_viewport_rect().size.y - BUTTONS_HEIGHT, 180.0, LOGO_WIDTH / 1.5)
+	var height := clampf(get_viewport_rect().size.y - BUTTONS_HEIGHT - (BUTTON_ROW if trials_enabled() else 0.0), 180.0, LOGO_WIDTH / 1.5)
 	if is_pixel_logo():
 		var px := CombatArt.pixel_size(height, logo.texture.get_height())
 		logo.custom_minimum_size = Vector2(logo.texture.get_size()) * px
@@ -102,8 +107,18 @@ func show_options() -> void:
 	_show(options_panel)
 
 
+## Partite di prova (tools/prove): basi già fatte per provare l'Atto III senza rigiocare due ore. Solo
+## aprendo il gioco dall'editor: nelle versioni esportate la cartella non c'è.
+func show_trials() -> void:
+	_show(trial_panel)
+
+
+static func trials_enabled() -> bool:
+	return OS.has_feature("editor") and DirAccess.dir_exists_absolute(TRIALS)
+
+
 func _show(panel: Control) -> void:
-	for p in [home, load_panel, options_panel]:
+	for p in [home, load_panel, options_panel, trial_panel]:
 		p.visible = p == panel
 
 
@@ -137,6 +152,10 @@ func _build_home() -> VBoxContainer:
 	box.add_child(new_button)
 	load_button = _menu_button("LoadButton", "📂   Carica partita", show_load)
 	box.add_child(load_button)
+	if trials_enabled():
+		var trial := _menu_button("TrialButton", "☄   Prova l'Atto III", show_trials)
+		trial.tooltip_text = "Solo nell'editor: una base già fatta, all'inizio dell'Atto III"
+		box.add_child(trial)
 	box.add_child(_menu_button("OptionsButton", "⚙   Opzioni", show_options))
 	box.add_child(_menu_button("QuitButton", "🚪   Esci", func(): get_tree().quit()))
 	return box
@@ -170,6 +189,47 @@ func _back_button() -> Button:
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	btn.pressed.connect(show_home)
 	return btn
+
+
+# --- Partite di prova ---
+
+func _build_trial_panel() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.name = "TrialPanel"
+	box.custom_minimum_size = Vector2(800, 0)
+	box.add_theme_constant_override("separation", 10)
+	box.add_child(_panel_title("Prova l'Atto III"))
+	var note := Label.new()
+	note.text = "Una base già fatta, appena vinto il duello col Robot nero. Si vede solo aprendo il gioco dall'editor. Scegli la Tesi: la macchina da costruire cambia."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(note)
+	if trials_enabled():
+		for energy: int in GameData.ENERGY_NAMES:
+			var path := "%s/atto3_%s.json" % [TRIALS, String(GameData.EnergyType.keys()[energy]).to_lower()]
+			if not FileAccess.file_exists(path):
+				continue
+			var btn := Button.new()
+			btn.name = GameData.EnergyType.keys()[energy]
+			btn.custom_minimum_size = Vector2(0, 44)
+			btn.text = "%s — %s" % [GameData.ENERGY_NAMES[energy], StoryData.PROJECTS[energy]]
+			btn.pressed.connect(start_trial.bind(path))
+			box.add_child(btn)
+	box.add_child(_back_button())
+	return box
+
+
+## Comincia una partita di prova: si salva in un posto suo, come una partita nuova.
+func start_trial(path: String) -> bool:
+	var save_manager := SaveManager.new()
+	var err := save_manager.load_game(path)
+	save_manager.free()
+	if err != OK:
+		return false
+	GameState.save_slot = SaveManager.new_slot_path()
+	GameState.story["intro_pending"] = true
+	GameState.story.merge(NameMaker.rival(), true)
+	_go_to(GAME_SCENE)
+	return true
 
 
 # --- Carica partita ---
@@ -360,7 +420,7 @@ func _build_options_panel() -> VBoxContainer:
 	var quick := CheckBox.new()
 	quick.name = "QuickFights"
 	quick.text = "Scontri comuni rapidi"
-	quick.tooltip_text = "Un ordine per la Sortita e uno per il Boss; l'Aggancio si gioca sempre. Nemesi, Black Robot, duello e assalto finale si giocano sempre per intero"
+	quick.tooltip_text = "Un ordine per la Sortita e uno per il Boss; l'Aggancio si gioca sempre. Nemesi, Black Robot, duello, Generale e assalto finale si giocano sempre per intero"
 	quick.button_pressed = UiSettings.quick_fights
 	quick.toggled.connect(func(on): UiSettings.set_quick_fights(on))
 	right.add_child(quick)

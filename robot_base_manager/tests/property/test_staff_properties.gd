@@ -407,7 +407,7 @@ func test_recruited_names_are_unique():
 	for i in range(10):
 		GameState.staff = []
 		GameState.resources["fondi"] = 100000
-		# 6 Alloggi Lv5 → capacità 60, oltre i 24 nomi della lista
+		# 6 Alloggi Lv5 → capacità 60, ben oltre una base vera
 		for j in range(5):
 			var alloggi = RoomData.new()
 			alloggi.type = RoomData.RoomType.ALLOGGI
@@ -415,7 +415,7 @@ func test_recruited_names_are_unique():
 			GameState.base_graph.add_room(alloggi)
 
 		var names := {}
-		for j in range(StaffManager.STAFF_NAMES.size() + 20):
+		for j in range(44):
 			var staff: StaffData = _staff_manager.recruit(_random_role_string())
 			assert_not_null(staff, "Iter %d: recruit %d should succeed" % [i, j])
 			assert_false(names.has(staff.name),

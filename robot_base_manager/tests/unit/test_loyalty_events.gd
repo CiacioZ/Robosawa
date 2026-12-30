@@ -13,6 +13,7 @@ var _hm: HarmonyManager
 
 
 func before_each():
+	seed(33)        # anche il primo nemico e chi si presenta sono a caso
 	GameState.start_new_game("Test", GameData.EnergyType.XENOBIOLOGIA, GameData.BaseType.GEOFRONT,
 		GameData.RobotArchetype.SQUADRA_COMBINATA, false)
 	GameState.resources = { "energia": 1000, "leghe": 1000, "fondi": 100, "dati": 1000 }

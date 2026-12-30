@@ -389,7 +389,7 @@ func _refresh_forecast() -> void:
 		UiBits.clear(_face)
 		if pilot != null:
 			_face.add_child(UiBits.portrait(pilot, 44.0))
-	var who := "Il tuo ordine" if duel.ordered or pilot == null else "%s propone" % pilot.name
+	var who := "Il tuo ordine" if duel.ordered or pilot == null else "%s propone" % pilot.short_name()
 	var text := "%s: %s" % [who, DuelData.NAMES.get(duel.command, duel.command)]
 	if duel.needs_target():
 		text += " su %s. Danni: circa %d" % [duel.part_name(duel.target).to_lower(), duel.forecast()]

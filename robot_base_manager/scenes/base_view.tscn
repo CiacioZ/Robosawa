@@ -74,6 +74,13 @@ layout_mode = 2
 tooltip_text = "Impianto elettrico: canaline, dorsali e scatole di derivazione (E)"
 text = "🔌"
 
+[node name="ProjectButton" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+tooltip_text = "La macchina che chiude la guerra: a che punto è, e quanto manca all'apertura del varco"
+text = "☄"
+
 [node name="ToolbarSpacer" type="Control" parent="Toolbar" unique_id=1530375791]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -413,6 +420,11 @@ layout_mode = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 columns = 2
+
+[node name="BuildSite" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
+layout_mode = 2
+tooltip_text = "Qui dentro si costruisce la macchina che chiude la guerra, nell'Atto III. Ci lavorano i Manutentori; per caricarla vorrà una linea elettrica robusta."
+text = "Cantiere"
 
 [node name="BuildLab" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=284643120]
 layout_mode = 2

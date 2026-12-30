@@ -21,6 +21,7 @@ def main():
             a=np.array(Image.open(o+k+'.png').convert('RGBA')); w,h=d['size']; ims=[a[(i//d['cols'])*h:(i//d['cols']+1)*h,(i%d['cols'])*w:(i%d['cols']+1)*w] for i in range(max(x['start']+x['count'] for x in d['anims'].values()))]
             d['misure']=export.measures(ims,d['anims'],d['anchor']); json.dump(d,open(f,'w'))
         if k in bestie.MODELS: d['tinte']=varianti.table(k)
+        if k in varianti.COMUNI: d['generale']=varianti.generale(k)
         put(o+k+'.png',D+f'combat/lottatori/{k}.png'); d['image']=f'combat/lottatori/{k}.png'; F[k]=d
     E=json.load(open(o+'effetti.json'))
     for k,d in E.items(): put(o+k+'.png',D+f'combat/effetti/{k}.png'); d['image']=f'combat/effetti/{k}.png'

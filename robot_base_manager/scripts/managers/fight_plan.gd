@@ -1,7 +1,7 @@
 # fight_plan.gd - Quanto si gioca di uno scontro (2026-12-26)
 # I primi scontri aggiungono le fasi un po' alla volta: prima solo la Sortita, poi Aggancio e
 # Boss, poi il Colpo Finale. Da lì in poi si giocano per intero gli scontri che contano
-# (nemesi, Black Robot, duello, assalto finale); quelli comuni sono rapidi: un ordine per la
+# (nemesi, Black Robot, duello, Generale, assalto finale); quelli comuni sono rapidi: un ordine per la
 # Sortita e uno per il Boss. Dalle Opzioni si possono giocare tutti per intero.
 # L'Aggancio si gioca sempre, anche negli scontri rapidi: contro un Boss serve il Robot, e il
 # Robot nasce lì (richiesta dell'utente del 2026-12-28).
@@ -36,8 +36,8 @@ static func decide(quick_allowed: bool = true) -> FightPlan:
 	plan.finisher = fought >= 2
 	if fought < INTRO_FIGHTS:
 		plan.introduces = NEW_PHASES[fought]
-	# Un duello o l'assalto finale hanno sempre tutto
-	if StoryManager.fight() in [StoryManager.Fight.DUEL, StoryManager.Fight.FINAL]:
+	# Un duello, il Generale o l'assalto finale hanno sempre tutto
+	if StoryManager.fight() in [StoryManager.Fight.DUEL, StoryManager.Fight.GENERAL, StoryManager.Fight.FINAL]:
 		plan.boss = true
 		plan.finisher = true
 	plan.quick = quick_allowed and fought >= INTRO_FIGHTS and not is_important()
@@ -50,7 +50,7 @@ static func fights_fought() -> int:
 	return GameState.stats.get("victories", 0) + GameState.stats.get("defeats", 0)
 
 
-## Gli scontri che contano: nemesi della Tesi, gara col Black Robot, duello, assalto finale.
+## Gli scontri che contano: nemesi della Tesi, gara col Black Robot, duello, Generale, assalto finale.
 static func is_important() -> bool:
 	return GameState.next_enemy.get("nemesis", false) or StoryManager.fight() != StoryManager.Fight.NORMAL
 

@@ -200,6 +200,9 @@ static func compute() -> Dictionary:
 	var result := { "seconds": 0.0, "zone": Zone.VERDE, "pilots": [], "robot_late": 0.0, "support": {} }
 	var robot: RobotData = GameState.robot
 	if robot == null or robot.assigned_pilots.is_empty():
+		# Il Robot non parte, ma il pannello dice lo stesso come sta la navicella di supporto
+		if SupportShip.is_ready():
+			result["support"] = _support_entry(UNREACHABLE, {})
 		return result
 	var berths := LaunchBays.berths()
 	var slowest := 0.0

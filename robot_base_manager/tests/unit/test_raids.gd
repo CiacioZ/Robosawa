@@ -161,6 +161,7 @@ func test_they_go_round_a_door_if_the_way_is_short():
 		_bm.build_line(BaseGraph.SCALA, Vector2i(x, 0), Vector2i(x, 1))
 	_corridor(Vector2i(6, 1), Vector2i(9, 1))
 	_rm.start(1, "furto", lab)
+	GameState.raid["entry"] = Vector2i(12, 0)   # il giro ha altri due ingressi possibili: qui conta la strada
 	assert_false(_rm.route().any(func(c): return c.y == 1), "Straight on")
 	_bm.build_defense(Defenses.DOOR, Vector2i(7, 0))
 	assert_true(_rm.route().any(func(c): return c.y == 1), "Around the door")

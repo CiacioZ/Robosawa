@@ -57,6 +57,28 @@ func _advice() -> Array:
 		{ "id": "difese", "title": "La base è indifesa", "page": "difese",
 			"when": func(): return GameState.raid_in <= 2 and FightPlan.fights_fought() >= 2 and not RaidManager.is_active() and _defenceless(),
 			"text": "Prima o poi una trivella aliena bucherà una parete della base, per sabotare o per rubare. Costruisci una Guardiola e assumi un paio di Addetti Sicurezza: faranno la ronda nei corridoi e accorreranno da soli. Una 🎯 torretta in un corridoio illuminato aiuta parecchio." },
+		{ "id": "cantiere", "title": "Costruisci il Cantiere", "page": "progetto",
+			"when": func(): return StoryManager.act() == 3 and FinalProject.site() == null,
+			"text": "%s, e la macchina non è ancora cominciata. Il Cantiere è il primo dell'elenco in «🏗 Costruisci»: occupa %d caselle su %d piani. Se non c'è un posto così, demolisci una stanza che serve meno." % [
+				ProjectText.gate(), RoomData.width_of(FinalProject.SITE_TYPE), RoomData.height_of(FinalProject.SITE_TYPE)] },
+		{ "id": "cantiere_fermo", "title": "Al Cantiere servono Manutentori", "page": "progetto",
+			"when": func(): return StoryManager.act() == 3 and FinalProject.phase() < 3 and FinalProject.site() != null and StaffRules.posted_count(FinalProject.site()) < 2,
+			"text": "Montano loro i blocchi. Mettine due: si danno il cambio, e il lavoro non si ferma nemmeno di notte. Scegli i più bravi in Riparazione, fanno prima." },
+		{ "id": "blocchi", "title": "I blocchi li fa l'Officina", "page": "progetto",
+			"when": func(): return StoryManager.act() == 3 and FinalProject.phase() == 1 and FinalProject.site() != null and _weak_workshop(),
+			"text": "Con un'Officina piccola, o un Tecnico solo, ci vuole parecchio. Potenziala e aggiungi un Tecnico: farà prima i blocchi, e anche le riparazioni del Robot. Di solito il Robot ha la precedenza: se ha solo qualche ammaccatura, nel riquadro del Cantiere puoi far passare avanti i blocchi." },
+		{ "id": "nucleo_fermo", "title": "Il nucleo aspetta un Laboratorio", "page": "progetto",
+			"when": func(): return FinalProject.state()["core"] == FinalProject.WON and ResearchManager.free_labs().is_empty(),
+			"text": "I tuoi Laboratori sono tutti fermi, o occupati con una ricerca. Il primo che si libera comincia a studiare il nucleo; con un Laboratorio in più fai prima." },
+		{ "id": "corrente_carica", "title": "Prepara la corrente", "page": "progetto",
+			"when": func(): return StoryManager.act() == 3 and FinalProject.phase() == 2 and FinalProject.state()["core"] != FinalProject.SOUGHT \
+				and not FinalProject.is_dark() and grid.get("capacity", 0.0) - grid.get("load", 0.0) < FinalProject.extra_kw(),
+			"text": "Tra poco la macchina andrà caricata: per %d minuti il Cantiere vorrà altri %d kW, e adesso non ti avanzano. Potenzia un Generatore, o costruiscine un altro, mentre i Laboratori studiano il nucleo." % [
+				roundi(FinalProject.CHARGE / ManualPages.PER_MINUTE), FinalProject.extra_kw()] },
+		{ "id": "cantiere_posto", "title": "Pensa già al Cantiere", "page": "progetto",
+			"when": func(): return StoryManager.act() == 2 and GameState.story["act2_combats"] >= 2 and FinalProject.site() == null,
+			"text": "Dopo il duello dovrai costruire il Cantiere, dove nasce la macchina che chiude la guerra. È grande, %d caselle su %d piani, e per caricare la macchina vorrà %d kW: tienigli libero un posto, meglio se vicino ai Generatori." % [
+				RoomData.width_of(FinalProject.SITE_TYPE), RoomData.height_of(FinalProject.SITE_TYPE), FinalProject.CHARGE_KW] },
 		{ "id": "leghe_finite", "title": "Poche Leghe, molti Fondi", "page": "leghe",
 			"when": func(): return res["leghe"] < 40 and res["fondi"] >= 120,
 			"text": "Puoi comprare Leghe in «⚡ Rete e mercato»: %d 💰 l'una. A lungo andare conviene potenziare la Fonderia o metterci un secondo Manutentore." % BaseManager.MARKET_RATE },
@@ -116,6 +138,12 @@ func _idle_room() -> RoomData:
 		if StaffRules.is_idle(room) and room.powered and StaffRules.posted_count(room) == 1:
 			return room
 	return null
+
+
+## Un'Officina sola di livello 1, o con meno di due Tecnici.
+func _weak_workshop() -> bool:
+	var shops: Array = GameState.base_graph.nodes.values().filter(func(r): return r.type == RoomData.RoomType.OFFICINA)
+	return shops.size() == 1 and (shops[0].level < 2 or StaffRules.posted_count(shops[0]) < 2)
 
 
 ## Né Addetti Sicurezza in servizio né torrette.

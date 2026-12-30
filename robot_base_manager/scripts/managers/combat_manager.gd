@@ -332,16 +332,19 @@ func _generate_enemies() -> void:
 	var strength: float = StoryData.ACT_STRENGTH.get(StoryManager.act(), 1.0)
 	if ability == "vampiri":
 		strength *= VAMPIRE_DAY if GameState.is_daytime() else VAMPIRE_NIGHT
-	# Trama: gara con il Black Robot, duello con Kurogane, assalto finale
+	# Trama: gara con il Black Robot, duello, assalto finale
 	var boss_hp_mult := 1.0
 	var boss_attack_mult := 1.0
 	match StoryManager.fight():
 		StoryManager.Fight.RACE:
 			strength *= StoryData.RACE_STRENGTH
 		StoryManager.Fight.DUEL:
-			encounter["name"] = StoryData.BLACK_ROBOT
+			encounter["name"] = StoryManager.black_robot()
 			boss_hp_mult = StoryData.DUEL_HP
 			boss_attack_mult = StoryData.DUEL_ATTACK
+		StoryManager.Fight.GENERAL:
+			boss_hp_mult = StoryData.GENERAL_HP
+			boss_attack_mult = StoryData.GENERAL_ATTACK
 		StoryManager.Fight.FINAL:
 			level += StoryData.FINAL_LEVEL_BONUS
 			encounter["name"] = "Invasori"
@@ -352,7 +355,7 @@ func _generate_enemies() -> void:
 	# Aspetto del Boss: specie e livrea restano le stesse per tutto lo scontro
 	encounter["species"] = EnemyManager.species(encounter)
 	if StoryManager.fight() == StoryManager.Fight.DUEL:
-		encounter["species"] = ["robot_nero", StoryData.BLACK_ROBOT]
+		encounter["species"] = ["robot_nero", StoryManager.black_robot()]
 	elif StoryManager.fight() == StoryManager.Fight.FINAL:
 		encounter["species"] = EnemyData.FINAL_SPECIES
 	encounter["coat"] = FightPlan.fights_fought() % EnemyData.COATS
@@ -969,7 +972,7 @@ func _damage_to_boss(cmd: Dictionary, factor: float) -> int:
 	var harmony := _harmony_manager.get_harmony_combat_modifier() if _harmony_manager else 0.0
 	if ResearchManager.has("neurostimolanti"):
 		harmony += 0.1
-	# Atto III: Kurogane, reclutato, combatte al fianco del Robot
+	# Atto III: il Black Robot, reclutato, combatte al fianco del Robot
 	if StoryManager.act() == 3 and GameState.story.get("rival", "") == "ally":
 		harmony += StoryData.ALLY_DAMAGE - 1.0
 	var adapted := ABLATIVE_ARMOR if cmd["command"] == "maglio_perforante" and EnemyManager.has_adaptation("corazza_ablativa") else 1.0

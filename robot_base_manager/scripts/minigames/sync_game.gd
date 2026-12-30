@@ -26,7 +26,7 @@ var _rng: RandomNumberGenerator
 func setup(pilots: Array, rng: RandomNumberGenerator) -> void:
 	_rng = rng
 	for p in pilots:
-		names.append(p.name)
+		names.append(p.short_name())
 		values.append(rng.randf_range(-0.2, 0.2))
 		velocities.append(0.0)
 		_in_band.append(0.0)

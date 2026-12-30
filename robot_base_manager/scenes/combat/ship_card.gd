@@ -24,7 +24,7 @@ func _build(index: int, pilot: StaffData) -> void:
 	focus_mode = Control.FOCUS_NONE
 	custom_minimum_size = Vector2(112, 84)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tooltip_text = "%s: premi per alzare o abbassare il suo scudo.\nCon lo scudo subisce molto meno, ma la riserva cala finché resta alzato." % pilot.name
+	tooltip_text = "%s: premi per alzare o abbassare il suo scudo.\nCon lo scudo subisce molto meno, ma la riserva cala finché resta alzato." % pilot.short_name()
 	add_theme_stylebox_override("pressed", CombatLook.plate(Color("#12384e"), SHIELD_EDGE, 8, 2, 8))
 	add_theme_stylebox_override("hover_pressed", CombatLook.plate(Color("#17465f"), SHIELD_EDGE, 8, 2, 8))
 	# Il volto del Pilota e la sua navicella
@@ -35,7 +35,7 @@ func _build(index: int, pilot: StaffData) -> void:
 	_shield.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_shield.position = Vector2(size.x - 30, 5)
 	_name = _label(15, CombatLook.TEXT_BOLD)
-	_name.text = pilot.name
+	_name.text = pilot.short_name()
 	_name.clip_text = true
 	_name.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_name.offset_left = 8

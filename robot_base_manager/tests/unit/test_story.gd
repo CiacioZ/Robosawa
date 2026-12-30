@@ -83,7 +83,8 @@ func test_letting_the_rival_fight():
 	var region: String = GameState.home_region
 	WorldManager.start_attack([region])
 	var text := StoryManager.rival_takes_attack()
-	assert_string_contains(text, StoryData.RIVAL)
+	assert_string_contains(text, StoryManager.rival_name())
+	assert_string_contains(text, StoryManager.black_robot())
 	assert_eq(GameState.story["glory"], StoryData.GLORY_LET)
 	assert_false(WorldManager.is_alarm(), "The city is safe")
 	assert_lt(GameState.regions[region]["panic"], WorldManager.START_PANIC + 1)
@@ -124,31 +125,17 @@ func test_countdown_forces_final_assault():
 	assert_true(StoryManager.can_launch_final())
 
 
-func test_project_stages():
-	_to_act3()
-	assert_string_contains(StoryManager.stage_blocker(), "Laboratorio")
-	var gen := _bm.build_room(RoomData.RoomType.GENERATORE, Vector2i.ZERO)
-	_bm.build_room(RoomData.RoomType.LABORATORIO, Vector2i.ZERO, gen)
-	assert_eq(StoryManager.stage_blocker(), "")
-	var energia: int = GameState.resources["energia"]
-	assert_true(StoryManager.start_stage())
-	assert_eq(GameState.resources["energia"], energia - StoryData.PROJECT_COST["energia"])
-	assert_eq(StoryManager.stage_blocker(), "Fase in corso")
-	var done := false
-	for i in range(StoryData.PROJECT_CYCLES):
-		done = StoryManager.on_cycle() or done
-	assert_true(done)
-	assert_eq(GameState.story["project_stage"], 1)
-	assert_eq(StoryManager.stage_cost(2)["leghe"], 2 * StoryData.PROJECT_COST["leghe"], "Later stages cost more")
-	GameState.story["project_stage"] = StoryData.PROJECT_STAGES
-	assert_true(StoryManager.project_complete())
-	assert_true(StoryManager.can_launch_final())
+## La macchina finita, senza passare dal Cantiere (le sue regole le prova test_final_project.gd).
+func _machine_ready() -> void:
+	GameState.project.merge({ "blocks": FinalProject.BLOCKS, "core": FinalProject.FITTED, "charge": FinalProject.CHARGE }, true)
 
 
 func test_final_strength():
 	_to_act3()
 	assert_almost_eq(StoryManager.final_strength(false), 1.0 + StoryData.MISSING_STAGE_STRENGTH * 3, 0.001)
-	GameState.story["project_stage"] = StoryData.PROJECT_STAGES
+	GameState.project["blocks"] = FinalProject.BLOCKS
+	assert_almost_eq(StoryManager.final_strength(false), 1.0 + StoryData.MISSING_STAGE_STRENGTH * 2, 0.001, "Every phase counts")
+	_machine_ready()
 	assert_almost_eq(StoryManager.final_strength(false), 1.0, 0.001)
 	assert_almost_eq(StoryManager.final_strength(true), StoryData.BETRAYAL_STRENGTH, 0.001)
 
@@ -160,7 +147,7 @@ func test_final_assault_decides_the_ending():
 	assert_eq(GameState.story["ending"], "victory")
 	# Respinto con il conto alla rovescia ancora aperto: Panico e nuovo tentativo più tardi
 	GameState.story["ending"] = ""
-	GameState.story["project_stage"] = StoryData.PROJECT_STAGES
+	_machine_ready()
 	var region: String = GameState.regions.keys()[0]
 	var panic: int = GameState.regions[region]["panic"]
 	GameState.story["fight"] = Fight.FINAL
@@ -243,14 +230,14 @@ func test_story_survives_serialization():
 	var save := SaveManager.new()
 	add_child_autofree(save)
 	_to_act3()
-	GameState.story["project_progress"] = 7.5
+	GameState.project["study"] = 750
 	GameState.stats["victories"] = 12
 	var data = JSON.parse_string(JSON.stringify(save.serialize_state()))
 	GameState.story = StoryManager.new_story()
 	assert_true(save.deserialize_state(data))
 	assert_eq(StoryManager.act(), 3)
 	assert_eq(GameState.story["rival"], "ally")
-	assert_almost_eq(GameState.story["project_progress"], 7.5, 0.001)
+	assert_eq(GameState.project["study"], 750)
 	assert_eq(GameState.stats["victories"], 12)
 
 
