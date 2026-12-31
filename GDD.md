@@ -156,6 +156,8 @@ Il nemico si adatta (Rock-Paper-Scissors).
 *   Giocatore usa tattiche "Tartaruga" (Difesa alta) -> Nemici sviluppano armi "Perforanti" o "Acido".
 *   *Conseguenza:* Il giocatore è costretto a variare armi e strategie.
 
+*(Dal 2026-12-31 ogni regione ha i suoi mostri: dal mare in Giappone e in Oceania, dal deserto in Africa e in Medio Oriente, dalle montagne in Europa e in Asia, dal sottosuolo in Sud America, dallo spazio in Nord America. Nella regione della base vengono dal suo Bioma. La nemesi della Tesi può spuntare dappertutto, circa uno scontro su quattro. Ogni regione ha anche il suo paesaggio nello scontro col Boss; quella della base la città al tramonto.)*
+
 ### 6.2 Ricerca (Reverse Engineering)
 *   Sconfiggi Mostro -> Raccogli Rottame -> Analisi in Laboratorio -> Sblocco Tecnologia.
 *   **Tech Tree:**
@@ -165,7 +167,7 @@ Il nemico si adatta (Rock-Paper-Scissors).
 
 ### 6.3 Geopolitica e Mappa
 Mappa del Mondo divisa in nazioni con barra **Panico**.
-*   **Dilemma del Tram:** Due città attaccate, puoi salvarne solo una. *(Nell'Atto III succede una volta su due; se il rivale è con te, all'altra pensa lui.)*
+*   **Dilemma del Tram:** Due città attaccate, puoi salvarne solo una. *(Ognuna ha il suo mostro, e scegliendo la città si sceglie anche quale affrontare. Nell'Atto III succede una volta su due; se il rivale è con te, all'altra pensa lui.)*
 *   **Conseguenze:** La nazione salvata dà Tecnologia/Bonus. La nazione abbandonata alza il Panico e taglia i Fondi.
 *   **Consiglio ONU:** Missioni periodiche ("Cattura alieno vivo") con reward/penalty.
 

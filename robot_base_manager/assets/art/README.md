@@ -75,7 +75,8 @@ di pixel dello schermo su Retina): `pixel_height` è quanti pixel d'arte devono 
   (le stesse in piccolo, per la mappa del mondo), `nave_madre` (`image`, `luci` a parte, e dov'è la
   `capsula` col Boss), `tinte` (per ogni specie di Boss una tavolozza per livrea: colori da
   sostituire `da` e nuovi `a`, li cambia lo shader), `effetti` (strisce: esplosione, scudo, onda
-  d'urto, missile), `sfondo` (piani larghi 1200). La regia è in `scenes/combat/sortie_stage.gd`.
+  d'urto, missile), `sfondo` (piani larghi 1200), `terre` (la Terra che si vede in basso, una per
+  regione attaccata: 1200 × 150). La regia è in `scenes/combat/sortie_stage.gd`.
 * **Scontro col Boss** (`boss`), generato da `tools/art/scontro/` (vedi il suo `LEGGIMI.md`):
   `lottatori` (il Robot, `robot_nero` per Kurogane, i 22 mostri di `EnemyData.SPECIES`,
   `NEMESIS_SPECIES` e `FINAL_SPECIES`, `invasori` di riserva), ognuno con `image` (griglia di
@@ -85,6 +86,13 @@ di pixel dello schermo su Retina): `pixel_height` è quanti pixel d'arte devono 
   sostituire (`da`) e quelli nuovi (`a`). Il Robot guarda a destra, i mostri a sinistra.
   `effetti` (strisce di fotogrammi), `sfondo` (piani 1200 × 330, col terreno alla riga 280),
   `icone` (48 × 48: 24 pixel d'arte raddoppiati). La regia è in `scenes/combat/boss_stage.gd`.
+  `luoghi` (dal 2026-12-31): un paesaggio per regione, `combat/luoghi/<regione>/`. In `piani` gli stessi
+  piani di `sfondo`, più `angoli` (480 × 150: la metà di sinistra va nell'angolo in alto a sinistra della
+  scena, l'altra a destra); `alone` (colonna, riga, raggio, colore e forza del sole o della luna), `luci`
+  (quanto si vedono le finestre, di quanto pulsano, quanto in fretta), `tinta` (la luce su chi combatte),
+  `ombra` (colore e forza), `acqua` (se si combatte nell'acqua bassa: il colore dei cerchi intorno ai piedi)
+  e `aria` (che cosa si muove: i nomi li conosce `scenes/combat/landscape.gd`). La regione della base usa
+  `sfondo`, l'assalto finale `sfondo_oltre`.
 * **Aggancio** (`docking`), generato da `tools/art/scontro/`: `pezzi` (griglie di fotogrammi) e
   `luoghi` (sfondi e strisce; `verticale` se i fotogrammi sono uno sotto l'altro). Titano: `busto`
   (8 fotogrammi, da spento ad acceso), `pilder` (le ali si ripiegano; l'ultimo coi motori spenti),

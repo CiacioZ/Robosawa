@@ -1,6 +1,6 @@
 # boss_stage.gd - La scena dello scontro col Boss in pixel art (2026-12-26, nuova grafica)
-# Sfondo a piani, lottatori animati (sezione "boss" di art.json) ed effetti seguono le fasi
-# di BossDuel; non decide niente. Il disegno sulla griglia dei pixel sta in PixelStage.
+# Lottatori animati (sezione "boss" di art.json) ed effetti seguono le fasi di BossDuel; non decide
+# niente. Il disegno sulla griglia dei pixel sta in PixelStage, lo sfondo e l'aria in Landscape.
 class_name BossStage
 extends PixelStage
 
@@ -9,7 +9,7 @@ const PIXEL_HEIGHT := 200.0
 const FEET := 34.0
 const FEET_BEYOND := 24.0
 const SEPARATION := 0.225          # distanza dal centro, in frazioni della larghezza
-const BACK_SIZE := Vector2(1200, 330)
+const BACK_SIZE := Landscape.SIZE
 ## Lo scambio: prima colpisce il Robot, poi il Boss (secondi di stage_time)
 const HALF := BossDuel.AFTER_SECONDS / 2.0
 ## Quando arrivano i colpi: da qui calano le barre degli HP
@@ -44,6 +44,8 @@ var _last_exchange := -1
 var _greeted := false
 var _effects := []
 var assault := AssaultScene.new(self)      # l'assalto finale: trasformazione, macchina, corazza
+var land := Landscape.new(self)            # il paesaggio della regione in cui si combatte
+var _landed := false
 
 
 static func available() -> bool:
@@ -68,6 +70,11 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_fit(PIXEL_HEIGHT, BACK_SIZE.x)
+	if not _landed:
+		_landed = true
+		land.go(Landscape.BEYOND if duel.cm.beyond else String(duel.cm.encounter.get("place", Landscape.HOME)))
+		_beast.modulate = land.tint()
+		_fighters.modulate = land.tint()
 	if duel.stage != _last_stage or duel.exchange != _last_exchange:
 		_last_stage = duel.stage
 		_last_exchange = duel.exchange
@@ -861,20 +868,10 @@ func _origin() -> Vector2:
 	return Vector2(roundf((view.size.x - BACK_SIZE.x) / 2.0), view.size.y - BACK_SIZE.y)
 
 
-## Lo sfondo: la città al tramonto o, oltre il varco, il mondo dell'Imperatore.
-func _background(name: String) -> Texture2D:
-	return PixelArt.texture(CombatArt.phase("boss").get("sfondo_oltre" if duel.cm.beyond else "sfondo", {}).get(name, ""))
-
-
 func _draw_back() -> void:
 	if duel == null:
 		return
-	var o := _origin()
-	var drift := { "nuvole_a": roundf(sin(_clock * 0.021) * 40.0), "nuvole_b": roundf(sin(_clock * 0.034 + 1.0) * 26.0) }
-	for name in ["cielo", "sole", "nuvole_a", "nuvole_b", "monti", "citta_lontana", "citta", "strada"]:
-		var tex := _background(name)
-		if tex != null:
-			_back.draw_texture(tex, o + Vector2(drift.get(name, 0.0), 0))
+	land.draw_back(_back)
 	if _dark > 0.01:
 		_back.draw_rect(Rect2(-20, -20, view.size.x + 40, view.size.y + 40), Color(0.05, 0.03, 0.12, _dark))
 		_speed_lines()
@@ -893,12 +890,7 @@ func _speed_lines() -> void:
 func _draw_glow() -> void:
 	if duel == null:
 		return
-	var o := _origin()
-	_radial_at(_glow, o + Vector2(600, 194), 190.0 + 6.0 * sin(_clock * 0.8),
-		Color(Color(0.15, 0.75, 0.65) if duel.cm.beyond else Color(1.0, 0.42, 0.18), (0.07 if duel.cm.beyond else 0.30) * (1.0 - _dark)))
-	var lights := _background("luci")
-	if lights != null:
-		_glow.draw_texture(lights, o, Color(1, 1, 1, (0.22 + 0.06 * sin(_clock * 1.7)) * (1.0 - _dark)))
+	land.draw_lights(_glow, 1.0 - _dark)
 
 
 func _draw_shadows() -> void:
@@ -907,6 +899,10 @@ func _draw_shadows() -> void:
 	var wide := float(measure(_boss["kind"], "ombra", 52))
 	_shadow(_boss["at"], wide * 0.9 + 8.0 if wide > 0.0 else 34.0)     # chi vola ha un'ombra piccola
 	_shadow(Vector2(_robot["at"].x, ground()), 40.0)       # anche mentre salta
+	if land.water().a > 0.0:
+		if wide > 0.0:
+			land.draw_ripples(_ground, _boss["at"], wide)
+		land.draw_ripples(_ground, Vector2(_robot["at"].x, ground()), 40.0)
 
 
 func _draw_beast() -> void:
@@ -941,9 +937,10 @@ func _draw_robot() -> void:
 
 ## L'ombra si allunga verso chi guarda: il sole è alle spalle.
 func _shadow(feet: Vector2, half: float) -> void:
+	var color := land.shadow()
 	for i in 7:
 		var w := half * (1.0 - absf(i - 2.0) / 7.0) + i * 2.0
-		_ground.draw_rect(Rect2(roundf(feet.x - w), feet.y - 3 + i, roundf(w * 2.0), 1), Color(0.05, 0.02, 0.09, 0.62 - i * 0.05))
+		_ground.draw_rect(Rect2(roundf(feet.x - w), feet.y - 3 + i, roundf(w * 2.0), 1), Color(color, color.a * (1.0 - i * 0.08)))
 
 
 func _strip(node: Node2D, key: String, frame: int, center: Vector2, tint := Color.WHITE, flip := false) -> void:
@@ -953,6 +950,7 @@ func _strip(node: Node2D, key: String, frame: int, center: Vector2, tint := Colo
 func _draw_front() -> void:
 	if duel == null:
 		return
+	_draw_water_line()
 	for e in _effects:
 		match e[0]:
 			"raggio":
@@ -987,9 +985,18 @@ func _draw_front() -> void:
 	assault.draw_front(_front)
 	_draw_cargo()
 	_draw_sparks(_front)
-	var near := _background("primo_piano")
-	if near != null:
-		_front.draw_texture(near, _origin())
+	land.draw_front(_front)
+
+
+## Nell'acqua bassa la schiuma passa davanti ai piedi (non a chi salta o vola).
+func _draw_water_line() -> void:
+	if land.water().a <= 0.0 or _boss.is_empty():
+		return
+	var wide := float(measure(_boss["kind"], "ombra", 52))
+	if wide > 0.0 and _boss["alpha"] > 0.3:
+		land.draw_foam(_front, _boss["at"], wide * 0.8)
+	if _robot["at"].y > ground() - 5.0:
+		land.draw_foam(_front, _robot["at"], 32.0)
 
 
 func _draw_beam(key: String, from: Vector2, to: Vector2, t: float) -> void:
@@ -1076,5 +1083,6 @@ func _draw_light() -> void:
 			"fiamma", "plasma":
 				_radial_at(_light, e[1], 26.0, Color(1.0, 0.5, 0.2, 0.5))
 	assault.draw_light(_light)
+	land.draw_front_lights(_light)
 	if _flash > 0.0:
 		_light.draw_rect(Rect2(-20, -20, view.size.x + 40, view.size.y + 40), Color(1.0, 0.95, 0.85, _flash * _flash * 0.8))

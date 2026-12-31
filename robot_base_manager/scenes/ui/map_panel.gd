@@ -82,6 +82,8 @@ func _region_card(id: String, width: float) -> PanelContainer:
 	box.add_theme_constant_override("separation", 4)
 	panel.add_child(box)
 	box.add_child(_postcard(id, width, attacked, region["withdrawn"]))
+	panel.tooltip_text = "Da queste parti arrivano %s.%s Solo la nemesi della tua Tesi può spuntare dappertutto." % [WorldManager.wildlife(id),
+		" È la tua regione: se li è tirati dietro la base." if id == GameState.home_region else ""]
 
 	var title := Label.new()
 	title.theme_type_variation = RobosawaTheme.HEADER_LABEL
@@ -132,21 +134,33 @@ func _region_card(id: String, width: float) -> PanelContainer:
 	return panel
 
 
-## La cartolina della regione: arrossata se è sotto attacco, grigia se si è ritirata.
+## La cartolina della regione, con scritto che mostri ci sono da quelle parti: arrossata se è sotto
+## attacco (e il Radar dice chi è), grigia se si è ritirata.
 func _postcard(id: String, width: float, attacked: bool, withdrawn: bool) -> TextureRect:
 	var views: Dictionary = PixelArt.spec().get("world", {}).get("views", {})
 	var cell := PixelArt.vec(views.get("size"), Vector2(112, 48))
 	var picture := UiBits.region(views.get("image", ""), Rect2(Vector2((WorldMapView.region_number(id) - 1) * cell.x, 0), cell))
 	var view := UiBits.art(picture, Vector2(width, roundf(width * cell.y / cell.x)))
-	if not attacked and not withdrawn:
-		return view
-	view.self_modulate = Color(1.0, 0.62, 0.55) if attacked else Color(0.5, 0.55, 0.62)
+	var who := _badge(view, EnemyManager.who_comes(id) if attacked else WorldManager.wildlife(id), UiPalette.DANGER if attacked else UiPalette.BORDER_LIGHT)
+	who.anchor_top = 1.0
+	who.anchor_bottom = 1.0
+	who.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	who.offset_left = 4
+	who.offset_top = -4
+	who.offset_bottom = -4
+	if attacked or withdrawn:
+		view.self_modulate = Color(1.0, 0.62, 0.55) if attacked else Color(0.5, 0.55, 0.62)
+		_badge(view, "⚠ ATTACCATA" if attacked else "Ritirata", UiPalette.DANGER if attacked else UiPalette.MUTED).position = Vector2(4, 4)
+	return view
+
+
+func _badge(view: Control, words: String, border: Color) -> PanelContainer:
 	var badge := PanelContainer.new()
-	badge.add_theme_stylebox_override("panel", PixelStyle.plate(Color(UiPalette.INK, 0.86), UiPalette.DANGER if attacked else UiPalette.MUTED, Vector2(6, 1)))
+	badge.add_theme_stylebox_override("panel", PixelStyle.plate(Color(UiPalette.INK, 0.86), border, Vector2(6, 1)))
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var text := Label.new()
-	text.text = "⚠ ATTACCATA" if attacked else "Ritirata"
+	text.text = words
 	text.add_theme_font_size_override("font_size", 13)
 	badge.add_child(text)
-	badge.position = Vector2(4, 4)
 	view.add_child(badge)
-	return view
+	return badge

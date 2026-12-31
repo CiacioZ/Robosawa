@@ -254,11 +254,7 @@ func deserialize_state(data: Dictionary) -> bool:
 	GameState.scraps = []
 	for scrap in data.get("scraps", []):
 		GameState.scraps.append({ "type": int(scrap["type"]), "level": int(scrap["level"]) })
-	var enemy: Dictionary = data.get("next_enemy", {})
-	GameState.next_enemy = {}
-	if not enemy.is_empty():
-		GameState.next_enemy = { "family": str(enemy["family"]), "name": str(enemy["name"]),
-			"nemesis": bool(enemy["nemesis"]), "ability": str(enemy["ability"]), "level": int(enemy["level"]) }
+	GameState.next_enemy = _read_enemy(data.get("next_enemy", {}))
 	GameState.tactics_history = []
 	for combat in data.get("tactics_history", []):
 		var log := {}
@@ -425,6 +421,12 @@ func _deserialize_project(data: Dictionary) -> void:
 	FinalProject.set_load()
 
 
+## Un nemico pianificato ({} se non c'è): in JSON il livello torna float.
+func _read_enemy(enemy: Dictionary) -> Dictionary:
+	return {} if enemy.is_empty() else { "family": str(enemy["family"]), "name": str(enemy["name"]),
+		"nemesis": bool(enemy["nemesis"]), "ability": str(enemy["ability"]), "level": int(enemy["level"]) }
+
+
 ## Mappa del mondo: in JSON i numeri tornano float, le liste vanno ricostruite.
 func _deserialize_world(world: Dictionary) -> void:
 	GameState.regions = {}
@@ -443,6 +445,12 @@ func _deserialize_world(world: Dictionary) -> void:
 				GameState.attack[flag] = bool(attack[flag])
 		if attack.has("ally"):
 			GameState.attack["ally"] = str(attack["ally"])
+		# Due città, due mostri (dal 2026-12-31: prima era lo stesso dappertutto)
+		var enemies: Dictionary = attack.get("enemies", {})
+		if not enemies.is_empty():
+			GameState.attack["enemies"] = {}
+			for region: String in enemies:
+				GameState.attack["enemies"][region] = _read_enemy(enemies[region])
 	GameState.attack_timer = int(world.get("attack_timer", WorldManager.ATTACK_INTERVAL))
 	GameState.mission = {}
 	var mission: Dictionary = world.get("mission", {})

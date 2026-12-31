@@ -365,11 +365,13 @@ func _generate_enemies() -> void:
 	encounter["level"] = level
 	# Aspetto del Boss: specie e livrea restano le stesse per tutto lo scontro
 	encounter["species"] = EnemyManager.species(encounter)
+	encounter["place"] = WorldManager.landscape(WorldManager.defending())
 	if StoryManager.fight() == StoryManager.Fight.DUEL:
 		encounter["species"] = ["robot_nero", StoryManager.black_robot()]
 	elif StoryManager.fight() == StoryManager.Fight.FINAL:
 		encounter["species"] = EnemyData.FINAL_SPECIES
 	encounter["coat"] = FightPlan.fights_fought() % EnemyData.COATS
+	GameState.bestiary.get_or_add(encounter["species"][0], { "armi": [], "colpi": [] })      # adesso lo si è visto
 
 	# Crescita lenta per livello: il Robot migliora di ~+1 stat ogni uno-due scontri,
 	# quindi i nemici devono crescere in proporzione (~8% per livello)

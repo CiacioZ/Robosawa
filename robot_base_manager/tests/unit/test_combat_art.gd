@@ -135,12 +135,13 @@ func test_boss_scene_effects_background_and_icons():
 		assert_not_null(CombatLook.icon(id), "Icon for %s" % id)
 
 
-func test_species_follow_the_biome_and_the_thesis():
+func test_at_home_species_follow_the_biome_and_the_thesis():
 	GameState.start_new_game("Test", GameData.EnergyType.FOTONICA, GameData.BaseType.SOTTOMARINO,
 		GameData.RobotArchetype.TITANO_SOLITARIO, false)
 	var crab := { "family": "corazzati", "name": "Corazzati", "ability": "" }
 	assert_eq(EnemyManager.species(crab)[0], "karapax")
-	assert_eq(EnemyManager.title(crab), "Karapax (Corazzati)")
+	assert_eq(EnemyManager.title(crab), "Corazzati", "Which one depends on where it attacks")
+	assert_eq(EnemyManager.title(crab, GameState.home_region), "Karapax (Corazzati)")
 	GameState.base_type = GameData.BaseType.FORTEZZA_ITINERANTE
 	assert_eq(EnemyManager.species(crab)[0], "scorpiakon", "Another base, another monster")
 	assert_eq(EnemyManager.species({ "family": "vampiri", "name": "Vampiri d'Ombra", "ability": "vampiri" })[0], "vampiri")

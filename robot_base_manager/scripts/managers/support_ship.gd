@@ -228,11 +228,10 @@ static func has_catapult() -> bool:
 	return crew.size() >= GameState.robot.get_required_support()
 
 
-## L'attacco è lontano dalla base? La sua regione e quelle confinanti sono vicine.
-static func is_far() -> bool:
+## L'attacco (o la regione indicata) è lontano dalla base? La sua regione e quelle confinanti sono vicine.
+static func is_far(where := WorldManager.defending()) -> bool:
 	if not WorldManager.is_active() or not WorldManager.is_alarm():
 		return false
-	var where := WorldManager.defending()
 	if where == "":
 		where = WorldManager.our_targets()[0]
 	return where != GameState.home_region and where not in WorldData.NEAR.get(GameState.home_region, [])

@@ -83,10 +83,17 @@ func _refresh() -> void:
 	# Allarme della mappa del mondo: dove si combatte
 	if WorldManager.is_active():
 		if WorldManager.is_alarm():
-			var targets := WorldManager.our_targets().map(func(t): return WorldManager.region_name(t))
+			# Senza Radar si sa solo che bestie ci sono da quelle parti: il resto lo dice il rapporto qui sotto
+			var blind := EnemyManager.radar_level() < EnemyManager.RADAR_FAMILY
+			var targets := WorldManager.our_targets().map(func(t): return WorldManager.region_name(t) + (" (%s)" % EnemyManager.who_comes(t) if blind else ""))
 			pilots_label.text += "\n⚠ Bersaglio: %s" % " o ".join(targets)
 		elif not StoryManager.can_launch_final():
 			pilots_label.text += "\nNessun attacco: il Robot parte all'allarme"
+	# Rapporto d'intelligence sul prossimo nemico (GDD §6.1): sta in alto, è la prima cosa da sapere
+	var report := EnemyManager.intelligence_report()
+	if report != "":
+		pilots_label.text += "\n" + report
+		pilots_label.tooltip_text += ("\n\n" if pilots_label.tooltip_text != "" else "") + EnemyManager.intelligence_details()
 	# Trama (GDD §6.4): Rivale nell'Atto II, conto alla rovescia nell'Atto III
 	match StoryManager.act():
 		2:
@@ -98,11 +105,6 @@ func _refresh() -> void:
 			if StoryManager.has_ally():
 				pilots_label.text += "\n🤖 %s %s. %s" % [StoryManager.black_robot(), "combatte con te: +%d%% di danno" % roundi((StoryData.ALLY_DAMAGE - 1.0) * 100) \
 					if StoryManager.ally_beside_us() else "difende %s" % WorldManager.region_name(GameState.attack["ally"]), StoryManager.risk_text()]
-	# Rapporto d'intelligence sul prossimo nemico (GDD §6.1)
-	var report := EnemyManager.intelligence_report()
-	if report != "":
-		pilots_label.text += "\n" + report
-		pilots_label.tooltip_text += ("\n\n" if pilots_label.tooltip_text != "" else "") + EnemyManager.intelligence_details()
 	# Affinità dell'equipaggio (GDD §4.2): conta per le mosse combinate
 	if robot.assigned_pilots.size() >= 2:
 		var crew := GameState.staff.filter(func(s): return s.id in robot.assigned_pilots)

@@ -413,8 +413,10 @@ func _catatonic(i: int) -> bool:
 
 # --- Disegno ---
 
+## Un pezzo dello sfondo. La Terra che si vede in basso è quella della regione attaccata.
 func _image(key: String) -> Texture2D:
-	return PixelArt.texture(CombatArt.info("sortie", "sfondo").get(key, ""))
+	var place: String = combat_manager.encounter.get("place", "") if key == "terra" and combat_manager != null else ""
+	return PixelArt.texture(CombatArt.info("sortie", "terre").get(place, CombatArt.info("sortie", "sfondo").get(key, "")))
 
 
 ## La nebulosa, tre piani di stelle che scorrono (si vola verso il Boss), la Luna e la Terra.

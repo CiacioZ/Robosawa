@@ -352,10 +352,22 @@ static func _alarms() -> String:
 		"• Perdi: il Panico sale e il Robot torna malconcio.",
 		"• Non parti: il Panico sale ancora di più.",
 		"",
-		"A volte attaccano due regioni insieme: ne difendi una, che dà la ricompensa doppia, e l'altra paga. Nell'Atto III succede una volta su due. Lì sulla mappa si apre anche il varco, nell'oceano, e a ogni attacco è più largo.",
+		"👹 Ogni regione ha i suoi mostri: arrivano %s. Fa eccezione la regione della tua base: lì vengono %s. E una volta su quattro, dappertutto, può spuntare la nemesi della tua Tesi." % [
+			_wildlife(), EnemyData.HABITATS[GameState.base_type]["from"]],
+		"",
+		"A volte attaccano due regioni insieme, con due mostri diversi: ne difendi una, che dà la ricompensa doppia, e l'altra paga. Nell'Atto III succede una volta su due. Lì sulla mappa si apre anche il varco, nell'oceano, e a ogni attacco è più largo.",
 		"",
 		"Il Panico taglia i Fondi della regione. Nella 🌍 Mappa vedi come sta ogni regione e che cosa offre.",
-		"Il tempo che i Piloti impiegano a raggiungere la cabina conta: tieni gli hangar vicini agli Alloggi e alla superficie. Il Radar ti dice in anticipo chi arriva e qual è il suo punto debole."])
+		"Il tempo che i Piloti impiegano a raggiungere la cabina conta: tieni gli hangar vicini agli Alloggi e alla superficie. Un Radar riconosce il mostro in arrivo; di livello 2 sa anche il suo punto debole, che se no scopri colpendolo."])
+
+
+## «dal mare in Giappone e in Oceania, dal deserto in Africa…».
+static func _wildlife() -> String:
+	var parts: Array[String] = []
+	for biome: int in EnemyData.HABITATS:
+		var names: Array = WorldData.REGIONS.keys().filter(func(id): return WorldData.REGIONS[id]["habitat"] == biome).map(func(id): return "in " + WorldData.REGIONS[id]["name"])
+		parts.append("%s %s" % [EnemyData.HABITATS[biome]["from"], " e ".join(names)])
+	return ", ".join(parts)
 
 
 static func _hangars() -> String:

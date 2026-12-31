@@ -510,9 +510,8 @@ func _handle_overlays() -> void:
 			view.assault_panel.launch.pressed.emit()
 		elif view.event_panel.visible:
 			_choose_event()
-		elif view.dilemma_dialog.visible:
-			view.dilemma_dialog.hide()
-			view._choose_defense(_least_panicked(GameState.attack["targets"]))
+		elif view.city_choice.is_open():
+			view.city_choice.choose(_least_panicked(GameState.attack["targets"]))
 		elif view.trauma_confirm.visible:
 			view.trauma_confirm.hide()
 			view._on_trauma_launch_confirmed()
@@ -697,7 +696,7 @@ func _on_combat_ended(victory: bool, _rewards: Dictionary) -> void:
 		"cycle": cycle, "sortie_s": view.combat_manager.sortie_time, "final": _fight_kind.get("final", false), "duel": _fight_kind.get("duel", false), "general": _fight_kind.get("general", false),
 		"power": robot.attacco + robot.difesa + robot.velocita, "hp_left": _hp_before,
 		"boss_left": float(view.combat_manager.boss.get("hp", 0)) / max(1, view.combat_manager.boss.get("max_hp", 1)),
-		"info": _fight_kind.duplicate() })
+		"info": _fight_kind.duplicate(), "beast": view.combat_manager.encounter.get("species", [""])[0], "place": view.combat_manager.encounter.get("place", "") })
 	if trace_fights:
 		var cm: CombatManager = view.combat_manager
 		print("    ciclo %d  %s %s liv %d  %s  sortita %.0f s navicelle %s  Boss %d%%  Robot %d%% (%d/%d/%d)  mosse %s" % [

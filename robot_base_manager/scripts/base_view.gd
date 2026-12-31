@@ -93,6 +93,7 @@ var _combat_view: Control
 ## Resoconto di fine scontro, sopra l'ultima scena del combattimento
 var fight_report: FightReport
 var assault_panel: AssaultPanel      # con che cosa si parte per l'assalto finale
+var city_choice: CityChoicePanel     # quale città difendere, quando ne attaccano due
 var _closing_view: Control
 var _pending_story := []       # scena di trama da mostrare chiuso il resoconto
 ## Il Robot era danneggiato nell'ultimo ciclo: serve per annunciare la riparazione finita
@@ -123,7 +124,6 @@ var _log_unread := 0
 @onready var demolish_confirm := %DemolishConfirm
 @onready var event_panel := %EventOverlay
 @onready var trauma_confirm := %TraumaConfirm
-@onready var dilemma_dialog := %DilemmaDialog
 @onready var research_overlay := %ResearchOverlay
 @onready var research_panel := %ResearchPanel
 @onready var map_overlay := %MapOverlay
@@ -264,7 +264,7 @@ func _ready() -> void:
 	section_view.line_drawn.connect(_on_line_drawn)
 	section_view.is_covered = func() -> bool:
 		return _combat_view != null or _closing_view != null or map_overlay.visible or research_overlay.visible \
-			or story_overlay.visible or manual.visible or schedule_panel.visible or assault_panel.is_open()
+			or story_overlay.visible or manual.visible or schedule_panel.visible or assault_panel.is_open() or city_choice.is_open()
 	for button_name in _BUILD_BUTTONS:
 		_dress_build_card(%BuildPanel.get_node("Grid/" + button_name), BUILD_TYPES[_BUILD_BUTTONS[button_name]])
 	power_toggle_button.pressed.connect(_on_power_toggle)
@@ -551,7 +551,6 @@ func _connect_signals() -> void:
 			_go_to(SETUP_SCENE))
 	trauma_confirm.confirmed.connect(_on_trauma_launch_confirmed)
 	trauma_confirm.canceled.connect(_on_launch_cancelled)
-	dilemma_dialog.confirmed.connect(func(): _choose_defense(GameState.attack["targets"][0]))
 
 	# StaffManager → HarmonyManager (diverbi da incompatibilità)
 	staff_manager.diverbio_generated.connect(
@@ -616,6 +615,8 @@ func _connect_signals() -> void:
 	# CombatManager → cambio fase e fine combattimento
 	assault_panel = AssaultPanel.create(self)
 	assault_panel.launched.connect(_start_final_assault)
+	city_choice = CityChoicePanel.create(self)
+	city_choice.chosen.connect(_choose_defense)
 	fight_report = FightReport.create(self)
 	fight_report.closed.connect(_on_fight_report_closed)
 	add_child(SoundDirector.new(self))
@@ -1149,7 +1150,7 @@ func _on_launch() -> void:
 		if targets.size() == 1:
 			WorldManager.set_defending(targets[0])
 		else:
-			_show_dilemma(targets)
+			city_choice.open(targets)
 			return
 	# Trama: duello con il Black Robot, Generale, assalto finale, Black Robot già sul posto
 	if WorldManager.is_alarm():
@@ -1205,25 +1206,6 @@ func _can_take_off() -> bool:
 	if LaunchBays.required and not error_handler.check_ship_hangars(ScrambleTime.compute()["pilots"]):
 		return false
 	return error_handler.check_pilot_health(wellbeing_manager.unfit_pilots())
-
-
-func _show_dilemma(targets: Array) -> void:
-	var both := "%s e %s sono sotto attacco. " % [WorldManager.region_name(targets[0]), WorldManager.region_name(targets[1])]
-	dilemma_dialog.dialog_text = both + ("Dove vai tu? L'altra città la difende %s: ce la fa %d volte su 10, ma così combatti senza il suo aiuto.\n%s." % [
-		StoryManager.black_robot(), roundi(StoryData.ALLY_SAVES * 10), StoryManager.risk_text()] if StoryManager.ally_can_go() \
-		else "Puoi difenderne solo una: quella salvata dà il bonus doppio, l'altra subirà Panico +%d." % WorldManager.UNDEFENDED_PANIC)
-	dilemma_dialog.ok_button_text = "Difendi %s (%s)" % [WorldManager.region_name(targets[0]), WorldData.bonus_text(targets[0])]
-	if not dilemma_dialog.has_meta("second_button"):
-		dilemma_dialog.set_meta("second_button", dilemma_dialog.add_button("", true, ""))
-	var second: Button = dilemma_dialog.get_meta("second_button")
-	second.text = "Difendi %s (%s)" % [WorldManager.region_name(targets[1]), WorldData.bonus_text(targets[1])]
-	# Il secondo pulsante difende l'altra città (ricollegato a ogni dilemma)
-	for c in second.pressed.get_connections():
-		second.pressed.disconnect(c["callable"])
-	second.pressed.connect(func():
-		dilemma_dialog.hide()
-		_choose_defense(targets[1]))
-	dilemma_dialog.popup_centered()
 
 
 func _choose_defense(region_id: String) -> void:
@@ -1693,7 +1675,7 @@ func _tell(scene: String) -> void:
 
 func _tell_waiting() -> void:
 	if _waiting_scenes.is_empty() or _combat_view != null or _closing_view != null or _launching or story_overlay.visible or assault_panel.is_open() \
-			or event_panel.visible or game_over_dialog.visible or _game_finished:
+			or city_choice.is_open() or event_panel.visible or game_over_dialog.visible or _game_finished:
 		return
 	_show_scene(_waiting_scenes.pop_front())
 
@@ -1863,7 +1845,8 @@ func _on_world_cycle(report: Dictionary) -> void:
 		GameState.story["fight"] = StoryManager.Fight.NORMAL
 	var texts: Array[String] = []
 	if report["attack_started"]:
-		var names: Array = GameState.attack["targets"].map(func(t): return WorldManager.region_name(t))
+		var seen := EnemyManager.radar_level() >= EnemyManager.RADAR_FAMILY and not ["duel", "general", "final"].any(func(flag): return GameState.attack.get(flag, false))
+		var names: Array = GameState.attack["targets"].map(func(t): return WorldManager.region_name(t) + (" (%s)" % EnemyManager.species(EnemyManager.encounter_at(t), t)[1] if seen else ""))
 		texts.append("⚠ %s: %s! Hai %d s per lanciare il Robot%s." % [
 			"IL GENERALE %s ATTACCA" % FinalProject.general_name().to_upper() if GameState.attack.get("general", false)
 				else "IL VARCO SI È APERTO, L'IMPERATORE ATTACCA" if GameState.attack.get("final", false) else "ATTACCO", " e ".join(names),

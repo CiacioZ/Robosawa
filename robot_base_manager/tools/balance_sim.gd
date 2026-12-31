@@ -144,6 +144,10 @@ func _project_summary(rows: Array) -> void:
 		print("   alieni alla macchina: %s | rivale %s, rischio %d%%, città affidate %d" % [
 			", ".join(raids.map(func(x): return "%s %s (uccisi %d, fuggiti %d, guardie %d, %d s)" % ["ASSEDIO" if x["siege"] else x["goal"],
 				"PASSATI" if x["done"] else "fermati", x["killed"], x["escaped"], x["guards"], x["seconds"]])), r["rival"], r["risk"], r["ally_cities"]])
+		var beasts := {}
+		for f in r["fight_log"]:
+			beasts[f["beast"]] = beasts.get(f["beast"], 0) + 1
+		print("   mostri: %d diversi in %d scontri %s" % [beasts.size(), r["fight_log"].size(), beasts])
 
 
 func _options() -> Dictionary:

@@ -10781,6 +10781,16 @@
      "oceania"
     ],
     "note": "le navi mandate dalle regioni nell assalto finale; colonne come le navicelle"
+   },
+   "terre": {
+    "giappone": "combat/luoghi/giappone/terra.png",
+    "africa": "combat/luoghi/africa/terra.png",
+    "medio_oriente": "combat/luoghi/medio_oriente/terra.png",
+    "europa": "combat/luoghi/europa/terra.png",
+    "asia": "combat/luoghi/asia/terra.png",
+    "oceania": "combat/luoghi/oceania/terra.png",
+    "sud_america": "combat/luoghi/sud_america/terra.png",
+    "nord_america": "combat/luoghi/nord_america/terra.png"
    }
   },
   "boss": {
@@ -17576,6 +17586,280 @@
     "luci": "combat/sfondo_oltre/luci.png",
     "strada": "combat/sfondo_oltre/strada.png",
     "primo_piano": "combat/sfondo_oltre/primo_piano.png"
+   },
+   "luoghi": {
+    "giappone": {
+     "piani": {
+      "cielo": "combat/luoghi/giappone/cielo.png",
+      "sole": "combat/luoghi/giappone/sole.png",
+      "nuvole_a": "combat/luoghi/giappone/nuvole_a.png",
+      "nuvole_b": "combat/luoghi/giappone/nuvole_b.png",
+      "monti": "combat/luoghi/giappone/monti.png",
+      "citta_lontana": "combat/luoghi/giappone/citta_lontana.png",
+      "citta": "combat/luoghi/giappone/citta.png",
+      "luci": "combat/luoghi/giappone/luci.png",
+      "strada": "combat/luoghi/giappone/strada.png",
+      "primo_piano": "combat/luoghi/giappone/primo_piano.png",
+      "angoli": "combat/luoghi/giappone/angoli.png"
+     },
+     "alone": [
+      556,
+      184,
+      190,
+      "#ff7a5a",
+      0.24
+     ],
+     "luci": [
+      0.2,
+      0.05,
+      1.7
+     ],
+     "tinta": "#fff4f6",
+     "ombra": [
+      "#1a2a6a",
+      0.45
+     ],
+     "acqua": "#ffe6f0",
+     "aria": [
+      "luccichii",
+      "petali"
+     ]
+    },
+    "africa": {
+     "piani": {
+      "cielo": "combat/luoghi/africa/cielo.png",
+      "sole": "combat/luoghi/africa/sole.png",
+      "nuvole_a": "combat/luoghi/africa/nuvole_a.png",
+      "nuvole_b": "combat/luoghi/africa/nuvole_b.png",
+      "monti": "combat/luoghi/africa/monti.png",
+      "citta_lontana": "combat/luoghi/africa/citta_lontana.png",
+      "citta": "combat/luoghi/africa/citta.png",
+      "strada": "combat/luoghi/africa/strada.png",
+      "primo_piano": "combat/luoghi/africa/primo_piano.png"
+     },
+     "alone": [
+      630,
+      196,
+      215,
+      "#ffb040",
+      0.24
+     ],
+     "tinta": "#fff6e6",
+     "ombra": [
+      "#3a140a",
+      0.62
+     ],
+     "aria": [
+      "uccelli",
+      "polvere"
+     ]
+    },
+    "medio_oriente": {
+     "piani": {
+      "cielo": "combat/luoghi/medio_oriente/cielo.png",
+      "sole": "combat/luoghi/medio_oriente/sole.png",
+      "nuvole_a": "combat/luoghi/medio_oriente/nuvole_a.png",
+      "nuvole_b": "combat/luoghi/medio_oriente/nuvole_b.png",
+      "monti": "combat/luoghi/medio_oriente/monti.png",
+      "citta_lontana": "combat/luoghi/medio_oriente/citta_lontana.png",
+      "citta": "combat/luoghi/medio_oriente/citta.png",
+      "luci": "combat/luoghi/medio_oriente/luci.png",
+      "strada": "combat/luoghi/medio_oriente/strada.png",
+      "primo_piano": "combat/luoghi/medio_oriente/primo_piano.png"
+     },
+     "alone": [
+      652,
+      156,
+      130,
+      "#7aa8ff",
+      0.2
+     ],
+     "luci": [
+      0.3,
+      0.06,
+      2.3
+     ],
+     "tinta": "#e4e8ff",
+     "ombra": [
+      "#1a1238",
+      0.62
+     ],
+     "aria": [
+      "stelle",
+      "sabbia"
+     ]
+    },
+    "europa": {
+     "piani": {
+      "cielo": "combat/luoghi/europa/cielo.png",
+      "sole": "combat/luoghi/europa/sole.png",
+      "nuvole_a": "combat/luoghi/europa/nuvole_a.png",
+      "nuvole_b": "combat/luoghi/europa/nuvole_b.png",
+      "monti": "combat/luoghi/europa/monti.png",
+      "citta_lontana": "combat/luoghi/europa/citta_lontana.png",
+      "citta": "combat/luoghi/europa/citta.png",
+      "luci": "combat/luoghi/europa/luci.png",
+      "strada": "combat/luoghi/europa/strada.png",
+      "primo_piano": "combat/luoghi/europa/primo_piano.png",
+      "angoli": "combat/luoghi/europa/angoli.png"
+     },
+     "alone": [
+      522,
+      146,
+      150,
+      "#fff0d0",
+      0.14
+     ],
+     "luci": [
+      0.28,
+      0.05,
+      1.3
+     ],
+     "tinta": "#f2f8ff",
+     "ombra": [
+      "#3a5a9a",
+      0.55
+     ],
+     "aria": [
+      "neve"
+     ]
+    },
+    "asia": {
+     "piani": {
+      "cielo": "combat/luoghi/asia/cielo.png",
+      "sole": "combat/luoghi/asia/sole.png",
+      "nuvole_a": "combat/luoghi/asia/nuvole_a.png",
+      "nuvole_b": "combat/luoghi/asia/nuvole_b.png",
+      "monti": "combat/luoghi/asia/monti.png",
+      "citta_lontana": "combat/luoghi/asia/citta_lontana.png",
+      "citta": "combat/luoghi/asia/citta.png",
+      "luci": "combat/luoghi/asia/luci.png",
+      "strada": "combat/luoghi/asia/strada.png",
+      "primo_piano": "combat/luoghi/asia/primo_piano.png",
+      "angoli": "combat/luoghi/asia/angoli.png"
+     },
+     "alone": [
+      548,
+      158,
+      170,
+      "#fff0a8",
+      0.16
+     ],
+     "luci": [
+      0.22,
+      0.05,
+      1.7
+     ],
+     "tinta": "#f8fff0",
+     "ombra": [
+      "#16301e",
+      0.58
+     ],
+     "aria": [
+      "nebbia",
+      "foglie"
+     ]
+    },
+    "oceania": {
+     "piani": {
+      "cielo": "combat/luoghi/oceania/cielo.png",
+      "sole": "combat/luoghi/oceania/sole.png",
+      "nuvole_a": "combat/luoghi/oceania/nuvole_a.png",
+      "nuvole_b": "combat/luoghi/oceania/nuvole_b.png",
+      "monti": "combat/luoghi/oceania/monti.png",
+      "citta_lontana": "combat/luoghi/oceania/citta_lontana.png",
+      "citta": "combat/luoghi/oceania/citta.png",
+      "strada": "combat/luoghi/oceania/strada.png",
+      "primo_piano": "combat/luoghi/oceania/primo_piano.png",
+      "angoli": "combat/luoghi/oceania/angoli.png"
+     },
+     "alone": [
+      666,
+      142,
+      150,
+      "#fffbe0",
+      0.14
+     ],
+     "ombra": [
+      "#0a4a78",
+      0.42
+     ],
+     "acqua": "#f0fff8",
+     "aria": [
+      "gabbiani",
+      "luccichii"
+     ]
+    },
+    "sud_america": {
+     "piani": {
+      "cielo": "combat/luoghi/sud_america/cielo.png",
+      "sole": "combat/luoghi/sud_america/sole.png",
+      "nuvole_a": "combat/luoghi/sud_america/nuvole_a.png",
+      "nuvole_b": "combat/luoghi/sud_america/nuvole_b.png",
+      "monti": "combat/luoghi/sud_america/monti.png",
+      "citta_lontana": "combat/luoghi/sud_america/citta_lontana.png",
+      "citta": "combat/luoghi/sud_america/citta.png",
+      "luci": "combat/luoghi/sud_america/luci.png",
+      "strada": "combat/luoghi/sud_america/strada.png",
+      "primo_piano": "combat/luoghi/sud_america/primo_piano.png",
+      "angoli": "combat/luoghi/sud_america/angoli.png"
+     },
+     "alone": [
+      614,
+      188,
+      190,
+      "#dcff90",
+      0.16
+     ],
+     "luci": [
+      0.42,
+      0.26,
+      1.9
+     ],
+     "tinta": "#f0fff0",
+     "ombra": [
+      "#06201c",
+      0.62
+     ],
+     "aria": [
+      "lucciole"
+     ]
+    },
+    "nord_america": {
+     "piani": {
+      "cielo": "combat/luoghi/nord_america/cielo.png",
+      "sole": "combat/luoghi/nord_america/sole.png",
+      "nuvole_a": "combat/luoghi/nord_america/nuvole_a.png",
+      "nuvole_b": "combat/luoghi/nord_america/nuvole_b.png",
+      "monti": "combat/luoghi/nord_america/monti.png",
+      "citta_lontana": "combat/luoghi/nord_america/citta_lontana.png",
+      "citta": "combat/luoghi/nord_america/citta.png",
+      "luci": "combat/luoghi/nord_america/luci.png",
+      "strada": "combat/luoghi/nord_america/strada.png",
+      "primo_piano": "combat/luoghi/nord_america/primo_piano.png"
+     },
+     "alone": [
+      610,
+      268,
+      210,
+      "#ff5a90",
+      0.2
+     ],
+     "luci": [
+      0.4,
+      0.1,
+      1.5
+     ],
+     "tinta": "#ece4ff",
+     "ombra": [
+      "#0e0a26",
+      0.64
+     ],
+     "aria": [
+      "stelle",
+      "stelle_cadenti"
+     ]
+    }
    }
   },
   "docking": {

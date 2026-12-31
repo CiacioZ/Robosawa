@@ -13,6 +13,7 @@ const COLOR_ZONE := Color("#3fae5e")
 const COLOR_CRIT := Color("#c6ff8a")
 const COLOR_NEEDLE := UiPalette.YELLOW
 const COLOR_ALARM := Color("#ff5a4a")
+const PLACE_SECONDS := 3.2         # quanto resta scritto dove si combatte
 
 var duel: BossDuel:
 	set(value):
@@ -70,6 +71,7 @@ func _draw_overlay() -> void:
 	if duel == null:
 		return
 	_draw_frame()
+	_draw_place()
 	match duel.stage:
 		BossDuel.Stage.DECIDE:
 			if not duel.auto:
@@ -99,6 +101,23 @@ func _draw_frame() -> void:
 		_overlay.draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, size.y), Vector2(x0, size.y)]),
 			PackedColorArray([dark, clear, clear, dark]))
 	_overlay.draw_rect(Rect2(Vector2.ZERO, size), CombatLook.EDGE, false, 2.0)
+
+
+## Dove siamo: il nome della regione, per qualche secondo all'inizio.
+func _draw_place() -> void:
+	var name := place_name()
+	if stage == null or name == "" or stage._clock > PLACE_SECONDS:
+		return
+	var fade := clampf(stage._clock / 0.3, 0.0, 1.0) * clampf((PLACE_SECONDS - stage._clock) / 0.6, 0.0, 1.0)
+	var wide := CombatLook.DISPLAY.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x * 0.5 * clampf(stage._clock / 0.5, 0.0, 1.0)
+	_text(name, Vector2(size.x / 2.0, 44), 34, Color(UiPalette.CREAM, fade), 12)
+	_overlay.draw_rect(Rect2(size.x / 2.0 - wide, 54, wide * 2.0, 3), Color(UiPalette.YELLOW, fade))
+
+
+func place_name() -> String:
+	if duel.cm.beyond:
+		return "OLTRE IL VARCO"
+	return WorldManager.region_name(WorldManager.defending()).to_upper() if WorldManager.defending() != "" else ""
 
 
 func _text(text: String, center: Vector2, font_size: int, color: Color, outline := 8, font: Font = CombatLook.DISPLAY) -> void:

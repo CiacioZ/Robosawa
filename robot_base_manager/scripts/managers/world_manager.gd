@@ -109,6 +109,25 @@ static func region_name(id: String) -> String:
 	return WorldData.REGIONS[id]["name"]
 
 
+## Da dove vengono i mostri che attaccano una regione (la chiave di EnemyData.SPECIES): ogni regione ha
+## i suoi, ma in quella della base arrivano quelli del suo Bioma, che la base si è tirata dietro.
+static func habitat(region: String) -> int:
+	if region == "" or region == GameState.home_region:
+		return GameState.base_type
+	return WorldData.REGIONS[region]["habitat"]
+
+
+## Lo sfondo dello scontro col Boss (art.json, combat.boss.luoghi): ogni regione ha il suo, quella della
+## base la città al tramonto ("").
+static func landscape(region: String) -> String:
+	return "" if region == GameState.home_region else region
+
+
+## «mostri marini»: che cosa ci si può aspettare in una regione.
+static func wildlife(region: String) -> String:
+	return EnemyData.HABITATS[habitat(region)]["kind"]
+
+
 # --- Attacchi ---
 
 static func is_alarm() -> bool:
@@ -136,8 +155,16 @@ static func start_attack(targets: Array = [], roll: float = randf()) -> void:
 		if ids.is_empty():
 			ids = GameState.regions.keys()
 		ids.shuffle()
+		# Mai due volte di fila la stessa città: si cambia posto, e quindi mostro
+		ids.sort_custom(func(a, b): return a != b and b == GameState.story.get("last_city", ""))
 		targets = ids.slice(0, 2 if roll < dilemma_chance() and ids.size() > 1 else 1)
+	if targets.is_empty():
+		return
+	GameState.story["last_city"] = targets[0]
 	GameState.attack = { "targets": targets, "countdown": ATTACK_COUNTDOWN + EnemyManager.extra_countdown(), "defending": "" }
+	# Due città: ognuna ha il suo mostro, e si sceglie anche quale affrontare
+	if targets.size() > 1:
+		GameState.attack["enemies"] = { targets[1]: EnemyManager.another(GameState.next_enemy) }
 	GameState.resources_changed.emit()   # l'allarme compare subito nell'interfaccia
 
 
@@ -148,8 +175,15 @@ static func call_off() -> void:
 	GameState.resources_changed.emit()
 
 
-## Il Robot parte per difendere una delle regioni attaccate.
+## Il Robot parte per difendere una delle regioni attaccate: il prossimo nemico è quello che sta lì.
 static func set_defending(region_id: String) -> void:
+	var enemies: Dictionary = GameState.attack.get("enemies", {})
+	if enemies.has(region_id):
+		for other: String in GameState.attack["targets"]:
+			if not enemies.has(other):
+				enemies[other] = GameState.next_enemy
+		GameState.next_enemy = enemies[region_id]
+		enemies.erase(region_id)
 	GameState.attack["defending"] = region_id
 
 

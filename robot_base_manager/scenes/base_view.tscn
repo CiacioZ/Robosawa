@@ -685,10 +685,6 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 16
 
-[node name="DilemmaDialog" type="AcceptDialog" parent="." unique_id=1852000181]
-unique_name_in_owner = true
-title = "Dilemma: due città sotto attacco"
-
 [node name="MapOverlay" type="ColorRect" parent="." unique_id=848323617]
 unique_name_in_owner = true
 visible = false

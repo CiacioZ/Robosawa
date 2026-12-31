@@ -10,6 +10,7 @@ tutto, animazioni comprese. Servono Python 3 con `numpy` e `Pillow` (e `pycairo`
     python3 icons.py        # icone di mosse, difese e colpi
     python3 export.py       # tutti i fotogrammi (mezz'ora); oppure solo alcuni: export.py karapax robot
     python3 installa.py     # copia in assets/art/combat e aggiorna art.json
+    python3 paesaggi.py out/ && python3 paesaggi.py installa ../../../assets/art   # un paesaggio per regione (mezzo minuto)
 
 Per la Sortita (un minuto in tutto):
 
@@ -64,11 +65,16 @@ Per la base (tre minuti in tutto):
   sopra le nuvole, si compila da solo).
 * `bestie.py` — i 22 mostri: una funzione per ognuno, i colori in `PAL`, angolo e grandezza in
   `VIEW`, `ZOOM` e `SHIFT`. Quale mostro esce lo decide il gioco (`EnemyData.SPECIES`): tre per
-  Bioma, uno per Tesi, l'Imperatore nell'assalto finale.
+  ogni posto da cui vengono (la regione attaccata dice quale), uno per Tesi, l'Imperatore nell'assalto finale.
 * `seconda.py` — la seconda forma dell'Imperatore, a corazza chiusa e aperta (`imperatore_2`, `imperatore_2a`): stesse
   pose degli altri mostri. Si rigenera con `export.py imperatore_2 imperatore_2a`.
 * `oltre.py` — dove si combatte l'assalto finale: i piani dello sfondo dello scontro (gli stessi di `backdrop.py`) e
   il cielo della seconda metà della Sortita.
+* `paesaggi.py` — gli otto paesaggi delle regioni, ripresi dalle cartoline della mappa (`vedute.py`): una funzione per
+  regione che riempie i piani di `backdrop.py`; `ANGOLI` sono i rami e le foglie attaccati agli angoli in alto, `LUCE` il
+  sole, le ombre e l'aria di ogni posto, `TERRE` la Terra vista dalla Sortita. Neve, petali, sabbia, lucciole, gabbiani e
+  stelle cadenti non sono disegni: li muove il gioco (`scenes/combat/landscape.gd`). `python3 paesaggi.py out/ africa` fa
+  solo un posto, con `luogo_africa_anteprima.png` (come si vede in gioco) e `luogo_africa_intero.png`.
 * `varianti.py` — le livree: due in più per ogni mostro, solo cambi di colore; più `generale`, cremisi e oro, per i
   Generali dell'Atto III.
 * `navi.py` — le navicelle: una funzione per ogni nave aliena (`ALIENS`: tre famiglie, sei nemesi,

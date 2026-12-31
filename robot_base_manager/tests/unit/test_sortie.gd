@@ -133,7 +133,9 @@ func test_shield_reduces_damage_and_drains():
 	assert_lt(shielded, normal, "Shields absorb part of the hits")
 	var reserve := _cm.shield_reserve
 	_cm.sortie_step(0.5)
-	assert_almost_eq(_cm.shield_reserve, reserve - 0.5 * _cm.navicelle.size(), 0.001, "Each raised shield drains the reserve")
+	var raised := _cm.navicelle.filter(func(n): return n["shield"] and n["hp"] > 0).size()
+	assert_gt(raised, 0)
+	assert_almost_eq(_cm.shield_reserve, reserve - 0.5 * raised, 0.001, "Each raised shield drains the reserve")
 
 
 func test_shields_drop_when_the_reserve_is_empty():

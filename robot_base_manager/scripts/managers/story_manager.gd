@@ -168,6 +168,7 @@ static func on_alarm(roll: float = randf()) -> void:
 		2:
 			if story["duel_pending"]:
 				GameState.attack["duel"] = true
+				_only_one(GameState.attack["targets"][0])      # lui ci aspetta in un posto solo
 			elif story["rival"] == "active" and GameState.attack["targets"].size() == 1 and roll < StoryData.RIVAL_CHANCE:
 				GameState.attack["rival"] = true
 		3:
@@ -175,12 +176,18 @@ static func on_alarm(roll: float = randf()) -> void:
 			if story["countdown"] == 0:
 				# Il varco è aperto: l'Imperatore viene da noi, e non attacca nessun altro
 				GameState.attack["final"] = true
-				GameState.attack["targets"] = [GameState.home_region]
+				_only_one(GameState.home_region)
 			elif FinalProject.waits_for_general():
 				# Una città sola: col nucleo in gioco non c'è da scegliere
 				GameState.attack["general"] = true
-				GameState.attack["targets"] = GameState.attack["targets"].slice(0, 1)
+				_only_one(GameState.attack["targets"][0])
 				EnemyManager.plan_next()
+
+
+## Un attacco che riguarda la trama colpisce una città sola, con il suo mostro.
+static func _only_one(region: String) -> void:
+	GameState.attack["targets"] = [region]
+	GameState.attack.erase("enemies")
 
 
 ## Il giocatore lascia la città al Black Robot: la città è salva, ma il merito è del Rivale.

@@ -314,7 +314,7 @@ func _paint_figures(layer: SectionLayer) -> void:
 			var aside := 6 if id != GameState.home_region else 18 if black != id else 34
 			_figure(layer, "bandiera", int(_clock * 7.0), anchor(id) + Vector2(aside, 0))
 		if _under_attack(id):
-			_alien(layer, anchor(id) + Vector2(-24 if id == GameState.home_region else 0, 0))
+			_alien(layer, id, anchor(id) + Vector2(-24 if id == GameState.home_region else 0, 0))
 
 
 ## La regione in cui si trova il Robot nero: con noi se è reclutato o se ci sfida a duello, se no
@@ -416,7 +416,7 @@ func _target(layer: SectionLayer, at: Vector2) -> void:
 
 
 ## L'astronave del nemico in arrivo, sospesa col raggio puntato a terra.
-func _alien(layer: SectionLayer, at: Vector2) -> void:
+func _alien(layer: SectionLayer, id: String, at: Vector2) -> void:
 	var info: Dictionary = CombatArt.info("sortie", "nemici")
 	var tex := PixelArt.texture(info.get("image", ""))
 	if tex == null:
@@ -428,13 +428,14 @@ func _alien(layer: SectionLayer, at: Vector2) -> void:
 		if y < at.y:
 			layer.draw_rect(Rect2(roundf(at.x - half), roundf(y), roundf(half * 2.0), 2), Color(1.0, 0.45, 0.3, 0.55 if (i + int(_clock * 10.0)) % 3 else 0.25))
 	var cell := PixelArt.vec(info["size"])
-	layer.draw_texture_rect_region(tex, Rect2((hover - cell / 2.0).round(), cell), Rect2(Vector2(int(_clock * 5.0) % int(info["frames"]), _enemy_row()) * cell, cell))
+	layer.draw_texture_rect_region(tex, Rect2((hover - cell / 2.0).round(), cell), Rect2(Vector2(int(_clock * 5.0) % int(info["frames"]), _enemy_row(id)) * cell, cell))
 
 
-## La figura del nemico in arrivo (la stessa della Sortita).
-func _enemy_row() -> int:
+## La figura del nemico in arrivo su una regione (la stessa della Sortita).
+func _enemy_row(id: String) -> int:
 	var rows: Array = CombatArt.info("sortie", "nemici").get("rows", [])
-	for key in [GameState.next_enemy.get("ability", ""), GameState.next_enemy.get("family", "")]:
+	var enemy := EnemyManager.encounter_at(id)
+	for key in [enemy.get("ability", ""), enemy.get("family", "")]:
 		if key != "" and rows.has(key):
 			return rows.find(key)
 	return maxi(rows.find("invasori"), 0)

@@ -40,10 +40,13 @@ const NEMESES := {
 		"scrap": TechData.Branch.ROBOTICA,
 		"desc": "Ogni colpo divora Leghe dalla base; lasciano due rottami" },
 }
+## Mai due volte di fila, quindi in media uno scontro su quattro (fino al 2026-12-30 poteva tornare anche
+## subito, e si finiva per rivedere sempre lo stesso mostro)
 const NEMESIS_CHANCE := 1.0 / 3.0
 
-## Che mostro è il Boss (solo aspetto e nome). Le famiglie comuni si adattano al posto in cui
-## sorge la base: tre specie per ogni Bioma. Le nemesi dipendono dalla Tesi.
+## Che mostro è il Boss (solo aspetto e nome). Ogni posto ha tre specie, una per famiglia: la
+## regione attaccata dice da che posto vengono (WorldData "habitat"); in quella della base vengono
+## dal suo Bioma. Le nemesi dipendono dalla Tesi e sono le stesse dappertutto.
 const SPECIES := {
 	GameData.BaseType.MONTAGNA: { "corazzati": ["rocciodonte", "Rocciodonte"], "veloci": ["gelartiglio", "Gelartiglio"],
 		"rigeneranti": ["muskorr", "Muskorr"] },
@@ -55,6 +58,14 @@ const SPECIES := {
 		"rigeneranti": ["nebulon", "Nebulon"] },
 	GameData.BaseType.FORTEZZA_ITINERANTE: { "corazzati": ["scorpiakon", "Scorpiakon"], "veloci": ["dunaraptor", "Dunaraptor"],
 		"rigeneranti": ["kaktoro", "Kaktoro"] },
+}
+## I posti da cui vengono i mostri, a parole
+const HABITATS := {
+	GameData.BaseType.SOTTOMARINO: { "kind": "mostri marini", "from": "dal mare" },
+	GameData.BaseType.FORTEZZA_ITINERANTE: { "kind": "mostri del deserto", "from": "dal deserto" },
+	GameData.BaseType.MONTAGNA: { "kind": "mostri di montagna", "from": "dalle montagne" },
+	GameData.BaseType.GEOFRONT: { "kind": "mostri del sottosuolo", "from": "da sottoterra" },
+	GameData.BaseType.STAZIONE_SPAZIALE: { "kind": "mostri dello spazio", "from": "dallo spazio" },
 }
 const NEMESIS_SPECIES := {
 	"divoratori": ["divoratori", "Nukleofago"], "spettri": ["spettri", "Psikomante"], "sciame": ["sciame", "Vesparegina"],
