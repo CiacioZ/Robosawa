@@ -120,6 +120,8 @@ func test_gauge_colors_warn_in_the_right_direction():
 func test_new_game_preview_follows_the_choices():
 	var screen: Control = load("res://scenes/setup_screen.tscn").instantiate()
 	add_child_autofree(screen)
+	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	screen.size = Vector2(1280, 720)        # qualunque sia la scala scelta nelle Opzioni
 	screen.energy_option.select(3)
 	screen.base_option.select(1)
 	screen.archetype_option.select(2)

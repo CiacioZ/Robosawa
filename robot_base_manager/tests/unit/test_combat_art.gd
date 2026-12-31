@@ -64,6 +64,14 @@ func test_escort_wears_the_colors_of_its_boss():
 	assert_ne(SortieStage.alien_row(emperor, 0), SortieStage.alien_row(emperor, 1), "The Emperor brings every ship")
 
 
+func _giants() -> Array:
+	return EnemyData.SPECIES.values().map(func(kinds): return kinds["colossi"][0])
+
+
+func _flyers() -> Array:
+	return EnemyData.SPECIES.values().map(func(kinds): return kinds["volanti"][0])
+
+
 func test_boss_fighters_have_every_animation():
 	var all: Dictionary = CombatArt.phase("boss")["lottatori"]
 	var kinds: Array = ["robot", "robot_squadra", "robot_modulare", "robot_nero", "invasori", EnemyData.FINAL_SPECIES[0]]
@@ -82,6 +90,11 @@ func test_boss_fighters_have_every_animation():
 		var frames := int(tex.get_width() / cell.x) * int(tex.get_height() / cell.y)
 		var wanted: Array = ["idle", "maglio_carica", "maglio", "raggio_carica", "raggio", "scudo", "evasione", "colpito", "finale", "vittoria", "ko"] \
 			if kind in ROBOTS else ["idle", "carica_carica", "carica", "raffica_carica", "raffica", "accumulo", "guardia", "colpito", "sconfitto"]
+		if kind in _giants():       # hanno tre posizioni, e pochi colpi
+			wanted = ["idle", "carica_carica", "carica", "accumulo", "colpito", "pestone_carica", "pestone", "si_piega", "idle_1", "carica_1",
+				"colpito_1", "crolla", "idle_2", "carica_2", "colpito_2", "sconfitto"]
+		elif kind in _flyers():
+			wanted = wanted + ["idle_terra", "carica_carica_terra", "carica_terra", "colpito_terra"]
 		for anim in wanted:
 			assert_true(info["anims"].has(anim), "%s: %s" % [kind, anim])
 			var a: Dictionary = info["anims"][anim]
@@ -150,7 +163,7 @@ func test_at_home_species_follow_the_biome_and_the_thesis():
 	for biome in EnemyData.SPECIES:
 		for family in EnemyData.SPECIES[biome]:
 			seen[EnemyData.SPECIES[biome][family][0]] = true
-	assert_eq(seen.size(), 15, "Fifteen different monsters")
+	assert_eq(seen.size(), 30, "Thirty different monsters")
 
 
 func test_pixel_size_keeps_whole_pixels_on_retina():

@@ -128,13 +128,16 @@ const REFUEL_PER_STAT := 4         # ⚡ per punto di Attacco + Difesa + Velocit
 const COMMAND_ENERGY := {
 	"salva_missili": 6,
 	"attacco_combinato": 10,
+	"lanciafiamme": 8,
+	"raggio_gelante": 5,
 	"aggancio_magnetico": 20,
 	"salto_temporale": 20,
 	"arma_a_chiamata": 30,
 	"colpo_finale": 40,
 }
 const OFFENSIVE_SHOOTER := ["attacca", "concentra_fuoco"]
-const OFFENSIVE_ROBOT := ["maglio_perforante", "attacco_combinato", "salva_missili", "lama_stellare", "colpo_finale"]
+const OFFENSIVE_ROBOT := ["maglio_perforante", "attacco_combinato", "salva_missili", "lama_stellare",
+	"arpione", "lanciafiamme", "trivella", "raggio_gelante", "colpo_finale"]
 # Nemici (GDD §1.1, §6.1)
 const VAMPIRE_NIGHT := 1.5
 const VAMPIRE_DAY := 0.7
@@ -371,6 +374,7 @@ func _generate_enemies() -> void:
 	elif StoryManager.fight() == StoryManager.Fight.FINAL:
 		encounter["species"] = EnemyData.FINAL_SPECIES
 	encounter["coat"] = FightPlan.fights_fought() % EnemyData.COATS
+	encounter["fresh"] = EnemyManager.is_new(encounter.get("family", ""))      # la prima volta si spiega che cosa cambia
 	GameState.bestiary.get_or_add(encounter["species"][0], { "armi": [], "colpi": [] })      # adesso lo si è visto
 
 	# Crescita lenta per livello: il Robot migliora di ~+1 stat ogni uno-due scontri,
@@ -590,6 +594,14 @@ func issue_robot_command(command: String) -> Dictionary:
 			damage = int(velocita * 2.1)
 		"lama_stellare":
 			damage = int(attacco * 1.3 + difesa * 0.8)
+		"arpione":
+			damage = int(attacco * 1.1 + velocita * 0.9)
+		"lanciafiamme":
+			damage = int(attacco * 1.2 + difesa * 0.9)
+		"trivella":
+			damage = int(attacco * 1.1 + difesa)
+		"raggio_gelante":
+			damage = int(velocita * 1.1 + difesa * 0.9)
 		"arma_a_chiamata":
 			# L'arma gigante portata dalla navicella di supporto
 			damage = int((attacco + difesa) * 3)
@@ -975,9 +987,12 @@ func boss_blow(guard: float = 1.0) -> int:
 	return taken
 
 
-## Fine dello scambio: chi si rigenera recupera HP.
-func end_exchange() -> Dictionary:
-	_regenerate_enemies()
+## Fine dello scambio: chi si rigenera recupera HP (non se è in fiamme).
+func end_exchange(burning := false) -> Dictionary:
+	if burning:
+		_wound(DuelData.BURN)
+	else:
+		_regenerate_enemies()
 	for key: String in ["wait", "open", "left"]:
 		if machine.get(key, 0) > 0:
 			machine[key] -= 1
@@ -991,8 +1006,10 @@ func end_exchange() -> Dictionary:
 
 
 ## Danno del comando (issue_robot_command) al Boss, con tutti i modificatori tranne quelli
-## dello scambio, che arrivano in factor.
+## dello scambio, che arrivano in factor (0 = il colpo era per qualcun altro: i piccoli della Covata).
 func _damage_to_boss(cmd: Dictionary, factor: float) -> int:
+	if factor <= 0.0:
+		return 0
 	var harmony := _harmony_manager.get_harmony_combat_modifier() if _harmony_manager else 0.0
 	if ResearchManager.has("neurostimolanti"):
 		harmony += 0.1
@@ -1000,8 +1017,9 @@ func _damage_to_boss(cmd: Dictionary, factor: float) -> int:
 	if StoryManager.ally_beside_us():
 		harmony += StoryData.ALLY_DAMAGE - 1.0
 	var adapted := ABLATIVE_ARMOR if cmd["command"] == "maglio_perforante" and EnemyManager.has_adaptation("corazza_ablativa") else 1.0
+	var defense: float = 0.0 if cmd["command"] == "trivella" else float(boss["defense"])      # la Trivella passa attraverso
 	return maxi(1, int(cmd["damage"] * _survival_ratio() * (1.0 + harmony) * _crew_efficiency() * ROBOT_DAMAGE_SCALE
-		* DEFENSE_SOFTCAP / (DEFENSE_SOFTCAP + boss["defense"])
+		* DEFENSE_SOFTCAP / (DEFENSE_SOFTCAP + defense)
 		* EnemyManager.family_mods(encounter)["dodge"] * adapted * armour_factor(cmd["command"]) * factor))
 
 
@@ -1129,7 +1147,7 @@ func reflect(big: bool) -> int:
 
 ## Danni della macchina al mostro, in parte della vita: non bastano mai a finirlo, quello tocca al Robot.
 func _wound(share: float) -> int:
-	var dealt := clampi(int(boss["max_hp"] * share), 0, boss["hp"] - 1)
+	var dealt := clampi(int(boss["max_hp"] * share), 0, maxi(boss["hp"] - 1, 0))
 	boss["hp"] -= dealt
 	return dealt
 

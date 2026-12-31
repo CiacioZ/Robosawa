@@ -458,6 +458,11 @@ layout_mode = 2
 tooltip_text = "Ripara il Robot danneggiato dopo gli scontri, consumando Leghe. Senza un'Officina accesa e alimentata i danni restano. I Tecnici Hangar assegnati qui riparano più in fretta."
 text = "Officina (25⚙️) — ripara il Robot"
 
+[node name="BuildArmory" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
+layout_mode = 2
+tooltip_text = "I Tecnici Hangar ci costruiscono altre armi per il Robot, una alla volta, con Leghe e Dati: Arpione, Lanciafiamme, Trivella e Raggio Gelante, ognuna fatta contro certi mostri. Ne basta una."
+text = "Armeria — armi nuove"
+
 [node name="BuildFoundry" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=1354921961]
 layout_mode = 2
 tooltip_text = "Trasforma l'Energia in Leghe: 2⚡ per 2,5⚙️ a ciclo, per livello."

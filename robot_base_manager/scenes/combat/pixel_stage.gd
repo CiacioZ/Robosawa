@@ -145,6 +145,13 @@ func _draw_strip(node: Node2D, info: Dictionary, frame: int, center: Vector2, ti
 		node.draw_texture_rect_region(tex, Rect2(pos, cell), src, tint)
 
 
+## Un fotogramma ingrandito o rimpicciolito.
+func _strip_scaled_info(node: Node2D, info: Dictionary, frame: int, center: Vector2, scaled: float, tint := Color.WHITE) -> void:
+	node.draw_set_transform(center.round(), 0.0, Vector2.ONE * scaled)
+	_draw_strip(node, info, frame, Vector2.ZERO, tint)
+	node.draw_set_transform(Vector2.ZERO)
+
+
 ## Il varco: buio, archi di luce viola che girano sempre più in fretta verso il centro, e in fondo il
 ## chiarore dell'altro mondo.
 func _draw_vortex(node: Node2D, at: Vector2, r: float) -> void:

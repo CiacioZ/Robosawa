@@ -93,6 +93,10 @@ func _advice() -> Array:
 			"when": func(): return StoryManager.act() == 2 and GameState.story["act2_combats"] >= 2 and FinalProject.site() == null,
 			"text": "Dopo il duello dovrai costruire il Cantiere, dove nasce la macchina che chiude la guerra. È grande, %d caselle su %d piani, e per caricare la macchina vorrà %d kW: tienigli libero un posto, meglio se vicino ai Generatori." % [
 				RoomData.width_of(FinalProject.SITE_TYPE), RoomData.height_of(FinalProject.SITE_TYPE), FinalProject.CHARGE_KW] },
+		{ "id": "arma_adatta", "title": "Hai l'arma giusta, ma non è montata", "page": "armeria",
+			"when": func(): return not WorldManager.is_alarm() and _forgotten_weapon() != "",
+			"text": "Il Radar ha riconosciuto il prossimo mostro, e %s è fatta apposta contro la sua famiglia. Montala dal pannello «🤖 Robot» prima che suoni l'allarme: dopo, ogni cambio ritarda la partenza." % (
+				DuelData.NAMES[_forgotten_weapon()] if _forgotten_weapon() != "" else "") },
 		{ "id": "leghe_finite", "title": "Poche Leghe, molti Fondi", "page": "leghe",
 			"when": func(): return res["leghe"] < 40 and res["fondi"] >= 120,
 			"text": "Puoi comprare Leghe in «⚡ Rete e mercato»: %d 💰 l'una. A lungo andare conviene potenziare la Fonderia o metterci un secondo Manutentore." % BaseManager.MARKET_RATE },
@@ -124,6 +128,13 @@ func _advice() -> Array:
 		{ "id": "addestramento", "title": "Le abilità si possono migliorare", "page": "orari",
 			"when": func(): return FightPlan.fights_fought() >= 3 and res["fondi"] >= 100 and res["leghe"] >= 80 and not _has(RoomData.RoomType.ADDESTRAMENTO),
 			"text": "Costruisci la stanza Addestramento: Piloti, tecnici e guardie ci andranno qualche ora al giorno e diventeranno più bravi. Un Pilota migliore fa più danni, un Manutentore migliore fa rendere di più la sua stanza." },
+		{ "id": "armeria", "title": "Armi fatte su misura", "page": "armeria",
+			"when": func(): return FightPlan.fights_fought() >= 3 and res["fondi"] >= 60 and res["leghe"] >= 80 and Armory.room() == null,
+			"text": "Presto arriveranno mostri che si combattono in un altro modo, per esempio in aria. Costruisci un'Armeria e mettici un Tecnico Hangar: farà per il Robot altre quattro armi, ognuna contro certi mostri. Quali montare lo decidi tu." },
+		{ "id": "armeria_ferma", "title": "L'Armeria non sta costruendo niente", "page": "armeria",
+			"when": func(): return Armory.room() != null and Armory.state()["making"] == "" and not Armory.to_build().is_empty() \
+				and Armory.to_build().any(func(id): return Armory.plan_error(id) == ""),
+			"text": "Le armi le scegli tu: seleziona l'Armeria e premi il costo accanto a quella che vuoi. L'Arpione è la più economica, e tira giù i mostri che volano." },
 		{ "id": "supporto", "title": "Un aiuto contro il Boss", "page": "supporto",
 			"when": func(): return LaunchBays.required and FightPlan.fights_fought() >= 4 and res["fondi"] >= 140 and res["leghe"] >= 90 and SupportShip.hangar() == null,
 			"text": "Con un Hangar Supporto e un Pilota in più hai la navicella di supporto: contro il Boss porta al Robot refrigerante, piastre e munizioni, preparati in Officina.%s Serve una colonna libera fino in superficie, per il pozzo: se non c'è, tocca spostare una stanza." % (
@@ -144,6 +155,14 @@ func _advice() -> Array:
 			"when": func(): return GameState.armonia < 25,
 			"text": "Con l'Armonia così bassa le stanze producono il 20% in meno. Risolvi i diverbi e separa chi non si sopporta; una Sala Giochi aiuta." },
 	]
+
+
+## L'arma fatta per il prossimo mostro, se il Radar lo riconosce e quell'arma è rimasta in magazzino.
+func _forgotten_weapon() -> String:
+	if EnemyManager.radar_level() < EnemyManager.RADAR_FAMILY:
+		return ""
+	var id := Armory.made_for(GameState.next_enemy.get("family", ""))
+	return id if id in Armory.spare() else ""
 
 
 ## Una stanza che produce, ma non adesso perché il suo addetto è fuori turno (null se non ce n'è).

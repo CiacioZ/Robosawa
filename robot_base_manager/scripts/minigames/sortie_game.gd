@@ -62,7 +62,9 @@ const WEAPONS := [
 		"hint": "larga e lenta, cancella i colpi nemici" },
 ]
 
-## Come vola e come spara ogni nave aliena: robustezza, velocità, pausa tra due attacchi.
+## Come vola e come spara ogni nave aliena: robustezza, velocità, pausa tra due attacchi. Volanti: stormi
+## che entrano dai lati. Covata: sganciano uova (uovo), che dopo un po' si schiudono (piccolo). Colossi:
+## poche navi enormi, con i cannoni da smontare uno alla volta (GUNS) prima di arrivare allo scafo.
 const ALIENS := {
 	"invasori": { "hp": 4.5, "move": "schiera", "fire": "mirato", "speed": 1.0, "every": 3.0 },
 	"corazzati": { "hp": 8.0, "move": "lento", "fire": "ventaglio", "speed": 1.0, "every": 3.4, "armor": 0.5 },
@@ -75,12 +77,33 @@ const ALIENS := {
 	"viaggiatori": { "hp": 4.2, "move": "salto", "fire": "mirato", "speed": 1.0, "every": 2.6 },
 	"ferrofagi": { "hp": 7.0, "move": "lento", "fire": "mine", "speed": 0.8, "every": 3.6 },
 	"kurogane": { "hp": 4.5, "move": "specchio", "fire": "raffica", "speed": 1.0, "every": 3.0 },
+	"volanti": { "hp": 2.9, "move": "stormo", "fire": "mirato", "speed": 1.0, "every": 2.3 },
+	"covata": { "hp": 6.6, "move": "lento", "fire": "uovo", "speed": 0.7, "every": 2.4 },
+	"colossi": { "hp": 8.0, "move": "colosso", "fire": "cannoni", "speed": 1.0, "every": 2.1 },
+	"uovo": { "hp": 1.3, "move": "uovo", "fire": "", "speed": 1.0, "every": 9.0 },
+	"piccolo": { "hp": 0.9, "move": "insegue", "fire": "", "speed": 1.1, "every": 9.0 },
 	"guardia": { "hp": 6.0, "move": "giostra", "fire": "ventaglio", "speed": 1.0, "every": 3.6, "armor": 0.75 },
 }
+## Quelle che non si mandano mai a caso
+const NOT_A_FLEET := ["guardia", "uovo", "piccolo"]
 ## Quante sono rispetto alle altre: lo sciame il doppio, le corazzate meno. Fino al 2026-12-30 erano
 ## tante quante le altre, e chi vola da solo (Titano e Modulare) non faceva in tempo ad abbatterle: il
 ## Pilota automatico perdeva più di metà delle Sortite, con le altre famiglie quasi nessuna
-const CROWD := { "sciame": 2.0, "corazzati": 0.6 }
+const CROWD := { "sciame": 2.0, "corazzati": 0.6, "volanti": 1.6, "covata": 0.5, "colossi": 0.3 }
+## Le uova: quante in giro al massimo, dopo quanti secondi si schiudono e quanti piccoli ne escono
+const EGGS := 5
+const HATCH_SECONDS := 3.4
+const HATCHLINGS := 2
+const EGG_FALL := 21.0
+## I cannoni di un Colosso (dal suo centro) e quanto sono robusti; mezza larghezza e mezza altezza
+const GUNS := [Vector2(-49, 6), Vector2(-26, 10), Vector2(26, 10), Vector2(49, 6)]
+const GUN_HP := 3.2
+const GIANT_SIZE := Vector2(56, 26)
+const GIANT_SWAY := 24.0
+const GIANTS_MAX := 3              # di più non ci stanno
+## Gli stormi: a che velocità attraversano il campo, e a che altezza passano ogni volta
+const FLOCK_SPEED := 118.0
+const FLOCK_LANES := [0.18, 0.36, 0.26, 0.44, 0.14]
 ## La guardia dell'Imperatore gira in cerchio: quanto è largo e in quanti secondi fa un giro
 const RING := Vector2(0.27, 0.15)
 const RING_SECONDS := 9.0
@@ -157,6 +180,7 @@ var _carry := 0.0
 var _next_id := 1
 var _gifted := 0                    # ultima ondata che ha già lasciato la sua capsula
 var _charging := 0                  # quanti alieni stanno caricando un colpo
+var _newborn := []                  # usciti in questo istante: uova sganciate, piccoli appena nati
 var _slots := {}                    # compagno → [centro della corsia, quanto può spostarsi, posto nella V]
 var _on_left := -1                  # quanti compagni volano a sinistra di chi guida
 
@@ -205,7 +229,7 @@ func _plan_waves() -> Array:
 	if forces.get("intro", false):          # il primo scontro: solo per imparare
 		return [[["invasori", 3]], [["invasori", 5]], [["invasori", 3], ["veloci", 2]]]
 	if kind == "imperatore":                # l'assalto finale: arrivano tutti
-		var all: Array = ALIENS.keys().filter(func(k): return k != "guardia")
+		var all: Array = ALIENS.keys().filter(func(k): return k not in NOT_A_FLEET)
 		var plan := []
 		for i in 5:
 			var a: String = all[rng.randi() % all.size()]
@@ -229,6 +253,8 @@ func _plan_waves() -> Array:
 
 func _size(kind: String, n: int) -> int:
 	var many := ceili(n * CROWD.get(kind, 1.0))
+	if kind == "colossi":
+		return mini(many, GIANTS_MAX)
 	return ceili(many * 1.4) if forces.get("dispersed", false) else many
 
 
@@ -342,12 +368,12 @@ func _run_waves() -> void:
 		return
 	var clear := aliens.is_empty() and _queue.is_empty()
 	if gate_at > 0 and wave == gate_at and not beyond:
-		if clear or time - wave_started > WAVE_SECONDS and aliens.size() <= 3:
+		if clear or time - wave_started > WAVE_SECONDS and _few_left():
 			_open_gate()
 		return
 	if wave > 0 and clear and _next_wave < 0.0:
 		_next_wave = time + WAVE_GAP
-	if wave > 0 and not clear and time - wave_started > WAVE_SECONDS and aliens.size() <= 3 and _next_wave < 0.0:
+	if wave > 0 and not clear and time - wave_started > WAVE_SECONDS and _few_left() and _next_wave < 0.0:
 		_next_wave = time
 	if _next_wave >= 0.0 and time >= _next_wave:
 		_next_wave = -1.0
@@ -355,6 +381,11 @@ func _run_waves() -> void:
 		wave_started = time
 		_launch_wave(waves[wave - 1])
 		events.append(["ondata", field / 2.0, wave])
+
+
+## Ne restano così pochi che può arrivare l'ondata dopo: un Colosso conta per tre.
+func _few_left() -> bool:
+	return aliens.size() + aliens.filter(func(a): return a["kind"] == "colossi").size() * 2 <= 3
 
 
 func _launch_wave(groups: Array) -> void:
@@ -368,6 +399,16 @@ func _launch_wave(groups: Array) -> void:
 			for i in n:
 				_queue.append([time + delay + i * 0.24, kind, Vector2(0.5, 0.2), i, n])
 			delay += 1.0
+			continue
+		if style == "stormo":       # due stormi, uno per lato
+			for i in n:
+				_queue.append([time + delay + (0.0 if i % 2 == 0 else 1.3), kind, Vector2(0.5, 0.2), i, n])
+			delay += 1.6
+			continue
+		if style == "colosso":      # x del posto: da -1 a 1, nello spazio che c'è (_slot_pos)
+			for i in n:
+				_queue.append([time + delay + i * 0.9, kind, Vector2((i - (n - 1) / 2.0) * (1.3 if n == 2 else 1.0), 0.17 + 0.05 * (i % 2)), i, n])
+			delay += 1.4
 			continue
 		if style == "giostra":      # tutte insieme, a distanza uguale sul cerchio
 			for i in n:
@@ -392,7 +433,40 @@ func _make_alien(kind: String, slot: Vector2, order: int, many := 1) -> Dictiona
 		"fire_at": time + 1.6 + rng.randf() * _every(kind), "charge": -1.0, "ghost": false, "burst": 0, "phase": rng.randf() * TAU,
 		"from": Vector2((slot.x + (0.35 if order % 2 == 0 else -0.35)) * field.x, -34.0) }
 	_next_id += 1
+	if kind == "colossi":
+		a["from"] = Vector2(_slot_pos(a).x, -60.0)
+		a["guns"] = GUNS.map(func(at): return { "at": at, "hp": GUN_HP * forces.get("toughness", 1.0), "flash": -9.0 })
+	elif kind == "volanti":
+		a["side"] = 1.0 if order % 2 == 0 else -1.0
+		a["pass"] = order % 2
 	return a
+
+
+## I cannoni ancora interi di un Colosso ([] per tutti gli altri).
+func guns_of(a: Dictionary) -> Array:
+	return a.get("guns", []).filter(func(g): return g["hp"] > 0.0)
+
+
+## Quanto è grande una nave: mezza larghezza e mezza altezza.
+static func size_of(kind: String) -> Vector2:
+	match kind:
+		"colossi":
+			return GIANT_SIZE
+		"piccolo", "uovo":
+			return Vector2(10, 10)
+	return Vector2(ALIEN_RADIUS, ALIEN_RADIUS)
+
+
+## Dove conviene mirare: un cannone ancora intero, se no la nave.
+func weak_point(a: Dictionary, from: Vector2) -> Vector2:
+	var best: Vector2 = a["pos"]
+	var best_d := INF
+	for g in guns_of(a):
+		var at: Vector2 = a["pos"] + g["at"]
+		if absf(at.x - from.x) < best_d:
+			best_d = absf(at.x - from.x)
+			best = at
+	return best
 
 
 ## Pausa tra due attacchi: si accorcia col livello, ma resta leggibile.
@@ -410,15 +484,18 @@ func _slot_pos(a: Dictionary) -> Vector2:
 	if ALIENS[a["kind"]]["move"] == "giostra":
 		var turn: float = TAU * (time / RING_SECONDS + float(a["order"]) / a["many"])
 		return (a["slot"] + Vector2.from_angle(turn) * RING) * field
+	if a["kind"] == "colossi":      # sempre tutti interi sullo schermo, anche se è stretto
+		return Vector2(field.x / 2.0 + a["slot"].x * maxf(field.x / 2.0 - GIANT_SIZE.x - GIANT_SWAY - 4.0, 0.0), a["slot"].y * field.y)
 	return Vector2(a["slot"].x * field.x, a["slot"].y * field.y)
 
 
 func _move_aliens(dt: float) -> void:
+	_newborn = []
 	for a in aliens:
 		var data: Dictionary = ALIENS[a["kind"]]
 		var t: float = time - a["since"]
 		var pace: float = data["speed"] * forces.get("speed", 1.0)
-		if a["mode"] == "arrivo" and data["move"] in ["serpente", "insegue"]:
+		if a["mode"] == "arrivo" and data["move"] in ["serpente", "insegue", "stormo", "uovo"]:
 			_set_mode(a, data["move"])
 		match a["mode"]:
 			"arrivo":
@@ -470,6 +547,14 @@ func _move_aliens(dt: float) -> void:
 				a["pos"] = _slot_pos(a) + _sway(a) * 0.3
 			"giostra":
 				a["pos"] = _slot_pos(a)
+			"stormo":
+				_fly_across(a, t, pace)
+			"colosso":
+				a["pos"] = _slot_pos(a) + Vector2(sin(time * 0.42 + a["phase"]) * GIANT_SWAY * minf(t, 1.0), minf(t * 2.2, field.y * 0.10))
+			"uovo":
+				a["pos"] += Vector2(sin(time * 2.6 + a["phase"]) * 7.0, EGG_FALL * pace) * dt
+				if t >= HATCH_SECONDS or a["pos"].y > field.y * 0.86:
+					_hatch(a)
 			"specchio":
 				var want := clampf(_target_pos().x + (a["order"] - 1.5) * 58.0, 24.0, field.x - 24.0)
 				a["pos"].x = move_toward(a["pos"].x, want, 74.0 * pace * dt)
@@ -480,6 +565,35 @@ func _move_aliens(dt: float) -> void:
 			a["hp"] = minf(a["hp"] + a["max_hp"] * data["regen"] * dt, a["max_hp"])
 		_alien_fire(a, data)
 		_ram(a)
+	aliens.append_array(_newborn)
+
+
+## Uno stormo a freccia attraversa il campo da un lato all'altro; poi torna indietro più in alto o più in basso.
+func _fly_across(a: Dictionary, t: float, pace: float) -> void:
+	var rank: int = a["order"] / 2
+	var row := ceili(rank / 2.0)
+	var place := Vector2(-a["side"] * row * 36.0, (1.0 if rank % 2 == 0 else -1.0) * (row % 4) * 21.0)      # dopo la prima freccia ne comincia un'altra
+	var ahead := t * FLOCK_SPEED * pace
+	var x: float = (-30.0 if a["side"] > 0.0 else field.x + 30.0) + a["side"] * ahead
+	var lane: float = FLOCK_LANES[a["pass"] % FLOCK_LANES.size()]
+	a["pos"] = Vector2(x, field.y * (lane + 0.07 * sin(ahead / 70.0 + a["pass"]))) + place
+	a["pos"].y = maxf(a["pos"].y, 16.0)
+	if ahead > field.x + 60.0 + absf(place.x):
+		a["side"] = -a["side"]
+		a["pass"] += 3
+		a["since"] = time
+
+
+## L'uovo si apre: ne escono i piccoli, e corrono addosso alla navicella più vicina.
+func _hatch(egg: Dictionary) -> void:
+	egg["hp"] = 0.0
+	for i in HATCHLINGS:
+		var p := _make_alien("piccolo", egg["slot"], i)
+		p["pos"] = egg["pos"] + Vector2((i * 2 - 1) * 9.0, 0)
+		p["vel"] = Vector2((i * 2 - 1) * 46.0, -12.0)
+		_set_mode(p, "insegue")
+		_newborn.append(p)
+	events.append(["schiude", egg["pos"], null])
 
 
 func _sway(a: Dictionary) -> Vector2:
@@ -625,6 +739,8 @@ func _alien_fire(a: Dictionary, data: Dictionary) -> void:
 		return
 	if data["fire"] == "" or time < a["fire_at"] or a["mode"] == "arrivo" or a["ghost"] or forces.get("silent_until", 0.0) > time:
 		return
+	if a["pos"].x < 4.0 or a["pos"].x > field.x - 4.0:      # gli stormi, finché sono fuori
+		return
 	# Non sparano tutti insieme: troppi colpi nello stesso momento non si leggono
 	if _charging >= 2 + forces.get("level", 1) / 5 or a["pos"].y > field.y * 0.62 or a["pos"].y < 6.0:
 		a["fire_at"] = time + 0.3
@@ -656,6 +772,19 @@ func _shoot(a: Dictionary, style: String) -> void:
 			a["fire_at"] = time
 		"mine":
 			bullets.append({ "pos": muzzle, "vel": Vector2(rng.randf_range(-22, 22), 38.0), "kind": "mina", "r": 7.0, "life": 9.0, "hp": 1.0, "born": time })
+		"uovo":
+			if aliens.filter(func(e): return e["kind"] == "uovo").size() >= EGGS:
+				return
+			var egg := _make_alien("uovo", a["slot"], a["order"])
+			egg["pos"] = muzzle
+			_newborn.append(egg)
+		"cannoni":
+			var guns := guns_of(a)
+			if guns.is_empty():
+				_bullet(muzzle + Vector2(0, 12), dir, 0.8, "grande")
+			for g in guns:
+				var at: Vector2 = a["pos"] + g["at"] + Vector2(0, 14)
+				_bullet(at, (_aim_at(a.get("at_tender", false)) - at).normalized(), 0.85 + 0.1 * (guns.find(g) % 2), "colpo")
 		"raggio":
 			beams.append({ "id": a["id"], "x": a["pos"].x, "y": a["pos"].y + 10.0, "start": time, "hit": [] })
 			events.append(["raggio", a["pos"], null])
@@ -743,14 +872,20 @@ func _ram(a: Dictionary) -> void:
 		return
 	for i in alive_ships():
 		var s: Dictionary = ships[i]
-		if s["grace"] <= 0.0 and s["dash"] <= 0.0 and a["pos"].distance_to(s["pos"]) < ALIEN_RADIUS + SHIP_RADIUS:
+		if s["grace"] <= 0.0 and s["dash"] <= 0.0 and _touches(a, s["pos"], SHIP_RADIUS):
 			_hurt(i, "urto")
 			_hit_alien(a, 3.0, true)
-	if tender_flying() and a["pos"].distance_to(tender["pos"]) < ALIEN_RADIUS + SHIP_RADIUS and _hurt_tender("urto"):
+	if tender_flying() and _touches(a, tender["pos"], SHIP_RADIUS) and _hurt_tender("urto"):
 		_hit_alien(a, 3.0, true)
 	for f in alive_allies():
-		if a["pos"].distance_to(f["pos"]) < ALIEN_RADIUS + SHIP_RADIUS and _hurt_ally(f, "urto"):
+		if _touches(a, f["pos"], SHIP_RADIUS) and _hurt_ally(f, "urto"):
 			_hit_alien(a, 3.0, true)
+
+
+func _touches(a: Dictionary, at: Vector2, r: float) -> bool:
+	if a["kind"] == "colossi":
+		return Rect2(a["pos"] - GIANT_SIZE, GIANT_SIZE * 2.0).grow(r).has_point(at)
+	return a["pos"].distance_to(at) < size_of(a["kind"]).x + r
 
 
 ## Una navicella colpita. Ritorna true se ha perso HP.
@@ -1053,10 +1188,13 @@ func _prey(s: Dictionary, lane: float) -> Vector2:
 	for a in aliens:
 		if a["ghost"] or a["pos"].y < 0.0 or a["pos"].y > s["pos"].y - 20.0:
 			continue
-		var cost := absf(a["pos"].x - s["pos"].x) + absf(a["pos"].x - lane) * 0.5
+		var at := weak_point(a, s["pos"])
+		var cost := absf(at.x - s["pos"].x) + absf(at.x - lane) * 0.5
+		if a["kind"] == "volanti":      # passano in fretta: si mira un po' avanti
+			at.x += a["side"] * 26.0
 		if cost < best_cost:
 			best_cost = cost
-			best = a["pos"]
+			best = at
 	if stage == Stage.MOTHER and mother.get("state", "") in ["torrette", "nucleo"]:
 		for p in mother["parts"]:
 			if p["hp"] <= 0.0 or (p["core"] and mother["state"] == "torrette"):
@@ -1134,7 +1272,8 @@ func _move_shots(dt: float) -> void:
 		for a in aliens:
 			if a["ghost"] or a["hp"] <= 0.0 or a["id"] in s["hit"] or a["pos"].y < -8.0:
 				continue
-			if absf(a["pos"].x - s["pos"].x) < ALIEN_RADIUS + reach - 2.0 and absf(a["pos"].y - s["pos"].y) < ALIEN_RADIUS:
+			var wide := size_of(a["kind"])
+			if absf(a["pos"].x - s["pos"].x) < wide.x + reach - 2.0 and absf(a["pos"].y - s["pos"].y) < wide.y:
 				_hit_alien(a, s["damage"], s["kind"] == "perforante", s)
 				if s["ship"] == lead:
 					count["centri"] += 1
@@ -1152,9 +1291,10 @@ func _nearest(at: Vector2) -> Vector2:
 	var best := Vector2(-99, -99)
 	var best_d := INF
 	for a in aliens:
-		if not a["ghost"] and a["pos"].y > -4.0 and a["pos"].distance_squared_to(at) < best_d:
-			best_d = a["pos"].distance_squared_to(at)
-			best = a["pos"]
+		var spot := weak_point(a, at)
+		if not a["ghost"] and a["pos"].y > -4.0 and spot.distance_squared_to(at) < best_d:
+			best_d = spot.distance_squared_to(at)
+			best = spot
 	if stage == Stage.MOTHER:
 		for p in mother["parts"]:
 			var pos := part_pos(p)
@@ -1164,8 +1304,17 @@ func _nearest(at: Vector2) -> Vector2:
 	return best
 
 
-## Un alieno colpito: la corazza davanti dimezza i colpi normali.
+## Un alieno colpito: la corazza davanti dimezza i colpi normali. Lo scafo di un Colosso non sente niente
+## finché ha dei cannoni: il colpo finisce sul più vicino (una salva li prende tutti).
 func _hit_alien(a: Dictionary, dmg: float, pierce := false, shot := {}) -> void:
+	var guns := guns_of(a)
+	if not guns.is_empty():
+		if not shot.is_empty():
+			guns.sort_custom(func(x, y): return absf(a["pos"].x + x["at"].x - shot["pos"].x) < absf(a["pos"].x + y["at"].x - shot["pos"].x))
+			guns = [guns[0]]
+		for g in guns:
+			_hit_gun(a, g, dmg * forces.get("dodge", 1.0))
+		return
 	var armor: float = 1.0 if pierce else ALIENS[a["kind"]].get("armor", 1.0)
 	a["hp"] -= dmg * armor * forces.get("dodge", 1.0)
 	a["flash"] = time
@@ -1176,7 +1325,22 @@ func _hit_alien(a: Dictionary, dmg: float, pierce := false, shot := {}) -> void:
 		if a["charge"] >= 0.0:
 			_charging -= 1
 		events.append(["esplode", a["pos"], a["kind"]])
-		_drop(a)
+		if a["kind"] not in ["uovo", "piccolo"]:
+			_drop(a)
+
+
+func _hit_gun(a: Dictionary, gun: Dictionary, dmg: float) -> void:
+	var at: Vector2 = a["pos"] + gun["at"]
+	gun["hp"] -= dmg
+	gun["flash"] = time
+	a["hurt"] = time
+	events.append(["centro", at, false])
+	if gun["hp"] > 0.0:
+		return
+	gun["hp"] = 0.0
+	events.append(["torretta", at, null])
+	if rng.randf() < 0.35:
+		drops.append({ "pos": at, "vel": Vector2(0, 34), "kind": "rottame", "born": time, "value": forces.get("scrap", 2) })
 
 
 # --- Capsule e rottami ---

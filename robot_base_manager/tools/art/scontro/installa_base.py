@@ -12,7 +12,7 @@ def pezzo(n,**k): put(O+n+'.png',D+f'base/terreno/{n}.png'); i=Image.open(O+n+'.
 for n,b in zip(N,BIO): T['biomes'][n]={k:pezzo(f'{p}_{b}',**o)  for k,p,o in(('ground','sotto',{}),('surface','sopra',{}),('dug','scavo',dict(frames=4)))}
 T.update(corridor=pezzo('corridoio'),door=pezzo('porta',frames=3,anchor=[10,37]),ladder=pezzo('scala'),hatch=pezzo('botola',anchor=[12,5]),lift_door=pezzo('ascensore_porta',anchor=[12,36]),lift_shaft=pezzo('ascensore_pozzo'),lift_cabin=pezzo('ascensore_cabina',anchor=[9,28]),cracks=pezzo('crepe',frames=2),flood=pezzo('allagata',frames=8),pests=pezzo('parassiti',frames=4),breach=pezzo('squarcio'))
 T['biomes']['SOTTOMARINO']['ground']['deep']=22      # più in basso continua solo la roccia del fondale
-B['rooms']={k:B['rooms'][k] for k in sorted(B['rooms'])}; J['cell']=[56,52]
+stanze={**J.get('rooms',{}),**B['rooms']}; B['rooms']={k:stanze[k] for k in sorted(stanze)}; J['cell']=[56,52]      # il Cantiere lo mette cantiere.py
 for k in('sprite','icons','signs','rooms'): J[k]=B[k]
 J['terrain']=T
 ordine=['cell','terrain','rooms','signs','sprite','icons']; J={**{k:J[k] for k in ordine},**{k:v for k,v in J.items() if k not in ordine}}

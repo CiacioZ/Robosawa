@@ -2108,6 +2108,30 @@ func test_trial_games_can_begin_before_the_assault():
 	_view.assault_panel.wait.pressed.emit()
 
 
+func test_trial_games_bring_the_new_monsters():
+	var menu = load("res://scenes/main_menu.tscn").instantiate()
+	add_child_autofree(menu)
+	menu.scene_changer = func(_scene): pass
+	var path := "%s/mostri.json" % menu.TRIALS
+	if not FileAccess.file_exists(path):
+		pass_test("No trial games here")
+		return
+	for family: String in EnemyData.SPECIAL:
+		assert_true(menu.start_trial(path, family))
+		GameState.save_slot = ""      # nei test non si salva
+		assert_eq(StoryManager.act(), 2)
+		assert_eq(GameState.next_enemy["family"], family)
+		assert_true(EnemyManager.is_new(family), "Never seen: the first meeting is explained")
+		assert_eq(GameState.attack_timer, menu.TRIAL_WAIT)
+		assert_eq(Armory.to_build(), [], "Every weapon is ready")
+		assert_eq(Armory.mounted(), DuelData.BASE_WEAPONS, "But the choice is up to the player")
+		assert_gt(EnemyManager.radar_level(), 0, "The radar says who is coming")
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	await wait_process_frames(2)
+	assert_false(_view.story_overlay.visible, "Straight to the base")
+
+
 func test_trial_games_begin_with_the_rival():
 	var menu = load("res://scenes/main_menu.tscn").instantiate()
 	add_child_autofree(menu)

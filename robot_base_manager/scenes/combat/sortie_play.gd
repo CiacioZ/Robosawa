@@ -328,6 +328,9 @@ func _loss_text() -> String:
 ## Come si combatte ogni nave aliena, in una riga.
 const ALIEN_HINTS := {
 	"invasori": "Dischi invasori: sparano dove sei, poi si tuffano",
+	"volanti": "Stormi: entrano dai lati e attraversano lo schermo",
+	"covata": "Navi covata: colpisci le uova prima che si aprano",
+	"colossi": "Navi colossali: distruggi i cannoni uno alla volta, poi lo scafo",
 	"corazzati": "Corazzati: lenti, i colpi normali rimbalzano a metà",
 	"veloci": "Caccia veloci: arrivano in picchiata",
 	"rigeneranti": "Rigeneranti: se smetti di colpirli guariscono",

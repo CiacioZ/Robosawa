@@ -3,7 +3,7 @@ class_name RoomData
 extends Resource
 
 # Nuovi tipi sempre in coda: i salvataggi memorizzano il tipo come intero
-enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA, GUARDIOLA, ADDESTRAMENTO, HANGAR_NAVICELLA, HANGAR_SUPPORTO, CANTIERE }
+enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA, GUARDIOLA, ADDESTRAMENTO, HANGAR_NAVICELLA, HANGAR_SUPPORTO, CANTIERE, ARMERIA }
 
 @export var id: int
 @export var type: RoomType
@@ -68,7 +68,8 @@ const BASE_COSTS := {
 	RoomType.ADDESTRAMENTO: 20,
 	RoomType.HANGAR_NAVICELLA: 15,
 	RoomType.HANGAR_SUPPORTO: 20,
-	RoomType.CANTIERE: 80
+	RoomType.CANTIERE: 80,
+	RoomType.ARMERIA: 30
 }
 const FUNDS_COSTS := {
 	RoomType.GENERATORE: 15,
@@ -91,7 +92,8 @@ const FUNDS_COSTS := {
 	RoomType.ADDESTRAMENTO: 40,
 	RoomType.HANGAR_NAVICELLA: 10,
 	RoomType.HANGAR_SUPPORTO: 25,
-	RoomType.CANTIERE: 80
+	RoomType.CANTIERE: 80,
+	RoomType.ARMERIA: 30
 }
 
 ## Larghezza in caselle nella vista in sezione (GDD §2, da 1 a 4)
@@ -116,14 +118,16 @@ const WIDTH := {
 	RoomType.ADDESTRAMENTO: 3,
 	RoomType.HANGAR_NAVICELLA: 2,
 	RoomType.HANGAR_SUPPORTO: 2,
-	RoomType.CANTIERE: 4
+	RoomType.CANTIERE: 4,
+	RoomType.ARMERIA: 3
 }
 ## Livello massimo delle stanze che non arrivano a 5 (GDD §2.3: Radar Lv1-3)
 const MAX_LEVELS := {
 	RoomType.RADAR: 3,
 	RoomType.GUARDIOLA: 3,
 	RoomType.HANGAR_SUPPORTO: 3,
-	RoomType.CANTIERE: 1
+	RoomType.CANTIERE: 1,
+	RoomType.ARMERIA: 3
 }
 const DEFAULT_MAX_LEVEL := 5
 ## Altezza in piani: l'Hangar Verticale è la spina dorsale della base, nel Cantiere ci sta la macchina
@@ -169,7 +173,8 @@ const LOAD_KW := {
 	RoomType.ADDESTRAMENTO: 2.0,
 	RoomType.HANGAR_NAVICELLA: 1.0,
 	RoomType.HANGAR_SUPPORTO: 1.0,
-	RoomType.CANTIERE: 6.0       # durante la carica molti di più (FinalProject.CHARGE_KW)
+	RoomType.CANTIERE: 6.0,      # durante la carica molti di più (FinalProject.CHARGE_KW)
+	RoomType.ARMERIA: 3.0
 }
 ## Energia (⚡) che ogni stanza consuma a ciclo per kW di carico: le stanze più potenti
 ## costano di più. Generatori e Accumulatori non consumano.

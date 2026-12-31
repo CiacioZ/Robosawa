@@ -13,7 +13,8 @@ const HISTORY_SIZE := 3
 const ADAPT_SHARE := 0.5
 
 const ROBOT_COMMANDS := ["maglio_perforante", "scudo_energetico", "attacco_combinato", "manovra_evasiva",
-	"colpo_finale", "aggancio_magnetico", "salto_temporale", "arma_a_chiamata", "salva_missili", "lama_stellare"]
+	"colpo_finale", "aggancio_magnetico", "salto_temporale", "arma_a_chiamata", "salva_missili", "lama_stellare",
+	"arpione", "lanciafiamme", "trivella", "raggio_gelante"]
 const DEFENSIVE := ["scudo_energetico", "manovra_evasiva", "difendi", "copri", "ritirata"]
 const SHOOTER_COMMANDS := ["attacca", "concentra_fuoco", "difendi", "copri", "ritirata", "sbarramento"]
 
@@ -68,11 +69,43 @@ static func plan_next(rolls: Array = []) -> Dictionary:
 	return encounter
 
 
-## Un nemico comune di una famiglia diversa da quella indicata.
+## Un nemico comune di una famiglia diversa da quella indicata. Volanti, Covata e Colossi arrivano un
+## po' alla volta, e la prima volta appena è il loro momento.
 static func _ordinary(but: String, level: int, roll: float) -> Dictionary:
-	var ids: Array = EnemyData.FAMILIES.keys().filter(func(f): return f != but)
-	var family: String = ids[int(roll * ids.size()) % ids.size()]
+	var ids: Array = EnemyData.FAMILIES.keys().filter(func(f): return f != but and is_unlocked(f))
+	var fresh: Array = ids.filter(func(f): return is_new(f))
+	return of_family(fresh[0] if not fresh.is_empty() else _weighted(ids, roll), level)
+
+
+static func of_family(family: String, level: int) -> Dictionary:
 	return { "family": family, "name": EnemyData.FAMILIES[family]["name"], "nemesis": false, "ability": "", "level": level }
+
+
+## Una famiglia a caso (roll 0-1): i Colossi si vedono di rado.
+static func _weighted(ids: Array, roll: float) -> String:
+	var weights: Array = ids.map(func(f): return EnemyData.FAMILIES[f].get("often", 1.0))
+	var at: float = roll * weights.reduce(func(sum, w): return sum + w, 0.0)
+	for i in ids.size():
+		at -= weights[i]
+		if at < 0.0:
+			return ids[i]
+	return ids[-1]
+
+
+## È già il momento di questa famiglia? Quelle nuove aspettano un atto e qualche scontro.
+static func is_unlocked(family: String) -> bool:
+	var data: Dictionary = EnemyData.FAMILIES[family]
+	var act := StoryManager.act()
+	if not data.has("act") or act > data["act"]:
+		return true
+	var fought: int = FightPlan.fights_fought() if act == 1 else GameState.story.get("act2_combats", 0)
+	return act == data["act"] and fought >= data["after"]
+
+
+## Una delle famiglie con regole loro (EnemyData.SPECIAL), mai affrontata in questa partita.
+static func is_new(family: String) -> bool:
+	return family in EnemyData.SPECIAL \
+		and not EnemyData.SPECIES.values().any(func(kinds): return GameState.bestiary.has(kinds[family][0]))
 
 
 ## Il mostro della seconda città, quando ne attaccano due: un altro tipo, e mai la nemesi.

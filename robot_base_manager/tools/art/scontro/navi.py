@@ -88,8 +88,51 @@ def guardia(a):          # la guardia dell'Imperatore: una corona con in mezzo l
     for s in(-1,1):
         m.group(); chain(m,[at(B,s*8,0.4,-3),at(B,s*16,0.2,2),at(B,s*18.4,-0.4,12),at(B,s*13,-1,24)],[3.4,3.0,2.2,0.3],'hull2',k=1.0); m.group(); chain(m,[at(B,s*9,1.8,-2),at(B,s*15.6,1.8,3),at(B,s*17.4,1.0,11)],[1.2,1.0,0.3],'acc',k=0.5); m.group().ell(B@tr(s*4.4,0.4,-9.8),1.5,1.5,1.8+0.6*np.sin(a*3+s),'glow')
     return m
-ALIENS=dict(invasori=invasori,corazzati=corazzati,veloci=veloci,rigeneranti=rigeneranti,divoratori=divoratori,spettri=spettri,sciame=sciame,vampiri=vampiri,viaggiatori=viaggiatori,ferrofagi=ferrofagi,kurogane=kurogane,guardia=guardia)
-AZ=dict(corazzati=0.80,veloci=0.86,rigeneranti=0.76,divoratori=0.74,spettri=0.86,sciame=0.80,vampiri=0.78,viaggiatori=0.82,ferrofagi=0.80,invasori=0.94,kurogane=0.88,guardia=0.86)
+def volanti(a):          # un rapace: becco, ali di tre penne d'acciaio per parte che battono, coda a ventaglio
+    m=Model(); B=B0(a,7); f=np.sin(a*2); m.group().limb(at(B,0,0.2,12),at(B,0,0.6,-9),3.1,2.6,'hull'); m.group().ell(B@tr(0,1.0,13.4),3.4,2.9,3.8,'hull',k=0); m.group(); chain(m,[at(B,0,0.8,16),at(B,0,0.6,20),at(B,0,-0.8,22.6)],[1.9,1.2,0.3],'acc',k=0.6)
+    for s in(-1,1):
+        m.group().ell(B@tr(s*2.4,2.3,14.6),1.2,0.9,1.3,'glow'); el=(s*11,2.0+f*2.2,5.5); tip=[(s*28,-1+f*4.6,-1.5),(s*25,-0.6+f*3.8,-9.5),(s*18,0.2+f*2.6,-14.5)]
+        m.group(); chain(m,[at(B,s*2.4,0.8,5),at(B,*el)],[2.5,2.0],'hull2',k=0.8)
+        for i,t in enumerate(tip):
+            m.group(); c=[el[0]+(t[0]-el[0])*0.55+s*1.8,el[1]+(t[1]-el[1])*0.4+0.5,el[2]+(t[2]-el[2])*0.42]; chain(m,[at(B,el[0]-s*i*2.6,el[1]-0.3*i,el[2]-i*0.8),at(B,*c),at(B,*t)],[3.0-0.2*i,3.5-0.3*i,0.5],('hull','acc','hull2')[i],k=0.8)
+        m.group().limb(at(B,s*1.2,0.5,-8),at(B,s*5.6,0.2,-18.6),1.7,0.4,'hull2'); m.group().ell(B@tr(s*3.6,-0.4,-7.6),1.3,1.3,1.8+0.7*np.sin(a*3+s),'glow')
+    m.group().limb(at(B,0,0.9,-7),at(B,0,0.6,-20.4),1.8,0.4,'acc'); return m
+def covata(a):           # una chioccia corazzata: fra le zampe tiene il grappolo d'uova che va a sganciare
+    m=Model(); B=B0(a,4); p=1+0.05*np.sin(a*2); m.group().ell(B@tr(0,3.4,-8),11.6,7.4,10.4,'hull',pat=folds(4.4,-0.34)); m.group().ell(B@tr(0,6.0,3.2),5.6,4.2,5.4,'hull2'); 
+    for s in(-1,1): m.group().ell(B@tr(s*2.5,8.0,6.0),1.7,1.3,1.6,'glow')
+    for i,(x,y,z,r) in enumerate(((0,-1.6,16.4,4.9),(-7.4,-0.8,12.6,4.5),(7.4,-0.8,12.6,4.5),(-3.8,0.8,9.0,4.2),(3.8,0.8,9.0,4.2))): m.group().ell(B@tr(x,y,z),r*p,r*p*0.92,r*1.18*p,'acc'); m.group().ell(B@tr(x-0.3,y+r*0.78,z+0.5),r*0.42,r*0.3,r*0.52,'glow')
+    for s in(-1,1):
+        for k,(z0,x1,z1,x2,z2) in enumerate(((2,16,9,9.5,21.5),(-6,19.5,-1,19,11),(-13,18,-13,21,-4))): w=0.9*np.sin(a+k*1.4+s); m.group(); chain(m,[at(B,s*8.4,3.2,z0),at(B,s*(x1+w*0.5),3.4,z1),at(B,s*(x2+w),-1.4,z2+w)],[2.0,1.6,0.35],'hull2',k=0.8)
+        m.group().ell(B@tr(s*5.4,2.4,-18.0),2.0,1.9,1.5+0.6*np.sin(a*3),'glow')
+    return m
+def colossi(a):          # una fortezza volante a gradoni, con un occhio solo: i quattro cannoni sono disegni a parte (cannone)
+    m=Model(); B=B0(a,1.4); g=np.sin(a); m.group().box(B@tr(0,0,-2),46,7,15,'hull',r=3,tx=0.92,pat=grooves([(0,x) for x in(-34,-17,17,34)],0.7,-0.5)); m.group().box(B@tr(0,6.5,-4),34,4.6,11.5,'hull2',r=2.4,tx=0.9,pat=lines((2,-8),(2,0))); m.group().box(B@tr(0,12,-6),18,4,8.5,'hull',r=2,tx=0.86)
+    for s in(-1,1):
+        m.group().box(B@tr(s*48,0.4,2)@ry(s*16),12.5,8.2,18,'hull2',r=3,tx=0.9,pat=lines((2,-8),(2,6))); m.group().box(B@tr(s*48.5,7.6,2)@ry(s*16),8.4,2.4,13,'acc',r=1.6); m.group(); chain(m,[at(B,s*42,3,14),at(B,s*50,1,26),at(B,s*45,-3,37)],[5.4,4.0,0.6],'hull',k=1.4)
+        for k,x in enumerate((13,27)): m.group().spike(B@tr(s*x,14-k*4.4,-12)@rx(-38)@rz(-s*(9+k*9)),3.0-k*0.4,0.4,15-k*3,'acc')
+        for x in(12,30): m.group().cyl(B@tr(s*x,1,-18.6)@rx(90),4.6,3.2,'dark',b=0.6); m.group().ell(B@tr(s*x,1,-22.4),3.8,3.8,2.6+1.0*np.sin(a*3+x),'glow')
+        for k in range(4): m.group().box(B@tr(s*(22+k*4.4),10.8,1.2),1.1,0.7,0.8,'glow',r=0.2)
+    m.group().ell(B@tr(0,6.2,12),13.5,9.5,11,'hull2',pat=folds(5,-0.25)); m.group().torus(B@tr(0,8.6,18.6)@rx(58),7.0,1.9,'acc'); m.group().ell(B@tr(0,8.4,18.4),5.4+0.3*g,4.6,5.0,'glow'); m.group().ell(B@tr(0.9*g,11.0,21.8),1.4,2.4,1.6,'dark')
+    for s in(-1,1): m.group().limb(at(B,s*8,0,18),at(B,s*5,-3,30),3.4,0.6,'acc')
+    return m
+def cannone(a,rotto=False):
+    m=Model(); B=np.eye(4)
+    if rotto: m.group().cyl(B,7.6,2.4,'dark',b=0.8); m.group().ell(B@tr(1,2,0),4.6,1.6,4.2,'hull2',pat=rock(3,0.8)); m.group().limb(at(B,-2,2,3),at(B,-5,1,9.4),1.8,1.0,'dark'); return m
+    m.group().cyl(B,8.0,2.6,'hull2',b=0.9,pat=lamps(6,'acc',0.12)); m.group().ell(B@tr(0,3.4,-0.6),5.8,4.4,5.8,'hull'); 
+    for s in(-1,1): m.group().limb(at(B,s*2.3,3.0,3),at(B,s*2.3,2.4,14.5),1.9,1.7,'hull2'); m.group().ell(B@tr(s*2.3,2.4,15.4),1.5+0.4*np.sin(a*2),1.5,1.3,'glow')
+    m.group().ell(B@tr(0,7.2,-0.4),2.0,1.4,2.0,'acc'); return m
+def uovo(a):
+    m=Model(); B=rz(7*np.sin(a))@rx(-14); p=1+0.04*np.sin(a*2); m.group().ell(B,7.4*p,7.4*p,9.6,'acc'); m.group().ell(B@tr(0,4.6,2.4),4.2,3.6*p,4.6,'glow'); m.group().ell(B@tr(1.6*np.sin(a),7.6,3.6),1.5,1.0,2.0,'dark')
+    for i in range(5): an=i*72+18; m.group().limb(at(B@ry(an),0,-1,6.6),at(B@ry(an),0,4.6,5.0),1.5,0.4,'hull2')
+    return m
+def piccolo(a):
+    m=Model(); B=rz(8*np.sin(a)); m.group().ell(B@tr(0,0.6,5),5.6,4.4,5.4,'hull'); w=[2.6*np.sin(a*2-i*0.9) for i in range(4)]; m.group(); chain(m,[at(B,0,0.4,2)]+[at(B,w[i]*(0.4+0.3*i),0.2,-3.4-i*4.0) for i in range(4)],[4.4,3.8,3.0,2.0,0.5],'hull2',k=1)
+    for s in(-1,1):
+        m.group().ell(B@tr(s*2.6,3.4,7.2),1.9,1.5,2.0,'glow'); m.group(); chain(m,[at(B,s*3.4,0,8.6),at(B,s*(5.6+0.8*np.sin(a*3)),0,12.4),at(B,s*(1.8+0.8*np.sin(a*3)),-0.4,15.4)],[1.5,1.2,0.3],'acc',k=0.6)
+        m.group(); chain(m,[at(B,s*4.6,0.4,2),at(B,s*(9.4+np.sin(a*2)),0.6,-0.6),at(B,s*(12+np.sin(a*2)),-0.4,-5)],[1.4,1.1,0.3],'acc',k=0.6)
+    return m
+ALIENS=dict(invasori=invasori,corazzati=corazzati,veloci=veloci,rigeneranti=rigeneranti,divoratori=divoratori,spettri=spettri,sciame=sciame,vampiri=vampiri,viaggiatori=viaggiatori,ferrofagi=ferrofagi,kurogane=kurogane,volanti=volanti,covata=covata,colossi=colossi,uovo=uovo,piccolo=piccolo,guardia=guardia)
+AZ=dict(corazzati=0.80,veloci=0.86,rigeneranti=0.76,divoratori=0.74,spettri=0.86,sciame=0.80,vampiri=0.78,viaggiatori=0.82,ferrofagi=0.80,invasori=0.94,kurogane=0.88,guardia=0.86,volanti=0.92,covata=0.92,colossi=0.47,uovo=0.86,piccolo=0.74)
 ALIEN.update(glass=ramp('#4a6070','#7a96a4','#a8c4cc','#d0e4e6','#eef8f6','#ffffff',rim='#ffffff'),glass2=ramp('#0e2a3a','#164a5e','#247c8e','#46b4ba','#8ee4d8','#e8fff6',rim='#ffffff',spec=3))
 # ---- terrestri: davanti = +z, ma guardate da dietro puntano in su
 def TER(c1,c2): return dict(body=ramp('#39303c','#6c5c62','#a4918a','#d4c4ac','#f0e4c8','#fffaf0',rim='#ffffff',spec=2),col=ramp(*c1,rim='#ffffff',spec=2),col2=ramp(*c2,rim='#ffffff',spec=1),dark=ramp('#07070d','#10121c','#1e222e','#343a48','#525a68','#7c8692'),glass=ramp('#0a2a44','#10527a','#1c8ab4','#46c0de','#98ecf6','#f0ffff',spec=3),fire=ramp('#2a8aff','#4ab0ff','#7ad4ff','#b4f0ff','#eaffff','#ffffff',glow=True),burn=ramp('#0c0a0e','#1c181c','#302a2c','#4a4240','#6c625c','#948a80'))
@@ -158,10 +201,10 @@ KEY=(-0.78,0.52,0.30); VIEWA=dict(view=0,pitch=-52,sun=(0.72,-0.55,0.10),key=KEY
 # ---- le tinte: lo scafo prende i colori della pelle del Boss (un po' metallici), i dettagli quelli delle corna, le luci quelli del suo fuoco
 def lab(c): import varianti as v; return v.M2@np.cbrt(v.M1@v.lin(c))
 def unlab(x): import varianti as v; return v.srgb(np.linalg.inv(v.M1)@((np.linalg.inv(v.M2)@x)**3))
-ACCENT=dict(rocciodonte='spine',gelartiglio='ice',muskorr='pine',squalarion='belly',talpadon='crystal',micelion='cap2',cristallon='crystal',kaktoro='spine',divoratori='pustule',spettri='skin',vampiri='wing',viaggiatori='belly',ferrofagi='spine',imperatore='belly')
+ACCENT=dict(aquilonix='becco',albatrax='penna',quetzalor='penna3',nekrovolt='osso',istrikora='punta',granitor='pine',balenorr='belly',sfingor='blu',rocciodonte='spine',gelartiglio='ice',muskorr='pine',squalarion='belly',talpadon='crystal',micelion='cap2',cristallon='crystal',kaktoro='spine',divoratori='pustule',spettri='skin',vampiri='wing',viaggiatori='belly',ferrofagi='spine',imperatore='belly')
 def dye(kind,coat=0):
     import varianti
-    import kaiju, robot; P=bestie.PAL.get(kind) or (kaiju.PAL['invasori'] if kind=='invasori' else None)
+    import kaiju, robot, nuove, colossi; P=bestie.PAL.get(kind) or nuove.PAL.get(kind) or colossi.PAL.get(kind) or (kaiju.PAL['invasori'] if kind=='invasori' else None)
     if kind=='robot_nero': P=dict(skin=robot.BLACK['navy'],skin2=robot.BLACK['navy2'],spine=robot.BLACK['red'],fire=robot.BLACK['core'])
     hx1=lambda c:'#%02x%02x%02x'%tuple(int(v) for v in c); tb=varianti.table(kind)[coat-1] if coat and kind in varianti.T else dict(da=[],a=[]); tb=dict(zip(tb['da'],tb['a'])); un=lambda h:[int(h[i:i+2],16) for i in(1,3,5)]
     hexs=lambda r:[tb.get(hx1(c),hx1(c)) for c in r]; out=[]

@@ -32,6 +32,7 @@ const WORKERS := {
 	RoomData.RoomType.INFERMERIA: StaffData.Role.MEDICO,
 	RoomData.RoomType.GUARDIOLA: StaffData.Role.ADDETTO_SICUREZZA,
 	RoomData.RoomType.CANTIERE: StaffData.Role.MANUTENTORE_BASE,
+	RoomData.RoomType.ARMERIA: StaffData.Role.TECNICO_HANGAR,
 }
 
 ## Stanza che funziona da sola, ma dove questo ruolo può lavorare: nell'hangar di una navicella un
@@ -58,6 +59,7 @@ const SKILLS := {
 	RoomData.RoomType.LABORATORIO: "concentrazione",
 	RoomData.RoomType.SERRA: "creativita",
 	RoomData.RoomType.OFFICINA: "precisione",
+	RoomData.RoomType.ARMERIA: "precisione",
 }
 const SKILL_AVERAGE := 5
 const SKILL_BONUS := 0.04        # per ogni punto sopra (o sotto) la media

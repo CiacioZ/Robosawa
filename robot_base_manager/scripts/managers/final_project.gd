@@ -207,16 +207,15 @@ static func waits_for_general() -> bool:
 	return StoryManager.act() == 3 and state()["core"] == SOUGHT
 
 
-## Il corpo è finito: si scopre chi ha il nucleo, un mostro che non viene dal nostro Bioma e, finché ce
+## Il corpo è finito: si scopre chi ha il nucleo, un Colosso che non viene dal nostro Bioma e, finché ce
 ## n'è, uno mai affrontato in questa partita (GameState.bestiary). Arriva col prossimo attacco.
 static func find_general() -> void:
-	var strangers := []
+	var giants := []
 	for biome: int in EnemyData.SPECIES:
 		if biome != GameState.base_type:
-			for family: String in EnemyData.SPECIES[biome]:
-				strangers.append({ "family": family, "species": EnemyData.SPECIES[biome][family].duplicate() })
-	var unseen := strangers.filter(func(s): return not GameState.bestiary.has(s["species"][0]))
-	state()["general"] = (strangers if unseen.is_empty() else unseen).pick_random()
+			giants.append({ "family": "colossi", "species": EnemyData.SPECIES[biome]["colossi"].duplicate() })
+	var unseen := giants.filter(func(g): return not GameState.bestiary.has(g["species"][0]))
+	state()["general"] = (giants if unseen.is_empty() else unseen).pick_random()
 	state()["core"] = SOUGHT
 	# Se c'è già un attacco in corso il suo nemico resta quello: il Generale viene dopo
 	if not WorldManager.is_alarm():

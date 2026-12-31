@@ -24,6 +24,7 @@ var resource_manager: ResourceManager:
 		resource_manager = value
 		support_box.resource_manager = value
 var support_box := SupportBox.new()
+var arms_box := ArmsBox.new()
 var ally_button := Button.new()
 
 
@@ -34,6 +35,9 @@ func _ready() -> void:
 	$VBox.add_child(ally_button)
 	$VBox.move_child(ally_button, launch_button.get_index() + 1)
 	support_box.pilot_chosen.connect(func(s): support_pilot_chosen.emit(s))
+	$VBox.add_child(arms_box)
+	$VBox.move_child(arms_box, upgrade_container.get_index())      # subito sotto il rapporto sul nemico
+	arms_box.swapped.connect(_refresh)
 	$VBox.add_child(support_box)
 	$VBox.move_child(support_box, launch_button.get_index())
 	GameState.staff_changed.connect(_refresh)
@@ -55,6 +59,7 @@ func _refresh() -> void:
 	ally_button.tooltip_text = StoryManager.tell("Difende lui una delle città attaccate. {cognome} si fida di più ogni volta che gliene affidi una.")
 	var scramble := ScrambleTime.compute()
 	support_box.refresh(scramble)
+	arms_box.refresh()
 	if robot == null:
 		stats_label.text = "Nessun Robot assemblato"
 		pilots_label.text = ""
@@ -199,6 +204,8 @@ func _refresh_scramble(scramble: Dictionary) -> void:
 			pilots_label.text += "\n⚠ %s arriva %d s dopo: il suo pozzo è rovinato" % [p["name"], int(p["late"])]
 	if scramble["robot_late"] > 0.0:
 		pilots_label.text += "\n⚠ Il pozzo del Titano è rovinato: +%d s" % int(scramble["robot_late"])
+	if scramble["arms"] > 0.0:
+		pilots_label.text += "\n⚠ Armi cambiate dopo l'allarme: +%d s" % int(scramble["arms"])
 	var lines: Array[String] = ["Tempo per salire a bordo e uscire dal pozzo (conta il più lento):"]
 	for p in scramble["pilots"]:
 		if p["grounded"] != "":

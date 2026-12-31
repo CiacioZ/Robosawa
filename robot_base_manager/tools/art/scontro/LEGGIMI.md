@@ -6,7 +6,7 @@ tutto, animazioni comprese. Servono Python 3 con `numpy` e `Pillow` (e `pycairo`
 
     cd tools/art/scontro
     python3 backdrop.py     # sfondo a piani
-    python3 effects.py      # esplosioni, raggi, barriera, pugno razzo
+    python3 effects.py      # esplosioni, raggi, barriera, pugno razzo, armi dell'Armeria (solo queste: effects.py armi)
     python3 icons.py        # icone di mosse, difese e colpi
     python3 export.py       # tutti i fotogrammi (mezz'ora); oppure solo alcuni: export.py karapax robot
     python3 installa.py     # copia in assets/art/combat e aggiorna art.json
@@ -42,7 +42,7 @@ Per la base (tre minuti in tutto):
     python3 cantiere.py esporta ../../../assets/art  # il Cantiere e le sei macchine finali (scrive già al suo posto)
     python3 soldati.py esporta ../../../assets/art  # i soldati che difendono il Cantiere durante l'assedio (scrive già al suo posto)
 
-* `stanze.py` — le 20 stanze: una funzione per stanza, che disegna i mobili nel tempo `t` (da 0 a 1,
+* `stanze.py` — le 21 stanze: una funzione per stanza, che disegna i mobili nel tempo `t` (da 0 a 1,
   un giro dell'animazione) e dice dove sono le luci (`s.luce`). Il colore di pareti e trave è in
   `COL` e `TRV`. `python3 stanze.py BAR` fa solo un'anteprima.
 * `posti.py` — dove stanno le persone in ogni stanza, i letti e dove passeggia chi aspetta.
@@ -63,9 +63,14 @@ Per la base (tre minuti in tutto):
   animazioni sono le stesse. `parts` disegna un pezzo solo, per l'Aggancio.
 * `aggancio.py`, `luoghi.py`, `nubi.c` — i pezzi e i tre ambienti dell'Aggancio (`nubi.c` fa il volo
   sopra le nuvole, si compila da solo).
-* `bestie.py` — i 22 mostri: una funzione per ognuno, i colori in `PAL`, angolo e grandezza in
-  `VIEW`, `ZOOM` e `SHIFT`. Quale mostro esce lo decide il gioco (`EnemyData.SPECIES`): tre per
-  ogni posto da cui vengono (la regione attaccata dice quale), uno per Tesi, l'Imperatore nell'assalto finale.
+* `bestie.py` — i primi 22 mostri: una funzione per ognuno, i colori in `PAL`, angolo e grandezza in
+  `VIEW`, `ZOOM` e `SHIFT`. Quale mostro esce lo decide il gioco (`EnemyData.SPECIES`): sei per ogni posto
+  da cui vengono, uno per famiglia (la regione attaccata dice quale), uno per Tesi, l'Imperatore nell'assalto finale.
+* `nuove.py` — i Volanti, la Covata e Astromante. Stesse pose degli altri, più `terra` = 1 per un Volante tirato giù
+  (animazioni `…_terra`); `ALI` dice dove colpire le ali. `nido` è il nido, intero e rotto; i piccoli sono la madre al
+  40%. Li fa tutti `export.py` insieme al mostro.
+* `colossi.py` — i cinque Colossi, grandi il doppio: tre posizioni, in piedi, piegato (`_1`) e crollato (`_2`), e si
+  vede solo quello che ci sta. `parti` dice dove sono zampe, petto, braccia e testa. `python3 colossi.py` fa l'anteprima.
 * `seconda.py` — la seconda forma dell'Imperatore, a corazza chiusa e aperta (`imperatore_2`, `imperatore_2a`): stesse
   pose degli altri mostri. Si rigenera con `export.py imperatore_2 imperatore_2a`.
 * `oltre.py` — dove si combatte l'assalto finale: i piani dello sfondo dello scontro (gli stessi di `backdrop.py`) e
@@ -77,8 +82,9 @@ Per la base (tre minuti in tutto):
   solo un posto, con `luogo_africa_anteprima.png` (come si vede in gioco) e `luogo_africa_intero.png`.
 * `varianti.py` — le livree: due in più per ogni mostro, solo cambi di colore; più `generale`, cremisi e oro, per i
   Generali dell'Atto III.
-* `navi.py` — le navicelle: una funzione per ogni nave aliena (`ALIENS`: tre famiglie, sei nemesi,
-  i droni di Kurogane, il disco generico, la guardia dell'Imperatore), le cinque terrestri (`SHAPES`, colori in
+* `navi.py` — le navicelle: una funzione per ogni nave aliena (`ALIENS`: sei famiglie, sei nemesi,
+  i droni di Kurogane, il disco generico, la guardia dell'Imperatore, le uova della Covata e i loro piccoli), la nave dei
+  Colossi coi suoi cannoni (`colosso`, `cannone`: i punti sono quelli di `SortieGame.GUNS`), le cinque terrestri (`SHAPES`, colori in
   `TEAM`), quelle che mandano le regioni (`REGIONI`: una sagoma sola, otto livree) e la nave madre. Le aliene si disegnano una volta sola: `dye` ricava le loro tinte dai colori del Boss
   (scafo dalla pelle, dettagli dalle corna, luci dal fuoco), una per livrea.
 * `kit.py` — pezzi comuni: catene, zampe, teste, ali, squame, pelo, roccia.

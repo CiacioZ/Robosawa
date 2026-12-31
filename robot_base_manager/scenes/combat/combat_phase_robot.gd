@@ -10,6 +10,18 @@ extends Control
 const ACTS := { KEY_SPACE: "para", KEY_DOWN: "giu", KEY_S: "giu", KEY_UP: "su", KEY_W: "su",
 	KEY_LEFT: "lato", KEY_A: "lato", KEY_RIGHT: "lato", KEY_D: "lato" }
 const ARROWS := { KEY_UP: "↑", KEY_W: "↑", KEY_DOWN: "↓", KEY_S: "↓", KEY_LEFT: "←", KEY_A: "←", KEY_RIGHT: "→", KEY_D: "→" }
+## Le prove delle armi, in una riga: il tasto e che cosa fare
+const HOW := {
+	"ritmo": ["SPAZIO", "Tre pugni: premi quando passano sulla linea"],
+	"mira": ["← ↑ ↓ →", "Tieni il mirino sul bersaglio (anche col mouse)"],
+	"sequenza": ["← ↑ ↓ →", "Ripeti le frecce, in ordine"],
+	"carica": ["SPAZIO", "Tieni premuto, e lascia nella zona verde"],
+	"cattura": ["SPAZIO", "Spara quando il mirino passa sul mostro"],
+	"strattoni": ["← →", "Preso! Tira il cavo: una freccia, poi l'altra, in fretta"],
+	"pressione": ["SPAZIO", "Premi e lascia a tratti: la fiamma deve stare nella fascia verde"],
+	"equilibrio": ["← →", "Tieni dritta la punta (anche col mouse)"],
+	"quadrante": ["SPAZIO", "Ferma la lancetta sullo spicchio acceso, tre volte"],
+}
 ## I carichi della navicella di supporto, nell'ordine della stiva
 const LOAD_KEYS := [KEY_Q, KEY_W, KEY_E, KEY_R]
 const MACHINE_KEY := KEY_M
@@ -100,7 +112,7 @@ func set_combat_manager(cm: CombatManager) -> void:
 		order_card.full_requested.connect(_play_in_full)
 		_ask_order()
 	else:
-		briefing.show_phase(CombatBriefings.BOSS, cm)
+		briefing.show_phase(CombatBriefings.NEW_FAMILY if cm.encounter.get("fresh", false) else CombatBriefings.BOSS, cm)
 
 
 func _start_duel(auto: bool) -> void:
@@ -454,8 +466,7 @@ func _refresh_live() -> void:
 		return
 	match duel.stage:
 		BossDuel.Stage.CALIBRATE:
-			var how: Array = { "ritmo": ["SPAZIO", "Tre pugni: premi quando passano sulla linea"], "mira": ["← ↑ ↓ →", "Tieni il mirino sul bersaglio (anche col mouse)"],
-				"sequenza": ["← ↑ ↓ →", "Ripeti le frecce, in ordine"], "carica": ["SPAZIO", "Tieni premuto, e lascia nella zona verde"] }[duel.test.kind]
+			var how: Array = HOW[duel.test.kind if duel.test.kind != "cattura" or duel.test.hooked < 0.0 else "strattoni"]
 			prompt.show_prompt(how[0], how[1], true)
 		BossDuel.Stage.DEFEND:
 			prompt.show_prompt("", "Difenditi!  ↑ salta · ↓ abbassati · ← → schiva · Spazio para")
@@ -526,6 +537,9 @@ func _describe(result: Dictionary) -> String:
 	else:
 		text = "%s: %d danni%s" % [DuelData.NAMES.get(command, command), result.get("dealt", 0),
 			" (CRITICO!)" if result.get("critical", false) or (duel.aim >= BossDuel.AIM_CRITICAL and not duel.auto) else ""]
+		if result.has("culled"):
+			var gone := "un piccolo in meno" if result["culled"] == 1 else "%d piccoli in meno" % result["culled"]
+			text = "%s: %s" % [DuelData.NAMES.get(command, command), gone] if result.get("dealt", 0) == 0 else text + ", e " + gone
 	if duel.auto:
 		text += ", %d subiti" % result.get("taken", 0)
 	elif duel.stage in [BossDuel.Stage.DECIDE, BossDuel.Stage.AFTER, BossDuel.Stage.OVER]:
@@ -533,7 +547,7 @@ func _describe(result: Dictionary) -> String:
 	if result.has("found") and duel.stage != BossDuel.Stage.DECIDE:
 		text += "\n" + ("Punto debole trovato: %s!" if "!" in result["found"] else "%s gli fa poco: cambia arma.") % DuelData.NAMES[command]
 	if duel.broken_now != "":
-		text += "\n%s: distrutta. Ora %s." % [duel.part_name(duel.broken_now), DuelData.PART_DATA[duel.broken_now]["broken"]]
+		text += "\n%s: distrutta. Ora %s." % [duel.part_name(duel.broken_now), DuelData.parts_of(duel.ways.family)[duel.broken_now]["broken"]]
 	if not result.get("breakdowns", []).is_empty():
 		text += "\n" + " ".join(result["breakdowns"])
 	elif result.get("berserk", false):

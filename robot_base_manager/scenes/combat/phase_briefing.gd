@@ -14,6 +14,7 @@ signal closed
 const MAX_WIDTH := 1160.0
 const MIN_WIDTH := 700.0
 const KEYCAP_WIDTH := 150.0
+const LOOK_HEIGHT := 190.0
 
 var phase := ""
 var _data := {}
@@ -118,6 +119,8 @@ func show_phase(phase_id: String, cm: CombatManager, force: bool = false) -> boo
 	_data = data
 	_fill(data)
 	_dont_show.button_pressed = not UiSettings.briefing_enabled(phase_id)
+	_dont_show.modulate.a = 0.0 if phase_id in CombatBriefings.ONCE else 1.0
+	_dont_show.mouse_filter = Control.MOUSE_FILTER_IGNORE if phase_id in CombatBriefings.ONCE else Control.MOUSE_FILTER_STOP
 	visible = true
 	move_to_front()
 	_start_button.grab_focus()
@@ -128,7 +131,8 @@ func show_phase(phase_id: String, cm: CombatManager, force: bool = false) -> boo
 func start() -> void:
 	if not visible:
 		return
-	UiSettings.set_briefing_enabled(phase, not _dont_show.button_pressed)
+	if phase not in CombatBriefings.ONCE:
+		UiSettings.set_briefing_enabled(phase, not _dont_show.button_pressed)
 	visible = false
 	closed.emit()
 
@@ -158,6 +162,8 @@ func _fill(data: Dictionary) -> void:
 	title.add_theme_color_override("font_color", accent)
 	_content.add_child(title)
 	_content.add_child(_paragraph(data["goal"], 17, inner))
+	if data.has("about"):
+		_content.add_child(_about(data["about"], inner))
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 28)
 	_content.add_child(columns)
@@ -166,7 +172,7 @@ func _fill(data: Dictionary) -> void:
 	keys_box.add_theme_constant_override("separation", 8)
 	keys_box.custom_minimum_size = Vector2(left, 0)
 	columns.add_child(keys_box)
-	keys_box.add_child(_heading("COMANDI", accent))
+	keys_box.add_child(_heading(data.get("keys_title", "COMANDI"), accent))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
@@ -180,7 +186,10 @@ func _fill(data: Dictionary) -> void:
 	tips_box.add_theme_constant_override("separation", 6)
 	tips_box.custom_minimum_size = Vector2(right, 0)
 	columns.add_child(tips_box)
-	tips_box.add_child(_heading("ATTENZIONE A", accent))
+	if data.has("look"):
+		tips_box.add_child(_window(data["look"], right))
+	else:
+		tips_box.add_child(_heading(data.get("tips_title", "ATTENZIONE A"), accent))
 	for tip in data["tips"]:
 		tips_box.add_child(_paragraph("•  " + tip, 15, right))
 	_fit_height.call_deferred()
@@ -195,6 +204,34 @@ func _fit_height() -> void:
 		return
 	var room := get_viewport_rect().size.y - 40.0 - 44.0 - 12.0 - _footer.get_combined_minimum_size().y
 	_scroll.custom_minimum_size.y = maxf(minf(_content.get_combined_minimum_size().y, room), 120.0)
+
+
+## La finestra della prima volta: le navi nuove che si combattono da sole, o il mostro nel suo paesaggio.
+func _window(look: Dictionary, width: float) -> Control:
+	var window := Control.new()
+	window.custom_minimum_size = Vector2(width, LOOK_HEIGHT if get_viewport_rect().size.y >= 640.0 else LOOK_HEIGHT * 0.75)
+	window.clip_contents = true
+	if look["what"] == "navi":
+		var ships := FirstLook.new()
+		window.add_child(ships)
+		ships.show_ships(look["encounter"])
+	else:
+		var place := PlaceView.new()
+		window.add_child(place)
+		place.show_place(WorldManager.defending(), look["encounter"], true)
+	return window
+
+
+## Il riquadro sulla famiglia del mostro, quando ha regole sue: [nome, che cosa cambia].
+func _about(about: Array, width: float) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", RobosawaTheme.keycap_style(UiPalette.RAISED, UiPalette.WARNING))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	card.add_child(box)
+	box.add_child(_heading("CHI HAI DAVANTI: %s" % (about[0] as String).to_upper(), UiPalette.WARNING))
+	box.add_child(_paragraph(about[1], 16, width - 30.0))
+	return card
 
 
 func _heading(text: String, color: Color) -> Label:

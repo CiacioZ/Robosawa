@@ -175,7 +175,7 @@ func test_every_alien_flies_and_fires_in_its_own_way():
 			g.step(DT)
 			if i % 60 == 0 and not g.aliens.is_empty():
 				path.append(g.aliens[0]["pos"])
-			shot = shot or not g.bullets.is_empty() or not g.beams.is_empty()
+			shot = shot or not g.bullets.is_empty() or not g.beams.is_empty() or g.aliens.any(func(a): return a["kind"] == "uovo" and kind == "covata")
 		assert_gt(path.map(func(p): return Vector2i(p / 12.0)).reduce(func(d, p): d[p] = true; return d, {}).size(), 2, "%s moves" % kind)
 		if SortieGame.ALIENS[kind]["fire"] != "":
 			assert_true(shot, "%s shoots" % kind)
@@ -383,3 +383,161 @@ func test_scene_follows_the_game():
 	for kind in ["colpita", "abbattuta", "torretta", "nucleo_rotto", "presa", "sbarramento"]:
 		stage._play(kind, Vector2(100, 100), { "colpita": [0, 5], "abbattuta": 1, "presa": "potenza" }.get(kind))
 	assert_gt(stage._booms.size(), 5)
+
+
+# --- Volanti, Covata e Colossi (varietà, passo 2) ---
+
+func test_flocks_cross_the_field_from_the_sides():
+	var g := _game({ "kind": "volanti" })
+	g.waves = [[["volanti", 6]]]
+	g.wave = 0
+	g._next_wave = 0.0
+	var sides := {}
+	var seen := {}
+	for i in int(6.0 / DT):
+		g.step(DT)
+		for a in g.aliens:
+			if a["kind"] == "volanti" and not seen.has(a["id"]):
+				seen[a["id"]] = true
+				sides[a["pos"].x < g.field.x / 2.0] = true
+				assert_true(a["pos"].x < 40.0 or a["pos"].x > g.field.x - 40.0, "They come in from the edges")
+	assert_eq(sides.size(), 2, "From both sides")
+	for a in g.aliens:
+		assert_ne(a["mode"], "arrivo", "Nobody waits in line")
+
+
+func test_a_flock_comes_back_on_another_line():
+	var g := _duel("volanti")
+	var a: Dictionary = g.aliens[0]
+	g._set_mode(a, "stormo")
+	var before: int = a["pass"]
+	_run(g, (g.field.x + 200.0) / SortieGame.FLOCK_SPEED + 0.5)
+	assert_ne(a["pass"], before, "It turned round")
+	assert_ne(SortieGame.FLOCK_LANES[a["pass"] % SortieGame.FLOCK_LANES.size()], SortieGame.FLOCK_LANES[before % SortieGame.FLOCK_LANES.size()])
+
+
+func test_brood_ships_drop_eggs_that_hatch():
+	var g := _duel("covata")
+	var ship: Dictionary = g.aliens[0]
+	ship["fire_at"] = 0.0
+	g.ships[0]["pos"] = Vector2(60, 230)
+	_run(g, SortieGame.CHARGE_TIME + 0.2)
+	var eggs := g.aliens.filter(func(a): return a["kind"] == "uovo")
+	assert_eq(eggs.size(), 1, "One egg at a time")
+	ship["fire_at"] = 999.0
+	ship["charge"] = -1.0
+	var heard := []
+	for i in int((SortieGame.HATCH_SECONDS + 0.3) / DT):
+		g.step(DT)
+		heard.append_array(g.events.map(func(e): return e[0]))
+		g.events.clear()
+	assert_has(heard, "schiude")
+	assert_eq(g.aliens.filter(func(a): return a["kind"] == "piccolo").size(), SortieGame.HATCHLINGS)
+	assert_eq(g.aliens.filter(func(a): return a["kind"] == "uovo").size(), 0)
+
+
+func test_an_egg_shot_in_time_never_hatches():
+	var g := _duel("uovo")
+	g._hit_alien(g.aliens[0], 50.0)
+	_run(g, SortieGame.HATCH_SECONDS + 1.0)
+	assert_eq(g.aliens.filter(func(a): return a["kind"] == "piccolo").size(), 0)
+
+
+func test_giants_open_only_when_their_guns_are_gone():
+	var g := _duel("colossi")
+	var a: Dictionary = g.aliens[0]
+	assert_eq(g.guns_of(a).size(), 4)
+	var hull: float = a["hp"]
+	g._hit_alien(a, 1.0, false, { "pos": a["pos"] + Vector2(SortieGame.GUNS[0].x, 30), "power": 1.0 })
+	assert_eq(a["hp"], hull, "The hull feels nothing")
+	assert_lt(a["guns"][0]["hp"], a["guns"][1]["hp"], "The nearest gun takes the hit")
+	for i in 4:
+		g._hit_alien(a, 99.0, false, { "pos": a["pos"] + Vector2(SortieGame.GUNS[i].x, 30), "power": 1.0 })
+	assert_eq(g.guns_of(a).size(), 0)
+	g._hit_alien(a, 1.0, false, { "pos": a["pos"], "power": 1.0 })
+	assert_lt(a["hp"], hull, "Now it does")
+
+
+func test_a_barrage_hits_every_gun_at_once():
+	var g := _duel("colossi")
+	var a: Dictionary = g.aliens[0]
+	g._hit_alien(a, 1.0, true)
+	for gun in a["guns"]:
+		assert_lt(gun["hp"], SortieGame.GUN_HP * g.forces.get("toughness", 1.0))
+
+
+func test_fewer_guns_fire_fewer_shots():
+	var shots := []
+	for broken in [0, 3]:
+		var g := _duel("colossi")
+		var a: Dictionary = g.aliens[0]
+		for i in broken:
+			a["guns"][i]["hp"] = 0.0
+		g.bullets = []
+		g._shoot(a, "cannoni")
+		shots.append(g.bullets.size())
+	assert_eq(shots, [4, 1])
+
+
+func test_the_autopilot_beats_every_new_family():
+	for kind in EnemyData.SPECIAL:
+		var won := 0
+		for s in 4:
+			_start(GameData.EnergyType.NUCLEARE)      # navicelle nuove ogni volta
+			var g := _game({ "kind": kind })
+			g.rng.seed = s + 1
+			won += int(g.play_auto() == "vittoria")
+		assert_gte(won, 3, kind)
+
+
+func test_the_emperors_fleet_has_no_loose_eggs():
+	for s in 6:
+		var forces := _cm.sortie_forces()
+		forces["kind"] = "imperatore"
+		var g := SortieGame.create(forces, SortieGame.FIELD, s)
+		for wave in g.waves:
+			for squad in wave:
+				assert_false(squad[0] in ["uovo", "piccolo"], "Eggs only come from their ships")
+
+
+func test_every_wave_is_announced():
+	for kind in SortieGame.ALIENS:
+		if kind not in ["uovo", "piccolo"]:
+			assert_true(SortiePlay.ALIEN_HINTS.has(kind), "%s: how to fight it, in one line" % kind)
+
+
+func test_everyone_can_be_reached_on_any_screen():
+	for wide in [390.0, 512.0, 620.0, 1000.0]:
+		for kind in EnemyData.SPECIAL:
+			var forces := _cm.sortie_forces()
+			forces.merge({ "kind": kind, "level": 18, "dispersed": true }, true)      # il caso peggiore: più navi del solito
+			var g := SortieGame.create(forces, Vector2(wide, 230), 3)
+			for s in g.ships:
+				s["nav"]["hp"] = 100000
+			var seen := {}
+			var reached := {}
+			for i in int(26.0 / DT):
+				g.step(DT)
+				g.bullets.clear()
+				for a in g.aliens:
+					if a["kind"] == kind:
+						seen[a["id"]] = true
+						var half: float = SortieGame.GUNS[-1].x if kind == "colossi" else 0.0      # tutti i suoi cannoni
+						if a["pos"].y > 4.0 and a["pos"].x - half > 12.0 and a["pos"].x + half < wide - 12.0:
+							reached[a["id"]] = true
+			assert_gt(seen.size(), 0)
+			assert_eq(reached.size(), seen.size(), "%s, %d wide: nobody stays out of reach" % [kind, wide])
+
+
+func test_a_wave_waits_until_the_giants_are_nearly_gone():
+	var g := _duel("colossi")
+	g.wave = 1
+	g.waves = [[["colossi", 2]], [["veloci", 3]]]
+	g.wave_started = g.time - SortieGame.WAVE_SECONDS - 1.0
+	g._next_wave = -1.0
+	g.aliens.append(g._make_alien("colossi", Vector2(0.6, 0.17), 1, 2))
+	g._run_waves()
+	assert_eq(g._next_wave, -1.0, "Two giants still up: nobody else comes")
+	g.aliens.pop_back()
+	g._run_waves()
+	assert_true(g._next_wave >= 0.0 or g.wave == 2, "One left: the next wave comes")

@@ -356,6 +356,26 @@ def addestramento(t):
     dx=2.4*np.sin(a); s.limb((154,38,20),(154+dx*0.4,30,20),0.4,0.4,'acc'); s.limb((154+dx*0.45,27,20),(154+dx,13,20),4.6,4.9,'ros'); s.limb((154+dx*0.62,21.6,20),(154+dx*0.72,19.4,20),4.95,4.95,'nero')
     [s.disc(x,1.9+0.1*k,30-k*4,1.9,2,'scu') or s.hcyl(x,1.9,31-k*4,0.6,6,'acc') or s.disc(x+6,1.9,30-k*4,1.9,2,'scu') for k,x in enumerate((148,152))]
     return s
+def armeria(t):
+    """la rastrelliera con le quattro armi del Robot, la pressa che batte il pezzo rovente, il banco con la trivella che gira"""
+    s=St(3); guscio(s,'muro','pav','trave',wp=pannelli(28,13),fp=mattonelle(9,0.14),lampade=(58,122),fascia=(3.4,1.2,'ros')); a=2*np.pi*t
+    # la rastrelliera: arpione, lanciafiamme, raggio gelante, ognuno nel suo riquadro illuminato
+    s.box(4,3,36.6,52,33,2.4,'scu',r=0.8); s.box(5.6,4.6,35.6,48.8,29.8,1,'nero',r=0.4,pat=righe('scuV',1,8.6,0.6)); [s.box(4.6,y,33,50.8,1.2,3.4,'acc2',r=0.3) for y in(2.4,10.8,19.4)]
+    s.hcyl(8,24.4,33,1.4,30,'acc'); s.m.group().spike(tr(38,24.4,-33)@rz(-90),3.0,0.2,12,'cre'); [s.limb((40,24.4,33),(36,24.4+d*3.2,33),0.9,0.3,'acc') for d in(-1,1)]; s.hcyl(8,24.4,32.4,2.1,6,'ros'); s.tor(12,24.0,31,2.6,0.7,'oro')
+    s.hcyl(8,15.6,33,2.9,13,'ros'); s.hcyl(20,15.6,33,1.9,14,'acc'); s.hcyl(33,15.6,33,2.6,5,'nero'); s.limb((14,13.4,32),(18,11.8,32),1.0,0.8,'nero'); s.ell(40.4,15.8+0.3*np.sin(a*2),32.6,2.4+0.4*np.sin(a*3),1.4,1.4,'gO'); s.ell(42.4,16.0,32.6,1.3,0.8,0.9,'gY')
+    s.hcyl(8,7.0,33,2.8,16,'na'); [s.tor(26+k*3.4,7.0,33,2.4-k*0.3,0.8,'azz',rot=ry(90)) for k in range(4)]; s.ell(41,7.0,32.6,2.0,2.0,2.0,'gC'); s.luce(41,7,18,'#5ae0ff','luce'); s.luce(41,16,18,'#ff9a3c','luce')
+    # la pressa: il maglio scende due volte per giro e fa scintille
+    q=(t*2)%1; giu=(1-abs(q-0.5)*2)**3; s.box(63,0,14,38,4.6,20,'acc2',r=0.9,pat=hz(3)); [s.cyl(x,4.6,24,2.6,30,'acc') for x in(68,96)]; s.box(63,33,17,38,5,14,'ros',r=1.0); s.box(77,24-0*giu,20,10,10,8,'acc2',r=0.7); y=17.4-8.0*giu; s.box(79,y+5,21,6,20-y,6,'cre',r=0.8); s.box(73,y,17,18,5.4,14,'scu',r=0.9,pat=grooves([(1,0)],0.6))
+    s.box(72,4.6,16,20,2.6,14,'scu',r=0.6); s.box(75,7.0,17.4,14,2.6,8,'gO',r=0.9); s.box(77.4,8.2,16.8,9,1.6,8,'gY',r=0.5); s.luce(82,8,30,'#ff9a3c','fuoco')
+    if giu>0.5:
+        for k in range(9): an=np.radians(20+k*17.5); d=4+7*((k*0.37+t*3)%1); s.ell(82+d*1.5*np.cos(an),8.4+d*np.sin(an),14.6,0.8,0.8,0.5,'gY')
+    # il banco: la trivella sul tornio, le casse di munizioni, lo schema appeso
+    def schema(x,y): return [('gT',((np.abs(y)-(7-x)*0.30<0.45)&(np.abs(y)-(7-x)*0.30>-0.45)&(x>-6)&(x<7))|((np.abs(x+6)<0.4)&(np.abs(y)<4.2))|((np.abs(x+9)<3)&(np.abs(np.abs(y)-2.6)<0.4))|((np.abs(x+12)<0.4)&(np.abs(y)<2.8))),('gW',(np.abs(y-0.0)<0.3)&(np.floor(x/1.6)%2==0))]
+    s.box(112,17,36.4,34,16,2,'acc2',r=0.6); s.box(113.4,18.4,35.6,31.2,13.2,1,'scuV',r=0.2,pat=dipinto(schema)); s.luce(129,25,24,'#3ce0b0','schermo')
+    s.box(108,0,17,42,7.6,14,'leg2',r=0.8,pat=pannelli(14,8,-0.2)); s.box(107,7.2,16,44,1.8,16,'acc2',r=0.5); s.box(110,9,20,7,8,9,'ver',r=1.0); s.hcyl(117,13,24.4,3.8,5,'ros'); s.hcyl(122,13,24.4,4.4,1.6,'oro')
+    s.m.group().spike(tr(123.6,13,-24.4)@rz(-90)@ry(t*360*2),4.0,0.3,15,'acc',pat=lambda p,n:np.where((((p[:,1]/4.4)+np.arctan2(p[:,2],p[:,0])/(2*np.pi))%1)<0.34,-0.42,0).astype(np.float32)); s.box(139,9,22,7,5.6,6,'blu',r=0.7); s.box(141,14.4,24,3,1.4,3,'acc',r=0.3)
+    [(s.box(153,k*8.2,24-k*0.6,12,7.4,11,('ver','na','ver')[k],r=0.7,pat=grooves([(0,-3),(0,3)],0.5,-0.3)),s.box(156.4,2.4+k*8.2,23-k*0.6,5,2.6,0.8,('oro','bia','ros')[k],r=0.3)) for k in range(3)]; [s.cyl(155.4+k*3.6,24.6,27,1.3,4.6,'oro') or s.ell(155.4+k*3.6,29.4,27,1.3,2.2,1.3,'ros') for k in range(3)]
+    return s
 def rampa(s,t):
     """la metà sinistra degli hangar piccoli: la nicchia del pozzo, la piattaforma, il braccio dei tubi"""
     a=2*np.pi*t
@@ -394,12 +414,12 @@ def hangar_supporto(t):
     s.box(60,0,10,15,2.0,9,'scu',r=0.6); [s.cyl(x,0,12,1.2,1.2,'nero') for x in(62.4,72.6)]; s.box(62,2.0,11,11,7.2,7,'acc2',r=0.7,pat=pannelli(11,7.2)); schermo(s,62.6,8.6,11,10,7.4,'scuV',lambda x,y:[('gT',(np.abs((y+20)%2.4)<0.6)&(x<2.6*np.sin(np.floor((y+20)/2.4)*2.1+a)))])
     s.luce(67,13,20,'#3ce0c0','schermo')
     return s
-COL=dict(HANGAR_SUPPORTO='#3e6468',HANGAR_NAVICELLA='#4c5c72',ADDESTRAMENTO='#5e6a4e',GUARDIOLA='#46536e',GENERATORE='#8a6a2c',LABORATORIO='#3a6494',HANGAR='#586474',ALLOGGI='#6a527e',OFFICINA='#86583a',BAR='#743a4c',INFERMERIA='#5c9a92',ACCUMULATORE='#7c7230',DEPOSITO_SCORIE='#586c34',SERRA='#4c7044',STABILIZZATORE='#57427c',BIBLIOTECA='#74553a',SALA_GIOCHI='#4c3c78',GIARDINO_ZEN='#8c7a58',RADAR='#2c5a68',FONDERIA='#6e4034')
-TRV=dict(HANGAR_SUPPORTO='#2f9a98',HANGAR_NAVICELLA='#5c7ca0',ADDESTRAMENTO='#d08a28',GUARDIOLA='#4a6690',GENERATORE='#c8942a',LABORATORIO='#3a7cc4',HANGAR='#7c8898',ALLOGGI='#8a62b4',OFFICINA='#b86a34',BAR='#c44a70',INFERMERIA='#3ea292',ACCUMULATORE='#c4b434',DEPOSITO_SCORIE='#74a02c',SERRA='#46903e',STABILIZZATORE='#7a4cc8',BIBLIOTECA='#8a6038',SALA_GIOCHI='#d07a34',GIARDINO_ZEN='#5ea268',RADAR='#2e9ab6',FONDERIA='#cc5024')
+COL=dict(ARMERIA='#4c5a62',HANGAR_SUPPORTO='#3e6468',HANGAR_NAVICELLA='#4c5c72',ADDESTRAMENTO='#5e6a4e',GUARDIOLA='#46536e',GENERATORE='#8a6a2c',LABORATORIO='#3a6494',HANGAR='#586474',ALLOGGI='#6a527e',OFFICINA='#86583a',BAR='#743a4c',INFERMERIA='#5c9a92',ACCUMULATORE='#7c7230',DEPOSITO_SCORIE='#586c34',SERRA='#4c7044',STABILIZZATORE='#57427c',BIBLIOTECA='#74553a',SALA_GIOCHI='#4c3c78',GIARDINO_ZEN='#8c7a58',RADAR='#2c5a68',FONDERIA='#6e4034')
+TRV=dict(ARMERIA='#b23a34',HANGAR_SUPPORTO='#2f9a98',HANGAR_NAVICELLA='#5c7ca0',ADDESTRAMENTO='#d08a28',GUARDIOLA='#4a6690',GENERATORE='#c8942a',LABORATORIO='#3a7cc4',HANGAR='#7c8898',ALLOGGI='#8a62b4',OFFICINA='#b86a34',BAR='#c44a70',INFERMERIA='#3ea292',ACCUMULATORE='#c4b434',DEPOSITO_SCORIE='#74a02c',SERRA='#46903e',STABILIZZATORE='#7a4cc8',BIBLIOTECA='#8a6038',SALA_GIOCHI='#d07a34',GIARDINO_ZEN='#5ea268',RADAR='#2e9ab6',FONDERIA='#cc5024')
 PV=dict(ALLOGGI='#5a4a5c',BAR='#6a3440',INFERMERIA='#a8c4c0',LABORATORIO='#8aa2b4',BIBLIOTECA='#7c5232',SALA_GIOCHI='#5a3f7c',GIARDINO_ZEN='#d6c492',SERRA='#64785c')
 def mats(k):
     M=dict(COM); M['muro']=T(COL[k],0.0,0.85,lo=0.34,hi=1.18); M['pav']=T(PV.get(k,'#5c646c'),0.2,0.8,lo=0.34,hi=1.2); M['trave']=T(TRV[k],0.8); M['na']=T('#245079',1.0); M['mat']=T('#8c4a34',0.3); M['scuV']=Mat(['#06281e','#083226','#0b4030','#0e4a38','#125a44','#186a50'],glow=True); M['carta']=Mat(['#6a5638','#a08a5c','#d8c08a','#f2dfae','#fbeec8','#fff8e0'],glow=False,spec=0); return M
-FUN=dict(HANGAR_SUPPORTO=hangar_supporto,HANGAR_NAVICELLA=hangar_navicella,ADDESTRAMENTO=addestramento,GUARDIOLA=guardiola,GENERATORE=generatore,LABORATORIO=laboratorio,HANGAR=hangar,ALLOGGI=alloggi,OFFICINA=officina,BAR=bar,INFERMERIA=infermeria,ACCUMULATORE=accumulatore,DEPOSITO_SCORIE=deposito,SERRA=serra,STABILIZZATORE=stabilizzatore,BIBLIOTECA=biblioteca,SALA_GIOCHI=giochi,GIARDINO_ZEN=zen,RADAR=radar,FONDERIA=fonderia)
+FUN=dict(ARMERIA=armeria,HANGAR_SUPPORTO=hangar_supporto,HANGAR_NAVICELLA=hangar_navicella,ADDESTRAMENTO=addestramento,GUARDIOLA=guardiola,GENERATORE=generatore,LABORATORIO=laboratorio,HANGAR=hangar,ALLOGGI=alloggi,OFFICINA=officina,BAR=bar,INFERMERIA=infermeria,ACCUMULATORE=accumulatore,DEPOSITO_SCORIE=deposito,SERRA=serra,STABILIZZATORE=stabilizzatore,BIBLIOTECA=biblioteca,SALA_GIOCHI=giochi,GIARDINO_ZEN=zen,RADAR=radar,FONDERIA=fonderia)
 def disegna(k,t,ss=4,**o):
     s=FUN[k](t,**o); im=render(s.m,mats(k),s.W,s.H,(0,s.H-FONDO),0,pitch=PIT,ss=ss,rim=0.62,key=KEY,sun=SUN,outline=False); R=mats(k)['trave'].ramp; W=s.W
     im[:TRAVE,:,:3]=R[2]; im[0,:,:3]=R[4]; im[1,:,:3]=R[3]; im[TRAVE-2,:,:3]=R[1]; im[TRAVE-1,:,:3]=R[0]; im[:TRAVE,0,:3]=R[1]; im[:TRAVE,W-1,:3]=R[1]; im[...,3]=255

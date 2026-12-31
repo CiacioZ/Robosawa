@@ -197,6 +197,7 @@ func serialize_state() -> Dictionary:
 		data["staff"].append(_serialize_staff(s))
 
 	data["support"] = GameState.support.duplicate(true)
+	data["arms"] = GameState.arms.duplicate(true)
 	data["project"] = GameState.project.duplicate(true)
 
 	# Robot
@@ -330,6 +331,7 @@ func deserialize_state(data: Dictionary) -> bool:
 		GameState.robot = null
 
 	_deserialize_support(data.get("support", {}))
+	GameState.arms = Armory.from_save(data.get("arms", {}))
 
 	# Grafo base
 	var graph_data = data.get("base_graph", null)
@@ -445,6 +447,8 @@ func _deserialize_world(world: Dictionary) -> void:
 				GameState.attack[flag] = bool(attack[flag])
 		if attack.has("ally"):
 			GameState.attack["ally"] = str(attack["ally"])
+		if attack.has("arms"):      # le armi montate quando è suonato l'allarme (Armory.delay)
+			GameState.attack["arms"] = attack["arms"]
 		# Due città, due mostri (dal 2026-12-31: prima era lo stesso dappertutto)
 		var enemies: Dictionary = attack.get("enemies", {})
 		if not enemies.is_empty():

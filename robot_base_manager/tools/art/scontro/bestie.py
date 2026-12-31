@@ -233,7 +233,7 @@ def cristallon(q):
     for i in range(5): a=i*72+q['tail']*3; crys(G@tr(44*np.cos(np.radians(a)),24+7*np.sin(ph+i*2),34*np.sin(np.radians(a)))@rz(20*i)@rx(30),8,2.2)
     m.mouth=at(Hd,0,-6,10); return m
 def cometar(q):
-    m=Model(); L=q['lean']; ph=q['tail']*0.1; w=q['wing']*0.42+8*np.sin(ph); B=tr(0,68+q['lift']+4*np.sin(ph+1)-q['crouch']*1.6-max(L-20,0)*0.7,q['dx']*1.5)@rx(L*0.5+4)@ry(8)@rz(-34+2*np.sin(ph)); st=stars()
+    m=Model(); L=q['lean']; g=q.get('terra',0); ph=q['tail']*0.1*(1-0.7*g); w=(q['wing']*0.42+8*np.sin(ph))*(1-g)+(q['wing']*0.2+4)*g; B=tr(0,(68+q['lift']+4*np.sin(ph+1)-q['crouch']*1.6-max(L-20,0)*0.7)*(1-g)+(37-q['crouch']*0.4+max(L,0)*0.1)*g,q['dx']*1.5)@rx((L*0.5+4)*(1-g)+(L*0.42-16)*g)@ry(8)@rz(-34+2*np.sin(ph)+3*g); st=stars()      # terra = 1: tirata giù, le ali posate
     m.group().ell(B,14,9.5,26,'skin',pat=st); m.ell(B@tr(0,1,20),11,8,13,'skin',k=8,pat=st); m.group().ell(B@tr(0,-3.4,6),11,7.4,25,'belly',pat=ribs(2,5.4,-0.3))
     for s in(-1,1):       # ali da manta: lame larghe che si piegano
         sw=0.5 if s>0 else 0.15; pr=None
@@ -252,7 +252,7 @@ def cometar(q):
     j=q['jaw']; F=B@tr(0,-3,31)@rx(j*0.3); m.group().ell(F,8.0,2.0+j*0.13,6,'mouth')
     if q['glow']>0.05: m.group().ell(F@tr(0,0,1.4),6.6,1.6+j*0.11,5.4,'fire')
     for i in range(6): x=-6+i*2.4; m.group().limb(at(B,x,-1.4,35.4-abs(x)*0.5),at(B,x,-5,36.4-abs(x)*0.5),1.1,0.3,'tooth')
-    m.mouth=at(B,0,-3,38); return m
+    m.mouth=at(B,0,-3,38); m.parti=dict(testa=at(B,0,0,30),corpo=at(B,0,3,2),braccia=at(B,-34,np.sin(0.8)*w*0.9+6,-6),gambe=pts[5]); return m
 def nebulon(q):
     m=Model(); L=q['lean']; ph=q['tail']*0.1; B=tr(0,0,q['dx']*1.3); r=np.random.default_rng(5); c=q['crouch']; st=stars('star',0.03); sq=1-0.012*c+0.02*np.sin(ph); m.group()
     top=B@tr(0,66*sq-c,L*0.9)@rx(L*0.4)
@@ -443,7 +443,7 @@ MODELS=dict(rocciodonte=rocciodonte,gelartiglio=gelartiglio,muskorr=muskorr,kara
  divoratori=divoratori,spettri=spettri,sciame=sciame,vampiri=vampiri,viaggiatori=viaggiatori,ferrofagi=ferrofagi,imperatore=imperatore)
 VIEW=dict(rocciodonte=-60,gelartiglio=-64,dunaraptor=-66,idrakon=-56,centurix=-58,cometar=-50,karapax=-30,scorpiakon=-58,vampiri=-36,viaggiatori=-34,spettri=-40,sciame=-56,micelion=-38,nebulon=-34,cristallon=-42,kaktoro=-34,divoratori=-40,ferrofagi=-42,muskorr=-46)
 # grandezza nella scena, e di quanto spostare i piedi (in pixel) perché il corpo stia in mezzo
-ZOOM=dict(rocciodonte=1.50,gelartiglio=1.42,muskorr=1.24,karapax=1.36,squalarion=1.26,idrakon=1.20,talpadon=1.42,centurix=1.16,micelion=1.18,cristallon=1.14,cometar=1.34,nebulon=1.30,scorpiakon=1.24,dunaraptor=1.22,kaktoro=1.22,divoratori=1.30,spettri=1.18,sciame=1.16,vampiri=1.20,viaggiatori=1.16,ferrofagi=1.18,imperatore=1.24)
+ZOOM=dict(rocciodonte=1.50,gelartiglio=1.42,muskorr=1.24,karapax=1.36,squalarion=1.26,idrakon=1.20,talpadon=1.42,centurix=1.16,micelion=1.18,cristallon=1.14,cometar=1.52,nebulon=1.30,scorpiakon=1.24,dunaraptor=1.22,kaktoro=1.22,divoratori=1.30,spettri=1.18,sciame=1.16,vampiri=1.20,viaggiatori=1.16,ferrofagi=1.18,imperatore=1.24)
 SHIFT=dict(rocciodonte=-6,gelartiglio=-10,scorpiakon=6,dunaraptor=-16,idrakon=-22,centurix=-26,squalarion=-12,cometar=-14)
 # ------------------------------------------------------------------ i colori
 CRY=lambda *c: gem(*c)

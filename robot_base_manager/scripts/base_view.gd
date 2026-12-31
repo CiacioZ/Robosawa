@@ -8,6 +8,7 @@ const RobotScene := preload("res://scenes/combat/combat_phase_robot.tscn")
 
 const BUILD_TYPES := {
 	"site": RoomData.RoomType.CANTIERE,
+	"armory": RoomData.RoomType.ARMERIA,
 	"lab": RoomData.RoomType.LABORATORIO,
 	"generator": RoomData.RoomType.GENERATORE,
 	"hangar": RoomData.RoomType.HANGAR,
@@ -193,6 +194,7 @@ func _ready() -> void:
 	%BuildPanel/Grid/BuildRadar.pressed.connect(func(): _build_room("radar"))
 	%BuildPanel/Grid/BuildGuardhouse.pressed.connect(func(): _build_room("guardhouse"))
 	%BuildPanel/Grid/BuildTraining.pressed.connect(func(): _build_room("training"))
+	%BuildPanel/Grid/BuildArmory.pressed.connect(func(): _build_room("armory"))
 	%BuildPanel/Grid/BuildBar.pressed.connect(func(): _build_room("bar"))
 	%BuildPanel/Grid/BuildInfirmary.pressed.connect(func(): _build_room("infirmary"))
 	%BuildPanel/Grid/BuildBattery.pressed.connect(func(): _build_room("battery"))
@@ -565,6 +567,9 @@ func _connect_signals() -> void:
 	resource_manager.load_ready.connect(func(id):
 		_log_event("🚀 %s pronto: l'Officina l'ha caricato sulla navicella di supporto." % SupportShip.load_name(id)
 			if SupportShip.slots().any(func(s): return s["id"] == id and s["ready"]) else "🚀 %s pronto, in magazzino." % SupportShip.load_name(id)))
+	resource_manager.weapon_ready.connect(func(id):
+		Audio.play("squillo_potenzia")
+		_log_event("⚔ L'Armeria ha finito %s: si monta dal pannello del Robot." % Armory.article(id)))
 	staff_panel.unassign_requested.connect(func(s): staff_manager.unassign(s))
 	section_view.assign_cancelled.connect(_cancel_assigning)
 	GameState.staff_changed.connect(_update_assign_targets)
@@ -610,6 +615,10 @@ func _connect_signals() -> void:
 	project_box.line_requested.connect(_on_feed_line)
 	info_label.get_parent().add_child(project_box)
 	info_label.get_parent().move_child(project_box, 0)
+	forge_box.resource_manager = resource_manager
+	forge_box.requested.connect(_on_forge)
+	info_label.get_parent().add_child(forge_box)
+	info_label.get_parent().move_child(forge_box, 0)
 	resource_manager.project_moved.connect(_on_project_moved)
 
 	# CombatManager → cambio fase e fine combattimento
@@ -639,7 +648,7 @@ const _BUILD_BUTTONS := {
 	"BuildSite": "site", "BuildLab": "lab", "BuildGenerator": "generator", "BuildHangar": "hangar", "BuildShipHangar": "ship_hangar",
 	"BuildSupportHangar": "support_hangar",
 	"BuildQuarters": "quarters", "BuildWorkshop": "workshop", "BuildFoundry": "foundry", "BuildRadar": "radar", "BuildGuardhouse": "guardhouse",
-	"BuildTraining": "training", "BuildBar": "bar",
+	"BuildTraining": "training", "BuildBar": "bar", "BuildArmory": "armory",
 	"BuildInfirmary": "infirmary", "BuildLibrary": "library", "BuildGameRoom": "game_room",
 	"BuildZenGarden": "zen_garden", "BuildBattery": "battery", "BuildWaste": "waste",
 	"BuildGreenhouse": "greenhouse", "BuildStabilizer": "stabilizer"
@@ -1602,6 +1611,7 @@ func _on_power_cycle() -> void:
 # --- Progetto Finale: il Cantiere e la macchina (FinalProject) ---
 
 var project_box := ProjectBox.new()
+var forge_box := ForgeBox.new()
 ## Scene della trama che aspettano: durante uno scontro, o con un'altra finestra aperta, non si mostrano
 var _waiting_scenes: Array[String] = []
 
@@ -1642,6 +1652,17 @@ func _on_feed_line() -> void:
 		_refuse(plan["error"])
 	else:
 		power_board.lay(plan["kind"], plan["path"])
+
+
+## L'Armeria comincia un'arma.
+func _on_forge(id: String) -> void:
+	var why := Armory.plan_error(id)
+	if not Armory.start(id):
+		_refuse(why)
+		return
+	Audio.play("costruisci")
+	_log_event("⚔ Armeria: comincia %s." % Armory.article(id))
+	_update_info_panel()
 
 
 func _on_project_moved(event: String) -> void:
@@ -2711,6 +2732,9 @@ func _update_info_panel() -> void:
 	_update_connect_button(room)
 	project_box.visible = room.type == FinalProject.SITE_TYPE
 	project_box.refresh(_last_grid_report)
+	forge_box.visible = room.type == RoomData.RoomType.ARMERIA
+	if forge_box.visible:
+		forge_box.refresh()
 	_place_room_box()
 	_fit_room_box.call_deferred()
 
@@ -2734,6 +2758,7 @@ const _ROOM_EFFECTS := {
 	RoomData.RoomType.GIARDINO_ZEN: "Ricreazione: −2 Stress e −2 Stanchezza all'ora, attenua i traumi · solo 2 persone per livello",
 	RoomData.RoomType.OFFICINA: "Ripara il Robot, un elemento per volta: ogni Tecnico Hangar di turno ne prende uno e gli ridà %d HP all'ora per livello (di più se è bravo in Meccanica), 1⚙️ ogni %d HP. Con più Tecnici si riparano più elementi insieme. Prepara anche i carichi della navicella di supporto e, nell'Atto III, i blocchi per il Cantiere" % [
 		int(ResourceManager.REPAIR_HP_PER_LEVEL), int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
+	RoomData.RoomType.ARMERIA: "I Tecnici Hangar costruiscono armi nuove per il Robot, una alla volta. Più Tecnici, o più livelli, e si fa prima",
 	RoomData.RoomType.FONDERIA: "Trasforma l'Energia in Leghe",
 	RoomData.RoomType.RADAR: "Rapporto d'intelligence (nel pannello del Robot), solo se acceso e alimentato\n" + EnemyManager.RADAR_HELP,
 }

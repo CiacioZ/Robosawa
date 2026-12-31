@@ -102,8 +102,23 @@ def caricatore():
     m=I(); m.group().box(tr(0,-4.4,0),9.2,5.4,4,'navy',r=1.0,pat=grooves([(0,-4.6),(0,4.6)],0.5,-0.3)); m.group().box(tr(0,-4.4,3.6),3.0,2.4,1.0,'gold',r=0.5)
     for x in(-6.2,-2.1,2.1,6.2): m.group().cyl(tr(x,3.0,0),1.75,3.4,'gold',b=0.3); m.group().limb((x,6.0,0),(x,9.8,0),1.75,0.4,'red')
     return m,0,0.98,(0,0)
+def harpoon():
+    m=I(); R=rz(-45); m.group().cyl(R@tr(0,-5.4,0),1.5,5.6,'steel',b=0.4); m.group().spike(R@tr(0,0.6,0),3.6,0.2,11.5,'cream'); [m.group().limb((R@np.array([s*2.4,2.6,0,1]))[:3],(R@np.array([s*6.6,-3.4,0,1]))[:3],1.5,0.4,'steel') for s in(-1,1)]; m.group().cyl(R@tr(0,-0.6,0),2.5,1.4,'red',b=0.4); m.group().torus(R@tr(0,-12.4,0)@rx(90),2.0,0.9,'gold'); return m,0,1,(0,0)
+def flamer():
+    m=I(); m.group().ell(tr(0,-4.6,0),7.4,6.4,4,'red'); m.limb((0.6,-2.0,0),(-1.4,11.4,0),6.0,0.3,'red',k=1.2); m.limb((4.6,-3.0,0),(8.2,5.4,0),3.0,0.2,'red',k=0.6); m.limb((-4.6,-3.0,0),(-8.4,3.4,0),2.8,0.2,'red',k=0.6)
+    m.group().ell(tr(0,-5.4,3),4.9,4.4,3,'fire'); m.limb((0,-4.0,3),(-0.6,5.4,3),4.0,0.2,'fire',k=1); m.group().ell(tr(0,-6.4,6),2.6,2.6,2,'cream'); m.limb((0,-6.0,6),(0,-0.6,6),2.0,0.2,'cream',k=0.6); return m,0,0.98,(0,0)
+def drill():
+    from kit import spiral
+    m=I(); R=rz(-45); m.group().spike(R@tr(0,-3.4,0),6.6,0.3,15.5,'steel',pat=spiral(4.4,1.0)); m.group().cyl(R@tr(0,-4.4,0),7.4,1.3,'gold',b=0.4); m.group().cyl(R@tr(0,-8.0,0),5.4,2.4,'red',b=0.8); return m,0,1,(-0.6,-0.6)
+def frost():
+    m=I()
+    for a in range(0,180,60):
+        u=np.array([np.sin(np.radians(a)),np.cos(np.radians(a)),0]); m.group().limb(u*10.2,-u*10.2,1.25,1.25,'cyan')
+        for s in(-1,1):
+            for t in(-1,1): w=np.array([np.sin(np.radians(a+t*42)),np.cos(np.radians(a+t*42)),0]); m.group().limb(u*s*5.6,u*s*5.6+w*s*3.8,1.0,0.8,'cyan')
+    m.group().ell(tr(0,0,2),2.6,2.6,1.6,'cream'); return m,0,0.98,(0,0)
 SET=[('maglio_perforante',fist),('attacco_combinato',ray),('difesa_totale',lambda:shield('cream','navy','gem')),('colpo_finale',sunny),('aggancio_magnetico',magnet),('salto_temporale',glass),('arma_a_chiamata',spadone),
- ('scudo',shield),('evasione',dash),('affondo',swords),('ripara',wrench),('energia',bolt),('carica',claw),('raffica',shots),('guardia',lambda:shield('shadow','claw',None)),('accumulo',swirl),('devastante',skull),('ignoto',ask),('sbarramento',missiles),('concentra_fuoco',cross),('ritirata',back),('refrigerante',freddo),('piastre',piastre),('caricatore',caricatore)]
+ ('scudo',shield),('evasione',dash),('affondo',swords),('ripara',wrench),('energia',bolt),('carica',claw),('raffica',shots),('guardia',lambda:shield('shadow','claw',None)),('accumulo',swirl),('devastante',skull),('ignoto',ask),('sbarramento',missiles),('concentra_fuoco',cross),('ritirata',back),('refrigerante',freddo),('piastre',piastre),('caricatore',caricatore),('arpione',harpoon),('lanciafiamme',flamer),('trivella',drill),('raggio_gelante',frost)]
 if __name__=='__main__':
     import json; S=24; s=Image.new('RGBA',(S*len(SET),S))
     for i,(n,f) in enumerate(SET):

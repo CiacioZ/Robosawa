@@ -6,6 +6,7 @@ extends PixelStage
 
 const HIGH := 200.0                # altezza in pixel d'arte
 const FEET := 30.0
+const WAIST := 74.0                # un Colosso non ci sta: si vede dalla vita in su, piegato sulla città
 
 var kind := ""                     # il mostro (combat.boss.lottatori in art.json)
 var veiled := false                # solo la sagoma
@@ -50,13 +51,17 @@ func _process(delta: float) -> void:
 
 ## Dove poggia i piedi: più in basso se la figura è bassa, se no la testa resta fuori.
 func _feet() -> Vector2:
-	return Vector2(roundf(view.size.x * 0.52), view.size.y - (FEET if view.size.y >= 190 else 12.0))
+	return Vector2(roundf(view.size.x * 0.52), view.size.y - (FEET if view.size.y >= 190 else 12.0) + (WAIST if _giant() else 0.0))
+
+
+func _giant() -> bool:
+	return BossStage.info(kind).get("anims", {}).has("idle_1")
 
 
 func _draw_beast() -> void:
 	var info := BossStage.info(kind)
 	var tex := PixelArt.texture(info.get("image", ""))
-	var idle: Dictionary = info.get("anims", {}).get("idle", {})
+	var idle: Dictionary = info.get("anims", {}).get("idle_1" if _giant() else "idle", {})
 	if tex == null or idle.is_empty():
 		return
 	var cell := PixelArt.vec(info["size"])
@@ -71,7 +76,7 @@ func _draw_beast() -> void:
 
 
 func _draw_front() -> void:
-	var wide := float(BossStage.measure(kind, "ombra", 52))
+	var wide := 0.0 if _giant() else float(BossStage.measure(kind, "ombra", 52))
 	if land.water().a > 0.0 and wide > 0.0:
 		land.draw_ripples(_front, _feet(), wide)
 		land.draw_foam(_front, _feet(), wide * 0.8)

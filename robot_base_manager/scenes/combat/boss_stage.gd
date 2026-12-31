@@ -9,6 +9,7 @@ const PIXEL_HEIGHT := 200.0
 const FEET := 34.0
 const FEET_BEYOND := 24.0
 const SEPARATION := 0.225          # distanza dal centro, in frazioni della larghezza
+const GIANT_STEP := 10.0           # un Colosso è un passo più vicino a chi guarda: mani e ginocchia arrivano al bordo
 const BACK_SIZE := Landscape.SIZE
 ## Lo scambio: prima colpisce il Robot, poi il Boss (secondi di stage_time)
 const HALF := BossDuel.AFTER_SECONDS / 2.0
@@ -21,7 +22,11 @@ const ENDING_SECONDS := 3.4
 const CHARGES := { "maglio_perforante": "maglio_carica", "aggancio_magnetico": "scudo",
 	"attacco_combinato": "raggio_carica", "arma_a_chiamata": "finale", "scudo_energetico": "scudo",
 	"manovra_evasiva": "evasione", "salto_temporale": "evasione", "colpo_finale": "finale",
-	"salva_missili": "raggio_carica", "lama_stellare": "maglio_carica", "raffredda": "scudo" }
+	"salva_missili": "raggio_carica", "lama_stellare": "maglio_carica", "raffredda": "scudo",
+	"arpione": "maglio_carica", "lanciafiamme": "raggio_carica", "trivella": "maglio_carica", "raggio_gelante": "raggio_carica" }
+## Quando una posizione (in piedi, a terra, piegato) non ha un'animazione sua, la più vicina
+const TWINS := { "raffica": "carica", "raffica_carica": "carica_carica", "accumulo": "carica_carica", "guardia": "idle",
+	"pestone": "carica", "pestone_carica": "carica_carica", "sconfitto": "colpito" }
 ## Quanto dura il gesto con cui il Robot si difende
 const ACT_SECONDS := 0.45
 
@@ -44,6 +49,9 @@ var _last_exchange := -1
 var _greeted := false
 var _effects := []
 var assault := AssaultScene.new(self)      # l'assalto finale: trasformazione, macchina, corazza
+var kin := FamilyScene.new(self)           # Volanti, Covata e Colossi
+var _aimed := Vector2.ZERO                 # dove è diretto il colpo del Robot
+var forged := ForgedArms.new(self)         # le armi dell'Armeria
 var land := Landscape.new(self)            # il paesaggio della regione in cui si combatte
 var _landed := false
 
@@ -81,6 +89,7 @@ func _process(delta: float) -> void:
 		_events.clear()
 		_cue_stage()
 	_calm_down(delta)
+	kin.watch()
 	_direct()
 	var offset := _shake_offset()
 	_back.position = (offset * 0.4).round()
@@ -200,27 +209,41 @@ static func measure(kind: String, key: String, fallback: Variant) -> Variant:
 	return info(kind).get("misure", {}).get(key, fallback)
 
 
+## Le misure del Boss com'è messo adesso: un Volante a terra e un Colosso piegato ne hanno altre.
+func of_boss(key: String, fallback: Variant) -> Variant:
+	var own: Dictionary = info(boss_kind()).get("misure" + kin.stance, {})
+	return own[key] if own.has(key) else measure(boss_kind(), key, fallback)
+
+
 ## Il punto del Boss dove arrivano i colpi.
 func boss_target() -> Vector2:
-	return boss_spot() + PixelArt.vec(measure(boss_kind(), "bersaglio", null), Vector2(-14, -78))
+	return boss_spot() + PixelArt.vec(of_boss("bersaglio", null), Vector2(-14, -78))
 
 
 ## Il centro del corpo del Boss.
 func boss_center() -> Vector2:
-	return boss_spot() + PixelArt.vec(measure(boss_kind(), "centro", null), Vector2(0, -70))
+	return boss_spot() + PixelArt.vec(of_boss("centro", null), Vector2(0, -70))
 
 
-## Dove sta una parte del mostro (DuelData.PARTS), per colpirla e per segnarla.
+## Dove sta una parte del mostro (DuelData.parts_of), per colpirla e per segnarla.
 func part_spot(id: String) -> Vector2:
 	var kind := boss_kind()
+	if id == DuelData.LITTLE_ONES:
+		return kin.pups_center()
+	if id == "nido":
+		return kin.nest_spot() + Vector2(0, -26)
 	if DuelData.SPOTS.has(kind):
 		return boss_spot() + DuelData.SPOTS[kind][id]
-	var middle := PixelArt.vec(measure(kind, "centro", null), Vector2(0, -70))
-	match id:
+	# I mostri più nuovi dicono da soli dove hanno le parti (art.json, "parti")
+	var own: Dictionary = info(kind).get("parti", {}).get(kin.stance, {})
+	if own.has(id):
+		return boss_spot() + PixelArt.vec(own[id])
+	var middle := PixelArt.vec(of_boss("centro", null), Vector2(0, -70))
+	match DuelData.like(id, duel.ways.family):
 		"testa":
 			return boss_spot() + point(kind, "idle", "bocca", Vector2(-4, -boss_height() * 0.84)) + Vector2(6, -6)
 		"braccia":
-			var hit := PixelArt.vec(measure(kind, "bersaglio", null), Vector2(-24, -70))
+			var hit := PixelArt.vec(of_boss("bersaglio", null), Vector2(-24, -70))
 			return boss_spot() + Vector2(hit.x - 20.0, middle.y * 0.78)
 		"gambe":
 			return boss_spot() + Vector2(middle.x + 14.0, DuelData.LOW_PART.get(kind, -15.0))
@@ -228,7 +251,7 @@ func part_spot(id: String) -> Vector2:
 
 
 func boss_height() -> float:
-	return float(measure(boss_kind(), "alto", 140))
+	return float(of_boss("alto", 140))
 
 
 ## La livrea: il primo incontro ha i colori del disegno, gli altri li sostituiscono.
@@ -254,11 +277,16 @@ func robot_spot() -> Vector2:
 
 
 func boss_spot() -> Vector2:
-	return Vector2(roundf(view.size.x * 0.5 + _distance()), ground())
+	return Vector2(roundf(view.size.x * 0.5 + _distance()), ground() + (GIANT_STEP if _giant() else 0.0))
 
 
+## Un Colosso occupa mezza scena: su uno schermo largo i due restano più vicini.
 func _distance() -> float:
-	return clampf(view.size.x * SEPARATION, 110.0, 220.0)
+	return clampf(view.size.x * SEPARATION, 110.0, 132.0 if _giant() else 220.0)
+
+
+func _giant() -> bool:
+	return duel != null and duel.ways.family == "colossi"
 
 
 ## Un punto notevole (bocca, petto, pugno) di un'animazione, dai piedi del lottatore.
@@ -281,6 +309,17 @@ func _frame(kind: String, anim: String, t: float, hold := -1) -> int:
 	if i > last + 4 and last > 0 and anim not in ["maglio", "sconfitto", "ko"]:
 		return int(a["start"]) + last - (int(_clock * 2.2) % 2)
 	return int(a["start"]) + clampi(i, 0, last)
+
+
+## Il nome dell'animazione per com'è messo il mostro: «carica» di un Colosso piegato è «carica_1».
+func styled(kind: String, anim: String, stance: String) -> String:
+	var anims: Dictionary = info(kind).get("anims", {})
+	for name: String in [anim, TWINS.get(anim, "idle"), "idle"]:
+		if stance != "" and anims.has(name + stance):
+			return name + stance
+		if stance == "" and anims.has(name) or name in ["si_piega", "crolla", "sconfitto"] and anims.has(name):
+			return name
+	return anim
 
 
 ## Da quanto dura l'animazione di chi: riparte quando cambia.
@@ -310,7 +349,7 @@ var _boss := {}
 func _direct() -> void:
 	var kind := boss_kind()
 	_robot = { "anim": "idle", "t": -1.0, "at": robot_spot(), "tint": Color.WHITE, "hold": -1, "ghost": false, "squash": 1.0 }
-	_boss = { "kind": kind, "anim": "idle", "t": -1.0, "at": boss_spot(), "tint": Color.WHITE, "alpha": 1.0 }
+	_boss = { "kind": kind, "anim": "idle", "t": -1.0, "at": boss_spot(), "tint": Color.WHITE, "alpha": 1.0, "stance": kin.stance }
 	_effects = []
 	texts = []
 	var dark := 0.0
@@ -349,6 +388,7 @@ func _direct() -> void:
 			if duel.command == "colpo_finale" and duel.stage_time < HALF:
 				dark = 0.6
 	assault.direct_status()
+	kin.direct()
 	_dark = move_toward(_dark, dark, 0.06)
 
 
@@ -427,7 +467,9 @@ func _direct_robot_blow(t: float) -> void:
 	var command: String = duel.last_result.get("command", duel.command)
 	if duel.command == "colpo_annullato":
 		command = duel.command
-	var chest := boss_target() if duel.auto or not duel.needs_target() else part_spot(duel.target)
+	if t < 0.25:      # poi il colpo resta diretto lì, anche se il mostro cade o si piega
+		_aimed = boss_target() if duel.auto or not duel.needs_target() else part_spot(duel.target)
+	var chest := _aimed
 	var hit := -1.0        # quando arriva il colpo
 	if not duel.auto and duel.covered != "" and duel.covered == duel.target and t < 0.9:
 		_effects.append(["barriera", part_spot(duel.covered) + Vector2(-16, 4), true, 0.8])
@@ -488,6 +530,8 @@ func _direct_robot_blow(t: float) -> void:
 					Audio.play("lama", 0.0, 1.1)
 				if t > 0.34 and t < 0.86:
 					_effects.append(["fendente", chest, (t - 0.34) / 0.52])
+			"arpione", "lanciafiamme", "trivella", "raggio_gelante":
+				hit = forged.direct(command, t, chest)
 			"raffredda", "ripara", "colpo_annullato":
 				_robot["anim"] = "scudo"
 				_robot["t"] = t
@@ -511,6 +555,13 @@ func _direct_robot_blow(t: float) -> void:
 				_robot["t"] = t
 				_robot["ghost"] = true
 				_robot["at"] += Vector2(-26.0 * sin(clampf(t / 0.6, 0.0, 1.0) * PI * 0.5), 0)
+	if hit >= 0.0 and dealt == 0 and t >= hit and duel.culling():      # il colpo era per i piccoli
+		if _once("robot_colpisce"):
+			_shake = maxf(_shake, 5.0)
+			Audio.play("esplosione")
+			_burst(chest, 16, Vector2(60, -80), Color("#ffd86a"))
+		if t - hit < 0.42:
+			_effects.append(["impatto", chest, (t - hit) / 0.42])
 	if hit >= 0.0 and dealt > 0 and t >= hit:
 		_land_hit("robot_colpisce", chest, t - hit, dealt, true, command)
 		if t < HALF - 0.12:
@@ -637,6 +688,16 @@ func _show_blow(b: Dictionary, k: float, after: float, i: int) -> void:
 	var robot := robot_spot()
 	var mouth: Vector2 = boss_spot() + point(_boss["kind"], "raffica", "bocca", point(_boss["kind"], "raffica", "petto", Vector2(-40, -100)))
 	var travel := clampf((k - 0.4) / 0.6, 0.0, 1.0)
+	if duel.attack.get("dive", false):      # il Volante si butta giù addosso al Robot
+		_boss["anim"] = "carica_carica" if k < 0.42 else "carica"
+		_boss["t"] = -1.0 if k < 0.42 else (k - 0.42) * 0.5
+		if k >= 0.42 and _once("colpo%d" % i):
+			Audio.play("schivata", 2.0, 0.6)
+		_boss["at"] += kin.dive(k, after)
+		return
+	if duel.ways.family == "colossi":
+		_show_giant_blow(b, k, after, travel, i)
+		return
 	match b["kind"]:
 		"D":      # un colpo dritto al petto: si para
 			_boss["anim"] = "raffica_carica" if k < 0.4 else "raffica"
@@ -675,6 +736,36 @@ func _show_blow(b: Dictionary, k: float, after: float, i: int) -> void:
 			_boss["at"] += Vector2(roundf(-reach * rush * rush * (1.0 - clampf(after / 0.3, 0.0, 1.0))), 0)
 			if k < 0.55:
 				_boss["at"] += Vector2(roundf(10.0 * k), 0)
+
+
+## Il colpo di un Colosso: alza il braccio (o la zampa) piano, e poi viene giù tutto insieme.
+func _show_giant_blow(b: Dictionary, k: float, after: float, travel: float, i: int) -> void:
+	var stomp: bool = b["kind"] == "B" and kin.stance == ""
+	_boss["anim"] = ("pestone" if stomp else "carica") if k >= 0.72 else ("pestone_carica" if stomp else "carica_carica")
+	_boss["t"] = -1.0 if k < 0.72 else (k - 0.72) * 0.9 + maxf(after, 0.0)
+	var reach := maxf(boss_spot().x - robot_spot().x - float(of_boss("slancio", 150)) - 26.0, 0.0)
+	var go := clampf((k - 0.6) / 0.4, 0.0, 1.0) * (1.0 - clampf((after - 0.12) / 0.3, 0.0, 1.0))
+	_boss["at"] += Vector2(roundf(-reach * go * go), 0)
+	if k >= 0.86 and _once("colpo%d" % i):
+		Audio.play("demolisci", 0.0, 0.75)
+		_shake = maxf(_shake, 9.0)
+		for x in [-30, 0, 30]:
+			_burst(robot_spot() + Vector2(52 + x, -4), 6, Vector2(0, -90), Color("#c8b494"))
+	match b["kind"]:
+		"A":
+			if k >= 0.6 and after < 0.22:
+				_effects.append(["falce", Vector2(lerpf(boss_spot().x - 70.0, robot_spot().x + 6.0, clampf((k - 0.6) / 0.4, 0.0, 1.0)) - maxf(after, 0.0) * 700.0, robot_spot().y - 112.0)])
+		"B":
+			if k >= 0.6 and after < 0.22:
+				_effects.append(["onda_terra", Vector2(lerpf(boss_spot().x - 70.0, robot_spot().x + 8.0, clampf((k - 0.6) / 0.4, 0.0, 1.0)) - maxf(after, 0.0) * 500.0, ground())])
+		"C":      # massi che piovono: bisogna spostarsi
+			for n in 4:
+				var f := clampf((k - 0.45 - n * 0.05) / 0.5, 0.0, 1.0)
+				if f > 0.0 and after < 0.1:
+					_effects.append(["masso", Vector2(robot_spot().x + [-26, 14, -4, 34][n], lerpf(-30.0, ground() - 8.0, f * f)), n])
+		"D":
+			if k < 0.6:
+				_effects.append(["alone", boss_spot() + Vector2(-60, -96), 20.0 + 50.0 * k, Color(1.0, 0.6, 0.2, 0.7)])
 
 
 ## Il Robot è caduto: crolla e fuma.
@@ -896,12 +987,13 @@ func _draw_glow() -> void:
 func _draw_shadows() -> void:
 	if duel == null or _boss.is_empty():
 		return
-	var wide := float(measure(_boss["kind"], "ombra", 52))
-	_shadow(_boss["at"], wide * 0.9 + 8.0 if wide > 0.0 else 34.0)     # chi vola ha un'ombra piccola
+	kin.draw_shadows()
+	var wide := float(of_boss("ombra", 52))
+	_shadow(Vector2(_boss["at"].x, ground()), wide * 0.9 + 8.0 if wide > 0.0 else 34.0)     # chi vola ha un'ombra piccola
 	_shadow(Vector2(_robot["at"].x, ground()), 40.0)       # anche mentre salta
 	if land.water().a > 0.0:
 		if wide > 0.0:
-			land.draw_ripples(_ground, _boss["at"], wide)
+			land.draw_ripples(_ground, Vector2(_boss["at"].x, ground()), wide)
 		land.draw_ripples(_ground, Vector2(_robot["at"].x, ground()), 40.0)
 
 
@@ -914,7 +1006,8 @@ func _draw_beast() -> void:
 	if _boss["t"] >= 0.0:
 		_seen.erase("boss")
 	if tint.a > 0.0:
-		_paint(_beast, _boss["kind"], _frame(_boss["kind"], _boss["anim"], bt), _boss["at"], tint)
+		_paint(_beast, _boss["kind"], _frame(_boss["kind"], styled(_boss["kind"], _boss["anim"], _boss["stance"]), bt), _boss["at"], tint)
+	kin.draw_beasts(_beast)
 
 
 func _draw_robot() -> void:
@@ -947,11 +1040,17 @@ func _strip(node: Node2D, key: String, frame: int, center: Vector2, tint := Colo
 	_draw_strip(node, CombatArt.info("boss", "effetti").get(key, {}), frame, center, tint, flip)
 
 
+func _strip_scaled(node: Node2D, key: String, frame: int, center: Vector2, scaled: float) -> void:
+	_strip_scaled_info(node, CombatArt.info("boss", "effetti").get(key, {}), frame, center, scaled)
+
+
 func _draw_front() -> void:
 	if duel == null:
 		return
 	_draw_water_line()
 	for e in _effects:
+		if forged.draw(_front, e):
+			continue
 		match e[0]:
 			"raggio":
 				_draw_beam(e[1], e[2], e[3], e[4])
@@ -980,6 +1079,8 @@ func _draw_front() -> void:
 					_front.draw_arc(e[1] + Vector2(n * 9.0, 0), 15.0 - n * 2.0, PI * 0.62, PI * 1.38, 12, Color(Color("#dff6ff") if n == 0 else Color("#6ec8ff"), 1.0 - n * 0.24), 5.0 - n)
 			"onda_terra":
 				_draw_ground_wave(e[1])
+			"masso":
+				_draw_boulder(e[1], e[2])
 			"barriera":
 				_strip(_front, "barriera", int(_clock * 9.0) % 6, e[1], Color(1, 1, 1, e[3]), e[2])
 	assault.draw_front(_front)
@@ -992,9 +1093,9 @@ func _draw_front() -> void:
 func _draw_water_line() -> void:
 	if land.water().a <= 0.0 or _boss.is_empty():
 		return
-	var wide := float(measure(_boss["kind"], "ombra", 52))
+	var wide := float(of_boss("ombra", 52))
 	if wide > 0.0 and _boss["alpha"] > 0.3:
-		land.draw_foam(_front, _boss["at"], wide * 0.8)
+		land.draw_foam(_front, Vector2(_boss["at"].x, ground()), wide * 0.8)
 	if _robot["at"].y > ground() - 5.0:
 		land.draw_foam(_front, _robot["at"], 32.0)
 
@@ -1014,7 +1115,7 @@ func _draw_beam(key: String, from: Vector2, to: Vector2, t: float) -> void:
 		_front.draw_texture_rect_region(tex, Rect2(x, -cell.y / 2.0, w, cell.y), Rect2(frame * cell.x, 0, w, cell.y))
 		x += cell.x
 	_front.draw_set_transform(Vector2.ZERO)
-	_front.draw_circle(from.round(), cell.y * 0.42, Color("#ffe07a"))
+	_front.draw_circle(from.round(), cell.y * 0.42, Color("#ffe07a") if key != "raggio_gelo" else Color("#94dcff"))
 	_front.draw_circle(from.round(), cell.y * 0.30, Color("#ffffff"))
 
 
@@ -1052,6 +1153,20 @@ func _draw_ground_wave(at: Vector2) -> void:
 	_front.draw_colored_polygon(PackedVector2Array([at + Vector2(-5, 4), at + Vector2(-2, -20), at + Vector2(5, 4)]), Color("#fff2c0"))
 
 
+## Un masso che cade, con la sua ombra che si stringe a terra.
+func _draw_boulder(at: Vector2, i: int) -> void:
+	var r := 13.0 + (i % 3) * 3.0
+	var turn := _clock * 4.0 + i
+	var points := PackedVector2Array()
+	for n in 8:
+		points.append((at + Vector2.from_angle(turn + n * TAU / 8.0) * r * (0.82 + 0.26 * absf(sin(n * 2.3 + i)))).round())
+	_front.draw_rect(Rect2(at.x - r * 0.8, ground() - 1, r * 1.6, 3), Color(0.05, 0.04, 0.1, 0.5))
+	_front.draw_colored_polygon(points, Color("#5c5860"))
+	points.append(points[0])
+	_front.draw_polyline(points, Color("#17131c"), 2.0)
+	_front.draw_rect(Rect2((at + Vector2(-r * 0.45, -r * 0.5)).round(), Vector2(r * 0.6, r * 0.3).round()), Color("#a09aa0"))
+
+
 ## L'Arma a Chiamata: la spada gigante cade dal cielo e si pianta nel mostro.
 func _draw_sword(to: Vector2, k: float, fade: float) -> void:
 	var tip := to + Vector2(0, lerpf(-230.0, 26.0, k * k))
@@ -1066,10 +1181,11 @@ func _draw_light() -> void:
 	if duel == null:
 		return
 	for e in _effects:
+		forged.draw_light(_light, e)
 		match e[0]:
 			"alone":
 				_radial_at(_light, e[1], e[2], e[3])
-			"raggio":
+			"raggio" when e[1] != "raggio_gelo":
 				var wide := 90.0 if e[1] == "raggio_finale" else 46.0
 				_radial_at(_light, e[2], wide, Color(1.0, 0.6, 0.25, 0.7))
 				_radial_at(_light, e[3], wide * 1.5, Color(1.0, 0.45, 0.2, 0.6))

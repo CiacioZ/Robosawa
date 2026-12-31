@@ -169,6 +169,16 @@ func _play(what: String, at: Vector2, data: Variant) -> void:
 			Audio.play("laser_nemico", -9.0)
 		"centro":
 			_burst(at, 2, Vector2(0, 40), Color("#d8fbff") if not data else Color("#8a97a8"))
+		"esplode" when data == "colossi":      # una nave enorme non sparisce in un colpo solo
+			_flash = maxf(_flash, 0.3)
+			_shake = maxf(_shake, 9.0)
+			for k in 7:
+				_booms.append([at + Vector2(randf_range(-52, 52), randf_range(-20, 18)), _now + k * 0.08, "grande" if k % 2 == 0 else "piccola"])
+			_burst(at, 34, Vector2.ZERO, Color("#ffd86a"))
+			Audio.play("esplosione_grande", 0.0, 0.9)
+		"schiude":
+			_burst(at, 14, Vector2(0, 20), plasma.lightened(0.4))
+			Audio.play("morsi", -7.0, 1.35)
 		"esplode":
 			_booms.append([at, _now, "piccola"])
 			_shake = maxf(_shake, 1.5)
@@ -325,7 +335,29 @@ func _draw_aliens() -> void:
 		var tint := Color(6, 6, 6) if flash else Color.WHITE
 		if a["ghost"]:
 			tint = Color(0.8, 0.8, 1.4, 0.22 + 0.08 * sin(_clock * 14.0))
+		elif a["kind"] == "colossi":
+			_draw_giant(a, tint)
+			continue
+		elif a["kind"] == "uovo" and not flash:      # sta per aprirsi: lampeggia sempre più in fretta
+			var ripe: float = (game.time - a["since"]) / SortieGame.HATCH_SECONDS
+			if ripe > 0.45 and int(_clock * lerpf(6.0, 18.0, ripe)) % 2 == 0:
+				tint = Color(1.9, 1.9, 1.9)
 		_cell(_aliens, "aliene", int(_clock * 9.0 + a["id"] * 3) % 8, maxi(rows.find(a["kind"]), 0), a["pos"], tint)
+
+
+## Un Colosso: lo scafo e sopra i suoi quattro cannoni; quelli distrutti restano buchi che fumano.
+func _draw_giant(a: Dictionary, tint: Color) -> void:
+	_cell(_aliens, "colosso", int(_clock * 5.0 + a["id"]) % 8, 0, a["pos"], tint)
+	for g in a["guns"]:
+		var at: Vector2 = a["pos"] + g["at"]
+		if g["hp"] > 0.0:
+			_cell(_aliens, "cannoni", int(_clock * 6.0 + g["at"].x) % 4, 0, at, Color(6, 6, 6) if game.time - g["flash"] < FLASH_SECONDS else tint)
+			continue
+		_cell(_aliens, "cannoni", 4, 0, at, tint)
+		for k in 4:
+			var f := fposmod(_clock * 0.9 + k * 0.25, 1.0)
+			var r := 1.0 + f * 3.0
+			_aliens.draw_rect(Rect2((at + Vector2(sin(k * 2.0 + _clock) * 3.0, -2.0 - f * 20.0) - Vector2.ONE * r).round(), Vector2.ONE * roundf(r * 2.0)), Color(0.16, 0.14, 0.2, 0.6 * (1.0 - f)))
 
 
 func _draw_fleet() -> void:
@@ -449,8 +481,12 @@ func _draw_bars() -> void:
 		if left > 0.0 and left < 1.0 and not is_over():
 			_bar((ally_at(k) + Vector2(-9, 13)).round(), 18, left)
 	for a in game.aliens:
+		for g in game.guns_of(a):
+			if g["hp"] < SortieGame.GUN_HP * game.forces.get("toughness", 1.0):
+				_bar((a["pos"] + g["at"] + Vector2(-8, -13)).round(), 16, clampf(g["hp"] / (SortieGame.GUN_HP * game.forces.get("toughness", 1.0)), 0.0, 1.0))
 		if a["hp"] < a["max_hp"] and not a["ghost"]:
-			_bar((a["pos"] + Vector2(-11, -21)).round(), 22, clampf(a["hp"] / a["max_hp"], 0.0, 1.0))
+			_bar((a["pos"] + Vector2(-11, -21)).round() if a["kind"] != "colossi" else (a["pos"] + Vector2(-26, -36)).round(),
+				22 if a["kind"] != "colossi" else 52, clampf(a["hp"] / a["max_hp"], 0.0, 1.0))
 
 
 func _bar(at: Vector2, width: int, left: float) -> void:
@@ -585,7 +621,10 @@ func _draw_light() -> void:
 	for a in game.aliens:      # chi sta per sparare raccoglie energia: è il momento di spostarsi
 		if a["charge"] >= 0.0:
 			var k := clampf((game.time - a["charge"]) / SortieGame.CHARGE_TIME, 0.0, 1.0)
-			_radial_at(_light, a["pos"] + Vector2(0, 12), 8.0 + 18.0 * k, Color(plasma, k))
+			for gun in game.guns_of(a):
+				_radial_at(_light, a["pos"] + gun["at"] + Vector2(0, 12), 7.0 + 15.0 * k, Color(plasma, k))
+			if game.guns_of(a).is_empty():
+				_radial_at(_light, a["pos"] + Vector2(0, 12), 8.0 + 18.0 * k, Color(plasma, k))
 	if not game.mother.is_empty():
 		for p in game.mother["parts"]:
 			if p["charge"] >= 0.0 and p["hp"] > 0.0:

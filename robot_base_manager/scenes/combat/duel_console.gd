@@ -11,7 +11,8 @@ signal load_called(id: String)
 signal machine_ordered
 
 const ICONS := { "salva_missili": "sbarramento", "lama_stellare": "affondo", "raffredda": "difesa_totale" }
-const TEST_HINTS := { "ritmo": "a tempo", "mira": "mira mobile", "sequenza": "frecce in ordine", "carica": "carica e lascia" }
+const TEST_HINTS := { "ritmo": "a tempo", "mira": "mira mobile", "sequenza": "frecce in ordine", "carica": "carica e lascia",
+	"cattura": "spara e tira", "pressione": "fiamma a tratti", "equilibrio": "tienila dritta", "quadrante": "tre spicchi" }
 
 var duel: BossDuel
 var attack_icon := TextureRect.new()
@@ -40,9 +41,9 @@ var _tight := false                # poco posto (finestra piccola o interfaccia 
 ## Sotto questa larghezza i nomi delle mosse si accorciano
 const TIGHT_WIDTH := 1180.0
 const SHORT_NAMES := { "maglio_perforante": "Maglio", "attacco_combinato": "Raggio", "salva_missili": "Missili",
-	"lama_stellare": "Lama", "arma_a_chiamata": "Chiamata", "aggancio_magnetico": "Aggancio", "salto_temporale": "Salto",
+	"lama_stellare": "Lama", "arpione": "Arpione", "lanciafiamme": "Fiamme", "trivella": "Trivella", "raggio_gelante": "Gelante", "arma_a_chiamata": "Chiamata", "aggancio_magnetico": "Aggancio", "salto_temporale": "Salto",
 	"colpo_finale": "Finale", "raffredda": "Difesa", "ripara": "Ripara" }
-const SHORT_NOTES := { "★ punto debole": "★ debole", "se l'aspetta: −30%": "−30%: ripetuta", "raffredda e ripara": "raffredda",
+const SHORT_NOTES := { "★ punto debole": "★ debole", "★ fatta per lui": "★ adatta", "In volo": "è in volo", "se l'aspetta: −30%": "−30%: ripetuta", "raffredda e ripara": "raffredda",
 	"Boss sotto il 30%": "sotto il 30%" }
 
 
@@ -171,6 +172,10 @@ func _refresh_attack() -> void:
 		var seen := duel.attack_known()
 		key = duel.attack["pattern"] if seen else "?" .repeat(DuelData.parse(duel.attack["pattern"]).size())
 		attack_hint.text = "Il suo colpo più forte!" if duel.attack["big"] else ("Lo conosci già: ecco i suoi colpi." if seen else "Mai visto prima: guarda come si muove.")
+	if duel.ways.status(duel.parts) != "":      # Volanti, Covata, Colossi: prima di tutto com'è messo
+		attack_hint.text = duel.ways.status(duel.parts) + ("" if duel.intent != "accumulo" or hidden else "\n" + attack_hint.text)
+	if not duel.ways.effects().is_empty():
+		attack_hint.text += "\n%s." % ", ".join(duel.ways.effects())
 	if duel.covered != "" and not hidden:
 		attack_hint.text += "\nSi protegge: %s." % duel.part_name(duel.covered).to_lower()
 	if duel.exchange > BossDuel.LONG_FIGHT:
@@ -246,11 +251,16 @@ func _refresh_weapons() -> void:
 				"resiste":
 					note = "gli fa poco"
 					tint = UiPalette.DANGER
-				"":
-					note = "mai provata" if cmd in DuelData.BASE_WEAPONS else "una volta sola"
+				"" when cmd == "arma_a_chiamata":
+					note = "una volta sola"
+				"" when duel.suits(cmd):
+					note = "★ fatta per lui"
+					tint = UiPalette.GOOD
+				"" when cmd in DuelData.BASE_WEAPONS:
+					note = "mai provata"
 				_:
 					note = TEST_HINTS[DuelData.WEAPONS[cmd]["test"]]
-			if cmd == duel.last_weapon and cmd in DuelData.BASE_WEAPONS:
+			if cmd == duel.last_weapon and cmd != "arma_a_chiamata":
 				note = "se l'aspetta: −30%"
 				tint = UiPalette.WARNING
 		else:
@@ -308,14 +318,21 @@ func _move_button(cmd: String) -> Button:
 # --- Le parti ---
 
 func _refresh_parts() -> void:
-	if _part_buttons.is_empty():
-		for id in DuelData.PARTS:
+	var ids := duel.parts.keys() + ([DuelData.LITTLE_ONES] if duel.ways.family == "covata" else [])
+	if _part_buttons.keys() != ids:
+		UiBits.clear(parts)
+		_part_buttons.clear()
+		parts.add_theme_constant_override("separation", 3 if _tight or ids.size() > 4 else 5)
+		for id in ids:
 			var btn := Button.new()
 			btn.toggle_mode = true
 			btn.set_meta("muto", true)
 			btn.focus_mode = Control.FOCUS_NONE
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.custom_minimum_size = Vector2(0, 24 if _tight else 28)
+			if ids.size() > 4:
+				btn.theme_type_variation = CombatLook.SLIM_BUTTON
+				btn.custom_minimum_size.y = 20 if _tight else 25
 			btn.add_theme_font_size_override("font_size", 14)
 			btn.pressed.connect(func(): target_chosen.emit(id))
 			parts.add_child(btn)
@@ -334,12 +351,17 @@ func _refresh_parts() -> void:
 	var aiming := duel.needs_target()
 	for id in _part_buttons:
 		var btn: Button = _part_buttons[id]
-		var p: Dictionary = duel.parts[id]
+		var little: bool = id == DuelData.LITTLE_ONES
+		var p: Dictionary = duel.parts.get(id, { "hp": duel.ways.brood, "max_hp": DuelData.BROOD_MAX })
 		var dead: bool = id not in duel.targets()
-		var worth: float = DuelData.WEAPONS[duel.command]["parts"][id] if aiming else 1.0
-		var mark := "" if dead or not aiming else ("  ⬆" if worth >= 1.25 else ("  −" if worth <= 0.8 else ""))
-		btn.text = duel.part_name(id) + (" — distrutta" if dead else (" — protetta" if id == duel.covered and not duel.intent_hidden() else mark))
-		btn.tooltip_text = "Se si rompe: %s, e il mostro resta stordito per uno scambio (mai due volte di fila)." % DuelData.PART_DATA[id]["broken"]
+		if little:
+			btn.text = "Piccoli: %d" % duel.ways.brood if not dead else "Piccoli: nessuno"
+			btn.tooltip_text = "Finché ce n'è uno, al mostro arriva solo metà dei colpi. A fine scambio mordono, e i morsi non si parano."
+		else:
+			var worth: float = DuelData.WEAPONS[duel.command]["parts"][DuelData.like(id, duel.ways.family)] if aiming else 1.0
+			var mark := "" if dead or not aiming else ("  ⬆" if worth >= 1.25 else ("  −" if worth <= 0.8 else ""))
+			btn.text = duel.part_name(id) + (" — distrutta" if duel.is_broken(id) else (" — in alto" if dead else (" — protetta" if id == duel.covered and not duel.intent_hidden() else mark)))
+			btn.tooltip_text = "Se si rompe: %s, e il mostro resta stordito per uno scambio (mai due volte di fila)." % DuelData.parts_of(duel.ways.family)[id]["broken"]
 		btn.disabled = dead or not aiming
 		btn.set_pressed_no_signal(aiming and id == duel.target)
 		var bar: ProgressBar = btn.get_node("Bar")
@@ -443,7 +465,10 @@ func _refresh_forecast() -> void:
 			_face.add_child(UiBits.portrait(pilot, 44.0))
 	var who := "Il tuo ordine" if duel.ordered or pilot == null else "%s propone" % pilot.short_name()
 	var text := "%s: %s" % [who, DuelData.NAMES.get(duel.command, duel.command)]
-	if duel.needs_target():
+	if duel.culling():
+		var gone := duel.ways.culled(duel.command)
+		text += " sui piccoli. %s." % ("Li spazza via tutti" if gone >= duel.ways.brood else ("Ne toglie circa %d" % gone if gone > 1 else "Ne toglie uno"))
+	elif duel.needs_target():
 		text += " su %s. Danni: circa %d" % [duel.part_name(duel.target).to_lower(), duel.forecast()]
 		var left: int = duel.parts[duel.target]["hp"]
 		text += ", bastano a romperla." if duel.forecast() >= left and not duel.is_broken(duel.target) else "."

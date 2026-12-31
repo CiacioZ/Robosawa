@@ -19,8 +19,9 @@ const BUTTON_ROW := 64.0
 const OPTIONS_COLUMN := 440.0
 const GAME_SCENE := "res://scenes/base_view.tscn"
 const ACTS := ["I", "II", "III"]
-## Le partite di prova (tools/crea_prove.gd le prepara)
+## Le partite di prova (tools/crea_prove.gd le prepara). Coi mostri nuovi l'allarme suona dopo tanti cicli
 const TRIALS := "res://tools/prove"
+const TRIAL_WAIT := 12
 const BRIEFING_NAMES := {
 	CombatBriefings.SORTITA: "Sortita",
 	CombatBriefings.AGGANCIO: "Aggancio",
@@ -108,8 +109,8 @@ func show_options() -> void:
 	_show(options_panel)
 
 
-## Partite di prova (tools/prove): basi già fatte per provare l'Atto III senza rigiocare due ore. Solo
-## aprendo il gioco dall'editor: nelle versioni esportate la cartella non c'è.
+## Partite di prova (tools/prove): basi già fatte per provare i mostri nuovi e l'Atto III senza rigiocare
+## due ore. Solo aprendo il gioco dall'editor: nelle versioni esportate la cartella non c'è.
 func show_trials() -> void:
 	_show(trial_panel)
 
@@ -154,8 +155,8 @@ func _build_home() -> VBoxContainer:
 	load_button = _menu_button("LoadButton", "📂   Carica partita", show_load)
 	box.add_child(load_button)
 	if trials_enabled():
-		var trial := _menu_button("TrialButton", "☄   Prova l'Atto III", show_trials)
-		trial.tooltip_text = "Solo nell'editor: una base già fatta, all'inizio dell'Atto III o davanti al varco"
+		var trial := _menu_button("TrialButton", "☄   Partite di prova", show_trials)
+		trial.tooltip_text = "Solo nell'editor: basi già fatte, per provare i mostri nuovi o l'Atto III"
 		box.add_child(trial)
 	box.add_child(_menu_button("OptionsButton", "⚙   Opzioni", show_options))
 	box.add_child(_menu_button("QuitButton", "🚪   Esci", func(): get_tree().quit()))
@@ -199,11 +200,15 @@ func _build_trial_panel() -> VBoxContainer:
 	box.name = "TrialPanel"
 	box.custom_minimum_size = Vector2(800, 0)
 	box.add_theme_constant_override("separation", 10)
-	box.add_child(_panel_title("Prova l'Atto III"))
-	var note := Label.new()
-	note.text = "Basi già fatte, che si vedono solo aprendo il gioco dall'editor: appena vinto il duello col Robot nero, con la macchina da costruire, oppure davanti al varco, con la macchina carica e l'assalto da lanciare."
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(note)
+	box.add_child(_panel_title("Partite di prova"))
+	box.add_child(_trial_note("Mostri nuovi: una base dell'Atto II, con l'Armeria e le sue quattro armi già pronte. L'allarme suona dopo circa un minuto: intanto, nel pannello «🤖 Robot», scegli quali montare."))
+	if trials_enabled():
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		box.add_child(row)
+		for family: String in EnemyData.SPECIAL:
+			row.add_child(_trial_button(family, "%s/mostri.json" % TRIALS, EnemyData.FAMILIES[family]["name"], family))
+	box.add_child(_trial_note("Atto III: appena vinto il duello col Robot nero, con la macchina da costruire, oppure davanti al varco, con la macchina carica e l'assalto da lanciare."))
 	if trials_enabled():
 		var table := GridContainer.new()
 		table.columns = 3
@@ -216,31 +221,45 @@ func _build_trial_panel() -> VBoxContainer:
 			label.text = "%s — %s" % [GameData.ENERGY_NAMES[energy], StoryData.PROJECTS[energy]]
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			table.add_child(label)
-			table.add_child(_trial_button(thesis, "atto3", "Dall'inizio"))
-			table.add_child(_trial_button(thesis, "assalto", "Dall'assalto"))
+			for from: Array in [["atto3", "Dall'inizio"], ["assalto", "Dall'assalto"]]:
+				table.add_child(_trial_button("%s_%s" % [thesis, from[0]], "%s/%s_%s.json" % [TRIALS, from[0], thesis.to_lower()], from[1]))
 	box.add_child(_back_button())
 	return box
 
 
-func _trial_button(thesis: String, from: String, text: String) -> Button:
-	var path := "%s/%s_%s.json" % [TRIALS, from, thesis.to_lower()]
+func _trial_note(text: String) -> Label:
+	var note := Label.new()
+	note.text = text
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return note
+
+
+func _trial_button(node_name: String, path: String, text: String, family := "") -> Button:
 	var btn := Button.new()
-	btn.name = "%s_%s" % [thesis, from]
+	btn.name = node_name
 	btn.custom_minimum_size = Vector2(150, 44)
 	btn.text = text
 	btn.disabled = not FileAccess.file_exists(path)
-	btn.pressed.connect(start_trial.bind(path))
+	btn.pressed.connect(start_trial.bind(path, family))
 	return btn
 
 
-## Comincia una partita di prova: si salva in un posto suo, come una partita nuova.
-func start_trial(path: String) -> bool:
+## Comincia una partita di prova: si salva in un posto suo, come una partita nuova. family: il prossimo
+## mostro è di quella famiglia, come se non la si fosse mai vista.
+func start_trial(path: String, family := "") -> bool:
 	var save_manager := SaveManager.new()
 	var err := save_manager.load_game(path)
 	save_manager.free()
 	if err != OK:
 		return false
 	GameState.save_slot = SaveManager.new_slot_path()
+	if family != "":
+		for kinds: Dictionary in EnemyData.SPECIES.values():
+			GameState.bestiary.erase(kinds[family][0])
+		GameState.next_enemy = EnemyManager.of_family(family, EnemyManager.current_level())
+		GameState.attack_timer = TRIAL_WAIT
+		_go_to(GAME_SCENE)
+		return true
 	GameState.story["intro_pending"] = true
 	GameState.story.merge(NameMaker.rival(), true)
 	if FinalProject.is_ready():
@@ -439,7 +458,7 @@ func _build_options_panel() -> VBoxContainer:
 	var quick := CheckBox.new()
 	quick.name = "QuickFights"
 	quick.text = "Scontri comuni rapidi"
-	quick.tooltip_text = "Un ordine per la Sortita e uno per il Boss; l'Aggancio si gioca sempre. Nemesi, Black Robot, duello, Generale e assalto finale si giocano sempre per intero"
+	quick.tooltip_text = "Un ordine per la Sortita e uno per il Boss; l'Aggancio si gioca sempre. Nemesi, mostri di una famiglia mai vista, Black Robot, duello, Generale e assalto finale si giocano sempre per intero"
 	quick.button_pressed = UiSettings.quick_fights
 	quick.toggled.connect(func(on): UiSettings.set_quick_fights(on))
 	right.add_child(quick)

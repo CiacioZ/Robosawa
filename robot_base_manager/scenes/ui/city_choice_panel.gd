@@ -124,6 +124,10 @@ func _card(region: String) -> PanelContainer:
 		_line(box, "Da quelle parti di solito arrivano %s" % WorldManager.wildlife(region), UiPalette.MUTED)
 	if known:
 		_line(box, weak_text(beast), UiPalette.GOOD if EnemyManager.weak_spot(beast) != "" else UiPalette.MUTED)
+		var made := Armory.made_for(enemy.get("family", ""))
+		if made in Armory.owned():
+			_line(box, "★ Hai montato %s: è l'arma fatta per lui" % Armory.article(made) if made in Armory.mounted() \
+				else "L'arma fatta per lui, %s, non è montata" % Armory.article(made), UiPalette.GOOD if made in Armory.mounted() else UiPalette.WARNING)
 	var helped := StoryManager.ally_can_go()
 	_line(box, "Se la difendi: Panico −%d, %s%s" % [-WorldManager.VICTORY_PANIC, WorldData.bonus_text(region), "" if helped else " ×%d" % WorldManager.DILEMMA_BONUS], UiPalette.GOOD)
 	_line(box, _left_alone(region, helped), UiPalette.MUTED if helped else UiPalette.DANGER)

@@ -188,12 +188,12 @@ func test_the_weak_spot_is_known_after_trying_it_or_with_a_good_radar():
 func test_the_general_has_never_been_met():
 	for biome: int in EnemyData.SPECIES:
 		for family: String in EnemyData.SPECIES[biome]:
-			if EnemyData.SPECIES[biome][family][0] != "nebulon":
+			if EnemyData.SPECIES[biome][family][0] != "saturnox":
 				GameState.bestiary[EnemyData.SPECIES[biome][family][0]] = { "armi": [], "colpi": [] }
 	for i in 10:
 		FinalProject.find_general()
-		assert_eq(FinalProject.general_name(), "Nebulon", "The only one left")
-	GameState.bestiary["nebulon"] = { "armi": [], "colpi": [] }
+		assert_eq(FinalProject.general_name(), "Saturnox", "The only Colossus left")
+	GameState.bestiary["saturnox"] = { "armi": [], "colpi": [] }
 	FinalProject.find_general()
 	assert_ne(FinalProject.general_name(), "", "If they have all been seen, one of them comes back")
 	var ours: Array = EnemyData.SPECIES[GameState.base_type].values().map(func(s): return s[1])

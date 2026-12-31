@@ -31,6 +31,8 @@ var robot: RobotData
 
 # La navicella di supporto, vedi SupportShip: chi la guida, che cosa porta, i carichi pronti
 var support: Dictionary = SupportShip.blank()
+# Le armi montate sul Robot e quelle dell'Armeria, vedi Armory
+var arms: Dictionary = Armory.blank()
 # La macchina che chiude la guerra, vedi FinalProject: blocchi, nucleo, carica
 var project: Dictionary = FinalProject.blank()
 
@@ -162,6 +164,7 @@ func start_new_game(prof_name: String, energy: GameData.EnergyType, base: GameDa
 	advice_seen = []
 	bestiary = {}
 	support = SupportShip.blank()
+	arms = Armory.blank()
 	project = FinalProject.blank()
 
 	base_graph = BaseGraph.new()

@@ -1,8 +1,8 @@
 # fight_plan.gd - Quanto si gioca di uno scontro (2026-12-26)
 # I primi scontri aggiungono le fasi un po' alla volta: prima solo la Sortita, poi Aggancio e
 # Boss, poi il Colpo Finale. Da lì in poi si giocano per intero gli scontri che contano
-# (nemesi, Black Robot, duello, Generale, assalto finale); quelli comuni sono rapidi: un ordine per la
-# Sortita e uno per il Boss. Dalle Opzioni si possono giocare tutti per intero.
+# (nemesi, Black Robot, duello, Generale, assalto finale, una famiglia mai vista); quelli comuni sono
+# rapidi: un ordine per la Sortita e uno per il Boss. Dalle Opzioni si possono giocare tutti per intero.
 # L'Aggancio si gioca sempre, anche negli scontri rapidi: contro un Boss serve il Robot, e il
 # Robot nasce lì (richiesta dell'utente del 2026-12-28).
 class_name FightPlan
@@ -50,9 +50,11 @@ static func fights_fought() -> int:
 	return GameState.stats.get("victories", 0) + GameState.stats.get("defeats", 0)
 
 
-## Gli scontri che contano: nemesi della Tesi, gara col Black Robot, duello, Generale, assalto finale.
+## Gli scontri che contano: nemesi della Tesi, gara col Black Robot, duello, Generale, assalto finale, e
+## la prima volta con Volanti, Covata o Colossi.
 static func is_important() -> bool:
-	return GameState.next_enemy.get("nemesis", false) or StoryManager.fight() != StoryManager.Fight.NORMAL
+	return GameState.next_enemy.get("nemesis", false) or StoryManager.fight() != StoryManager.Fight.NORMAL \
+		or EnemyManager.is_new(GameState.next_enemy.get("family", ""))
 
 
 ## Il giocatore vuole giocare per intero uno scontro rapido.

@@ -190,7 +190,8 @@ func test_every_species_has_its_own_attacks():
 	for id in species:
 		assert_true(DuelData.ATTACKS.has(id), "%s has its attacks" % id)
 		var list := DuelData.attacks_of(id)
-		assert_eq(list.size(), 3, id)
+		var flies: bool = EnemyData.SPECIES.values().any(func(place): return place["volanti"][0] == id)
+		assert_eq(list.size(), 4 if flies else 3, "%s: whoever flies also fights on the ground" % id)
 		for a in list:
 			for blow in DuelData.parse(a[1]):
 				assert_true(DuelData.BLOWS.has(blow["kind"]), "%s: %s" % [id, a[1]])

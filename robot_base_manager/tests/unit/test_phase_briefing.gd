@@ -98,3 +98,60 @@ func test_no_instructions_without_a_screen():
 		return
 	UiSettings.briefings_in_headless = false
 	assert_false(UiSettings.briefing_enabled(CombatBriefings.SORTITA), "Tests and simulator are never stopped")
+
+
+# --- Una famiglia mai vista ---
+
+func _meet(family: String) -> CombatManager:
+	var bm := BaseManager.new()
+	add_child_autofree(bm)
+	GameState.resources = { "energia": 1000, "leghe": 1000, "fondi": 1000, "dati": 1000 }
+	bm.build_room(RoomData.RoomType.HANGAR, Vector2i.ZERO)
+	bm.build_room(RoomData.RoomType.ALLOGGI, Vector2i.ZERO)
+	var sm := StaffManager.new()
+	add_child_autofree(sm)
+	sm.assign_to_robot(sm.recruit("PILOTA"))
+	GameState.next_enemy = { "family": family, "name": EnemyData.FAMILIES[family]["name"], "nemesis": false, "ability": "", "level": 5 }
+	var cm := CombatManager.new()
+	add_child_autofree(cm)
+	assert_true(cm.start_combat())
+	return cm
+
+
+func test_a_new_family_is_explained_the_first_time():
+	for family in EnemyData.SPECIAL:
+		GameState.start_new_game("Test", GameData.EnergyType.NUCLEARE, GameData.BaseType.GEOFRONT, GameData.RobotArchetype.TITANO_SOLITARIO, false)
+		var cm := _meet(family)
+		assert_true(cm.encounter["fresh"], "%s: never met before" % family)
+		for page in CombatBriefings.ONCE:
+			var b := CombatBriefings.get_briefing(page, cm)
+			assert_string_contains(b["title"], "NOVITÀ")
+			assert_eq(b["keys"].size(), 3, "%s / %s" % [family, page])
+			assert_gte(b["tips"].size(), 1)
+		assert_string_contains(str(CombatBriefings.get_briefing(CombatBriefings.NEW_FAMILY, cm)["keys"] + CombatBriefings.get_briefing(CombatBriefings.NEW_FAMILY, cm)["tips"]),
+			DuelData.NAMES[Armory.made_for(family)], "It names the weapon made for them")
+		var again := _meet(family)
+		assert_false(again.encounter["fresh"], "%s: known by now" % family)
+
+
+func test_boss_page_reminds_of_the_family_rules():
+	var cm := _meet("covata")
+	var b := CombatBriefings.get_briefing(CombatBriefings.BOSS, cm)
+	assert_eq(b["about"][0], "Covata")
+	assert_string_contains(b["about"][1], "piccoli")
+	assert_string_contains(CombatBriefings.get_briefing(CombatBriefings.SORTITA, cm)["tips"][0], "uova")
+	assert_false(CombatBriefings.get_briefing(CombatBriefings.BOSS, _meet("veloci")).has("about"), "Ordinary monsters need no reminder")
+
+
+func test_first_time_pages_cannot_be_hidden():
+	var parent := Control.new()
+	add_child_autofree(parent)
+	var briefing := PhaseBriefing.create(parent)
+	var cm := _meet("volanti")
+	assert_true(briefing.show_phase(CombatBriefings.NEW_FAMILY, cm))
+	assert_eq(briefing._dont_show.modulate.a, 0.0)
+	briefing._dont_show.button_pressed = true
+	briefing.start()
+	assert_true(UiSettings.briefing_enabled(CombatBriefings.NEW_FAMILY))
+	briefing.show_phase(CombatBriefings.BOSS, cm)
+	assert_eq(briefing._dont_show.modulate.a, 1.0, "The usual pages still can")

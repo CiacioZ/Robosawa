@@ -59,6 +59,8 @@ var robot_away := false
 var last_repair := { "hp": 0, "leghe": 0.0 }
 ## Un carico della navicella di supporto è pronto (SupportShip.LOADS)
 signal load_ready(id: String)
+## L'Armeria ha finito un'arma (Armory.PLANS)
+signal weapon_ready(id: String)
 ## La macchina del Progetto Finale va avanti (FinalProject.on_cycle), "fatto" = un blocco è pronto in Officina
 signal project_moved(event: String)
 
@@ -177,6 +179,9 @@ func _produce_all_rooms() -> void:
 	_repair_robot()
 	_make_loads(loads)
 	_make_blocks(builders)
+	var forged := Armory.forge(roundi(forge_rate()))
+	if forged != "":
+		weapon_ready.emit(forged)
 	for room_id in order:
 		var room: RoomData = graph.nodes[room_id]
 		if room.type == RoomData.RoomType.GENERATORE or not _is_working(room, room_id, energy_network):
@@ -289,6 +294,14 @@ func mount_rate() -> float:
 	for s: StaffData in hands:
 		rate += FinalProject.MOUNT_RATE * (1.0 + (s.stats.get(FinalProject.MOUNT_SKILL, 0) / FinalProject.MOUNT_SKILL_DIVISOR if s != null else 0.0))
 	return _apply_work_modifiers(rate * StaffRules.shift_yield(site), site.id)
+
+
+## Quanto lavora in un'ora l'Armeria: come l'Officina, tutti sulla stessa arma.
+func forge_rate() -> float:
+	var room := Armory.room()
+	if room == null or not _is_operational(room, room.id, GameState.base_graph.get_energy_network()):
+		return 0.0
+	return workshop_crew([room.id]).reduce(func(sum, c): return sum + c["rate"], 0.0)
 
 
 ## Gli addetti delle Officine di turno adesso, dal più svelto: [{ room, staff, rate }].

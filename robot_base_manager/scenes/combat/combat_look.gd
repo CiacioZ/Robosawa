@@ -5,6 +5,7 @@ class_name CombatLook
 extends RefCounted
 
 const DISPLAY := preload("res://assets/fonts/robosawa_titoli.tres")
+const SLIM_BUTTON := &"SlimButton"      # più basso: quando le parti da colpire sono cinque
 const TEXT := preload("res://assets/fonts/robosawa_testo.tres")
 const TEXT_BOLD := preload("res://assets/fonts/robosawa_forte.tres")
 const PLATE := Color("#0e1826")
@@ -30,6 +31,11 @@ static func theme() -> Theme:
 	var disabled := plate(Color("#121f2d"), Color("#1d3042"), 8, 1, 8)
 	for style in [["normal", normal], ["hover", hover], ["pressed", pressed], ["hover_pressed", pressed], ["disabled", disabled]]:
 		t.set_stylebox(style[0], &"Button", style[1])
+		var slim: StyleBoxFlat = style[1].duplicate()
+		slim.content_margin_top = 2.0
+		slim.content_margin_bottom = 2.0
+		t.set_stylebox(style[0], SLIM_BUTTON, slim)
+	t.set_type_variation(SLIM_BUTTON, &"Button")
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		t.set_stylebox(state, &"CheckBox", StyleBoxEmpty.new())
 	t.set_stylebox("normal", RobosawaTheme.PRIMARY_BUTTON, plate(UiPalette.RED, Color("#ff7a4a"), 10, 2, 10))

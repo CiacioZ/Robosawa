@@ -57,9 +57,35 @@ def smoke(S,N):
     for i in range(N):
         t=(i+0.5)/N;n=fbm(x/7+3,y/7+t*2,8,4);R=0.4+0.55*t;b=R*(0.6+0.8*n)-r;m=(b>0)&(n>t*0.62); a=np.zeros((S,S,4)); a[...,:3]=tones(np.floor(b/R*4+(-x-y)/S*2.2+0.8),['#2a1a30','#432a42','#6a4252','#9c6460','#cc9078']); a[m,3]=np.where(t>0.7,150,220); out.append(a)
     return out
+ICE=['#123a6a','#2478c0','#4cb0ee','#94dcff','#d8f6ff','#ffffff']
+def flame(W,H,N):
+    """una fiammella che brucia sul posto"""
+    out=[];y,x=np.mgrid[0:H,0:W].astype(float); u=(x-W/2+0.5)/(W/2); v=1-y/H
+    for i in range(N):
+        n=fbm(x/5+3,y/6+i/N*6,4,3); n2=fbm(x/3.4+9,y/4+i/N*8,6,2); w=0.86*(1-v)**0.62*(0.62+0.7*n); s=0.22*np.sin(i/N*2*np.pi+v*4)*v
+        h=1-np.abs(u-s)/np.maximum(w,0.02); m=(h>0)&(v<0.98)&(n2+0.30>v*0.85); a=np.zeros((H,W,4)); a[...,:3]=tones(np.floor(np.clip(h,0,1)**0.7*4.6+(1-v)*2.0+0.4),FIRE[1:]); a[m,3]=255; out.append(a)
+    return out
+def armi(put):
+    """le armi dell'Armeria: punta dell'arpione, trivella che gira, raggio di ghiaccio, cristalli e fiamme"""
+    from engine import render,Model,Mat,tr,rx,ry,rz; from kit import spiral,ribs; from bestie import STEEL,gem; from robot import grooves
+    L=dict(pitch=3,sun=(0.95,0.25,-0.15),key=(0.3,0.85,0.42)); GOLD=Mat(['#4a2408','#8a4a0c','#cc7e14','#f4b430','#ffde72','#fffac8']); RED=Mat(['#4a0a12','#861220','#c2222a','#ec4640','#ff8468','#ffc8a8']); mats=dict(steel=STEEL,gold=GOLD,red=RED,ice=gem('#1a4a86','#2c7cc0','#58b0e4','#98daf6','#d6f6fe','#ffffff'))
+    def arpione():
+        m=Model(); X=rz(-90); m.group().cyl(X@tr(0,-10,0),2.2,8,'steel',b=0.5); m.group().cyl(X@tr(0,-3,0),3.4,2.2,'red',b=0.6); m.group().spike(X@tr(0,-1,0),4.6,0.2,17,'steel')
+        for s in(-1,1): m.group().limb(np.array([3,s*2.4,0]),np.array([-5,s*8.6,0]),1.9,0.4,'steel')
+        return m
+    def trivella(a):
+        m=Model(); X=rz(-90); m.group().cyl(X@tr(0,-15,0),10.4,4.4,'red',b=1.0,pat=grooves([(1,0)],0.7)); m.group().cyl(X@tr(0,-9,0),11.6,1.8,'gold',b=0.5); m.group().spike(X@tr(0,-7.4,0)@ry(a),10.4,0.3,33,'steel',pat=spiral(7.0,1.0)); return m
+    def ghiaccio():
+        m=Model(); r=np.random.default_rng(4)
+        for i in range(15): x=-34+i*4.9+r.uniform(-1.5,1.5); h=(9+15*(1-(x/38)**2))*r.uniform(0.6,1.1); m.group().spike(tr(x,0,r.uniform(-5,6))@rz(-x*0.7+r.uniform(-8,8)),3.4+1.6*r.random(),0.3,h,'ice',b=0.3)
+        return m
+    put('arpione',[render(arpione(),mats,48,24,(22,12),0,**L).astype(float)]); put('trivella',[render(trivella(i*90),mats,64,40,(26,20),0,**L).astype(float) for i in range(4)]); put('ghiaccio',[render(ghiaccio(),mats,90,40,(45,34),0,**L).astype(float)])
+    put('raggio_gelo',beam(64,26,4,ICE,5)); put('fiammella',flame(20,28,6)); put('vampa',ex(44,9,21))
 if __name__=='__main__':
-    import json; J={}
+    import json,sys; J=json.load(open('out/effetti.json')) if sys.argv[1:]==['armi'] else {}
     def put(n,fr): s,c=strip(fr,n); J[n]=dict(image=f'combat/{n}.png',size=s,frames=c)
+    armi(put)
+    if sys.argv[1:]==['armi']: json.dump(J,open('out/effetti.json','w')); sys.exit()
     put('esplosione_grande',ex(96,12,3)); put('impatto',impact(80,7)); put('raggio',beam(64,26,4,['#b8321e','#ff6a26','#ffa234','#ffe07a','#fffbe6','#ffffff'],1)); put('raggio_finale',beam(96,78,4,['#8a1a3a','#d8302a','#ff6a26','#ffa234','#ffd25e','#fff0b0','#ffffff','#ffffff'],2))
     
     from robot import rocket,MATS; from engine import render

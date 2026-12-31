@@ -191,13 +191,14 @@ static func zone_for(seconds: float) -> Zone:
 
 
 ## Scramble Time dell'equipaggio del Robot.
-## Ritorna { seconds, zone, pilots: [{ name, id, hangar, from, seconds, late, grounded }], robot_late }:
+## Ritorna { seconds, zone, pilots: [{ name, id, hangar, from, seconds, late, grounded }], robot_late, arms }:
 ## seconds è quello del Pilota più lento (UNREACHABLE se uno non può arrivare), senza contare chi
 ## resta a terra (grounded dice perché) e i secondi di ritardo (late) di chi ha il pozzo rovinato,
-## che raggiunge gli altri in volo. Se tutti sono in ritardo si aspetta il primo. support: la
-## navicella di supporto, se parte (support_entry).
+## che raggiunge gli altri in volo. Se tutti sono in ritardo si aspetta il primo. arms: i secondi
+## per le armi cambiate dopo l'allarme (Armory.delay). support: la navicella di supporto, se parte
+## (support_entry).
 static func compute() -> Dictionary:
-	var result := { "seconds": 0.0, "zone": Zone.VERDE, "pilots": [], "robot_late": 0.0, "support": {} }
+	var result := { "seconds": 0.0, "zone": Zone.VERDE, "pilots": [], "robot_late": 0.0, "arms": Armory.delay(), "support": {} }
 	var robot: RobotData = GameState.robot
 	if robot == null or robot.assigned_pilots.is_empty():
 		# Il Robot non parte, ma il pannello dice lo stesso come sta la navicella di supporto
@@ -235,7 +236,7 @@ static func compute() -> Dictionary:
 		if LaunchBays.required and LaunchBays.needs_robot_hangar():
 			var home: RoomData = GameState.base_graph.nodes.get(launch_hangar())
 			result["robot_late"] = LaunchBays.delay(home) if home != null else 0.0
-		slowest += maxf(wait, result["robot_late"])
+		slowest += maxf(wait, result["robot_late"]) + result["arms"]
 	elif flying.is_empty():
 		slowest = UNREACHABLE        # nessuno può partire
 	result["seconds"] = slowest

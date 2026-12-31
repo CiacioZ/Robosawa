@@ -141,6 +141,11 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 		if view.game_over_dialog.visible:
 			outcome = view.game_over_dialog.title
 			break
+		if stop_when_armed != "" and StoryManager.act() == 2 and _all_armed() and not WorldManager.is_alarm() and GameState.attack_timer > 12 \
+				and view._combat_view == null and not RaidManager.is_active():
+			GameState.professor_name = "Prova mostri nuovi"
+			outcome = "salvata" if view.save_manager.save_game(stop_when_armed) == OK else "non salvata"
+			break
 		if stop_when_ready != "" and StoryManager.can_launch_final() and _ready_for_final() and not WorldManager.is_alarm() \
 				and view._combat_view == null and not RaidManager.is_active():
 			GameState.professor_name = "Prova assalto finale"
@@ -188,8 +193,11 @@ var guards_down := 0
 var _raid_time := 0.0
 var with_raids := true           # raids=no: si gioca senza, per confronto
 var with_support := true         # supporto=no: senza la navicella di supporto
+var with_armory := true          # armeria=no: senza Armeria, e senza il Radar che serve a scegliere le armi
+var forged: Array = []           # quando è finita ogni arma: ["arpione al 412", …]
 var stop_at_act3 := ""           # file in cui salvare la partita appena comincia l'Atto III, e poi si smette
 var stop_when_ready := ""        # lo stesso, quando tutto è pronto per l'assalto finale
+var stop_when_armed := ""        # lo stesso, nell'Atto II con l'Armeria, le sue armi e il Radar
 var start_from := ""             # partita salvata da cui partire, invece che da una base vuota
 
 
@@ -696,11 +704,14 @@ func _on_combat_ended(victory: bool, _rewards: Dictionary) -> void:
 		"cycle": cycle, "sortie_s": view.combat_manager.sortie_time, "final": _fight_kind.get("final", false), "duel": _fight_kind.get("duel", false), "general": _fight_kind.get("general", false),
 		"power": robot.attacco + robot.difesa + robot.velocita, "hp_left": _hp_before,
 		"boss_left": float(view.combat_manager.boss.get("hp", 0)) / max(1, view.combat_manager.boss.get("max_hp", 1)),
-		"info": _fight_kind.duplicate(), "beast": view.combat_manager.encounter.get("species", [""])[0], "place": view.combat_manager.encounter.get("place", "") })
+		"info": _fight_kind.duplicate(), "beast": view.combat_manager.encounter.get("species", [""])[0],
+		"family": view.combat_manager.encounter.get("family", ""), "right_arm": Armory.made_for(view.combat_manager.encounter.get("family", "")) in Armory.mounted(),
+		"forged_for": Armory.made_for(view.combat_manager.encounter.get("family", "")) != "", "place": view.combat_manager.encounter.get("place", "") })
 	if trace_fights:
 		var cm: CombatManager = view.combat_manager
 		print("    ciclo %d  %s %s liv %d  %s  sortita %.0f s navicelle %s  Boss %d%%  Robot %d%% (%d/%d/%d)  mosse %s" % [
-			cycle, "VINTO" if victory else "perso", cm.encounter.get("family", ""), cm.encounter.get("level", 0),
+			cycle, "VINTO" if victory else "perso", "%s%s%s" % ["GENERALE " if _fight_kind.get("general", false) else "", cm.encounter.get("family", ""),
+				" (con l'arma adatta)" if fights[-1]["right_arm"] else ""], cm.encounter.get("level", 0),
 			"rapido" if cm.plan != null and cm.plan.quick else "per intero", cm.sortie_time, cm.navicelle.map(func(n): return n["hp"]),
 			100 * cm.boss.get("hp", 0) / maxi(1, cm.boss.get("max_hp", 1)), 100 * robot.hp / robot.max_hp,
 			robot.attacco, robot.difesa, robot.velocita, cm.command_log])
@@ -719,6 +730,7 @@ func _manage_base() -> void:
 	# il bot manda ancora in Sala Giochi chi non ha incarichi
 	if sala_giochi:
 		_care_for_pilots()
+	_loadout()
 	_ensure_launch_crew()
 	_assign_maintainers()
 	if _staff_rooms():
@@ -740,6 +752,8 @@ func _manage_base() -> void:
 	if _defences():
 		return
 	if _support_ship():
+		return
+	if _armory():
 		return
 	if _extra_workers():
 		return
@@ -1420,6 +1434,42 @@ func _support_ship() -> bool:
 	return FightPlan.fights_fought() >= 8 and bay.can_upgrade() and _metal() >= 3 * METAL_RESERVE and _upgrade(bay)
 
 
+## L'Armeria e le sue armi: prima l'Arpione, che i Volanti arrivano presto. E un Radar, per sapere quale portare.
+func _armory() -> bool:
+	if not with_armory or FightPlan.fights_fought() < 4 or _metal() < 2 * METAL_RESERVE:
+		return false
+	if Armory.room() == null:
+		return (_can_pay_one_more() or GameState.resources["fondi"] >= 200) and _build_or_upgrade(RoomData.RoomType.ARMERIA)
+	for id: String in ["arpione", "lanciafiamme", "trivella", "raggio_gelante"]:
+		if Armory.plan_error(id) == "" and _metal() >= Armory.PLANS[id]["metal"] + METAL_RESERVE:
+			return Armory.start(id)
+	return EnemyManager.has_radar() == false and (_can_pay_one_more() or GameState.resources["fondi"] >= 200) \
+		and _build_or_upgrade(RoomData.RoomType.RADAR)
+
+
+## Tutte le armi pronte, un Radar che riconosce i mostri, il Robot intero e montate le armi di sempre.
+func _all_armed() -> bool:
+	return Armory.to_build().is_empty() and EnemyManager.radar_level() >= EnemyManager.RADAR_FAMILY \
+		and GameState.robot.hp >= GameState.robot.max_hp and GameState.resources["energia"] >= 300
+
+
+## Le armi da portare: quelle di sempre, e al posto della Lama quella fatta per il prossimo mostro, se il
+## Radar lo riconosce (l'Imperatore non ne ha una). Con l'allarme già suonato non cambia più niente.
+func _loadout() -> void:
+	for id: String in Armory.state()["built"]:
+		if not forged.any(func(done): return done.begins_with(id)):
+			forged.append("%s al %d" % [id, cycle])
+	if WorldManager.is_alarm() or Armory.owned().size() == Armory.SLOTS:
+		return
+	var wanted: Array = DuelData.BASE_WEAPONS.duplicate()
+	var made := Armory.made_for(GameState.next_enemy.get("family", "")) if EnemyManager.radar_level() >= EnemyManager.RADAR_FAMILY else ""
+	if made in Armory.owned() and not StoryManager.can_launch_final():
+		wanted[wanted.find("lama_stellare")] = made
+	for i in Armory.SLOTS:
+		if Armory.mounted()[i] != wanted[i]:
+			Armory.mount(i, wanted[i])
+
+
 ## Statistiche del Robot, poi l'Hangar quando sono al massimo.
 ## Vero se Attacco o Difesa del Robot sono sotto il livello dei nemici più ROBOT_LEAD.
 ## Scelto provando 1, 2 e 3 su tre partite (2026-11-12): con 1 il bot non si accorge di
@@ -1587,6 +1637,7 @@ func _report(outcome: String) -> Dictionary:
 		"quarrels": quarrels,
 		"staff_events": staff_events,
 		"fight_log": fights,
+		"forged": forged,
 		"panic_flow": panic_flow,
 		"missions": _mission_stats(),
 		"launch_refusals": launch_refusals, "launches": launches.merged({ "avanguardia": GameState.stats.get("vanguards", 0) }, true),
@@ -1594,6 +1645,7 @@ func _report(outcome: String) -> Dictionary:
 			"dorsali": GameState.base_graph.wires.values().filter(func(w): return w["kind"] == Wiring.DORSALE).size(),
 			"scatole": GameState.base_graph.boxes.size() }),
 		"raids": raids, "guards_down": guards_down,
+		"arms": Armory.owned(),
 		"defences": GameState.base_graph.defenses.values().map(func(d): return d["kind"]),
 		"panic_log": GameState.panic_log.duplicate(),
 		"sanity_flow": view.sanity_manager.flow.duplicate(),

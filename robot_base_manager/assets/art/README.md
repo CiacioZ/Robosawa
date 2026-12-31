@@ -76,9 +76,10 @@ di pixel dello schermo su Retina): `pixel_height` è quanti pixel d'arte devono 
   `capsula` col Boss), `tinte` (per ogni specie di Boss una tavolozza per livrea: colori da
   sostituire `da` e nuovi `a`, li cambia lo shader), `effetti` (strisce: esplosione, scudo, onda
   d'urto, missile), `sfondo` (piani larghi 1200), `terre` (la Terra che si vede in basso, una per
-  regione attaccata: 1200 × 150). La regia è in `scenes/combat/sortie_stage.gd`.
+  regione attaccata: 1200 × 150). `colosso` (dal 2026-12-31) è la nave enorme dei Colossi, 132 × 84, e `cannoni` i suoi
+  quattro cannoni, intero e distrutto: vanno nei punti di `SortieGame.GUNS`. La regia è in `scenes/combat/sortie_stage.gd`.
 * **Scontro col Boss** (`boss`), generato da `tools/art/scontro/` (vedi il suo `LEGGIMI.md`):
-  `lottatori` (il Robot, `robot_nero` per Kurogane, i 22 mostri di `EnemyData.SPECIES`,
+  `lottatori` (il Robot, `robot_nero` per Kurogane, i 37 mostri di `EnemyData.SPECIES`,
   `NEMESIS_SPECIES` e `FINAL_SPECIES`, `invasori` di riserva), ognuno con `image` (griglia di
   fotogrammi, `cols` per riga), `size`, `anchor` (i piedi), `anims` (`start`, `count`, `fps`,
   `loop` e i `punti` da cui partono i colpi), `misure` in pixel dai piedi (`alto`, `centro`,
@@ -86,6 +87,9 @@ di pixel dello schermo su Retina): `pixel_height` è quanti pixel d'arte devono 
   sostituire (`da`) e quelli nuovi (`a`). Il Robot guarda a destra, i mostri a sinistra.
   `effetti` (strisce di fotogrammi), `sfondo` (piani 1200 × 330, col terreno alla riga 280),
   `icone` (48 × 48: 24 pixel d'arte raddoppiati). La regia è in `scenes/combat/boss_stage.gd`.
+  Le famiglie nuove (dal 2026-12-31) hanno anche `parti` (dove si colpisce, in pixel dai piedi). I Volanti hanno le
+  animazioni `…_terra` e `misure_terra`, per quando sono stati tirati giù; i Colossi le stesse con `_1` (piegato) e
+  `_2` (crollato), più `si_piega` e `crolla`. `piccoli` e `nidi`: quelli di ogni mostro della Covata.
   `luoghi` (dal 2026-12-31): un paesaggio per regione, `combat/luoghi/<regione>/`. In `piani` gli stessi
   piani di `sfondo`, più `angoli` (480 × 150: la metà di sinistra va nell'angolo in alto a sinistra della
   scena, l'altra a destra); `alone` (colonna, riga, raggio, colore e forza del sole o della luna), `luci`

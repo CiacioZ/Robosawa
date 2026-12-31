@@ -77,6 +77,7 @@ func _draw_overlay() -> void:
 			if not duel.auto:
 				_draw_parts()
 				_draw_intent()
+				_draw_damage()      # morsi, cadute e nascite arrivano a scambio finito
 		BossDuel.Stage.CALIBRATE:
 			_draw_test()
 		BossDuel.Stage.DEFEND:
@@ -153,6 +154,8 @@ func _draw_intent() -> void:
 	if tex != null:
 		_overlay.draw_texture_rect(tex, Rect2(rect.position + Vector2(8, 4), Vector2(28, 28)), false)
 	_overlay.draw_string(CombatLook.DISPLAY, rect.position + Vector2(44, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
+	if not hidden and duel.attack.get("dive", false) and duel.ways.airborne:
+		_text("Parala alla perfezione e cade", Vector2(clampf(at.x, 120.0, size.x - 120.0), rect.end.y + 16.0), 15, UiPalette.CREAM, 6, CombatLook.TEXT_BOLD)
 
 
 ## Che cosa prepara il mostro, a parole.
@@ -169,7 +172,8 @@ func _draw_parts() -> void:
 	var mouse := part_at(_overlay.get_local_mouse_position())
 	for id in duel.targets():
 		var at := stage.to_screen(stage.part_spot(id)).round()
-		var p: Dictionary = duel.parts[id]
+		at = at.clamp(Vector2(24, 24), size - Vector2(24, 24))      # mai fuori dalla scena
+		var p: Dictionary = duel.parts.get(id, { "hp": duel.ways.brood, "max_hp": DuelData.BROOD_MAX })
 		var chosen: bool = id == duel.target
 		var r := 19.0 if chosen else 13.0
 		var color := UiPalette.YELLOW if chosen else (Color.WHITE if id == mouse else Color("#c8d6e0"))
@@ -182,7 +186,7 @@ func _draw_parts() -> void:
 				_overlay.draw_line(at + Vector2.from_angle(a) * (r - 6.0), at + Vector2.from_angle(a) * (r + 9.0), color, 2.0, true)
 			_overlay.draw_circle(at, 2.5, color)
 		if chosen or id == mouse:
-			var label := duel.part_name(id) + (" (protetta)" if id == duel.covered else "")
+			var label := duel.part_name(id) + (" (protetta)" if id == duel.covered else (" (%d)" % duel.ways.brood if id == DuelData.LITTLE_ONES else ""))
 			_text(label, at + Vector2(0, r + 22.0), 15, color, 6, CombatLook.TEXT_BOLD)
 
 
@@ -198,7 +202,7 @@ func _draw_damage() -> void:
 		var pop := 1.0 + 0.7 * exp(-age * 14.0)
 		var at := stage.to_screen(t[1])
 		_text(t[0], Vector2(at.x, maxf(at.y, 44.0)), int(t[4] * pop), t[2], 12)      # mai fuori dalla scena
-	if duel.command == "colpo_finale" and duel.last_result.get("dealt", 0) > 0 and duel.stage_time < 0.44:
+	if duel.command == "colpo_finale" and duel.last_result.get("dealt", 0) > 0 and duel.stage_time < 0.44 and duel.stage != BossDuel.Stage.DECIDE:
 		_text("COLPO FINALE!", Vector2(size.x / 2.0, 52), 40, UiPalette.YELLOW, 14)
 
 
@@ -227,11 +231,19 @@ func _draw_test() -> void:
 			_draw_sequence(t)
 		"carica":
 			_draw_charge(t)
+		"cattura":
+			_draw_catch(t)
+		"pressione":
+			_draw_pressure(t)
+		"equilibrio":
+			_draw_balance(t)
+		"quadrante":
+			_draw_dial(t)
 
 
-func _banner(title: String, hint: String) -> Rect2:
+func _banner(title: String, hint: String, tall := 104.0) -> Rect2:
 	var w := minf(size.x * 0.56, 720.0)
-	var box := Rect2(size.x / 2.0 - w / 2.0, 14, w, 104)
+	var box := Rect2(size.x / 2.0 - w / 2.0, 14, w, tall)
 	_plate(box, Color("#0c1420", 0.9), CombatLook.EDGE)
 	_overlay.draw_string(CombatLook.DISPLAY, box.position + Vector2(18, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiPalette.YELLOW)
 	_overlay.draw_string(CombatLook.TEXT, box.position + Vector2(18, 24), hint, HORIZONTAL_ALIGNMENT_RIGHT, w - 36, 14, UiPalette.TEXT)
@@ -323,6 +335,104 @@ func _draw_charge(t: WeaponTest) -> void:
 	_overlay.draw_rect(bar, Color("#7fa8c0"), false, 2.0)
 	if not t.holding:
 		_timer(bar, t.left(), COLOR_NEEDLE)
+
+
+## Arpione: il mirino va e viene davanti al mostro; preso, si tira il cavo una mano per volta.
+func _draw_catch(t: WeaponTest) -> void:
+	if t.hooked < 0.0:
+		_banner("SPARA QUANDO È SOTTO TIRO", "premi quando il mirino è sul mostro", 38.0)
+		var center := aim_center()
+		center.y = maxf(center.y, 150.0)
+		var reach := aim_reach() * 1.5
+		var on := absf(t.swing) <= t.margin
+		var tall := 54.0
+		_overlay.draw_rect(Rect2(center.x - reach, center.y - 2, reach * 2.0, 4), Color("#0b0916", 0.6))
+		_overlay.draw_rect(Rect2(center.x - t.margin * reach, center.y - tall * 0.6, t.margin * reach * 2.0, tall * 1.2), Color(COLOR_ZONE, 0.35))
+		_overlay.draw_rect(Rect2(center.x - t.margin * 0.5 * reach, center.y - tall * 0.6, t.margin * reach, tall * 1.2), Color(COLOR_CRIT, 0.35))
+		var x := center.x + t.swing * reach
+		for side: float in [-1.0, 1.0]:
+			for layer: Array in [[Color("#0b0916"), 8.0], [COLOR_CRIT if on else UiPalette.YELLOW, 4.0]]:
+				_overlay.draw_polyline(PackedVector2Array([Vector2(x + side * 14.0, center.y - tall), Vector2(x + side * 28.0, center.y - tall),
+					Vector2(x + side * 28.0, center.y + tall), Vector2(x + side * 14.0, center.y + tall)]), layer[0], layer[1])
+		_overlay.draw_circle(Vector2(x, center.y), 4.0, COLOR_CRIT if on else UiPalette.YELLOW)
+		return
+	var box := _banner("TIRA IL CAVO!", "← e →, una alla volta (o tanti clic)")
+	var bar := Rect2(box.position.x + 108, box.position.y + 46, box.size.x - 216, 26)
+	_overlay.draw_rect(bar, COLOR_BAR)
+	_overlay.draw_rect(Rect2(bar.position, Vector2(bar.size.x * minf(float(t.pulls) / WeaponTest.PULLS, 1.0), bar.size.y)), COLOR_ZONE)
+	for i in range(1, WeaponTest.PULLS):
+		_overlay.draw_rect(Rect2(bar.position.x + bar.size.x * i / WeaponTest.PULLS - 1, bar.position.y, 2, bar.size.y), Color("#0b0916"))
+	_overlay.draw_rect(bar, Color("#7fa8c0"), false, 2.0)
+	var next: String = "→" if t._last_side == "←" else "←"
+	for key: Array in [["←", "lato", bar.position.x - 72], ["→", "destra", bar.end.x + 18]]:
+		var hot: bool = key[0] == next or t._last_side in ["", "SPAZIO"]
+		draw_key(_overlay, Rect2(key[2], bar.position.y - 10, 54, 46).grow(3.0 if hot else 0.0), key[1], UiPalette.YELLOW if hot else Color("#8fa4b4"))
+	_timer(bar, t.left(), COLOR_NEEDLE)
+
+
+## Quanto si è resistito finora: la barra delle prove in cui bisogna restare nella fascia.
+func _progress(under: Rect2, value: float) -> void:
+	var line := Rect2(under.position.x, under.end.y + 8, under.size.x, 10)
+	_overlay.draw_rect(line, COLOR_BAR)
+	_overlay.draw_rect(Rect2(line.position, Vector2(line.size.x * value, line.size.y)), COLOR_ZONE)
+	_overlay.draw_rect(line, Color("#7fa8c0"), false, 2.0)
+
+
+## Lanciafiamme: la fiamma sale finché si preme e scende appena si lascia; la fascia si sposta.
+func _draw_pressure(t: WeaponTest) -> void:
+	var box := _banner("TIENI LA FIAMMA NELLA FASCIA", "premi e lascia Spazio, a tratti")
+	var bar := Rect2(box.position.x + 18, box.position.y + 40, box.size.x - 36, 28)
+	var good := absf(t.level - t.zone) <= t.margin
+	_overlay.draw_rect(bar, COLOR_BAR)
+	_overlay.draw_rect(Rect2(bar.position, Vector2(bar.size.x * t.level, bar.size.y)), Color(Color("#ff8a2a").lerp(COLOR_ALARM, clampf(t.level - 0.6, 0.0, 0.4) * 2.0), 0.55))
+	_overlay.draw_rect(Rect2(bar.position.x + (t.zone - t.margin) * bar.size.x, bar.position.y, t.margin * 2.0 * bar.size.x, bar.size.y), Color(COLOR_CRIT if good else COLOR_ZONE, 0.55))
+	_overlay.draw_rect(Rect2(bar.position.x + t.level * bar.size.x - 3, bar.position.y - 6, 6, bar.size.y + 12), Color("#fff2c0"))
+	_overlay.draw_rect(bar, Color("#7fa8c0"), false, 2.0)
+	_progress(bar, t.steady())
+
+
+## Trivella: la punta scappa di lato, la si riporta dritta.
+func _draw_balance(t: WeaponTest) -> void:
+	var box := _banner("TIENI DRITTA LA TRIVELLA", "correggi con ← e → (o col mouse)")
+	var bar := Rect2(box.position.x + 18, box.position.y + 40, box.size.x - 36, 28)
+	var middle := bar.get_center().x
+	var half := bar.size.x / 2.0
+	var good := absf(t.tilt) <= t.margin
+	_overlay.draw_rect(bar, COLOR_BAR)
+	_overlay.draw_rect(Rect2(middle - t.margin * half, bar.position.y, t.margin * half * 2.0, bar.size.y), Color(COLOR_CRIT if good else COLOR_ZONE, 0.55))
+	_overlay.draw_rect(Rect2(middle - 1, bar.position.y, 2, bar.size.y), Color("#fff2c0", 0.7))
+	_overlay.draw_rect(bar, Color("#7fa8c0"), false, 2.0)
+	var icon := CombatLook.icon("trivella")
+	var at := Vector2(middle + t.tilt * (half - 20.0), bar.get_center().y)
+	_overlay.draw_circle(at, 23, Color("#0b0916"))
+	_overlay.draw_circle(at, 20, COLOR_ZONE if good else UiPalette.RED)
+	if icon != null:
+		_overlay.draw_set_transform(at, t.tilt * 0.9, Vector2.ONE)
+		_overlay.draw_texture_rect(icon, Rect2(-16, -16, 32, 32), false)
+		_overlay.draw_set_transform(Vector2.ZERO)
+	_progress(bar, t.steady())
+
+
+## Raggio Gelante: la lancetta gira, e si ferma sullo spicchio acceso.
+func _draw_dial(t: WeaponTest) -> void:
+	var box := _banner("FERMA LA LANCETTA SULLO SPICCHIO", "premi Spazio, tre volte", 38.0)
+	var r := minf(size.y * 0.25, 82.0)
+	var c := Vector2(size.x / 2.0, box.end.y + r + 26.0)
+	_overlay.draw_circle(c, r + 14.0, Color("#0c1420", 0.92))
+	_overlay.draw_arc(c, r + 14.0, 0, TAU, 64, CombatLook.EDGE, 3.0, true)
+	_overlay.draw_arc(c, r - 6.0, 0, TAU, 64, COLOR_BAR, 16.0, true)
+	var on := absf(t.angle - t.wedge) <= t.margin
+	_overlay.draw_arc(c, r - 6.0, t.wedge - t.margin, t.wedge + t.margin, 20, COLOR_ZONE, 16.0, true)
+	_overlay.draw_arc(c, r - 6.0, t.wedge - t.margin * 0.5, t.wedge + t.margin * 0.5, 12, COLOR_CRIT, 16.0, true)
+	var hand := Vector2.from_angle(t.angle)
+	_overlay.draw_line(c, c + hand * (r + 4.0), Color("#0b0916"), 9.0, true)
+	_overlay.draw_line(c, c + hand * (r + 3.0), Color("#fff2c0") if on else UiPalette.YELLOW, 5.0, true)
+	_overlay.draw_circle(c, 9.0, UiPalette.YELLOW)
+	for i in WeaponTest.WEDGES:
+		var color := Color("#3a4c5c")
+		if i < t.tries.size():
+			color = COLOR_CRIT if t.tries[i] >= 1.0 else (COLOR_ZONE if t.tries[i] > 0.0 else COLOR_ALARM)
+		_overlay.draw_circle(c + Vector2((i - 1) * 20.0, r * 0.45), 6.5, color)
 
 
 # --- Difendersi ---

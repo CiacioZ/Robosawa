@@ -114,7 +114,8 @@ static func alien_row(encounter: Dictionary, i := 0) -> int:
 	var rows: Array = CombatArt.info("sortie", "aliene").get("rows", [])
 	var kind: String = encounter.get("species", [""])[0]
 	if kind == EnemyData.FINAL_SPECIES[0]:
-		return i % maxi(rows.size() - 1, 1)
+		var fleet := rows.filter(func(r): return r not in SortieGame.NOT_A_FLEET)
+		return rows.find(fleet[i % fleet.size()]) if not fleet.is_empty() else 0
 	for key in [encounter.get("ability", ""), "kurogane" if kind == "robot_nero" else "", encounter.get("family", "")]:
 		if key != "" and rows.has(key):
 			return rows.find(key)
@@ -480,7 +481,8 @@ func _cell(node: Node2D, key: String, col: int, row: int, center: Vector2, tint 
 	if tex == null:
 		return
 	var cell := PixelArt.vec(info["size"])
-	node.draw_texture_rect_region(tex, Rect2((center - cell / 2.0).round(), cell), Rect2(Vector2(col, row) * cell, cell), tint)
+	var pivot: Vector2 = PixelArt.vec(info["anchor"]) if info.has("anchor") else cell / 2.0
+	node.draw_texture_rect_region(tex, Rect2((center - pivot).round(), cell), Rect2(Vector2(col, row) * cell, cell), tint)
 
 
 ## I primi nemici in vita della formazione: sono loro che rispondono al fuoco.

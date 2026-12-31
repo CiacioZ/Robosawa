@@ -27,7 +27,9 @@ static func all() -> Array:
 		{ "id": "hangar", "title": "🚀 Hangar e lanci", "text": _hangars() },
 		{ "id": "supporto", "title": "📦 Navicella di supporto", "text": _support() },
 		{ "id": "robot", "title": "🤖 Robot", "text": _robot() },
+		{ "id": "armeria", "title": "⚔ Armi e Armeria", "text": _armory() },
 		{ "id": "scontri", "title": "🎯 Gli scontri", "text": _fights() },
+		{ "id": "mostri", "title": "👹 Le famiglie dei mostri", "text": _families() },
 		{ "id": "progetto", "title": "☄ La macchina finale", "text": _project() },
 	]
 	if StoryManager.act() == 3:
@@ -86,6 +88,14 @@ static func live(id: String, resources: ResourceManager, grid: Dictionary) -> St
 			var robot: RobotData = GameState.robot
 			return "" if robot == null else "Adesso: HP %d su %d — Attacco %d, Difesa %d, Velocità %d." % [
 				robot.hp, robot.max_hp, robot.attacco, robot.difesa, robot.velocita]
+		"armeria":
+			var making: String = Armory.state()["making"]
+			return "Adesso sul Robot: %s.%s" % [", ".join(Armory.mounted().map(func(w): return DuelData.NAMES[w])),
+				" In costruzione: %s, %d%%." % [DuelData.NAMES[making], int(Armory.progress() * 100)] if making != "" else ""]
+		"mostri":
+			var foe: Dictionary = GameState.next_enemy
+			return "Adesso: il Radar non riconosce il prossimo mostro." if EnemyManager.radar_level() < EnemyManager.RADAR_FAMILY or foe.is_empty() else \
+				"Adesso: il prossimo è della famiglia %s." % foe["name"]
 		"progetto":
 			return "Adesso: arriva con l'Atto III. Tieni libero un posto per il Cantiere." if StoryManager.act() < 3 else \
 				"Adesso: %s. %s." % [ProjectText.summary(), ProjectText.gate()]
@@ -293,7 +303,7 @@ static func _staff() -> String:
 		"",
 		"• Manutentore: Generatore, Fonderia, Deposito Scorie; ripara le stanze.",
 		"• Tecnico di Laboratorio: Laboratorio, Radar, Serra, Stabilizzatore.",
-		"• Tecnico Hangar: l'Hangar del Titano (senza, il Robot non parte), l'Officina, e gli hangar delle navicelle, dove è facoltativo: tiene pronta la navicella.",
+		"• Tecnico Hangar: l'Hangar del Titano (senza, il Robot non parte), l'Officina, l'Armeria, e gli hangar delle navicelle, dove è facoltativo: tiene pronta la navicella.",
 		"• Medico: Infermeria.",
 		"• Addetto Sicurezza: sta in Guardiola, fa le ronde e accorre contro gli intrusi. Mandato in un'altra stanza elimina i parassiti, e lì un colpo fa il 20% di danni in meno.",
 		"• Pilota: guida il Robot. Si assegna con «→ Robot». Uno in più può guidare la navicella di supporto.",
@@ -358,7 +368,7 @@ static func _alarms() -> String:
 		"A volte attaccano due regioni insieme, con due mostri diversi: ne difendi una, che dà la ricompensa doppia, e l'altra paga. Nell'Atto III succede una volta su due. Lì sulla mappa si apre anche il varco, nell'oceano, e a ogni attacco è più largo.",
 		"",
 		"Il Panico taglia i Fondi della regione. Nella 🌍 Mappa vedi come sta ogni regione e che cosa offre.",
-		"Il tempo che i Piloti impiegano a raggiungere la cabina conta: tieni gli hangar vicini agli Alloggi e alla superficie. Un Radar riconosce il mostro in arrivo; di livello 2 sa anche il suo punto debole, che se no scopri colpendolo."])
+		"Il tempo che i Piloti impiegano a raggiungere la cabina conta: tieni gli hangar vicini agli Alloggi e alla superficie. Un Radar riconosce il mostro in arrivo, e così sai che armi montare; di livello 2 sa anche il suo punto debole, che se no scopri colpendolo."])
 
 
 ## «dal mare in Giappone e in Oceania, dal deserto in Africa…».
@@ -425,6 +435,46 @@ static func _robot() -> String:
 		"Conta anche chi lo guida: Attacco e Tecnica dei Piloti, quanto sono riposati e quanto vanno d'accordo."])
 
 
+static func _armory() -> String:
+	var lines := [
+		"Il Robot porta %d armi. Quattro le hai dall'inizio; altre quattro si costruiscono nell'Armeria." % Armory.SLOTS,
+		"",
+		"L'Armeria (%s) ne basta una. Ci lavorano i Tecnici Hangar, un'arma alla volta: Leghe e Dati si pagano quando si comincia. Una stanza di livello più alto fa prima." % _cost_text(RoomData.RoomType.ARMERIA),
+		"",
+		"Ogni arma ha la sua prova di abilità, ed è fatta contro certi mostri:"]
+	for id: String in DuelData.FORGED_WEAPONS:
+		lines.append("• %s (%d⚙️ %d💾), contro %s. %s" % [DuelData.NAMES[id], Armory.PLANS[id]["metal"], Armory.PLANS[id]["data"],
+			" e ".join(DuelData.COUNTERS[id].map(func(f): return EnemyData.FAMILIES[f]["name"])), DuelData.WEAPONS[id]["desc"]])
+	lines.append_array([
+		"",
+		"Quali montare lo scegli dal pannello «🤖 Robot», quando vuoi. Ma con l'allarme già suonato ogni arma cambiata ritarda la partenza di %d secondi. Per questo serve il Radar: ti dice prima che famiglia arriva." % int(Armory.SWAP_SECONDS),
+		"",
+		"Senza Armeria si vince lo stesso, ma con più fatica. Negli scontri rapidi conta averla a bordo: con l'arma adatta il Robot fa il %d%% di danni in più, e ne prende di meno." % roundi((DuelData.COUNTER_BONUS - 1.0) * 100)])
+	return "\n".join(lines)
+
+
+static func _cost_text(type: int) -> String:
+	return "%d⚙️ %d💰" % [RoomData.BASE_COSTS[type], RoomData.FUNDS_COSTS[type]]
+
+
+## Quelle con regole loro si raccontano quando è il loro momento: prima se ne dice solo che arriveranno.
+static func _families() -> String:
+	var lines := [
+		"Ogni mostro è di una famiglia, e la famiglia dice come si combatte. Il Radar, già al livello 1, ti dice quale arriva: hai il tempo di scegliere le armi.",
+		"",
+		"• Corazzati: molta Difesa, meno HP. Armi pesanti, e la corazza si rompe.",
+		"• Veloci: attaccano per primi e schivano una parte dei colpi.",
+		"• Rigeneranti: a ogni turno recuperano HP. Conviene fare in fretta."]
+	var known: Array = EnemyData.SPECIAL.filter(func(f): return EnemyManager.is_unlocked(f) or not EnemyManager.is_new(f))
+	for id: String in known:
+		lines.append_array(["", "%s. %s" % [EnemyData.FAMILIES[id]["name"], CombatBriefings.family_text(id)],
+			"Nella Sortita: " + CombatBriefings.ships_text(id),
+			"L'arma fatta per loro è %s." % Armory.article(Armory.made_for(id))])
+	if known.size() < EnemyData.SPECIAL.size():
+		lines.append_array(["", "Più avanti ne arriveranno altre, che si combattono in un altro modo. La prima volta il gioco si ferma e te lo spiega."])
+	return "\n".join(lines)
+
+
 static func _fights() -> String:
 	return "\n".join([
 		"Uno scontro importante ha tre parti.",
@@ -450,7 +500,7 @@ static func _project() -> String:
 		"1. Il corpo. L'Officina fa %d blocchi, %d⚙️ l'uno, e i Manutentori li montano. Chi fa un blocco intanto non ripara il Robot: nel riquadro del Cantiere decidi che cosa viene prima. Un'Officina di livello più alto, con più Tecnici, fa molto prima." % [
 			FinalProject.BLOCKS, FinalProject.BLOCK_METAL],
 		"",
-		"2. Il motore. Il nucleo ce l'ha un Generale: un mostro mai visto, che arriva con l'attacco successivo. Se lo batti, i Laboratori che non hanno ricerche in corso lo studiano (%d💾 in tutto) e poi va montato. Se perdi, il Generale torna all'attacco dopo." % FinalProject.STUDY_DATA,
+		"2. Il motore. Il nucleo ce l'ha un Generale: un Colosso mai visto, che arriva con l'attacco successivo. Se lo batti, i Laboratori che non hanno ricerche in corso lo studiano (%d💾 in tutto) e poi va montato. Se perdi, il Generale torna all'attacco dopo." % FinalProject.STUDY_DATA,
 		"",
 		"3. Il pieno. Con «⚡ Carica» il Cantiere assorbe %d kW per circa %d minuti. Prende solo la corrente che avanza: se non basta si ferma lui, non le altre stanze, e poi riprende da solo. Serve una dorsale: se manca, il riquadro del Cantiere ti propone dove tirarla.%s" % [
 			FinalProject.CHARGE_KW, roundi(FinalProject.CHARGE / PER_MINUTE),

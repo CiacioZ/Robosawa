@@ -10,8 +10,13 @@ const AGGANCIO := "aggancio"
 const BOSS := "boss"
 const FINISHER := "finisher"
 const SECOND := "seconda_forma"
+## La prima volta che si incontra una famiglia con regole sue: le sue navi, poi il mostro
+const NEW_SHIPS := "navi_nuove"
+const NEW_FAMILY := "famiglia_nuova"
 ## Le fasi di ogni scontro. La seconda forma dell'Imperatore non c'è: nelle Opzioni la svelerebbe.
 const PHASES := [SORTITA, AGGANCIO, BOSS, FINISHER]
+## Pagine che si vedono una volta sola: non si possono nascondere, e non sono nelle Opzioni
+const ONCE := [NEW_SHIPS, NEW_FAMILY]
 
 ## Imprevisto della Tesi nello scontro col Boss: che cosa fare
 const THESIS_CRISIS := {
@@ -24,7 +29,9 @@ const THESIS_CRISIS := {
 }
 
 
-## { title, goal, keys: [[tasto, cosa fa]], tips: [testo] } per la fase (vedi PHASES, e SECOND).
+## { title, goal, keys: [[tasto, cosa fa]], tips: [testo] } per la fase (vedi PHASES, SECOND e ONCE).
+## In più, se servono: about [titolo, testo], il riquadro sulla famiglia del mostro; keys_title e tips_title;
+## look { what, encounter }, la finestra che lo fa vedere al posto del titolo dei consigli.
 static func get_briefing(phase: String, cm: CombatManager) -> Dictionary:
 	match phase:
 		SORTITA:
@@ -37,6 +44,122 @@ static func get_briefing(phase: String, cm: CombatManager) -> Dictionary:
 			return _finisher(cm)
 		SECOND:
 			return _second(cm)
+		NEW_SHIPS:
+			return _new_ships(family_of(cm)).merged({ "look": { "what": "navi", "encounter": cm.encounter } })
+		NEW_FAMILY:
+			return _new_family(family_of(cm)).merged({ "look": { "what": "mostro", "encounter": cm.encounter } })
+	return {}
+
+
+# --- Volanti, Covata e Colossi ---
+
+## La famiglia del mostro, se ha regole sue ("" se no).
+static func family_of(cm: CombatManager) -> String:
+	var family: String = cm.encounter.get("family", "") if cm != null else ""
+	return family if family in EnemyData.SPECIAL else ""
+
+
+## Che cosa cambia nella Sortita, in una frase.
+static func ships_text(family: String) -> String:
+	match family:
+		"volanti":
+			return "Gli stormi dei Volanti entrano dai lati e attraversano lo schermo: mira un po' davanti a loro, e stai lontano dai bordi."
+		"covata":
+			return "Le navi della Covata sganciano uova, che dopo tre secondi si aprono: colpiscile prima. Quando lampeggiano manca poco."
+		"colossi":
+			return "I Colossi mandano poche navi enormi: lo scafo non sente niente finché non hai distrutto i loro quattro cannoni, uno alla volta."
+	return ""
+
+
+## Che cosa cambia contro il Boss, in poche righe.
+static func family_text(family: String) -> String:
+	match family:
+		"volanti":
+			return "In aria non ci arrivano tutte le armi. Cade se gli rompi le ali, se pari alla perfezione una sua picchiata, o con l'Arpione. Resta a terra per %d scambi, e lì ogni colpo gli fa il %d%% in più." % [
+				DuelData.GROUNDED, roundi((DuelData.GROUND_BONUS - 1.0) * 100)]
+		"covata":
+			return "Finché ci sono i piccoli, al mostro arriva solo metà di ogni colpo: l'altra metà se la prende uno di loro. A fine scambio mordono il Robot, e i morsi non si parano. Ogni %d scambi ne nascono altri, finché non rompi il nido." % DuelData.HATCH_EVERY
+		"colossi":
+			return "All'inizio arrivi solo alle zampe. Rotte tutte e due si piega, e arrivi al petto; rotto il petto crolla, e arrivi alla testa, dove i colpi fanno il doppio. Attacca piano, ma ogni colpo pesa moltissimo."
+	return ""
+
+
+static func _new_ships(family: String) -> Dictionary:
+	match family:
+		"volanti":
+			return { "title": "NOVITÀ — GLI STORMI", "keys_title": "COME SI ABBATTONO",
+				"goal": "Le navi dei Volanti non ti vengono incontro: entrano dai lati, in stormo, attraversano lo schermo e poi tornano, più in alto o più in basso.",
+				"keys": [["Mira avanti", "Passano in fretta: spara un po' davanti allo stormo, non dove si trova adesso."],
+					["Via dai bordi", "Sbucano da lì: se ci stai vicino ti vengono addosso."],
+					["Sbarramento", "Usalo quando lo stormo è in mezzo allo schermo: li prendi tutti."]],
+				"tips": ["Il resto è come sempre: quattro ondate, poi la nave madre."] }
+		"covata":
+			return { "title": "NOVITÀ — LE UOVA", "keys_title": "CHE COSA COLPIRE",
+				"goal": "Le navi della Covata non sparano: sganciano uova. Dopo circa tre secondi un uovo si apre, e ne escono %d piccoli che ti corrono addosso." % SortieGame.HATCHLINGS,
+				"keys": [["Prima le uova", "Bastano pochi colpi. Quelle che lampeggiano stanno per aprirsi."],
+					["Poi la nave", "Abbattuta lei, uova nuove non ne arrivano."],
+					["Sbarramento", "Rompe uova e piccoli tutti insieme."]],
+				"tips": ["Se un uovo si apre, allontanati: i piccoli sono fragili, ma vanno dritti verso la navicella più vicina.",
+					"Il resto è come sempre: quattro ondate, poi la nave madre."] }
+		"colossi":
+			return { "title": "NOVITÀ — LE NAVI ENORMI", "keys_title": "UN PEZZO ALLA VOLTA",
+				"goal": "I Colossi mandano poche navi, ma enormi. Finché hanno dei cannoni, lo scafo non sente niente.",
+				"keys": [["I cannoni", "Sono quattro. Mettiti sotto a uno, distruggilo e passa al prossimo: ogni cannone in meno è un colpo in meno che ti arriva."],
+					["Lo scafo", "Rimasta senza cannoni, la nave è indifesa."],
+					["Sbarramento", "Colpisce tutti e quattro i cannoni insieme."]],
+				"tips": ["Prima di sparare i cannoni si illuminano: è il momento di spostarsi.",
+					"Il resto è come sempre: quattro ondate, poi la nave madre."] }
+	return {}
+
+
+## «Maglio Perforante e Lama Stellare».
+static func _join(ids: Array) -> String:
+	var names: Array = ids.map(func(id): return DuelData.NAMES[id])
+	return names[0] if names.size() == 1 else "%s e %s" % [", ".join(names.slice(0, -1)), names[-1]]
+
+
+## L'arma dell'Armeria fatta contro una famiglia: a che cosa serve, e se ce l'hai.
+static func _made_for(family: String, use: String) -> Array:
+	var id := Armory.made_for(family)
+	return [DuelData.NAMES[id], use + (" Ce l'hai sul Robot." if id in Armory.mounted() else
+		" Ce l'hai: montalo la prossima volta." if id in Armory.owned() and id != "trivella" else
+		" Ce l'hai: montala la prossima volta." if id in Armory.owned() else " Si costruisce nell'Armeria.")]
+
+
+static func _new_family(family: String) -> Dictionary:
+	match family:
+		"volanti":
+			var low: Array = Armory.mounted().filter(func(id): return not DuelData.WEAPONS[id]["air"])
+			var high: Array = Armory.mounted().filter(func(id): return DuelData.WEAPONS[id]["air"])
+			return { "title": "NOVITÀ — I VOLANTI", "keys_title": "COME FARLO CADERE",
+				"goal": "Questo mostro combatte in aria.%s Fallo cadere: resta a terra per %d scambi, lì funzionano tutte le armi e ogni colpo gli fa il %d%% in più. Poi riprende il volo." % [
+					(" Lassù non %s: %s." % ["arriva" if low.size() == 1 else "arrivano", _join(low)] if not low.is_empty() else "") \
+						+ (" Ci %s: %s." % ["arriva" if high.size() == 1 else "arrivano", _join(high)] if not high.is_empty() else ""),
+					DuelData.GROUNDED, roundi((DuelData.GROUND_BONUS - 1.0) * 100)],
+				"keys": [["Rompi le ali", "Sono un bersaglio come gli altri: quando cedono, cade."],
+					["Para la picchiata", "Quando si butta su di te premi Spazio al momento giusto: con una difesa perfetta finisce a terra."],
+					_made_for(family, "Lo aggancia e lo tira giù.")],
+				"tips": ["Tieni pronte per la caduta le armi che scaldano di più: a terra rendono meglio.",
+					"Quando si rialza le ali sono rattoppate: la volta dopo si rompono prima.",
+					"Se nessuna delle tue armi arriva in aria, farà sempre la picchiata: aspettala."] }
+		"covata":
+			return { "title": "NOVITÀ — LA COVATA", "keys_title": "DECIDI TU",
+				"goal": "Questo mostro non è solo: ha con sé %d piccoli. Finché ce n'è anche uno, al mostro arriva solo metà di ogni colpo: l'altra metà se la prende uno di loro. E alla fine di ogni scambio mordono il Robot: i morsi non si parano." % DuelData.BROOD,
+				"keys": [["Colpisci i piccoli", "Si scelgono come bersaglio, al posto di una parte del mostro. I Missili ne prendono di più in un colpo solo."],
+					["Rompi il nido", "Ogni %d scambi ne nascono altri %d, finché il nido non è rotto. Intanto però ti prendi i morsi." % [DuelData.HATCH_EVERY, DuelData.HATCH]],
+					_made_for(family, "Li brucia tutti insieme.")],
+				"tips": ["Più sono, più i morsi fanno male. Non sono mai più di %d." % DuelData.BROOD_MAX,
+					"Senza piccoli i colpi arrivano interi: è il momento delle armi migliori.",
+					"Il Colpo Finale li spazza via tutti, e al mostro arriva intero."] }
+		"colossi":
+			return { "title": "NOVITÀ — I COLOSSI", "keys_title": "DAL BASSO VERSO L'ALTO",
+				"goal": "È grande il doppio del Robot, e all'inizio arrivi solo alle zampe. Va buttato giù un pezzo alla volta.",
+				"keys": [["1 · Le zampe", "Sono due. Rotte tutte e due, si piega."],
+					["2 · Il petto", "Da piegato arrivi al petto e alle braccia. Rotto il petto, crolla in avanti."],
+					["3 · La testa", "Adesso è a tiro, e lì ogni colpo fa il doppio."]],
+				"tips": ["Attacca piano, quindi hai tempo di vedere che colpo arriva. Ma ognuno pesa moltissimo: la difesa conta più del solito.",
+					"Rompergli le braccia gli toglie il 30% di forza.",
+					"%s: passa attraverso la corazza.%s" % _made_for(family, "")] }
 	return {}
 
 
@@ -55,6 +178,8 @@ static func _sortita(cm: CombatManager) -> Dictionary:
 		tips.append("Con te %s: sparano, e si prendono una parte dei colpi." % (
 			"vola la nave di una regione" if ships == 1 else "volano %d navi mandate dalle regioni" % ships) if ships > 0
 			else "Nessuna regione ha mandato la sua nave: hanno troppa paura.")
+	if ships_text(family_of(cm)) != "" and not final:
+		tips.push_front(ships_text(family_of(cm)))
 	if solo:
 		tips.append("Voli da solo: la navicella è più robusta e con Tab cambia arma.")
 	else:
@@ -173,7 +298,8 @@ static func _boss(cm: CombatManager) -> Dictionary:
 			aboard.map(func(id): return SupportShip.load_name(id))))
 	if THESIS_CRISIS.has(GameState.energy_type):
 		tips.append("A volte scoppia un guasto: «Ripara» lo risolve al posto di un attacco. Quello della tua Tesi — " + THESIS_CRISIS[GameState.energy_type])
-	return {
+	var about := {} if family_of(cm) == "" else { "about": [EnemyData.FAMILIES[family_of(cm)]["name"], family_text(family_of(cm))] }
+	return about.merged({
 		"title": "FASE 3 — SCONTRO COL BOSS",
 		"goal": "Si va a turni. Prima tocca a te, a tempo fermo: scegli l'arma, la parte del mostro da colpire, ed esegui la prova dell'arma. Poi attacca lui: guarda che colpo arriva e rispondi quando l'anello si chiude sul Robot.",
 		"keys": [
@@ -186,7 +312,7 @@ static func _boss(cm: CombatManager) -> Dictionary:
 			["← →", "In difesa: spostati quando ti carica."],
 		] + ([["Q  W  E  R", "Chiama un carico della navicella di supporto."]] if not aboard.is_empty() else []),
 		"tips": tips,
-	}
+	})
 
 
 static func _finisher(_cm: CombatManager) -> Dictionary:

@@ -6,7 +6,8 @@ class_name EnemyData
 extends RefCounted
 
 ## Famiglie comuni. Moltiplicatori su HP e Difesa dei nemici; "dodge" riduce i danni
-## che subiscono, "regen" è la frazione di HP recuperata a ogni turno.
+## che subiscono, "regen" è la frazione di HP recuperata a ogni turno. Le ultime tre hanno anche
+## regole loro nello scontro col Boss (FamilyRules).
 const FAMILIES := {
 	"corazzati": { "name": "Corazzati", "scrap": TechData.Branch.ROBOTICA,
 		"hp": 0.8, "defense": 1.5, "dodge": 1.0, "regen": 0.0,
@@ -17,7 +18,19 @@ const FAMILIES := {
 	"rigeneranti": { "name": "Rigeneranti", "scrap": TechData.Branch.XENOSCIENZA,
 		"hp": 1.0, "defense": 1.0, "dodge": 1.0, "regen": 0.05,
 		"desc": "Recuperano il 5% degli HP a ogni turno" },
+	"volanti": { "name": "Volanti", "scrap": TechData.Branch.INFRASTRUTTURA, "act": 1, "after": 4,
+		"hp": 0.85, "defense": 0.9, "dodge": 1.0, "regen": 0.0,
+		"desc": "In aria ci arrivano solo certe armi: vanno tirati giù, e a terra ogni colpo fa di più" },
+	"covata": { "name": "Covata", "scrap": TechData.Branch.XENOSCIENZA, "act": 2, "after": 0,
+		"hp": 0.8, "defense": 0.9, "dodge": 1.0, "regen": 0.0,
+		"desc": "I piccoli si prendono metà di ogni colpo e mordono il Robot: ne nascono altri finché non rompi il nido" },
+	"colossi": { "name": "Colossi", "scrap": TechData.Branch.ROBOTICA, "act": 2, "after": 4, "often": 0.4,
+		"hp": 1.3, "defense": 1.2, "dodge": 1.0, "regen": 0.0,
+		"desc": "Grandi il doppio: prima si arriva solo alle zampe, poi al petto, infine alla testa. Attaccano piano, ma ogni colpo pesa" },
 }
+## Arrivano un po' alla volta. act e after: da quale atto, e dopo quanti scontri di quell'atto; often:
+## quanto spesso rispetto alle altre (1)
+const SPECIAL := ["volanti", "covata", "colossi"]
 
 ## Nemesi di ogni Tesi (GDD §1.1). Il rottame di una nemesi è di un livello superiore.
 const NEMESES := {
@@ -44,20 +57,25 @@ const NEMESES := {
 ## subito, e si finiva per rivedere sempre lo stesso mostro)
 const NEMESIS_CHANCE := 1.0 / 3.0
 
-## Che mostro è il Boss (solo aspetto e nome). Ogni posto ha tre specie, una per famiglia: la
+## Che mostro è il Boss (solo aspetto e nome). Ogni posto ha sei specie, una per famiglia: la
 ## regione attaccata dice da che posto vengono (WorldData "habitat"); in quella della base vengono
 ## dal suo Bioma. Le nemesi dipendono dalla Tesi e sono le stesse dappertutto.
 const SPECIES := {
 	GameData.BaseType.MONTAGNA: { "corazzati": ["rocciodonte", "Rocciodonte"], "veloci": ["gelartiglio", "Gelartiglio"],
-		"rigeneranti": ["muskorr", "Muskorr"] },
+		"rigeneranti": ["muskorr", "Muskorr"], "volanti": ["aquilonix", "Aquilonix"],
+		"covata": ["istrikora", "Istrikora"], "colossi": ["granitor", "Granitor"] },
 	GameData.BaseType.SOTTOMARINO: { "corazzati": ["karapax", "Karapax"], "veloci": ["squalarion", "Squalarion"],
-		"rigeneranti": ["idrakon", "Idrakon"] },
+		"rigeneranti": ["idrakon", "Idrakon"], "volanti": ["albatrax", "Albatrax"],
+		"covata": ["oktopandra", "Oktopandra"], "colossi": ["balenorr", "Balenorr"] },
 	GameData.BaseType.GEOFRONT: { "corazzati": ["talpadon", "Talpadon"], "veloci": ["centurix", "Centurix"],
-		"rigeneranti": ["micelion", "Micelion"] },
-	GameData.BaseType.STAZIONE_SPAZIALE: { "corazzati": ["cristallon", "Cristallon"], "veloci": ["cometar", "Cometar"],
-		"rigeneranti": ["nebulon", "Nebulon"] },
+		"rigeneranti": ["micelion", "Micelion"], "volanti": ["quetzalor", "Quetzalor"],
+		"covata": ["tarantessa", "Tarantessa"], "colossi": ["idolith", "Idolith"] },
+	GameData.BaseType.STAZIONE_SPAZIALE: { "corazzati": ["cristallon", "Cristallon"], "veloci": ["astromante", "Astromante"],
+		"rigeneranti": ["nebulon", "Nebulon"], "volanti": ["cometar", "Cometar"],
+		"covata": ["gelatrix", "Gelatrix"], "colossi": ["saturnox", "Saturnox"] },
 	GameData.BaseType.FORTEZZA_ITINERANTE: { "corazzati": ["scorpiakon", "Scorpiakon"], "veloci": ["dunaraptor", "Dunaraptor"],
-		"rigeneranti": ["kaktoro", "Kaktoro"] },
+		"rigeneranti": ["kaktoro", "Kaktoro"], "volanti": ["nekrovolt", "Nekrovolt"],
+		"covata": ["kobrana", "Kobrana"], "colossi": ["sfingor", "Sfingor"] },
 }
 ## I posti da cui vengono i mostri, a parole
 const HABITATS := {

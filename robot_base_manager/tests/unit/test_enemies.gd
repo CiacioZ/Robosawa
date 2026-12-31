@@ -47,6 +47,7 @@ func _neutral() -> CombatManager:
 # --- Pianificazione ---
 
 func test_plan_next_picks_nemesis_or_family():
+	GameState.next_enemy = {}      # la nemesi non torna due volte di fila, e la prima è a caso
 	var e := EnemyManager.plan_next([0.0])
 	assert_true(e["nemesis"])
 	assert_eq(e["name"], "Divoratori", "Nucleare's nemesis")

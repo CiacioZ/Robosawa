@@ -15,8 +15,10 @@
 #   sala_giochi=si                 manda il personale libero in Sala Giochi per l'Armonia
 #   rete=si                        costruisce attorno a una scala, con corridoi per le stanze lontane
 #   trace=60                       stampa lo stato della partita ogni 60 cicli
+#   fights=si                      una riga per ogni scontro: contro chi, com'è andata la Sortita e con che cosa si è vinto
 #   raids=no                       niente incursioni nella base, per confronto
 #   supporto=no                    niente navicella di supporto, per confronto
+#   armeria=no                     niente Armeria, per confronto
 #   boss=pilota                    contro il Boss le mosse le sceglie il Pilota (default: ordini del bot)
 #   boss=attento|casuale           negli scontri che contano si gioca il duello a decisioni, difendendosi
 #                                  bene o a caso; quelli rapidi li fa il Pilota automatico
@@ -57,6 +59,7 @@ func _initialize() -> void:
 					_bot.sala_giochi = opts.get("sala_giochi", "no") == "si"
 					_bot.with_raids = opts.get("raids", "si") == "si"
 					_bot.with_support = opts.get("supporto", "si") == "si"
+					_bot.with_armory = opts.get("armeria", "si") == "si"
 					_bot.network = opts.get("rete", "no") == "si"
 					if opts.get("da", "") == "atto3":
 						_bot.start_from = "res://tools/prove/atto3_%s.json" % String(GameData.EnergyType.keys()[energy]).to_lower()
@@ -148,6 +151,10 @@ func _project_summary(rows: Array) -> void:
 		for f in r["fight_log"]:
 			beasts[f["beast"]] = beasts.get(f["beast"], 0) + 1
 		print("   mostri: %d diversi in %d scontri %s" % [beasts.size(), r["fight_log"].size(), beasts])
+		var apt: Array = r["fight_log"].filter(func(f): return f["forged_for"])
+		var armed: Array = apt.filter(func(f): return f["right_arm"])
+		print("   armeria: %s | l'arma adatta a bordo in %d scontri su %d, vinti %d; senza, vinti %d" % [", ".join(r["forged"]) if not r["forged"].is_empty() else "niente",
+			armed.size(), apt.size(), armed.filter(func(f): return f["victory"]).size(), apt.filter(func(f): return f["victory"] and not f["right_arm"]).size()])
 
 
 func _options() -> Dictionary:

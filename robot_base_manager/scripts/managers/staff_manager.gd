@@ -59,7 +59,7 @@ func recruit(role: String) -> StaffData:
 ## Ritorna true se l'assegnazione è riuscita, false altrimenti.
 ## Emette diverbio_generated se personaggi incompatibili sono nella stessa stanza.
 ## Vincoli (Req 3.14, 3.15):
-##   Tecnico_Hangar → HANGAR e OFFICINA
+##   Tecnico_Hangar → HANGAR, OFFICINA e ARMERIA
 ##   Tecnico_Laboratorio → LABORATORIO, SERRA, STABILIZZATORE, RADAR
 ##   Manutentore_Base → GENERATORE, FONDERIA, DEPOSITO_SCORIE e qualsiasi stanza danneggiata
 ##   Medico → INFERMERIA
@@ -306,8 +306,8 @@ func _is_role_allowed_in_room(staff: StaffData, room: RoomData) -> bool:
 		return true
 	match staff.role:
 		StaffData.Role.TECNICO_HANGAR:
-			# In Hangar lanciano il Robot, in Officina lo riparano più in fretta
-			return LaunchBays.is_hangar(room) or room.type == RoomData.RoomType.OFFICINA
+			# In Hangar lanciano il Robot, in Officina lo riparano, nell'Armeria gli costruiscono le armi
+			return LaunchBays.is_hangar(room) or room.type in [RoomData.RoomType.OFFICINA, RoomData.RoomType.ARMERIA]
 		StaffData.Role.TECNICO_LABORATORIO:
 			# Laboratorio, Serra, Stabilizzatore e Radar: le stanze che fa funzionare
 			return StaffRules.is_worker(staff, room)

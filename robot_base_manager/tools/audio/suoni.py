@@ -249,6 +249,26 @@ def ambiente_fortezza(i):
     return looped(f, 18.0, 1.5)
 # ---------------------------------------------------------------- voci inventate, via radio
 VOC = dict(a=(800, 1200, 2600), e=(480, 1900, 2600), i=(300, 2300, 3000), o=(480, 850, 2500), u=(330, 900, 2300)); SYL = "ka ro ta bo ni su ra de go mi zo ha shi re ko ma to ne ga ri".split()
+# ---------------------------------------------------------------- le armi dell'Armeria e la Covata (2026-12-31)
+@fx(-17)
+def fiamme(i):
+    s = 1.25; t = T(s); n = noise(s, 201); body = svf(n, curve(s, (0, 500), (0.1, 3400), (0.8, 2300), (s, 420)), 0.9); lick = 0.72 + 0.28 * np.interp(t, np.linspace(0, s, 48), R(202).uniform(-1, 1, 48)); low = osc(curve(s, (0, 95), (0.15, 62), (s, 48)), "saw") * 0.35
+    return room(fade(sat((body * 1.5 * lick + bp(low, None, 420)) * np.minimum(1, np.minimum(t / 0.05, (s - t) / 0.45)), 1.5), 0.002, 0.05), 0.5, 0.18)
+@fx(-20)
+def gelo(i):
+    r = R(211); o = [(0.0, swish(0.7, 5200, 2600, 900, 212, 2.0), 0.5)]
+    for k in range(26): f = float(r.uniform(1900, 5200)); o.append((float(r.uniform(0.02, 0.62)), osc(curve(0.16, (0, f), (0.16, f * 0.985))) * env(0.16, 0.001, 0.035), float(r.uniform(0.12, 0.4))))
+    return room(mix(1.0, *o, (0.3, metal(0.6, 1750, 214, 0.16, 0.9), 0.35)), 0.9, 0.3)
+@fx(-20)
+def morsi(i):
+    r = R(221); o = []
+    for k in range(7): a = 0.04 + k * 0.085 + float(r.uniform(-0.015, 0.015)); o += [(a, bp(noise(0.05, 230 + k), 900, 4200) * env(0.05, 0.001, 0.012), 0.9), (a, thud(0.09, 260, 110, 0.03), 0.5), (a - 0.03, osc(curve(0.10, (0, 620 + 90 * (k % 3)), (0.10, 1050)), "saw") * env(0.10, 0.01, 0.04), 0.16)]
+    return room(sat(mix(0.85, *o), 1.6), 0.35, 0.18)
+@fx(-18)
+def cavo(i):
+    s = 0.9; f = curve(s, (0, 210), (0.05, 330), (s, 300)); tw = osc(f * (1 + 0.012 * np.sin(TAU * 19 * T(s))), "saw") * env(s, 0.002, 0.22)
+    return room(mix(s, (0, thud(0.3, 170, 60, 0.06), 1.0), (0, swish(0.4, 900, 4200, 1500, 241, 1.8), 0.9), (0.26, bp(tw, 180, 3600), 0.55), (0.26, metal(0.5, 420, 243, 0.12), 0.5)), 0.6, 0.2)
+
 def voice(f0, scale, contour, syl, rate, seed, radio=True, breath=0.05, strain=0.0):
     """sorgente a impulsi, tre risonanze che seguono le vocali, consonanti di rumore"""
     r = R(seed); segs = []; t0 = 0.0

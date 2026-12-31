@@ -73,12 +73,12 @@ Il posizionamento delle stanze non è estetico, è funzionale.
         *   **Zona Rossa (>60s):** Robot parte "Freddo" (Scudi al 50%, Armi non cariche).
 
 ### 2.3 Catalogo Stanze (Categorie)
-*   **Operative:** Reattore, Officina (ogni addetto ripara un elemento del Robot per volta), Laboratorio, Radar (Livelli 1-3 per previsione nemici), Cantiere (nell'Atto III, 4 caselle su 2 piani: ci si costruisce la macchina finale).
+*   **Operative:** Reattore, Officina (ogni addetto ripara un elemento del Robot per volta), Laboratorio, Radar (Livelli 1-3 per previsione nemici), Armeria (i Tecnici Hangar costruiscono quattro armi nuove per il Robot), Cantiere (nell'Atto III, 4 caselle su 2 piani: ci si costruisce la macchina finale).
 *   **Logistiche:** Ascensori, Tubi Pneumatici (viaggio istantaneo), Magazzini.
 *   **Addestramento:** una stanza sola per tutti i ruoli, con un programma diverso per ciascuno (simulatore, poligono, banco di prova, lavagna); il livello dice fin dove si può migliorare.
 *   **Vitali:** Dormitori, Mensa (Cibo), Infermeria.
 *   **Sociali:** Bar, Sala Giochi, Biblioteca, Giardino Zen.
-*   **Difensive:** Torrette Corridoio, Porte Blindate (nei corridoi, da «Costruisci»), Guardiola (la stanza degli Addetti Sicurezza, livelli 1-3: ronde nei corridoi ed equipaggiamento), Armeria.
+*   **Difensive:** Torrette Corridoio, Porte Blindate (nei corridoi, da «Costruisci»), Guardiola (la stanza degli Addetti Sicurezza, livelli 1-3: ronde nei corridoi ed equipaggiamento).
 *   **Incursioni:** ogni due o tre attacchi una trivella aliena buca la parete della base e una squadra cerca di sabotare una stanza o di rubare Leghe o Dati. La fermano gli Addetti Sicurezza, che accorrono da soli, le torrette e le porte blindate; queste ultime fermano anche danni, acqua e parassiti che si propagano lungo i corridoi.
 
 ---
@@ -104,7 +104,15 @@ Il giocatore sceglie un Archetipo. Questo definisce lo stile di gioco e la gesti
 *   **Gestione:** Focalizzata sulla **Produzione**. Il robot si consuma. Devi produrre braccia e gambe in massa.
 *   **Meccanica Battaglia (Build-Up):** Lancio fisico dei componenti (stile Angry Birds). Devi mirare al robot in movimento. Se sbagli, perdi il pezzo. *(Implementato il 2026-11-09: due braccia e due gambe; un pezzo mancato manca nello scontro col Boss e costa Leghe per ricostruirlo.)*
 *   **Catapulta o navicella** *(2026-12-29)*: a ogni attacco si sceglie da dove partono i pezzi. La catapulta della base non rischia niente, ma lontano dalla base i lanci sono lunghi e difficili; la navicella di supporto lancia da vicino ovunque e riprende il primo pezzo mancato, ma possono abbatterla. Con la Fortezza Itinerante ci si può anche avvicinare.
-*   **Tech Tree:** Componenti situazionali (Trivelle per nemici corazzati, Razzi per volanti).
+*   **Tech Tree:** Componenti situazionali (Trivelle per nemici corazzati, Razzi per volanti). *(Dal 2026-12-31 li fa l'Armeria, per qualunque Robot: vedi 3.4.)*
+
+### 3.4 Le armi *(2026-12-31)*
+*   Il Robot porta **quattro armi**. Quattro le ha dall'inizio (Maglio, Raggio, Missili, Lama); altre quattro si costruiscono nell'**Armeria**, una alla volta, con Leghe e Dati. Ognuna ha la sua prova di abilità ed è fatta contro certi mostri.
+    *   **Arpione:** tira giù i Volanti; gli altri li inchioda, e non riescono a proteggersi.
+    *   **Lanciafiamme:** brucia tutti i piccoli della Covata insieme, e ferma i Rigeneranti.
+    *   **Trivella:** passa attraverso la corazza di Colossi e Corazzati, e rompe prima le parti.
+    *   **Raggio Gelante:** fa poco male, ma il prossimo attacco è più lento e più debole, e i Veloci non schivano.
+*   Si cambiano quando si vuole, ma con l'allarme già suonato ogni cambio ritarda la partenza. Il Radar dice prima quale famiglia arriva.
 
 ---
 
@@ -138,7 +146,7 @@ Schermo diviso: 70% Azione Cinematografica (AI vs AI) / 30% Console Comandi (Int
 ### 5.2 Loop di Combattimento
 1.  **Fase Sortita (Shoot-em-up):** Gestione scudi e fuoco di sbarramento mentre il robot si avvicina al boss. *(Implementata il 2026-11-09: in tempo reale, le navicelle volano e sparano da sole; dalla console si mira la salva ad area, si alzano gli scudi delle singole navicelle e si cambia l'assetto. Finisce quando cade l'ultimo nemico o l'ultima navicella. Pilota automatico per chi non vuole giocarla. Dal 2026-12-26 i nemici sono le navicelle aliene di scorta al Boss: ogni famiglia e ogni nemesi ha la sua nave, coi colori del Boss, e la nave madre che lo trasporta incombe sullo sfondo. Dal 2026-12-27 è uno sparatutto di circa un minuto: il giocatore pilota una navicella, i compagni volano in formazione, ogni nave aliena si muove e spara a modo suo e alla fine si affronta la nave madre. L'assalto finale dura il doppio: a metà si attraversa il varco.)*
 2.  **Fase Boss (1vs1):**
-    *   **Attacco:** Il pilota chiama la mossa. Il giocatore esegue un minigioco di calibrazione (es. allineare frequenze, mirare reticolo). *Successo = Critico*. *(Implementato il 2026-11-10: il Pilota chiama la mossa secondo il carattere, il giocatore può ordinarne un'altra; calibrazione = ago da fermare nella zona verde. Dal 2026-12-26 lo scontro è a scambi: il tempo si ferma, il giocatore vede che cosa prepara il Boss, sceglie mossa e difesa con la previsione dei danni; la calibrazione è facoltativa. Dal 2026-12-27 si scelgono arma e parte del mostro da colpire; ogni arma ha una prova diversa — ritmo, mira, sequenza, carica — e ogni mostro un punto debole.)*
+    *   **Attacco:** Il pilota chiama la mossa. Il giocatore esegue un minigioco di calibrazione (es. allineare frequenze, mirare reticolo). *Successo = Critico*. *(Implementato il 2026-11-10: il Pilota chiama la mossa secondo il carattere, il giocatore può ordinarne un'altra; calibrazione = ago da fermare nella zona verde. Dal 2026-12-26 lo scontro è a scambi: il tempo si ferma, il giocatore vede che cosa prepara il Boss, sceglie mossa e difesa con la previsione dei danni; la calibrazione è facoltativa. Dal 2026-12-27 si scelgono arma e parte del mostro da colpire; ogni arma ha una prova diversa — ritmo, mira, sequenza, carica — e ogni mostro un punto debole. Dal 2026-12-31 tre famiglie cambiano che cosa si può colpire e quando: vedi 6.1.)*
     *   **Difesa:** Allarme Visivo/Sonoro. QTE rapido per attivare Scudi o Evasione. *(Implementato il 2026-11-10: carica pesante → Scudo, raffica rapida → Evasione; per ora solo allarme visivo. Dal 2026-12-26 non è più un QTE: la difesa si sceglie a tempo fermo. Dal 2026-12-27 ogni specie attacca con la sua sequenza di colpi, da parare, saltare o schivare a tempo, con il tasto giusto mostrato in anticipo.)*
     *   **Gestione Crisi:** Risolvere guasti sulla console (es. ricollegare cavi virtuali, raffreddare reattore, calmare pilota via radio). *(Implementata il 2026-11-10: rara, una crisi al massimo per scontro; ripararla in fretta potenzia i sistemi per qualche scambio.)*
     *   **Imprevisti Energia:** (Es. Nucleare: Sfiato vapore obbligatorio / Dimensionale: Comandi invertiti). *(Implementati il 2026-11-10, uno per Tesi: Nucleare sfiato del vapore, Quantistica comandi invertiti, Magnetica polarità invertita, Fotonica blackout di luce, Psicotronica risonanza psichica, Xenobiologia infezione organica.)*
@@ -158,6 +166,13 @@ Il nemico si adatta (Rock-Paper-Scissors).
 
 *(Dal 2026-12-31 ogni regione ha i suoi mostri: dal mare in Giappone e in Oceania, dal deserto in Africa e in Medio Oriente, dalle montagne in Europa e in Asia, dal sottosuolo in Sud America, dallo spazio in Nord America. Nella regione della base vengono dal suo Bioma. La nemesi della Tesi può spuntare dappertutto, circa uno scontro su quattro. Ogni regione ha anche il suo paesaggio nello scontro col Boss; quella della base la città al tramonto.)*
 
+**Le famiglie** *(le ultime tre dal 2026-12-31)*
+*   **Corazzati, Veloci, Rigeneranti:** molta Difesa; attaccano per primi e schivano; recuperano HP a ogni turno.
+*   **Volanti:** in aria ci arrivano solo certe armi. Cadono se gli rompi le ali, se pari alla perfezione una picchiata o con l'Arpione; restano a terra tre scambi, e lì ogni colpo fa di più.
+*   **Covata:** finché ci sono i piccoli al mostro arriva metà di ogni colpo, e a fine scambio mordono il Robot. Ne nascono altri finché non rompi il nido.
+*   **Colossi:** grandi il doppio. Prima si arriva solo alle zampe, poi al petto, infine alla testa, dove i colpi fanno il doppio. Il Generale è sempre uno di loro.
+*   Arrivano un po' alla volta: i Volanti verso la fine dell'Atto I, la Covata nell'Atto II, i Colossi da metà Atto II e di rado. Anche nella Sortita ogni famiglia ha le sue navi: stormi che arrivano dai lati, navi che sganciano uova, poche navi enormi da smontare un cannone alla volta.
+
 ### 6.2 Ricerca (Reverse Engineering)
 *   Sconfiggi Mostro -> Raccogli Rottame -> Analisi in Laboratorio -> Sblocco Tecnologia.
 *   **Tech Tree:**
@@ -176,7 +191,7 @@ Mappa del Mondo divisa in nazioni con barra **Panico**.
 2.  **Atto II (Il Rivale):** Appare uno scienziato nemico con un "Black Robot". Interviene nelle battaglie per rubare gloria o risorse. *(Dal 2026-12-30 lui, o lei, e il suo Robot hanno un nome diverso a ogni partita.)*
 3.  **Atto III (Apocalisse):** Countdown finale. Preparazione all'assalto al mondo alieno. *(Dal 2026-12-30: gli alieni aprono un varco in 9 attacchi. Nel frattempo si costruisce dentro la base, nel **Cantiere**, la macchina della propria Tesi, in tre fasi che mettono al lavoro tutti:*
     *   ***Il corpo:*** *l'Officina fa sei blocchi, e intanto non ripara il Robot; i Manutentori li montano.*
-    *   ***Il motore:*** *il nucleo ce l'ha un Generale alieno, un mostro mai visto in quella partita. Va battuto, il nucleo studiato nei Laboratori e poi montato.*
+    *   ***Il motore:*** *il nucleo ce l'ha un Generale alieno, un Colosso mai visto in quella partita. Va battuto, il nucleo studiato nei Laboratori e poi montato.*
     *   ***Il pieno:*** *40 kW per qualche minuto, presi dalla corrente che avanza, con una dorsale apposta.*
 
     *La macchina si vede crescere pezzo per pezzo. Poi l'assalto.*

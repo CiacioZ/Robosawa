@@ -92,7 +92,7 @@ const SCENES := {
 	"act3": { "title": "Atto III — Apocalisse",
 		"text": "I radar captano il segnale: il mondo alieno sta aprendo un varco. Tra %d attacchi ne uscirà l'Imperatore in persona.\n\nC'è un solo modo per fermarlo: costruire {il_progetto}. Ci vuole un posto adatto, un Cantiere: la stanza più grande che tu abbia mai scavato. Lo trovi in «🏗 Costruisci»." % ACT3_ATTACKS },
 	"body_done": { "title": "Manca il motore",
-		"text": "La macchina ha un corpo, ma è ancora un guscio vuoto: per accendersi le serve un nucleo che sulla Terra non esiste.\n\nI radar l'hanno trovato. Lo custodisce il Generale {generale}, un mostro che da queste parti non si era mai visto. Verrà a cercarti col prossimo attacco: battilo, e il nucleo è tuo." },
+		"text": "La macchina ha un corpo, ma è ancora un guscio vuoto: per accendersi le serve un nucleo che sulla Terra non esiste.\n\nI radar l'hanno trovato. Lo custodisce il Generale {generale}, un Colosso che da queste parti non si era mai visto. Verrà a cercarti col prossimo attacco: battilo, e il nucleo è tuo." },
 	"core_won": { "title": "Il nucleo è nostro",
 		"text": "{generale} è a terra, e nel suo petto il nucleo batte ancora.\n\nAdesso tocca ai Laboratori: quelli liberi da altre ricerche lo studieranno, un po' di Dati alla volta. Poi i Manutentori lo monteranno nella macchina." },
 	"core_lost": { "title": "Il Generale si ritira",
