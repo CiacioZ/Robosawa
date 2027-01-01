@@ -18,6 +18,8 @@ const LOOK_HEIGHT := 190.0
 
 var phase := ""
 var _data := {}
+var _next := []                # le pagine che si leggono dopo questa
+var _cm: CombatManager
 var _panel: PanelContainer
 var _dont_show: CheckBox
 var _start_button: Button
@@ -127,14 +129,25 @@ func show_phase(phase_id: String, cm: CombatManager, force: bool = false) -> boo
 	return true
 
 
-## Chiude le istruzioni: la fase riparte.
+## Più pagine, una dopo l'altra; quelle che il giocatore ha nascosto si saltano.
+func show_all(phases: Array, cm: CombatManager) -> void:
+	_cm = cm
+	_next = phases.duplicate()
+	while not _next.is_empty():
+		if show_phase(_next.pop_front(), cm):
+			return
+
+
+## Chiude le istruzioni: la fase riparte, se non c'è un'altra pagina da leggere.
 func start() -> void:
 	if not visible:
 		return
 	if phase not in CombatBriefings.ONCE:
 		UiSettings.set_briefing_enabled(phase, not _dont_show.button_pressed)
 	visible = false
-	closed.emit()
+	show_all(_next, _cm)
+	if not visible:
+		closed.emit()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

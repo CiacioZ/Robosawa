@@ -8,7 +8,7 @@ from stanze import T,G,COM,CW,CH,TRAVE,FONDO,hz,St,pannelli,mattonelle
 from robot import grooves,vents
 BAY=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16-0.47
 def bay(h,w): return np.tile(BAY,(h//4+1,w//4+1))[:h,:w]
-SUPH=48; BIO=['montagna','sottomarino','geofront','stazione','fortezza']; DIM=[(16,8)]*4+[(14,5)]
+SUPH=48; BIO=['montagna','sottomarino','geofront','stazione','fortezza']; DIM=[(16,8)]*4+[(14,6)]
 def cellule(w,h,passo,seed,sx=1.0):
     """massi: per ogni pixel, il centro più vicino e quanto manca al bordo"""
     r=np.random.default_rng(seed); gx,gy=int(w/passo)+3,int(h/passo*sx)+3; px=(np.arange(gx)[None,:]-1+r.random((gy,gx)))*passo; py=(np.arange(gy)[:,None]-1+r.random((gy,gx)))*passo/sx; Y,X=np.mgrid[0:h,0:w]

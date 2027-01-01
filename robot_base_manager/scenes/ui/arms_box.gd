@@ -95,6 +95,8 @@ func _note_text() -> String:
 			lines.append("★ In arrivo %s: monta %s." % [against, weapon])
 		elif Armory.room() != null:
 			lines.append("In arrivo %s: servirebbe %s, che si costruisce nell'Armeria." % [against, weapon])
+	if LiveShow.warning() != "":
+		lines.append(LiveShow.warning() + ".")
 	if not Armory.reaches_sky():
 		lines.append("⚠ Nessuna di queste arriva a chi vola.")
 	if Armory.delay() > 0.0:

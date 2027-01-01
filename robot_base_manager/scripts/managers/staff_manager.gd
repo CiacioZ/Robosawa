@@ -60,7 +60,7 @@ func recruit(role: String) -> StaffData:
 ## Emette diverbio_generated se personaggi incompatibili sono nella stessa stanza.
 ## Vincoli (Req 3.14, 3.15):
 ##   Tecnico_Hangar → HANGAR, OFFICINA e ARMERIA
-##   Tecnico_Laboratorio → LABORATORIO, SERRA, STABILIZZATORE, RADAR
+##   Tecnico_Laboratorio → LABORATORIO, SERRA, STABILIZZATORE, RADAR, SALA_TRASMISSIONI (nella Cella ci va da solo)
 ##   Manutentore_Base → GENERATORE, FONDERIA, DEPOSITO_SCORIE e qualsiasi stanza danneggiata
 ##   Medico → INFERMERIA
 ## Le stanze hanno un massimo di addetti e di posti (StaffRules).
@@ -118,6 +118,8 @@ func assign_error(staff: StaffData, room_id: int) -> String:
 	var room: RoomData = graph.nodes[room_id]
 	if room.type == RoomData.RoomType.MENSA and not (staff.role == StaffData.Role.MANUTENTORE_BASE and room.hp < room.max_hp):
 		return "In Mensa ci vanno tutti da soli, finito il turno"
+	if room.type == RoomData.RoomType.CELLA and staff.role == StaffData.Role.TECNICO_LABORATORIO:
+		return "Nella Cella ci va da solo un Tecnico di Laboratorio, quando c'è un prigioniero da studiare"
 	if not _is_role_allowed_in_room(staff, room):
 		return "Questo ruolo non può lavorare in questa stanza"
 	return StaffRules.capacity_error(staff, room)
@@ -311,7 +313,7 @@ func _is_role_allowed_in_room(staff: StaffData, room: RoomData) -> bool:
 			# In Hangar lanciano il Robot, in Officina lo riparano, nell'Armeria gli costruiscono le armi
 			return LaunchBays.is_hangar(room) or room.type in [RoomData.RoomType.OFFICINA, RoomData.RoomType.ARMERIA]
 		StaffData.Role.TECNICO_LABORATORIO:
-			# Laboratorio, Serra, Stabilizzatore e Radar: le stanze che fa funzionare
+			# Laboratorio, Serra, Stabilizzatore, Radar e Sala trasmissioni: le stanze che fa funzionare
 			return StaffRules.is_worker(staff, room)
 		StaffData.Role.MANUTENTORE_BASE:
 			# Fa funzionare Generatore, Fonderia e Deposito Scorie, e può essere

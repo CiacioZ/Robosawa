@@ -44,7 +44,7 @@ const SHORT_NAMES := { "maglio_perforante": "Maglio", "attacco_combinato": "Ragg
 	"lama_stellare": "Lama", "arpione": "Arpione", "lanciafiamme": "Fiamme", "trivella": "Trivella", "raggio_gelante": "Gelante", "arma_a_chiamata": "Chiamata", "aggancio_magnetico": "Aggancio", "salto_temporale": "Salto",
 	"colpo_finale": "Finale", "raffredda": "Difesa", "ripara": "Ripara" }
 const SHORT_NOTES := { "★ punto debole": "★ debole", "★ fatta per lui": "★ adatta", "In volo": "è in volo", "se l'aspetta: −30%": "−30%: ripetuta", "raffredda e ripara": "raffredda",
-	"Boss sotto il 30%": "sotto il 30%" }
+	"Boss sotto il 30%": "sotto il 30%", "in TV: −40%": "TV: −40%" }
 
 
 func _init() -> void:
@@ -260,6 +260,9 @@ func _refresh_weapons() -> void:
 					note = "mai provata"
 				_:
 					note = TEST_HINTS[DuelData.WEAPONS[cmd]["test"]]
+			if LiveShow.surprise(duel.cm.encounter, cmd) < 1.0:
+				note = "%sin TV: −%d%%" % ["" if cost > 0 else "vista ", roundi((1.0 - LiveShow.EXPECTED) * 100)]
+				tint = UiPalette.DANGER
 			if cmd == duel.last_weapon and cmd != "arma_a_chiamata":
 				note = "se l'aspetta: −30%"
 				tint = UiPalette.WARNING
@@ -274,8 +277,18 @@ func _refresh_weapons() -> void:
 		label.add_theme_color_override("font_color", tint)
 		var price := cost > 0 and why == ""
 		(btn.get_node("Cost") as Label).text = "%d⚡" % cost if price else ""
-		label.offset_right = -46.0 if price and not _tight else -4.0
-		btn.tooltip_text = why if why != "" else (DuelData.WEAPONS[cmd]["desc"] if duel.is_weapon(cmd) else DuelData.DESCRIPTIONS.get(cmd, ""))
+		# In diretta: che effetto farebbe sul pubblico
+		var liked := LiveShow.appeal(duel.cm.live, cmd) if LiveShow.is_on_air(duel.cm.live) and why == "" else 0
+		var crowd: Label = btn.get_node("Crowd")
+		crowd.text = "📺↑" if liked > 0 else "📺↓" if liked < 0 else ""
+		var low := _tight and price            # in alto c'è già il costo
+		crowd.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if low else Control.PRESET_TOP_RIGHT)
+		crowd.offset_left = -44.0
+		crowd.offset_right = -8.0
+		crowd.offset_top = -21.0 if low else 3.0
+		crowd.offset_bottom = crowd.offset_top + 17.0
+		label.offset_right = -46.0 if price and not _tight else -38.0 if liked != 0 and low else -4.0
+		btn.tooltip_text = why if why != "" else ("Il mostro l'ha vista nella diretta: gli fa il %d%% in meno. " % roundi((1.0 - LiveShow.EXPECTED) * 100) if LiveShow.surprise(duel.cm.encounter, cmd) < 1.0 else "") + (DuelData.WEAPONS[cmd]["desc"] if duel.is_weapon(cmd) else DuelData.DESCRIPTIONS.get(cmd, ""))
 		btn.disabled = why != ""
 		btn.set_pressed_no_signal(cmd == duel.command)
 
@@ -297,8 +310,9 @@ func _move_button(cmd: String) -> Button:
 	btn.add_theme_font_size_override("font_size", 13)
 	btn.pressed.connect(func(): move_chosen.emit(cmd))
 	# sotto il nome: che cosa se ne sa; nell'angolo il costo in Energia
-	# (con poco posto il costo sale accanto al nome, che è più corto)
-	for part in [["Note", Control.PRESET_BOTTOM_WIDE, Vector2(43, -21), HORIZONTAL_ALIGNMENT_LEFT],
+	# (con poco posto il costo sale accanto al nome, che è più corto); nell'altro angolo, in diretta, il pubblico
+	for part in [["Crowd", Control.PRESET_TOP_RIGHT, Vector2(-44, 3), HORIZONTAL_ALIGNMENT_RIGHT],
+			["Note", Control.PRESET_BOTTOM_WIDE, Vector2(43, -21), HORIZONTAL_ALIGNMENT_LEFT],
 			["Cost", Control.PRESET_TOP_RIGHT if _tight else Control.PRESET_BOTTOM_RIGHT, Vector2(-44, 7 if _tight else -21), HORIZONTAL_ALIGNMENT_RIGHT]]:
 		var l := Label.new()
 		l.name = part[0]

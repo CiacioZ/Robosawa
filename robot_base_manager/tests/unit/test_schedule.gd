@@ -366,6 +366,7 @@ func test_view_opens_the_schedule_and_stops_the_clock():
 	assert_eq(w.on_break, Break.RIPOSO, "The view runs the shifts")
 	GameState.resources_changed.emit()
 	assert_string_contains(view.hud.clock_label.text, "02:00")
+	view.show_staff_panel(true)
 	assert_true(view.staff_panel.staff_list.get_children().any(func(entry): return not entry.is_queued_for_deletion() \
 		and entry.get_children().any(func(c): return c is Label and "dorme, poi torna a Generatore" in c.text)))
 

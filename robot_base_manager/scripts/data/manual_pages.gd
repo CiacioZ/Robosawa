@@ -20,6 +20,7 @@ static func all() -> Array:
 		{ "id": "impianto", "title": "🔌 L'impianto elettrico", "text": _plant() },
 		{ "id": "corridoi", "title": "🪜 Corridoi e scale", "text": _links() },
 		{ "id": "difese", "title": "👾 Incursioni e difese", "text": _raids() },
+		{ "id": "cella", "title": "⛓ Cella e prigionieri", "text": _prison() },
 		{ "id": "personale", "title": "👥 Personale", "text": _staff() },
 		{ "id": "orari", "title": "🌙 Orari e addestramento", "text": _schedule() },
 		{ "id": "mensa", "title": "🍜 Mensa", "text": _canteen() },
@@ -31,6 +32,7 @@ static func all() -> Array:
 		{ "id": "officina", "title": "🔧 Officina e ricambi", "text": _workshop() },
 		{ "id": "armeria", "title": "⚔ Armi e Armeria", "text": _armory() },
 		{ "id": "scontri", "title": "🎯 Gli scontri", "text": _fights() },
+		{ "id": "diretta", "title": "📡 Scontri in diretta TV", "text": _live() },
 		{ "id": "mostri", "title": "👹 Le famiglie dei mostri", "text": _families() },
 		{ "id": "progetto", "title": "☄ La macchina finale", "text": _project() },
 	]
@@ -195,6 +197,7 @@ static func _funds() -> String:
 		"• Ogni regione della 🌍 Mappa paga in continuazione. Paga meno se ha Panico, e smette del tutto se il Panico arriva a %d." % WorldManager.WITHDRAW_PANIC,
 		"• La fiducia cresce: ogni vittoria convince le regioni a dare un po' di più.",
 		"• Vittorie, missioni dell'ONU e vendite al mercato.",
+		"• Gli scontri in diretta TV, con una Sala Trasmissioni, e i prigionieri consegnati all'ONU.",
 		"",
 		"Dove vanno:",
 		"• Stipendi: %d 💰 al minuto per persona. Più gente assumi, meno Fondi restano." % (StaffData.SALARY_PER_CYCLE * PER_MINUTE),
@@ -272,6 +275,7 @@ static func _raids() -> String:
 		"Che cosa fanno:",
 		"• sabotano una stanza importante: arrivati lì gli servono circa %d secondi, poi la stanza perde almeno %d HP;" % [RaidManager.JOB_TIME, RaidManager.SABOTAGE],
 		"• oppure rubano, e scappano verso la trivella: chi cade restituisce il bottino. Cercano prima di tutto i ricambi del Magazzino; se non ce ne sono, Leghe o Dati.",
+		"• se nella Cella c'è un prigioniero vengono a liberarlo, prima di ogni altra cosa.",
 		"Finché ci sono intrusi in una stanza, quella non lavora e chi ci sta dentro si fa male.",
 		"",
 		"Chi li ferma:",
@@ -281,7 +285,7 @@ static func _raids() -> String:
 		"• 🎯 Torretta, %s: sta in un corridoio e spara a chi passa sul suo piano, fino a %d caselle. Vuole il corridoio illuminato, cioè una stanza accesa che ci si apre." % [
 			Defenses.cost_text(Defenses.TURRET), int(Defenses.TURRET_RANGE)],
 		"• 🚪 Porta blindata, %s: gli intrusi devono sfondarla. Se girarci attorno è più corto fanno il giro, quindi puoi decidere tu dove farli passare. Torrette e Addetti Sicurezza ci sparano attraverso, al riparo." % Defenses.cost_text(Defenses.DOOR),
-		"Clicca un intruso per dire a guardie e torrette di mirare prima a lui.",
+		"Clicca un intruso per dire a guardie e torrette di mirare prima a lui. Se hai una Cella puoi anche ordinare di prenderlo vivo: vedi «⛓ Cella e prigionieri».",
 		"",
 		"Una porta blindata serve anche contro i guasti: ferma lì il danno che arriva lungo il corridoio, l'acqua e i parassiti. Il personale ci passa sempre.",
 		"",
@@ -289,6 +293,25 @@ static func _raids() -> String:
 		"",
 		"Con gli intrusi dentro i lavori sono fermi: corridoi e difese si costruiscono prima. Porte e torrette rotte le ripara un Manutentore. Ogni intruso eliminato lascia %d 💾 e %d ⚙️, e se non ne scappa nessuno prendi un rottame dalla trivella." % [
 			RaidManager.KILL_DATA, RaidManager.KILL_METAL]])
+
+
+static func _prison() -> String:
+	return "\n".join([
+		"Gli intrusi si possono anche prendere vivi. Serve una Cella (%s): ne basta una, e tiene un prigioniero per livello." % _cost_text(RoomData.RoomType.CELLA),
+		"",
+		"Come si fa:",
+		"• Clicca un intruso e premi «⛓ Prendetelo vivo». Da quel momento nessuno gli spara: le guardie gli vanno addosso e lo tengono fermo finché non si arrende. Se è ferito si arrende prima. Per un Ariete ci vogliono due guardie.",
+		"• Poi una guardia lo porta nella Cella, e intanto non combatte. Se viene ferita troppo, lui si libera e scappa.",
+		"• Se non dici niente, le guardie prendono vivo l'ultimo che resta. Nel riquadro della Cella lo puoi spegnere.",
+		"",
+		"Che cosa farne:",
+		"• Consegnarlo all'ONU: almeno %d 💰, di più se la sua squadra era forte; un Ragno vale meno, un Ariete il doppio. Se l'ONU ti ha chiesto un alieno vivo, la missione è compiuta." % Prison.PRICE,
+		"• Studiarlo: scegli una famiglia di mostri tra quelle che hai già incontrato. Un Tecnico di Laboratorio lascia il suo posto e ci lavora circa una giornata; da lì in poi il Robot fa il %d%% di danni in più contro quella famiglia." % roundi(Prison.STUDY_BONUS * 100),
+		"• Dopo lo studio resta lì. Lo puoi studiare ancora per un'altra famiglia, ma ha sempre meno da dire: la seconda volta ci vogliono due giornate, la terza tre. O lo consegni, e per uno già studiato l'ONU paga la metà.",
+		"",
+		"Che cosa si rischia:",
+		"• Finché è lì, la squadra dopo viene a liberarlo, e non aspetta il suo turno: più lo tieni, più rischi di perderlo. Però sai già dove andrà: puoi preparare porte blindate e torrette sulla strada.",
+		"• La serratura va a corrente. Se la Cella resta al buio tiene ancora qualche secondo, poi si apre, e lui corre verso l'uscita. Le guardie possono riprenderlo."])
 
 
 static func _links() -> String:
@@ -534,6 +557,28 @@ static func _fights() -> String:
 		"Gli scontri comuni si possono fare in fretta: un ordine per la Sortita, l'Aggancio come sempre, un ordine per il Boss."])
 
 
+static func _live() -> String:
+	return "\n".join([
+		"Con una Sala Trasmissioni (%s) puoi mandare in TV lo scontro del Robot. Ne basta una, con un Tecnico di Laboratorio alla regia. Ma vuole un'antenna: una colonna libera fino in superficie, come il pozzo di un hangar." % _cost_text(RoomData.RoomType.SALA_TRASMISSIONI),
+		"",
+		"Quando suona l'allarme decidi tu, dal pannello «🤖 Robot», con «📡 Manda in diretta TV lo scontro». In diretta si gioca per intero, e in alto c'è la barra degli Ascolti.",
+		"",
+		"Salgono:",
+		"• con un bel colpo di un'arma che non si vedeva da un po' (nella plancia ha il segno 📺↑);",
+		"• con una buona difesa, e quando rompi una parte del mostro;",
+		"• col Colpo Finale: più è preciso, meglio è;",
+		"• di più, se il Robot è quasi a terra: il pubblico trattiene il fiato.",
+		"Scendono un po' a ogni scambio, e molto con la stessa arma due volte di fila o con «Difesa totale» (📺↓).",
+		"",
+		"Se vinci, gli Ascolti diventano Fondi: contro un mostro di livello 10, fino a %d 💰. E il Panico cala di %d in ogni regione." % [
+			LiveShow.PRIZE + 10 * LiveShow.PRIZE_PER_LEVEL, -LiveShow.WIN_PANIC],
+		"Se perdi non incassi niente, e il Panico sale di %d dappertutto." % LiveShow.LOSS_PANIC,
+		"",
+		"Anche gli alieni guardano la TV: il mostro dopo arriva preparato contro l'arma che hai usato di più, che gli fa il %d%% in meno. Dura uno scontro solo; il pannello del Robot te lo ricorda." % roundi((1.0 - LiveShow.EXPECTED) * 100),
+		"",
+		"Se durante lo scontro la Sala resta al buio, o le crolla l'antenna, la diretta salta: lo scontro continua, ma niente Fondi e niente Panico. L'antenna la ripara un Manutentore, come i pozzi di lancio."])
+
+
 static func _project() -> String:
 	return "\n".join([
 		StoryManager.tell("Nell'Atto III c'è un modo solo per chiudere la guerra: costruire {il_progetto}, la macchina della tua Tesi, e partire all'assalto."),
@@ -620,7 +665,9 @@ Una stanza ridotta sotto metà degli HP si allaga: non lavora e fa ammalare chi 
 	GameData.BaseType.GEOFRONT: "Nessun bonus e nessun guaio particolare: il posto migliore per imparare.",
 	GameData.BaseType.FORTEZZA_ITINERANTE: "La base cammina: dalla 🌍 Mappa puoi spostarla vicino alle regioni in pericolo.
 
-Lo spazio però è poco, 15 stanze al massimo: scegli bene, e quando è piena potenzia. Gli hangar delle navicelle, la Mensa e il Cantiere non contano.",
+Lo spazio però è poco: 6 piani e 22 stanze al massimo (gli hangar delle navicelle, la Mensa e il Cantiere non contano). Ci sta una stanza di ogni tipo, non due di tutto: quando è piena, potenzia.
+
+Tieni libero un posto per un Generatore in più, e uno grande per il Cantiere, che serve nell'Atto III.",
 	GameData.BaseType.STAZIONE_SPAZIALE: "Il sole non manca mai: +20% Energia con la Fotonica. Le pareti però sono fragili: gli attacchi alla base fanno il 25% di danni in più.
 
 Una stanza ridotta molto male si squarcia, e chi è dentro rischia la vita. Ripara presto.",

@@ -21,6 +21,8 @@ def stanza(k):
     if k=='GENERATORE': r=[striscia(k,tesi=t) for t in range(6)]; im=colonna([a for a,_ in r]); info.update(varianti=6,lights=[l for _,l in r])
     elif k=='ACCUMULATORE': r=[striscia(k,carica=t) for t in range(5)]; im=colonna([a for a,_ in r]); info.update(varianti=5,lights=[l for _,l in r])
     elif k=='MAGAZZINO': r=[striscia(k,ricambi=t) for t in range(10)]; im=colonna([a for a,_ in r]); info.update(varianti=10,lights=[l for _,l in r])
+    elif k=='CELLA': r=[striscia(k,aperte=t+1) for t in range(3)]; im=colonna([a for a,_ in r]); info.update(varianti=3,lights=[l for _,l in r],alcoves=[[28+j*28.2,13,25,33] for j in range(3)])      # le nicchie, da dietro la barriera
+    elif k=='SALA_TRASMISSIONI': r=[striscia(k,onda_=t) for t in range(2)]; im=colonna([a for a,_ in r]); info.update(varianti=2,lights=[l for _,l in r])
     else: im,l=striscia(k); info.update(varianti=1,lights=[l])
     if k in DAVANTI: Image.fromarray(disegna_davanti(k)).save(O+f'stanze/{n}_davanti.png'); info['front']=dict(image=f'base/stanze/{n}_davanti.png')
     q=POSTI[k]; W=Image.open if 0 else im.width//FR[k]; info['spots']=q['spots']; info['walk']=q.get('walk',[10,W-11,48]); 

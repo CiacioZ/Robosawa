@@ -3,7 +3,7 @@ class_name RoomData
 extends Resource
 
 # Nuovi tipi sempre in coda: i salvataggi memorizzano il tipo come intero
-enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA, GUARDIOLA, ADDESTRAMENTO, HANGAR_NAVICELLA, HANGAR_SUPPORTO, CANTIERE, ARMERIA, MENSA, MAGAZZINO }
+enum RoomType { GENERATORE, LABORATORIO, HANGAR, ALLOGGI, OFFICINA, BAR, INFERMERIA, ACCUMULATORE, DEPOSITO_SCORIE, SERRA, STABILIZZATORE, BIBLIOTECA, SALA_GIOCHI, GIARDINO_ZEN, RADAR, FONDERIA, GUARDIOLA, ADDESTRAMENTO, HANGAR_NAVICELLA, HANGAR_SUPPORTO, CANTIERE, ARMERIA, MENSA, MAGAZZINO, CELLA, SALA_TRASMISSIONI }
 
 @export var id: int
 @export var type: RoomType
@@ -37,7 +37,8 @@ var fed: bool = true
 var powered: bool = true
 ## Ci sono intrusi dentro: finché restano non lavora (RaidManager, non salvato)
 var invaded: bool = false
-## Solo gli hangar: il pozzo di lancio, { cells, dir, length, hp, max_hp, among } (vedi LaunchBays)
+## Gli hangar hanno il pozzo di lancio, la Sala trasmissioni l'antenna: { cells, dir, length, hp, max_hp, among }
+## (vedi LaunchBays)
 @export var shaft: Dictionary = {}
 ## Staccata dai Generatori: la tiene accesa solo un Accumulatore (non salvato)
 var on_battery: bool = false
@@ -71,7 +72,9 @@ const BASE_COSTS := {
 	RoomType.CANTIERE: 80,
 	RoomType.ARMERIA: 30,
 	RoomType.MENSA: 15,
-	RoomType.MAGAZZINO: 20
+	RoomType.MAGAZZINO: 20,
+	RoomType.CELLA: 25,
+	RoomType.SALA_TRASMISSIONI: 25
 }
 const FUNDS_COSTS := {
 	RoomType.GENERATORE: 15,
@@ -97,7 +100,9 @@ const FUNDS_COSTS := {
 	RoomType.CANTIERE: 80,
 	RoomType.ARMERIA: 30,
 	RoomType.MENSA: 25,
-	RoomType.MAGAZZINO: 10
+	RoomType.MAGAZZINO: 10,
+	RoomType.CELLA: 20,
+	RoomType.SALA_TRASMISSIONI: 45
 }
 
 ## Larghezza in caselle nella vista in sezione (GDD §2, da 1 a 4)
@@ -125,7 +130,9 @@ const WIDTH := {
 	RoomType.CANTIERE: 4,
 	RoomType.ARMERIA: 3,
 	RoomType.MENSA: 3,
-	RoomType.MAGAZZINO: 2
+	RoomType.MAGAZZINO: 2,
+	RoomType.CELLA: 2,
+	RoomType.SALA_TRASMISSIONI: 3
 }
 ## Livello massimo delle stanze che non arrivano a 5 (GDD §2.3: Radar Lv1-3)
 const MAX_LEVELS := {
@@ -134,7 +141,9 @@ const MAX_LEVELS := {
 	RoomType.HANGAR_SUPPORTO: 3,
 	RoomType.CANTIERE: 1,
 	RoomType.ARMERIA: 3,
-	RoomType.MAGAZZINO: 3
+	RoomType.MAGAZZINO: 3,
+	RoomType.CELLA: 3,
+	RoomType.SALA_TRASMISSIONI: 3
 }
 const DEFAULT_MAX_LEVEL := 5
 ## Altezza in piani: l'Hangar Verticale è la spina dorsale della base, nel Cantiere ci sta la macchina
@@ -183,7 +192,9 @@ const LOAD_KW := {
 	RoomType.CANTIERE: 6.0,      # durante la carica molti di più (FinalProject.CHARGE_KW)
 	RoomType.ARMERIA: 3.0,
 	RoomType.MENSA: 1.0,
-	RoomType.MAGAZZINO: 1.0
+	RoomType.MAGAZZINO: 1.0,
+	RoomType.CELLA: 2.0,
+	RoomType.SALA_TRASMISSIONI: 2.0
 }
 ## Energia (⚡) che ogni stanza consuma a ciclo per kW di carico: le stanze più potenti
 ## costano di più. Generatori e Accumulatori non consumano.

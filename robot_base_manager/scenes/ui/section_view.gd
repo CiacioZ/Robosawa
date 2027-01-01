@@ -70,6 +70,7 @@ const SHORT_NAMES := {
 	RoomData.RoomType.HANGAR_SUPPORTO: "Supporto",
 	RoomData.RoomType.GIARDINO_ZEN: "Zen",
 	RoomData.RoomType.ADDESTRAMENTO: "Addestr.",
+	RoomData.RoomType.SALA_TRASMISSIONI: "Diretta",
 }
 ## Cosa dicono i segnali appesi sotto la trave (disegni in art.json, "signs")
 const SIGN_NAMES := {
@@ -551,7 +552,7 @@ func _gui_input(event: InputEvent) -> void:
 			else:
 				var id: int = BaseLayout.room_cells().get(cell, -1)
 				if id == -1 and not GameState.base_graph.passages.has(cell):
-					id = LaunchBays.shaft_cells().get(cell, -1)      # un pozzo di lancio porta al suo hangar
+					id = LaunchBays.shaft_cells().get(cell, -1)      # un pozzo di lancio (o l'antenna) porta alla sua stanza
 				if id != -1:
 					room_clicked.emit(id)
 				else:
@@ -626,7 +627,9 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if not raider.is_empty():
 		return "%s — HP %d/%d%s\n%s" % [RaidManager.KINDS[raider["kind"]]["name"], ceili(raider["hp"]), ceili(raider["max_hp"]),
 			" · porta via %d%s" % [raider["loot"], RaidManager.resource_icon(GameState.raid["res"])] if raider["loot"] > 0 else "",
-			"Guardie e torrette mirano a lui" if raider["id"] == GameState.raid["focus"] else "Clicca: guardie e torrette mireranno prima a lui"]
+			"⛓ Va preso vivo: nessuno gli spara" if raider["id"] == GameState.raid.get("capture", -1)
+				else "Guardie e torrette mirano a lui" if raider["id"] == GameState.raid["focus"]
+				else "Clicca: guardie e torrette mireranno prima a lui" + (", o lo prenderanno vivo" if Prison.room() != null else "")]
 	for i in range(_people_hits.size() - 1, -1, -1):
 		if _people_hits[i][0].has_point(at_position):
 			return _people_hits[i][1]
@@ -636,7 +639,8 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var graph: BaseGraph = GameState.base_graph
 	var well: int = LaunchBays.shaft_cells().get(cell, -1)
 	if graph.passages.has(cell):
-		return _passage_tooltip(graph.passages[cell], cell) + ("\nCi passa in mezzo un pozzo di lancio" if well != -1 else "")
+		return _passage_tooltip(graph.passages[cell], cell) + ("" if well == -1 else "\nCi passa in mezzo %s" % (
+			"l'antenna della Sala Trasmissioni" if LaunchBays.is_antenna(graph.nodes[well]) else "un pozzo di lancio"))
 	if well != -1:
 		return _shaft_tooltip(graph.nodes[well])
 	var passage: String = BaseLayout.passage_cells().get(cell, "")
@@ -651,6 +655,9 @@ func _get_tooltip(at_position: Vector2) -> String:
 
 
 func _shaft_tooltip(room: RoomData) -> String:
+	if LaunchBays.is_antenna(room):
+		return "Antenna della Sala Trasmissioni · HP %d/%d%s" % [room.shaft["hp"], room.shaft["max_hp"],
+			"\nCROLLATA: niente dirette finché un Manutentore non la rimette su" + _part_tip(room) if room.shaft["hp"] <= 0 else "\nLa si può attraversare solo con un corridoio"]
 	var pilot := LaunchBays.pilot_of(room.id)
 	var text := "Pozzo di lancio %s · HP %d/%d" % ["dell'Hangar" if room.type == RoomData.RoomType.HANGAR else
 		"della navicella di supporto" if room.type == RoomData.RoomType.HANGAR_SUPPORTO else
@@ -762,6 +769,8 @@ func _room_tooltip(room: RoomData) -> String:
 			" da: %s" % room.damage_text() if not room.damage_by.is_empty() else "") + _part_tip(room)
 	if room.type == FinalProject.SITE_TYPE:
 		text += "\n☄ " + ProjectText.summary()
+	if room.type == RoomData.RoomType.CELLA and Prison.is_held():
+		text += "\n⛓ Dentro: %s" % ", ".join(Prison.held().map(func(p): return Prison.name_of(p)))
 	return text
 
 
@@ -792,6 +801,7 @@ func _paint_rooms(layer: SectionLayer) -> void:
 	for id in graph.nodes:
 		SectionArt.draw_room(layer, graph.nodes[id], _anim_time)
 		LaunchArt.draw_parked(layer, graph.nodes[id], _anim_time)
+	raid_art.draw_prisoners(layer, _anim_time)
 	SectionArt.draw_shafts(layer, graph, _anim_time)
 	SectionArt.draw_doors(layer, graph, _anim_time)
 	SectionArt.draw_network_doors(layer, graph)
@@ -868,6 +878,10 @@ func _light_at(cell: Vector2i) -> Color:
 static func _guard_task(id: int) -> String:
 	if GameState.patrols.has(id):
 		return "è di ronda" if GameState.patrols[id]["state"] == "ronda" else "torna in Guardiola"
+	if GameState.raid["guards"][id].has("captive"):
+		return "porta il prigioniero nella Cella"
+	if GameState.raid["guards"][id]["doing"] == "afferra":
+		return "lo tiene fermo"
 	return { "torna": "si ritira", "apposta": "si apposta" }.get(GameState.raid["guards"][id]["state"], "accorre")
 
 
@@ -1021,6 +1035,9 @@ func _note_raid(layer: SectionLayer, font: Font, graph: BaseGraph) -> void:
 	if raid["phase"] == "scavo":
 		for route: Array[Vector2i] in raid_routes:
 			raid_art.draw_route(layer, route, _origin, zoom, _anim_time)
+	if raid["goal"] == "fuga":       # un prigioniero che scappa: conta solo da dove esce
+		_tag(layer, font, cell_rect(raid["entry"]), "👾 vuole uscire da qui", RaidArt.DANGER)
+		return
 	var target: RoomData = graph.nodes.get(raid["target"])
 	if target != null and (raid["known"] or raid["job"] > 0.0) and not raid["done"]:
 		var rect := room_rect(target)
@@ -1231,8 +1248,8 @@ func _draw_ghost(layer: SectionLayer, font: Font) -> void:
 		Vector2(RoomData.width_of(placing_type), RoomData.height_of(placing_type)) * _cell)
 	var ok := error == ""
 	var color := Color(0.3, 0.9, 0.4) if ok else Color(0.95, 0.25, 0.25)
-	# Un hangar si porta dietro il suo pozzo di lancio: si vede dove passerebbe
-	if placing_type in RoomData.HANGARS and (ok or BaseLayout.space_error(placing_type, _hover) == ""):
+	# Un hangar si porta dietro il suo pozzo di lancio, la Sala trasmissioni l'antenna: si vede dove passerebbero
+	if LaunchBays.has_shaft(placing_type) and (ok or BaseLayout.space_error(placing_type, _hover) == ""):
 		var shaft := LaunchBays.plan_shaft(placing_type, _hover, true)
 		for c: Vector2i in shaft["cells"]:
 			_mark(layer, c, color)

@@ -116,7 +116,7 @@ static func is_working(room: RoomData) -> bool:
 
 
 ## Quale versione del disegno: il Generatore cambia con la Tesi, l'Accumulatore con la carica, il
-## Magazzino coi ricambi sugli scaffali.
+## Magazzino coi ricambi sugli scaffali, la Cella col livello, la Sala trasmissioni se sta per andare in onda.
 static func variant(room: RoomData) -> int:
 	var count := int(PixelArt.room_info(room.type).get("varianti", 1))
 	match room.type:
@@ -126,6 +126,10 @@ static func variant(room: RoomData) -> int:
 			return clampi(roundi(room.battery_charge / maxf(PowerManager.get_battery_storage(room), 1.0) * (count - 1)), 0, count - 1)
 		RoomData.RoomType.MAGAZZINO:
 			return clampi(SpareParts.stock(), 0, count - 1)
+		RoomData.RoomType.CELLA:
+			return clampi(room.level - 1, 0, count - 1)
+		RoomData.RoomType.SALA_TRASMISSIONI:
+			return 1 if LiveShow.is_chosen() else 0
 	return 0
 
 

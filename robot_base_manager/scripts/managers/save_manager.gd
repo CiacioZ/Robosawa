@@ -199,6 +199,8 @@ func serialize_state() -> Dictionary:
 	data["support"] = GameState.support.duplicate(true)
 	data["arms"] = GameState.arms.duplicate(true)
 	data["parts"] = GameState.parts.duplicate(true)
+	data["prison"] = GameState.prison.duplicate(true)
+	data["tv"] = GameState.tv.duplicate(true)
 	data["project"] = GameState.project.duplicate(true)
 
 	# Robot
@@ -334,6 +336,8 @@ func deserialize_state(data: Dictionary) -> bool:
 	_deserialize_support(data.get("support", {}))
 	GameState.arms = Armory.from_save(data.get("arms", {}))
 	GameState.parts = SpareParts.from_save(data.get("parts", {}))
+	GameState.prison = Prison.from_save(data.get("prison", {}))
+	GameState.tv = LiveShow.from_save(data.get("tv", {}))
 
 	# Grafo base
 	var graph_data = data.get("base_graph", null)
@@ -444,7 +448,7 @@ func _deserialize_world(world: Dictionary) -> void:
 		GameState.attack = { "targets": attack["targets"].map(func(t): return str(t)),
 			"countdown": int(attack["countdown"]), "defending": str(attack["defending"]) }
 		# Flag della trama sull'allarme (Black Robot presente, duello, assalto finale)
-		for flag in ["rival", "duel", "final", "general"]:
+		for flag in ["rival", "duel", "final", "general", "live"]:
 			if attack.has(flag):
 				GameState.attack[flag] = bool(attack[flag])
 		if attack.has("ally"):

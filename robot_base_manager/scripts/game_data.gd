@@ -52,7 +52,7 @@ const BASE_DESCRIPTIONS := {
 	BaseType.SOTTOMARINO: "Raffreddamento: +15% Energia. Corrosione: i Manutentori riparano più lentamente (-40%).",
 	BaseType.GEOFRONT: "Bilanciato: nessun bonus né malus.",
 	BaseType.STAZIONE_SPAZIALE: "+20% Energia con la Tesi Fotonica. Pareti fragili: +25% danni quando il nemico colpisce la base.",
-	BaseType.FORTEZZA_ITINERANTE: "Griglia fissa e piccola (14 × 5): al massimo 15 stanze, più corridoi e scale. Può spostarsi sulla mappa del mondo."
+	BaseType.FORTEZZA_ITINERANTE: "Griglia fissa e piccola (14 × 6): al massimo 22 stanze, più corridoi e scale. Può spostarsi sulla mappa del mondo."
 }
 
 const ARCHETYPE_NAMES := {
@@ -103,7 +103,7 @@ const THESIS_ROOMS := {
 
 # --- Effetti di Tesi e Bioma (GDD §1.1-1.2, solo effetti base) ---
 
-const FORTEZZA_MAX_ROOMS := 15
+const FORTEZZA_MAX_ROOMS := 22
 
 
 # Fotonica (GDD §1.1): ciclo giorno/notte in cicli di produzione (5 s): 1 minuto ciascuno

@@ -28,6 +28,10 @@ var arms_box := ArmsBox.new()
 ## I ricambi del Magazzino, quando il Robot è rotto e ce n'è
 var part_button := Button.new()
 var ally_button := Button.new()
+## La diretta TV dello scontro che sta per cominciare, se c'è la Sala trasmissioni (LiveShow)
+var live_box := VBoxContainer.new()
+var live_check := CheckBox.new()
+var live_note := Label.new()
 
 
 func _ready() -> void:
@@ -36,6 +40,7 @@ func _ready() -> void:
 	ally_button.pressed.connect(func(): ally_requested.emit())
 	$VBox.add_child(ally_button)
 	$VBox.move_child(ally_button, launch_button.get_index() + 1)
+	_build_live_box()
 	support_box.pilot_chosen.connect(func(s): support_pilot_chosen.emit(s))
 	part_button.name = "PartButton"
 	part_button.pressed.connect(_on_fit_part)
@@ -59,6 +64,7 @@ func _refresh() -> void:
 	picture.visible = robot != null
 	hp_bar.visible = robot != null
 	_place_buttons(WorldManager.is_alarm() or StoryManager.can_launch_final())
+	_refresh_live()
 	launch_button.text = "☄ L'ASSALTO FINALE" if StoryManager.can_launch_final() and (not WorldManager.is_alarm() or FinalAssault.is_ours()) else "🚀 LANCIA IL ROBOT"
 	ally_button.visible = StoryManager.ally_can_go()
 	ally_button.text = StoryManager.tell("🤖 Manda {robot_nero}")
@@ -132,13 +138,45 @@ func _place_buttons(urgent: bool) -> void:
 	var box: VBoxContainer = $VBox
 	if urgent == (launch_button.get_index() < stats_label.get_index()):
 		return
-	for button: Button in [ally_button, launch_button]:
-		box.move_child(button, box.get_child_count() - 1)
+	var mine: Array[Control] = [launch_button, live_box, ally_button]
+	for control in mine:
+		box.move_child(control, box.get_child_count() - 1)
 	if urgent:
-		box.move_child(launch_button, hp_bar.get_index() + 1)
-		box.move_child(ally_button, launch_button.get_index() + 1)
-	else:
-		box.move_child(ally_button, box.get_child_count() - 1)
+		mine.reverse()
+		for control in mine:
+			box.move_child(control, hp_bar.get_index() + 1)
+
+
+func _build_live_box() -> void:
+	live_box.name = "LiveBox"
+	live_box.add_theme_constant_override("separation", 0)
+	live_check.name = "LiveCheck"
+	live_check.text = "📡 Manda in diretta TV lo scontro"
+	live_check.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	live_check.toggled.connect(func(on: bool):
+		LiveShow.choose(on)
+		Audio.play("in_onda" if on else "seleziona")
+		_refresh_live())
+	live_box.add_child(live_check)
+	live_note.theme_type_variation = RobosawaTheme.MUTED_LABEL
+	live_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	live_note.custom_minimum_size.x = 60
+	live_box.add_child(live_note)
+	$VBox.add_child(live_box)
+	$VBox.move_child(live_box, launch_button.get_index() + 1)
+
+
+## Si decide a ogni allarme; quando non si può, qui c'è scritto perché.
+func _refresh_live() -> void:
+	live_box.visible = WorldManager.is_alarm() and LiveShow.room() != null and not GameState.attack.get("final", false)
+	if not live_box.visible:
+		return
+	var why := LiveShow.error()
+	live_check.disabled = why != ""
+	live_check.set_pressed_no_signal(LiveShow.is_chosen())
+	var robot: RobotData = GameState.robot
+	live_note.text = why + "." if why != "" else LiveShow.stakes() + (" ⚠ Il Robot è al %d%%." % int(robot.integrity() * 100) if robot != null and robot.integrity() < 0.6 else "")
+	live_note.tooltip_text = "Lo scontro si gioca per intero, con la barra degli Ascolti. Il mostro dopo arriverà preparato contro l'arma che usi di più"
 
 
 ## Il Robot (spento se è malridotto), i volti dei Piloti e la barra degli HP.

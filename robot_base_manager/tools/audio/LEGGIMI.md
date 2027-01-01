@@ -19,6 +19,7 @@ I brani vanno in `assets/audio/musica/`, gli `squillo_*` e tutto quello che fa `
 * `banda.py` — l'orchestra: suona ogni parte con MuseScore_General, la mescola e chiude il giro senza stacco.
 * `suoni.py` — gli effetti: una funzione per suono, con sopra il volume percepito (`@fx(-18)`) e quante versioni
   farne. Le voci sono sillabe a caso passate da una radio: `TIPI` i timbri, `MODI` gli stati d'animo.
+* `catena` è chi viene preso vivo; `in_onda`, `applauso` e `delusione` sono la diretta TV (`folla` fa il coro).
 * `cavo`, `fiamme`, `gelo` sono le armi dell'Armeria (la Trivella usa `trivella`), `morsi` i piccoli della Covata.
 * `imperatore` è la musica della sua seconda forma, e in tutto il gioco si sente solo lì; i `macchina_*` sono i sei
   colpi della macchina finale.

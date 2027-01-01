@@ -90,6 +90,27 @@ func test_fortress_has_a_small_ready_grid():
 	assert_ne(BaseLayout.placement_error(RoomData.RoomType.ALLOGGI, Vector2i(0, BaseLayout.FORTEZZA_GRID_SIZE.y)), "", "Nothing below the last floor")
 
 
+## Una di ogni tipo, tre Generatori e qualche doppione: con un po' di ordine ci sta tutto, pozzi e antenna compresi.
+func test_a_fortress_holds_one_of_everything():
+	const Type := RoomData.RoomType
+	_new_game(GameData.BaseType.FORTEZZA_ITINERANTE)
+	GameState.resources = { "energia": 1000, "leghe": 9000, "fondi": 9000, "dati": 1000 }
+	GameState.story["act"] = 3
+	LaunchBays.required = true
+	assert_eq(_bm.build_line(BaseGraph.SCALA, Vector2i(2, 0), Vector2i(2, 5)), "")
+	var plan := [
+		[Type.HANGAR_NAVICELLA, 0, 0], [Type.HANGAR_NAVICELLA, 3, 0], [Type.HANGAR_NAVICELLA, 5, 0], [Type.HANGAR_SUPPORTO, 7, 0], [Type.OFFICINA, 10, 0],
+		[Type.GENERATORE, 0, 1], [Type.INFERMERIA, 3, 1], [Type.ALLOGGI, 5, 1], [Type.GUARDIOLA, 7, 1], [Type.SALA_TRASMISSIONI, 9, 1], [Type.ALLOGGI, 12, 1],
+		[Type.GENERATORE, 0, 2], [Type.LABORATORIO, 3, 2], [Type.LABORATORIO, 6, 2], [Type.FONDERIA, 9, 2], [Type.BAR, 12, 2],
+		[Type.GENERATORE, 0, 3], [Type.ARMERIA, 3, 3], [Type.ADDESTRAMENTO, 6, 3], [Type.FONDERIA, 9, 3], [Type.RADAR, 12, 3],
+		[Type.MAGAZZINO, 0, 4], [Type.CANTIERE, 3, 4], [Type.MENSA, 7, 4], [Type.ALLOGGI, 10, 4], [Type.CELLA, 12, 4], [Type.DEPOSITO_SCORIE, 0, 5]]
+	for room: Array in plan:
+		assert_eq(BaseLayout.placement_error(room[0], Vector2i(room[1], room[2])), "", Type.keys()[room[0]])
+		assert_ne(_bm.place_room(room[0], Vector2i(room[1], room[2])), -1)
+	LaunchBays.required = false
+	assert_lte(LaunchBays.counted_rooms(), GameData.FORTEZZA_MAX_ROOMS)
+
+
 func test_suggested_cell_is_next_to_the_room():
 	var lab := _bm.place_room(RoomData.RoomType.LABORATORIO, Vector2i(2, 1))
 	var cell := BaseLayout.suggest_cell(RoomData.RoomType.ALLOGGI, lab)

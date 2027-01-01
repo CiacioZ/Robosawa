@@ -46,6 +46,22 @@ func test_explains_a_problem_once():
 	assert_has(GameState.advice_seen, "leghe_finite")
 
 
+func test_the_fortress_fills_up():
+	GameState.base_type = GameData.BaseType.FORTEZZA_ITINERANTE
+	var tip: Dictionary = _view.advisor._advice().filter(func(a): return a["id"] == "fortezza_piena")[0]
+	assert_false(tip["when"].call(), "There is still plenty of room")
+	GameState.resources["fondi"] = 2000
+	GameState.resources["leghe"] = 2000
+	for x in range(0, 14, 2):
+		for y in range(1, 3):
+			assert_ne(_view.base_manager.place_room(RoomData.RoomType.ALLOGGI, Vector2i(x, y)), -1)
+	tip = _view.advisor._advice().filter(func(a): return a["id"] == "fortezza_piena")[0]
+	assert_true(tip["when"].call())
+	assert_string_contains(tip["text"], "15 stanze su %d" % GameData.FORTEZZA_MAX_ROOMS)
+	GameState.base_type = GameData.BaseType.GEOFRONT
+	assert_false(tip["when"].call(), "Nowhere else")
+
+
 func test_advice_can_be_silenced_and_expires():
 	GameState.resources["leghe"] = 20
 	GameState.resources["fondi"] = 300

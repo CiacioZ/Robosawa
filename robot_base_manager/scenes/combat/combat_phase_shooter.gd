@@ -65,7 +65,8 @@ func set_combat_manager(cm: CombatManager) -> void:
 			OrderCard.suggestion(float(robot.hp) / maxi(robot.max_hp, 1)), true)
 	elif not cm.navicelle.is_empty() and not cm.enemies.is_empty():
 		_start_play()
-		briefing.show_phase(CombatBriefings.NEW_SHIPS if cm.encounter.get("fresh", false) else CombatBriefings.SORTITA, cm)
+		briefing.show_all(CombatBriefings.pages(cm, CombatBriefings.NEW_SHIPS if cm.encounter.get("fresh", false) else CombatBriefings.SORTITA), cm)
+	LiveBadge.attach(bar, cm, func(): briefing.show_phase(CombatBriefings.LIVE, combat_manager, true))
 	_refresh()
 
 

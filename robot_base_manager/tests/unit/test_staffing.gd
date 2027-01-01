@@ -63,10 +63,10 @@ func test_work_rooms_and_their_roles():
 		Type.RADAR: Role.TECNICO_LABORATORIO, Type.HANGAR: Role.TECNICO_HANGAR,
 		Type.OFFICINA: Role.TECNICO_HANGAR, Type.INFERMERIA: Role.MEDICO,
 		Type.GUARDIOLA: Role.ADDETTO_SICUREZZA, Type.CANTIERE: Role.MANUTENTORE_BASE,
-		Type.ARMERIA: Role.TECNICO_HANGAR,
+		Type.ARMERIA: Role.TECNICO_HANGAR, Type.SALA_TRASMISSIONI: Role.TECNICO_LABORATORIO,
 	}
 	assert_eq(StaffRules.WORKERS, expected)
-	for type in [Type.ALLOGGI, Type.BAR, Type.BIBLIOTECA, Type.SALA_GIOCHI, Type.GIARDINO_ZEN, Type.ADDESTRAMENTO, Type.ACCUMULATORE]:
+	for type in [Type.ALLOGGI, Type.BAR, Type.BIBLIOTECA, Type.SALA_GIOCHI, Type.GIARDINO_ZEN, Type.ADDESTRAMENTO, Type.ACCUMULATORE, Type.CELLA]:
 		assert_false(StaffRules.needs_staff(type), "%s works on its own" % StaffRules.room_name(type))
 	assert_eq(StaffRules.MIN_WORKERS, 1)
 	assert_eq(StaffRules.MAX_WORKERS, 4, "Two for each shift")

@@ -105,6 +105,9 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 		if trace > 0:
 			print("  [%4d] incursione %s: %s" % [cycle, report["goal"], raids[-1]]))
 	view.raid_manager.guard_down.connect(func(_s): guards_down += 1)
+	view.raid_manager.jailed.connect(func(_u): prisoners["presi"] += 1)
+	view.raid_manager.broke_out.connect(func(_gone): prisoners["al buio"] += 1)
+	view.raid_manager.finished.connect(func(report): prisoners["liberati"] += report["freed"])
 	view.raid_manager.finished.connect(func(report): spares["rubati"] += report["stolen"] if report["res"] == RaidManager.PARTS else 0)
 	view.resource_manager.part_ready.connect(func(): spares["fatti"] += 1)
 	if start_from == "":
@@ -148,7 +151,7 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 			break
 		if stop_when_armed != "" and StoryManager.act() == 2 and _all_armed() and not WorldManager.is_alarm() and GameState.attack_timer > 12 \
 				and view._combat_view == null and not RaidManager.is_active():
-			GameState.professor_name = "Prova mostri nuovi"
+			GameState.professor_name = "Prova Atto II"
 			outcome = "salvata" if view.save_manager.save_game(stop_when_armed) == OK else "non salvata"
 			break
 		if stop_when_ready != "" and StoryManager.can_launch_final() and _ready_for_final() and not WorldManager.is_alarm() \
@@ -202,6 +205,12 @@ var with_armory := true          # armeria=no: senza Armeria, e senza il Radar c
 var forged: Array = []           # quando è finita ogni arma: ["arpione al 412", …]
 var with_canteen := true         # mensa=no: tutti mangiano in camera
 var with_store := true           # magazzino=no: niente ricambi
+var with_cell := true            # cella=no: niente prigionieri
+var keep_prisoner := true        # cella=prudente: dopo il primo studio lo consegna subito
+var with_studio := true          # diretta=no: niente Sala trasmissioni
+## Le dirette: { ascolti, fondi, vinta, saltata }; i prigionieri: presi, consegnati, studiati, liberati, scappati al buio
+var shows: Array = []
+var prisoners := { "presi": 0, "consegnati": 0, "fondi": 0, "studiati": 0, "liberati": 0, "al buio": 0 }
 var launch_hp: Array = []        # com'è messo il Robot a ogni partenza, da 0 a 1
 ## Ricambi fatti, montati sul Robot, spesi per la base e rubati; quando è nata la Mensa e quanti ci sono rimasti fuori
 var spares := { "fatti": 0, "robot": 0, "base": 0, "rubati": 0 }
@@ -209,7 +218,7 @@ var canteen_at := -1
 var left_out := 0
 var stop_at_act3 := ""           # file in cui salvare la partita appena comincia l'Atto III, e poi si smette
 var stop_when_ready := ""        # lo stesso, quando tutto è pronto per l'assalto finale
-var stop_when_armed := ""        # lo stesso, nell'Atto II con l'Armeria, le sue armi e il Radar
+var stop_when_armed := ""        # lo stesso, nell'Atto II con l'Armeria, le sue armi, il Radar, la Cella e la Sala
 var start_from := ""             # partita salvata da cui partire, invece che da una base vuota
 
 
@@ -359,22 +368,40 @@ func _staff_rooms() -> bool:
 
 
 ## Il posto suggerito dal gioco; ma le due caselle in superficie più a destra restano libere per
-## l'hangar della navicella di supporto, e dall'Atto II ne resta libero uno per il Cantiere.
+## l'hangar della navicella di supporto, e dall'Atto II ne resta libero uno per il Cantiere (nella Fortezza, che
+## è piccola, da subito).
 func _free_cell(type: int) -> Vector2i:
 	var kept: Array = []
-	if type != FinalProject.SITE_TYPE and StoryManager.act() >= 2 and FinalProject.site() == null and _site_cell() != BaseLayout.NO_CELL:
+	var limit := GameData.max_rooms(GameState.base_type)
+	if type != FinalProject.SITE_TYPE and (StoryManager.act() >= 2 or limit != -1) and FinalProject.site() == null and _site_cell() != BaseLayout.NO_CELL:
 		kept = RoomData.footprint(FinalProject.SITE_TYPE, _site_cell()).filter(func(c): return not GameState.base_graph.rubble.has(c))
 	if network:        # sotto la scala non si costruisce: più avanti deve poter scendere ancora
 		kept += _stairs_below().filter(func(c): return c not in kept and not GameState.base_graph.rubble.has(c))
 	if with_support and LaunchBays.required and SupportShip.hangar() == null and type != RoomData.RoomType.HANGAR_SUPPORTO:
 		var last := BaseLayout.grid_size().x - 1
 		kept += [Vector2i(last, 0), Vector2i(last - 1, 0)].filter(func(c): return c not in kept and not GameState.base_graph.rubble.has(c))
+	# Una colonna anche per l'antenna: la Sala trasmissioni andrà al piano di sotto
+	if with_studio and LaunchBays.required and LiveShow.room() == null and type != RoomData.RoomType.SALA_TRASMISSIONI and limit == -1:
+		var side := BaseLayout.grid_size().x - 3
+		kept += [Vector2i(side, 0), Vector2i(side, 1), Vector2i(side + 1, 1), Vector2i(side + 2, 1)].filter(func(c): return c not in kept and not GameState.base_graph.rubble.has(c))
 	for c in kept:
 		GameState.base_graph.rubble[c] = 1
+	if _keeps_generator(type):
+		var spot := BaseLayout.suggest_cell(RoomData.RoomType.GENERATORE, -1)
+		if spot != BaseLayout.NO_CELL:
+			for c in RoomData.footprint(RoomData.RoomType.GENERATORE, spot):
+				kept.append(c)
+				GameState.base_graph.rubble[c] = 1
 	var cell := BaseLayout.suggest_cell(type, -1)
 	for c in kept:
 		GameState.base_graph.rubble.erase(c)
 	return cell
+
+
+## Nella Fortezza un posto resta sempre per un altro Generatore, finché non ce ne sono tre.
+func _keeps_generator(type: int) -> bool:
+	return GameData.max_rooms(GameState.base_type) != -1 and type not in [RoomData.RoomType.GENERATORE, FinalProject.SITE_TYPE] \
+		and _rooms(RoomData.RoomType.GENERATORE).size() < 3
 
 
 func _place(type: int, cell: Vector2i = BaseLayout.NO_CELL) -> int:
@@ -383,7 +410,7 @@ func _place(type: int, cell: Vector2i = BaseLayout.NO_CELL) -> int:
 	if cell == BaseLayout.NO_CELL:
 		return -1
 	if type not in LaunchBays.UNCOUNTED and GameData.max_rooms(GameState.base_type) != -1 \
-			and LaunchBays.counted_rooms() >= GameData.max_rooms(GameState.base_type):
+			and LaunchBays.counted_rooms() >= GameData.max_rooms(GameState.base_type) - (1 if _keeps_generator(type) else 0):
 		return -1
 	var id: int = view.base_manager.place_room(type, cell)
 	if id != -1:
@@ -446,6 +473,8 @@ func _link(id: int, reached := {}) -> bool:
 	var rooms := BaseLayout.room_cells()
 	var shafts := BaseLayout.old_shafts()
 	var wells := LaunchBays.shaft_cells()
+	# Dove andrà il Cantiere niente scale: bisognerebbe toglierle
+	var site: Array = RoomData.footprint(FinalProject.SITE_TYPE, _site_spot) if _site_spot != BaseLayout.NO_CELL and FinalProject.site() == null else []
 	var from := {}
 	var queue: Array[Vector2i] = []
 	for c: Vector2i in rooms:
@@ -471,7 +500,7 @@ func _link(id: int, reached := {}) -> bool:
 			return true
 		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var kind := BaseGraph.CORRIDOIO if d.y == 0 else BaseGraph.SCALA
-			if not from.has(c + d) and [c, c + d].all(func(p): return LaunchBays.passage_error(p, kind, wells) == ""):
+			if not from.has(c + d) and [c, c + d].all(func(p): return LaunchBays.passage_error(p, kind, wells) == "" and not (d.x == 0 and p in site)):
 				from[c + d] = c
 				queue.append(c + d)
 	return false
@@ -484,32 +513,44 @@ func _make_room_for_hangar() -> void:
 		_hangar = _place(RoomData.RoomType.HANGAR)
 
 
-## Demolisce le stanze meno care che stanno dove andrebbe questa, nelle prime righe della sezione.
-## Mai Generatori, hangar e stanze che la Tesi vuole. Ritorna se ha demolito qualcosa.
+## Demolisce le stanze meno care, e le scale, che stanno dove andrebbe questa, nelle prime righe della sezione.
+## Mai gli hangar, gli ultimi due Generatori e l'ultima di quelle che servono. Ritorna se ha demolito qualcosa.
 func _make_room(type: int, rows: int) -> bool:
 	var cells := BaseLayout.room_cells()
+	var passages := GameState.base_graph.passages
 	var best: Array = []
+	var best_steps: Array = []
 	var best_value := INF
 	for y in rows:
 		for x in BaseLayout.grid_size().x - RoomData.width_of(type) + 1:
 			var ids := {}
+			var steps := []
 			var value := 0.0
 			for cell in RoomData.footprint(type, Vector2i(x, y)):
 				if cells.has(cell):
 					ids[cells[cell]] = true
-				elif LaunchBays.shaft_cells().has(cell):
+				elif LaunchBays.shaft_cells().has(cell) or (network and cell.x == STAIRS_X):      # la scala centrale serve a tutti
 					value = INF
+				elif passages.has(cell) and passages[cell]["kind"] != BaseGraph.CORRIDOIO:
+					steps.append(cell)
+					value += 15.0
 			for id in ids:
 				var room: RoomData = GameState.base_graph.nodes[id]
-				var needed: bool = room.type in [RoomData.RoomType.GENERATORE, FinalProject.SITE_TYPE, GameData.THESIS_ROOMS.get(GameState.energy_type, -1)] \
-					or LaunchBays.is_hangar(room) or (room.type in [RoomData.RoomType.OFFICINA, RoomData.RoomType.LABORATORIO, RoomData.RoomType.ALLOGGI] and _rooms(room.type).size() == 1)
+				var needed: bool = room.type == FinalProject.SITE_TYPE or LaunchBays.is_hangar(room) \
+					or (room.type == RoomData.RoomType.GENERATORE and _rooms(room.type).size() <= 2) \
+					or (room.type in [RoomData.RoomType.OFFICINA, RoomData.RoomType.LABORATORIO, RoomData.RoomType.ALLOGGI, GameData.THESIS_ROOMS.get(GameState.energy_type, -1)] and _rooms(room.type).size() == 1)
 				value += INF if needed else float(room.invested_metal())
-			if value < best_value and not ids.is_empty():
+			if value < best_value and not (ids.is_empty() and steps.is_empty()):
 				best_value = value
 				best = ids.keys()
+				best_steps = steps
+				if type == FinalProject.SITE_TYPE:
+					_site_spot = Vector2i(x, y)
 	for id in best:
 		view.base_manager.demolish_room(id)
-	return not best.is_empty()
+	for cell in best_steps:
+		view.base_manager.remove_line(cell, cell)
+	return not (best.is_empty() and best_steps.is_empty())
 
 
 func _recruit_pilot() -> bool:
@@ -600,6 +641,7 @@ func _defend() -> void:
 		return
 	if WorldManager.is_alarm() or (StoryManager.can_launch_final() and _ready_for_final()):
 		launch_hp.append(GameState.robot.integrity())
+		LiveShow.choose(with_studio and _worth_showing())
 		view._on_launch()
 		_handle_overlays()
 		if view._combat_view == null and WorldManager.is_alarm():
@@ -607,6 +649,12 @@ func _defend() -> void:
 			var reason: String = view.error_label.text.split(":")[0].substr(0, 60)
 			launch_refusals[reason] = launch_refusals.get(reason, 0) + 1
 		_play_combat()
+
+
+## Si va in onda col Robot in forma e all'altezza del mostro.
+func _worth_showing() -> bool:
+	var robot: RobotData = GameState.robot
+	return LiveShow.error() == "" and robot.integrity() >= 0.75 and mini(robot.attacco, robot.difesa) >= EnemyManager.current_level() - 1
 
 
 func _play_combat() -> void:
@@ -713,6 +761,10 @@ func _robot_command(cm: CombatManager, turn: int) -> String:
 
 func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	var robot: RobotData = GameState.robot
+	var on_air: Dictionary = view.combat_manager.live
+	if not on_air.is_empty():
+		shows.append({ "atto": StoryManager.act(), "ascolti": LiveShow.rating(on_air), "fondi": GameState.tv["last"].get("funds", 0) if LiveShow.is_on_air(on_air) else 0,
+			"vinta": victory, "saltata": not LiveShow.is_on_air(on_air) })
 	fights.append({ "act": StoryManager.act(), "victory": victory, "level": view.combat_manager.encounter.get("level", 0),
 		"cycle": cycle, "sortie_s": view.combat_manager.sortie_time, "final": _fight_kind.get("final", false), "duel": _fight_kind.get("duel", false), "general": _fight_kind.get("general", false),
 		"power": robot.attacco + robot.difesa + robot.velocita, "hp_left": _hp_before,
@@ -768,6 +820,10 @@ func _manage_base() -> void:
 	if _defences():
 		return
 	if _support_ship():
+		return
+	if _prisoners():
+		return
+	if _studio():
 		return
 	if _armory():
 		return
@@ -1173,6 +1229,8 @@ func _power() -> bool:
 		dark = dark or (GameState.is_daytime() and grid.get("load", 0.0) > grid.get("capacity", 0.0) * 0.5)
 	elif grid.get("load", 0.0) > grid.get("capacity", 0.0) * 0.9:
 		dark = true
+	if _is_full():
+		_save_energy()
 	# Energia per il prossimo rifornimento: più Generatori solo se la scorta non basta
 	# e negli ultimi cicli l'Energia non è cresciuta abbastanza da recuperare in un attacco
 	var needed := CombatManager.refuel_cost() + CombatManager.COMMAND_ENERGY["colpo_finale"]
@@ -1242,7 +1300,8 @@ var _site_spot := BaseLayout.NO_CELL
 
 func _site_cell() -> Vector2i:
 	var type := FinalProject.SITE_TYPE
-	if _site_spot != BaseLayout.NO_CELL and BaseLayout.space_error(type, _site_spot) == "":
+	# Anche se lì ci sono ancora le macerie di quello che si è demolito
+	if _site_spot != BaseLayout.NO_CELL and (BaseLayout.space_error(type, _site_spot) == "" or BaseLayout.space_error(type, _site_spot).begins_with("Macerie")):
 		return _site_spot
 	_site_spot = BaseLayout.NO_CELL
 	# Con la scala centrale: in fondo a un corridoio di due caselle, che si può difendere
@@ -1297,6 +1356,7 @@ func _project() -> bool:
 		for id in _dimmed:
 			view.base_manager.set_room_active(id, true)
 		_dimmed.clear()
+		_save_energy()
 		return false
 	var site := FinalProject.site()
 	if site == null:
@@ -1354,10 +1414,10 @@ func _feed_site(site: RoomData) -> bool:
 	return false
 
 
-## Fortezza piena, e i Generatori sono già al massimo: per qualche minuto si spegne quello che serve meno.
+## Fortezza piena, di stanze o di caselle, e i Generatori sono già al massimo: per qualche minuto si spegne quello
+## che serve meno.
 func _spare_power() -> bool:
-	var limit := GameData.max_rooms(GameState.base_type)
-	if limit == -1 or LaunchBays.counted_rooms() < limit or _rooms(RoomData.RoomType.GENERATORE).any(func(r): return r.can_upgrade()):
+	if not _is_full():
 		return false
 	for type in [RoomData.RoomType.ADDESTRAMENTO, RoomData.RoomType.SALA_GIOCHI, RoomData.RoomType.BIBLIOTECA, RoomData.RoomType.FONDERIA,
 			RoomData.RoomType.LABORATORIO, RoomData.RoomType.OFFICINA, RoomData.RoomType.BAR]:
@@ -1368,7 +1428,24 @@ func _spare_power() -> bool:
 	return false
 
 
+## Un altro Generatore non ci sta, e quelli che ci sono non si potenziano più (solo nella Fortezza).
+func _is_full() -> bool:
+	var limit := GameData.max_rooms(GameState.base_type)
+	return limit != -1 and not _rooms(RoomData.RoomType.GENERATORE).any(func(r): return r.can_upgrade()) \
+		and (LaunchBays.counted_rooms() >= limit or _free_cell(RoomData.RoomType.GENERATORE) == BaseLayout.NO_CELL)
+
+
 var _dimmed: Array[int] = []      # stanze spente per la carica
+
+
+## Se per partire manca l'Energia, le Fonderie si fermano finché non ce n'è abbastanza: davanti all'assalto, e
+## nella Fortezza piena.
+func _save_energy() -> void:
+	var needed := CombatManager.refuel_cost() + CombatManager.COMMAND_ENERGY["colpo_finale"] * 2
+	var energy: int = GameState.resources["energia"]
+	for room: RoomData in _rooms(RoomData.RoomType.FONDERIA).filter(func(r): return r.id not in _dimmed):
+		if room.is_active and energy < needed or not room.is_active and energy > needed * 2:
+			view.base_manager.set_room_active(room.id, not room.is_active)
 
 
 ## Un addetto in più per questa stanza, se c'è un letto e si può pagare.
@@ -1494,6 +1571,53 @@ func _support_ship() -> bool:
 	return FightPlan.fights_fought() >= 8 and bay.can_upgrade() and _metal() >= 3 * METAL_RESERVE and _upgrade(bay)
 
 
+## La Cella dopo la prima incursione; chi c'è dentro si studia, e se c'è chi la difende lo si tiene per un'altra
+## famiglia (keep_prisoner). Si consegna se i Fondi mancano, o se non c'è altro da imparare.
+func _prisoners() -> bool:
+	if not with_cell or not with_raids:
+		return false
+	if Prison.is_held() and (not Prison.is_studying() or Prison.held().size() > 1):
+		var families := Prison.to_study()
+		families.sort_custom(func(a, b): return _met(a) > _met(b))
+		var guards := RaidManager.ready_guards().size()
+		var turrets: int = GameState.base_graph.defenses.values().filter(func(d): return d["kind"] == Defenses.TURRET).size()
+		var go: bool = GameState.resources["fondi"] >= _goal()["fondi"] * 0.5 if not Prison.is_known(Prison.held()[0]) else keep_prisoner and (guards >= 2 or guards == 1 and turrets > 0)
+		# Uno solo basta per studiare: gli altri si consegnano
+		if Prison.held().size() > 1 or not go or families.is_empty() or Prison.study_error(families[0]) != "":
+			var done := Prison.deliver(Prison.held().size() - 1)
+			if not done.is_empty():
+				prisoners["consegnati"] += 1
+				prisoners["fondi"] += done["funds"]
+		elif Prison.study(families[0]):
+			prisoners["studiati"] += 1
+	return Prison.room() == null and GameState.stats.get("raids", 0) >= 1 and not RaidManager.ready_guards().is_empty() and _metal() >= 2 * METAL_RESERVE \
+		and _room_to_spare() and _build_or_upgrade(RoomData.RoomType.CELLA)
+
+
+## Nella Fortezza le stanze sono contate: la Cella e la Sala trasmissioni si fanno se ne avanzano, dopo l'Armeria e
+## tenendo il posto per un Generatore in più.
+func _room_to_spare() -> bool:
+	var limit := GameData.max_rooms(GameState.base_type)
+	return limit == -1 or LaunchBays.counted_rooms() < limit - (2 if Armory.room() == null and with_armory else 1)
+
+
+## Quante volte si è incontrata una famiglia di mostri.
+func _met(family: String) -> int:
+	return fights.filter(func(f): return f["family"] == family).size()
+
+
+## La Sala trasmissioni, chi sta alla regia, e col tempo un livello in più.
+func _studio() -> bool:
+	if not with_studio or not LaunchBays.required or FightPlan.fights_fought() < 5 or _metal() < 2 * METAL_RESERVE:
+		return false
+	var studio := LiveShow.room()
+	if studio == null:
+		return _room_to_spare() and (_can_pay_one_more() or GameState.resources["fondi"] >= 200) and _build_or_upgrade(RoomData.RoomType.SALA_TRASMISSIONI)
+	if StaffRules.posted_count(studio) == 0:
+		return (_can_pay_one_more() or GameState.resources["fondi"] >= 200) and _hire_for(studio)
+	return FightPlan.fights_fought() >= 10 and _metal() >= 3 * METAL_RESERVE and _upgrade(studio)
+
+
 ## L'Armeria e le sue armi: prima l'Arpione, che i Volanti arrivano presto. E un Radar, per sapere quale portare.
 func _armory() -> bool:
 	if not with_armory or FightPlan.fights_fought() < 4 or _metal() < 2 * METAL_RESERVE:
@@ -1510,7 +1634,8 @@ func _armory() -> bool:
 ## Tutte le armi pronte, un Radar che riconosce i mostri, il Robot intero e montate le armi di sempre.
 func _all_armed() -> bool:
 	return Armory.to_build().is_empty() and EnemyManager.radar_level() >= EnemyManager.RADAR_FAMILY \
-		and GameState.robot.hp >= GameState.robot.max_hp and GameState.resources["energia"] >= 300
+		and GameState.robot.hp >= GameState.robot.max_hp and GameState.resources["energia"] >= 300 \
+		and Prison.is_locked() and LiveShow.signal_error() == "" and StaffRules.posted_count(LiveShow.room()) > 0 and RaidManager.ready_guards().size() >= 2
 
 
 ## Le armi da portare: quelle di sempre, e al posto della Lama quella fatta per il prossimo mostro, se il
@@ -1663,6 +1788,19 @@ func _game_over_key() -> String:
 	return text.left(40)
 
 
+## Com'è piena la base: stanze, quante contano per il limite della Fortezza, caselle libere, e che cosa c'è.
+func _space() -> Dictionary:
+	var taken := BaseLayout.room_cells()
+	taken.merge(GameState.base_graph.passages)
+	taken.merge(LaunchBays.shaft_cells())
+	var kinds := {}
+	for room: RoomData in GameState.base_graph.nodes.values():
+		var key: String = RoomData.RoomType.keys()[room.type].to_lower()
+		kinds[key] = kinds.get(key, 0) + 1
+	return { "rooms": GameState.base_graph.nodes.size(), "counted": LaunchBays.counted_rooms(),
+		"free": BaseLayout.grid_size().x * BaseLayout.grid_size().y - taken.size(), "kinds": kinds }
+
+
 func _report(outcome: String) -> Dictionary:
 	var by_act := {}
 	for act in [1, 2, 3]:
@@ -1701,6 +1839,8 @@ func _report(outcome: String) -> Dictionary:
 		"launch_hp": launch_hp,
 		"spares": spares.merged({ "robot": spares["fatti"] - spares["base"] - spares["rubati"] - SpareParts.stock(), "restano": SpareParts.stock() }, true),
 		"canteen": [canteen_at, left_out],
+		"space": _space(),
+		"shows": shows, "studio": LiveShow.room() != null, "prisoners": prisoners, "studied": Prison.state()["known"].duplicate(),
 		"panic_flow": panic_flow,
 		"missions": _mission_stats(),
 		"launch_refusals": launch_refusals, "launches": launches.merged({ "avanguardia": GameState.stats.get("vanguards", 0) }, true),

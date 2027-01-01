@@ -32,7 +32,7 @@ Influenza i costi di espansione e i pericoli ambientali.
 2.  **Sottomarino:** Bonus raffreddamento (+Efficienza Energia). Malus corrosione (Costi riparazione base alti). Possibilità di allagamento.
 3.  **Geo-Front (Sotterraneo):** Bilanciato. Rischio terremoti (danni strutturali random).
 4.  **Stazione Spaziale:** Energia solare +20%. Malus: Se un muro si rompe, decompressione immediata (Morte staff nella stanza).
-5.  **Fortezza Itinerante:** Griglia di costruzione fissa e piccola (Tetris gestionale; 14 × 5 caselle, al massimo 15 stanze più corridoi e scale). Bonus: Può spostarsi sulla World Map per evitare zone ad alto rischio.
+5.  **Fortezza Itinerante:** Griglia di costruzione fissa e piccola (Tetris gestionale; 14 × 6 caselle, al massimo 22 stanze più corridoi e scale). Bonus: Può spostarsi sulla World Map per evitare zone ad alto rischio.
 
 ---
 
@@ -73,13 +73,13 @@ Il posizionamento delle stanze non è estetico, è funzionale.
         *   **Zona Rossa (>60s):** Robot parte "Freddo" (Scudi al 50%, Armi non cariche).
 
 ### 2.3 Catalogo Stanze (Categorie)
-*   **Operative:** Reattore, Officina (ogni addetto ripara un elemento del Robot per volta; quando è libera prepara ricambi), Laboratorio, Radar (Livelli 1-3 per previsione nemici), Armeria (i Tecnici Hangar costruiscono quattro armi nuove per il Robot), Cantiere (nell'Atto III, 4 caselle su 2 piani: ci si costruisce la macchina finale).
+*   **Operative:** Reattore, Officina (ogni addetto ripara un elemento del Robot per volta; quando è libera prepara ricambi), Laboratorio, Radar (Livelli 1-3 per previsione nemici), Armeria (i Tecnici Hangar costruiscono quattro armi nuove per il Robot), Sala trasmissioni *(dal 2027-01-01, livelli 1-3, con un'antenna fino in superficie: manda in diretta TV lo scontro del Robot, se lo si sceglie quando suona l'allarme; gli Ascolti diventano Fondi e calmano il mondo, una sconfitta in diretta lo spaventa, e il mostro dopo arriva preparato contro l'arma più usata)*, Cantiere (nell'Atto III, 4 caselle su 2 piani: ci si costruisce la macchina finale).
 *   **Logistiche:** Ascensori, Tubi Pneumatici (viaggio istantaneo), Magazzino *(dal 2026-12-31, livelli 1-3: tiene i ricambi fatti in Officina; il Robot che torna rotto se li monta subito, oppure se ne spende uno per una stanza rovinata o un pozzo di lancio crollato, che tornano a posto all'istante; i ladri vanno lì per primi)*.
 *   **Addestramento:** una stanza sola per tutti i ruoli, con un programma diverso per ciascuno (simulatore, poligono, banco di prova, lavagna); il livello dice fin dove si può migliorare.
 *   **Vitali:** Dormitori, Mensa *(dal 2026-12-31: obbligatoria, finito il turno ci vanno tutti; contano i posti, e chi resta fuori mangia in camera e si stressa)*, Infermeria.
 *   **Sociali:** Bar, Sala Giochi, Biblioteca, Giardino Zen.
-*   **Difensive:** Torrette Corridoio, Porte Blindate (nei corridoi, da «Costruisci»), Guardiola (la stanza degli Addetti Sicurezza, livelli 1-3: ronde nei corridoi ed equipaggiamento).
-*   **Incursioni:** ogni due o tre attacchi una trivella aliena buca la parete della base e una squadra cerca di sabotare una stanza o di rubare Leghe, Dati o ricambi. La fermano gli Addetti Sicurezza, che accorrono da soli, le torrette e le porte blindate; queste ultime fermano anche danni, acqua e parassiti che si propagano lungo i corridoi.
+*   **Difensive:** Torrette Corridoio, Porte Blindate (nei corridoi, da «Costruisci»), Guardiola (la stanza degli Addetti Sicurezza, livelli 1-3: ronde nei corridoi ed equipaggiamento), Cella di contenimento *(dal 2027-01-01, livelli 1-3, un prigioniero per livello: gli intrusi presi vivi si studiano, e il Robot fa più danni a una famiglia di mostri, o si consegnano all'ONU per dei Fondi; al buio si apre)*.
+*   **Incursioni:** ogni due o tre attacchi una trivella aliena buca la parete della base e una squadra cerca di sabotare una stanza o di rubare Leghe, Dati o ricambi. Se nella Cella c'è un prigioniero vengono a liberarlo, e non aspettano il loro turno. La fermano gli Addetti Sicurezza, che accorrono da soli e possono prenderne uno vivo, le torrette e le porte blindate; queste ultime fermano anche danni, acqua e parassiti che si propagano lungo i corridoi.
 
 ---
 

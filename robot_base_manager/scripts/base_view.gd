@@ -10,6 +10,8 @@ const BUILD_TYPES := {
 	"site": RoomData.RoomType.CANTIERE,
 	"armory": RoomData.RoomType.ARMERIA,
 	"store": RoomData.RoomType.MAGAZZINO,
+	"cell": RoomData.RoomType.CELLA,
+	"studio": RoomData.RoomType.SALA_TRASMISSIONI,
 	"canteen": RoomData.RoomType.MENSA,
 	"lab": RoomData.RoomType.LABORATORIO,
 	"generator": RoomData.RoomType.GENERATORE,
@@ -181,6 +183,8 @@ func _ready() -> void:
 	# le colonne partono sotto di lei
 	hud.resized.connect(_fit_below_hud)
 	_fit_below_hud()
+	%Toolbar.minimum_size_changed.connect(_fit_toolbar, CONNECT_DEFERRED)
+	%Toolbar.resized.connect(_fit_toolbar, CONNECT_DEFERRED)
 
 	%BuildPanel/Grid/BuildSite.pressed.connect(func(): _build_room("site"))
 	%BuildPanel/Grid/BuildLab.pressed.connect(func(): _build_room("lab"))
@@ -198,6 +202,8 @@ func _ready() -> void:
 	%BuildPanel/Grid/BuildTraining.pressed.connect(func(): _build_room("training"))
 	%BuildPanel/Grid/BuildArmory.pressed.connect(func(): _build_room("armory"))
 	%BuildPanel/Grid/BuildStore.pressed.connect(func(): _build_room("store"))
+	%BuildPanel/Grid/BuildCell.pressed.connect(func(): _build_room("cell"))
+	%BuildPanel/Grid/BuildStudio.pressed.connect(func(): _build_room("studio"))
 	%BuildPanel/Grid/BuildCanteen.pressed.connect(func(): _build_room("canteen"))
 	%BuildPanel/Grid/BuildBar.pressed.connect(func(): _build_room("bar"))
 	%BuildPanel/Grid/BuildInfirmary.pressed.connect(func(): _build_room("infirmary"))
@@ -472,11 +478,16 @@ func _init_managers() -> void:
 		_log_event("🔧 Riaperto il tratto di rete al piano %d" % -cell.y))
 	damage_manager.room_destroyed.connect(func(room: RoomData):
 		_log_alert("💥 DISTRUTTA: %s Lv%d (%s)" % [SectionView._room_name(room.type), room.level, room.last_cause]))
+	damage_manager.prisoners_lost.connect(func(count: int):
+		_log_event("👾 Nella confusione %s" % ("il prigioniero è scappato" if count == 1 else "i prigionieri sono scappati")))
 	damage_manager.shaft_collapsed.connect(func(room: RoomData):
-		if not _vanguard:            # l'avanguardia ha il suo messaggio
+		if LaunchBays.is_antenna(room):
+			_log_alert("💥 CROLLATA l'antenna della Sala Trasmissioni: niente dirette finché un Manutentore non la rimette su")
+		elif not _vanguard:            # l'avanguardia ha il suo messaggio
 			_log_alert("💥 CROLLATO %s: di lì non si parte finché un Manutentore non lo sgombera" % _shaft_name(room)))
 	damage_manager.shaft_reopened.connect(func(room: RoomData):
-		_log_event("🔧 Sgomberato %s: si può di nuovo partire" % _shaft_name(room)))
+		_log_event("🔧 L'antenna della Sala Trasmissioni è di nuovo in piedi" if LaunchBays.is_antenna(room)
+			else "🔧 Sgomberato %s: si può di nuovo partire" % _shaft_name(room)))
 	damage_manager.wire_burned.connect(func(_wire):
 		# Un colpo solo può bruciarne diverse: un messaggio per tutte
 		_burned_wires += 1
@@ -633,6 +644,10 @@ func _connect_signals() -> void:
 	parts_box.resource_manager = resource_manager
 	info_label.get_parent().add_child(parts_box)
 	info_label.get_parent().move_child(parts_box, 0)
+	prison_box.deliver_requested.connect(_on_deliver_prisoner)
+	prison_box.study_requested.connect(_on_study_prisoner)
+	info_label.get_parent().add_child(prison_box)
+	info_label.get_parent().move_child(prison_box, 0)
 	resource_manager.project_moved.connect(_on_project_moved)
 
 	# CombatManager → cambio fase e fine combattimento
@@ -662,7 +677,7 @@ const _BUILD_BUTTONS := {
 	"BuildSite": "site", "BuildLab": "lab", "BuildGenerator": "generator", "BuildHangar": "hangar", "BuildShipHangar": "ship_hangar",
 	"BuildSupportHangar": "support_hangar",
 	"BuildQuarters": "quarters", "BuildWorkshop": "workshop", "BuildFoundry": "foundry", "BuildRadar": "radar", "BuildGuardhouse": "guardhouse",
-	"BuildTraining": "training", "BuildBar": "bar", "BuildArmory": "armory", "BuildStore": "store", "BuildCanteen": "canteen",
+	"BuildTraining": "training", "BuildBar": "bar", "BuildArmory": "armory", "BuildStore": "store", "BuildCanteen": "canteen", "BuildCell": "cell", "BuildStudio": "studio",
 	"BuildInfirmary": "infirmary", "BuildLibrary": "library", "BuildGameRoom": "game_room",
 	"BuildZenGarden": "zen_garden", "BuildBattery": "battery", "BuildWaste": "waste",
 	"BuildGreenhouse": "greenhouse", "BuildStabilizer": "stabilizer"
@@ -1344,7 +1359,7 @@ func _launch_with_scramble() -> void:
 ## Ritorna che cosa ha colpito, per i messaggi.
 func _enemy_strike(damage: int) -> String:
 	var graph: BaseGraph = GameState.base_graph
-	var bays := graph.nodes.values().filter(func(r): return LaunchBays.is_hangar(r) and not LaunchBays.is_broken(r)) if LaunchBays.required else []
+	var bays := graph.nodes.values().filter(func(r): return LaunchBays.has_shaft(r.type) and not LaunchBays.is_broken(r)) if LaunchBays.required else []
 	if not bays.is_empty() and randf() < SHAFT_STRIKE:
 		var bay: RoomData = bays.pick_random()
 		damage_manager.damage_shaft(bay, damage)
@@ -1359,6 +1374,8 @@ func _enemy_strike(damage: int) -> String:
 
 
 func _shaft_name(room: RoomData) -> String:
+	if LaunchBays.is_antenna(room):
+		return "l'antenna della Sala Trasmissioni"
 	var pilot := LaunchBays.pilot_of(room.id)
 	return "il pozzo di lancio %s" % ("dell'Hangar" if room.type == RoomData.RoomType.HANGAR else
 		"della navicella di supporto" if room.type == RoomData.RoomType.HANGAR_SUPPORTO else
@@ -1506,6 +1523,8 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	_fought_in = "" if FinalAssault.is_ours() else WorldManager.defending()
 	var world_text := WorldManager.resolve_attack(victory)
 	var mission_text := WorldManager.on_combat_for_mission(victory, combat_manager.command_log)
+	# La diretta: dopo i conti del mondo
+	var show := LiveShow.finish(combat_manager.live, victory, combat_manager.encounter.get("level", 1))
 	var story_scene := StoryManager.on_combat_ended(victory)
 	var deaths := _bury_dead()
 	if deaths != "":
@@ -1532,6 +1551,7 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	# Nemesi: i Viaggiatori hanno colpito la base, lo Sciame ha deposto le uova
 	notes.append(_nemesis_aftermath())
 	notes.append(world_text)
+	notes.append_array(show["lines"])
 	notes.append(mission_text)
 	notes.assign(notes.map(func(t): return t.strip_edges()).filter(func(t): return t != ""))
 	var injured_text := "" if notes.is_empty() else " " + " ".join(notes)
@@ -1614,6 +1634,8 @@ func _on_power_cycle() -> void:
 	_on_biome_report(biome_manager.on_cycle())
 	_on_world_cycle(world_manager.on_cycle(_combat_view != null))
 	raid_manager.on_cycle(_combat_view != null)
+	_on_prison_cycle()
+	_watch_the_show()
 	# Trama: il tempo che passa, morti, game over della base
 	StoryManager.on_cycle()
 	var deaths := _bury_dead()
@@ -1630,6 +1652,7 @@ func _on_power_cycle() -> void:
 var project_box := ProjectBox.new()
 var forge_box := ForgeBox.new()
 var parts_box := PartsBox.new()
+var prison_box := PrisonBox.new()
 var part_button := Button.new()
 ## Scene della trama che aspettano: durante uno scontro, o con un'altra finestra aperta, non si mostrano
 var _waiting_scenes: Array[String] = []
@@ -1683,6 +1706,57 @@ func _on_use_part() -> void:
 	Audio.play("costruisci")
 	_log_event("📦 %s: rimessa a posto con un ricambio. In Magazzino %s." % [StaffRules.room_name(room.type), SpareParts.describe()])
 	_update_info_panel()
+
+
+# --- La Cella e la Sala trasmissioni ---
+
+func _on_deliver_prisoner(index: int) -> void:
+	var who := Prison.name_of(Prison.held()[index]) if index < Prison.held().size() else ""
+	var done := Prison.deliver(index)
+	if done.is_empty():
+		_refuse(Prison.deliver_error())
+		return
+	Audio.play("squillo_missione")
+	_log_event(("🌍 L'ONU si è portata via il prigioniero (%s): +%d💰. %s" % [who, done["funds"], done["mission"]]).strip_edges())
+	GameState.room_changed.emit()
+	_update_info_panel()
+
+
+func _on_study_prisoner(family: String) -> void:
+	var why := Prison.study_error(family)
+	if not Prison.study(family):
+		_refuse(why)
+		return
+	Audio.play("assegna")
+	_log_event("🔬 %s lascia il suo posto e va nella Cella: studierà il prigioniero per capire come colpire meglio %s." % [Prison.scholar().name, EnemyData.FAMILIES[family]["name"]])
+	GameState.staff_changed.emit()
+	_update_info_panel()
+
+
+## Un ciclo di studio; quando è finito il Robot ha imparato qualcosa.
+func _on_prison_cycle() -> void:
+	var who := Prison.scholar()
+	var done := Prison.on_cycle()
+	if done == "":
+		return
+	Audio.play("squillo_ricerca")
+	_log_alert("🔬 %s ha finito di studiare il prigioniero: da adesso il Robot fa il %d%% di danni in più contro %s. Lui è ancora nella Cella: %s." % [
+		who.name if who != null else "Il Laboratorio", roundi(Prison.STUDY_BONUS * 100), EnemyData.FAMILIES[done]["name"],
+		"per adesso non c'è altro da imparare, lo puoi consegnare" if Prison.to_study().is_empty() else "puoi studiarlo per un'altra famiglia, o consegnarlo"])
+	GameState.room_changed.emit()
+	_update_info_panel()
+
+
+## Durante la diretta: se dalla Sala non parte più il segnale, non si incassa niente.
+func _watch_the_show() -> void:
+	if _combat_view == null or not LiveShow.is_on_air(combat_manager.live):
+		return
+	var why := LiveShow.signal_error()
+	if why == "":
+		return
+	LiveShow.cut(combat_manager.live)
+	Audio.play("guasto")
+	_log_alert("📡 La diretta è saltata: %s. Lo scontro continua, ma non si incassa niente." % (why[0].to_lower() + why.substr(1)))
 
 
 ## Il Robot è rientrato: i ricambi si montano da soli, se non si è scelto di tenerli.
@@ -1976,6 +2050,22 @@ func _connect_raids() -> void:
 		Audio.play("esplosione", -4.0)
 		if unit["loot"] > 0:
 			_show_error("Bottino recuperato: +%d%s" % [unit["loot"], RaidManager.resource_icon(GameState.raid["res"])]))
+	raid_manager.captured.connect(func(unit: Dictionary, guard: StaffData):
+		Audio.play("catena")
+		_log_event("⛓ %s ha preso vivo un %s, e lo porta nella Cella." % [guard.name, RaidManager.KINDS[unit["kind"]]["name"]]))
+	raid_manager.jailed.connect(func(unit: Dictionary):
+		Audio.play("porta_blindata", 0.0, 1.0, 0.6)
+		_log_alert("⛓ Un %s è nella Cella. Decidi che cosa farne: l'ONU lo paga, oppure lo si studia. Finché è qui, la prossima squadra viene a liberarlo." % RaidManager.KINDS[unit["kind"]]["name"])
+		_update_info_panel())
+	raid_manager.slipped.connect(func(unit: Dictionary):
+		_log_alert("⛓ Il prigioniero si è liberato, e scappa: un %s." % RaidManager.KINDS[unit["kind"]]["name"]))
+	raid_manager.cell_dark.connect(func():
+		Audio.play("corrente_giu")
+		_log_alert("⚠ La Cella è senza corrente: la serratura tiene ancora qualche secondo, poi si apre!"))
+	raid_manager.broke_out.connect(func(gone: int):
+		Audio.play("sirena")
+		_log_alert("👾 LA CELLA SI È APERTA: %s" % ("il prigioniero scappa verso l'uscita, fermatelo!" if gone == 0 else "il prigioniero è già fuori dalla base." if gone == 1 else "i prigionieri sono già fuori dalla base."))
+		_update_info_panel())
 	raid_manager.guard_down.connect(func(s: StaffData):
 		_log_alert("🩹 %s è troppo ferito e si ritira." % (s.name if s.id >= 0 else "Un soldato")))
 	raid_manager.job_done.connect(func(text):
@@ -2017,12 +2107,23 @@ func _on_raid_finished(report: Dictionary) -> void:
 	var parts: Array[String] = []
 	if report["killed"] > 0:
 		parts.append("%d eliminat%s (+%d💾 +%d⚙️ dalle loro armi)" % [report["killed"], "o" if report["killed"] == 1 else "i", report["dati"], report["leghe"]])
+	if report["captured"] > 0:
+		parts.append("%d pres%s viv%s" % [report["captured"], "o" if report["captured"] == 1 else "i", "o" if report["captured"] == 1 else "i"])
 	if report["escaped"] > 0:
 		parts.append("%d fuggit%s" % [report["escaped"], "o" if report["escaped"] == 1 else "i"])
+	if report["freed"] > 0:
+		parts.append("hanno liberato %s" % ("il prigioniero" if report["freed"] == 1 else "i prigionieri"))
 	if report["stolen"] > 0:
 		parts.append("rubati %d%s" % [report["stolen"], RaidManager.resource_icon(report["res"])])
 	if not report["scrap"].is_empty():
 		parts.append("dalla trivella: %s" % ResearchManager.scrap_name(report["scrap"]))
+	if report["goal"] == "fuga":
+		var back: bool = report["escaped"] == 0
+		if back:
+			Audio.play("squillo_missione")
+		_log_event("👾 %s: %s." % ["Fuga finita" if back else "È riuscito a scappare", ", ".join(parts)])
+		GameState.room_changed.emit()
+		return
 	var repelled: bool = not report["done"] or report["goal"] == "furto" and report["stolen"] == 0
 	var text := "👾 %s: %s." % [("Assedio respinto" if repelled else "Assedio finito") if report["siege"] else "Incursione respinta" if repelled else "Incursione finita",
 		", ".join(parts)]
@@ -2343,11 +2444,11 @@ func _update_grid_label() -> void:
 		var flow: float = report["battery_flow"]
 		grid_label.text += "\n🔋 Accumulatori: %.0f / %.0f (%s)" % [report["battery_charge"], report["battery_max"],
 			"in carica +%.0f kW" % flow if flow > 0.0 else ("eroga %.0f kW" % -flow if flow < 0.0 else "fermi")]
-	if overload or not why.is_empty():
-		power_toggle.text = "⚡ Rete e mercato ⚠"
+	_market_warns = overload or not why.is_empty()
+	_name_market()
+	if _market_warns:
 		power_toggle.add_theme_color_override("font_color", UiPalette.WARNING)
 	else:
-		power_toggle.text = "⚡ Rete e mercato"
 		power_toggle.remove_theme_color_override("font_color")
 	if overload:
 		grid_label.add_theme_color_override("font_color", UiPalette.DANGER)
@@ -2740,6 +2841,8 @@ func _update_info_panel() -> void:
 		power_text += "\n" + PatrolManager.describe(room)
 	if room.type == RoomData.RoomType.MENSA:
 		power_text += "\n" + Canteen.describe()
+	if room.type == RoomData.RoomType.SALA_TRASMISSIONI:
+		power_text += "\n" + LiveShow.describe()
 	if StaffRules.describe(room) != "":
 		power_text += "\n" + StaffRules.describe(room)
 	if not StaffRules.is_staffed(room):
@@ -2780,6 +2883,9 @@ func _update_info_panel() -> void:
 	parts_box.visible = room.type == RoomData.RoomType.MAGAZZINO
 	if parts_box.visible:
 		parts_box.refresh()
+	prison_box.visible = room.type == RoomData.RoomType.CELLA
+	if prison_box.visible:
+		prison_box.refresh()
 	_place_room_box()
 	_fit_room_box.call_deferred()
 
@@ -2806,6 +2912,8 @@ const _ROOM_EFFECTS := {
 	RoomData.RoomType.MENSA: "Finito il turno ci vanno tutti, %d ore: −%d Stress e −%d Stanchezza all'ora. Chi mangia insieme fa amicizia, ma chi non si sopporta può litigare" % [
 		Schedule.MEAL_HOURS, Canteen.RELIEF, Canteen.REST],
 	RoomData.RoomType.MAGAZZINO: "I ricambi li prepara l'Officina, quando non ha altro da fare. I ladri vengono qui per primi",
+	RoomData.RoomType.CELLA: "Tiene gli intrusi presi vivi: uno per livello. La serratura va a corrente",
+	RoomData.RoomType.SALA_TRASMISSIONI: "Manda in TV lo scontro del Robot: si decide a ogni allarme, dal pannello del Robot. Più Ascolti, più Fondi. Ogni livello oltre il primo li aumenta del %d%%" % roundi(LiveShow.ROOM_BONUS * 100),
 	RoomData.RoomType.ARMERIA: "I Tecnici Hangar costruiscono armi nuove per il Robot, una alla volta. Più Tecnici, o più livelli, e si fa prima",
 	RoomData.RoomType.FONDERIA: "Trasforma l'Energia in Leghe",
 	RoomData.RoomType.RADAR: "Rapporto d'intelligence (nel pannello del Robot), solo se acceso e alimentato\n" + EnemyManager.RADAR_HELP,
@@ -2843,7 +2951,7 @@ func _update_power_buttons(room: RoomData) -> void:
 	part_button.disabled = SpareParts.fix_error(room) != ""
 	part_button.text = "📦 Usa un ricambio (%d)" % SpareParts.stock()
 	part_button.tooltip_text = SpareParts.fix_error(room) if part_button.disabled else \
-		"La stanza%s torna a posto subito, anche con l'allarme che suona" % (", col suo pozzo di lancio," if not room.shaft.is_empty() else "")
+		"La stanza%s torna a posto subito, anche con l'allarme che suona" % (", con la sua antenna," if LaunchBays.is_antenna(room) else ", col suo pozzo di lancio," if not room.shaft.is_empty() else "")
 	pump_button.visible = room.flooded
 	pump_button.text = "🌊 Pompe (%d💰)" % BiomeManager.PUMP_COST
 	pest_control_button.text = "🐛 Disinfesta (%d💰)" % XenoManager.PEST_CONTROL_COST
@@ -2865,6 +2973,36 @@ func set_time_paused(paused: bool) -> void:
 	patrol_manager.set_process(not paused)
 	walk_manager.set_process(not paused)
 	hud.show_paused(paused)
+
+
+const MARKET_TAIL := " e mercato"
+var _market_short := false       # non c'è posto: solo «Rete»
+var _market_warns := false       # la rete ha un problema
+
+
+func _name_market() -> void:
+	power_toggle.text = "⚡ Rete%s%s" % ["" if _market_short else MARKET_TAIL, " ⚠" if _market_warns else ""]
+
+
+## Coi caratteri grandi, e il pulsante della macchina in più, i pulsanti non ci stanno tutti: si rinuncia alla
+## scritta «Zoom:», se non basta al pulsante «100%», e alla fine si accorcia «Rete e mercato».
+func _fit_toolbar() -> void:
+	var toolbar: Control = %Toolbar
+	var label: Control = toolbar.get_node("ZoomLabel")
+	var room := toolbar.get_parent_area_size().x + toolbar.offset_right - toolbar.offset_left
+	var gap := toolbar.get_theme_constant("separation")
+	var wide := -float(gap)
+	for child: Control in toolbar.get_children():
+		if child.visible or child in [label, %ZoomResetButton]:
+			wide += child.get_combined_minimum_size().x + gap
+	if power_toggle.visible and _market_short:
+		wide += power_toggle.get_theme_font("font").get_string_size(MARKET_TAIL, HORIZONTAL_ALIGNMENT_LEFT, -1, power_toggle.get_theme_font_size("font_size")).x
+	label.visible = wide <= room
+	wide -= label.get_combined_minimum_size().x + gap
+	%ZoomResetButton.visible = wide <= room
+	wide -= %ZoomResetButton.get_combined_minimum_size().x + gap
+	_market_short = wide > room
+	_name_market()
 
 
 ## Pulsanti e mappa cominciano 8 pixel sotto la barra in alto, alta una o due righe.

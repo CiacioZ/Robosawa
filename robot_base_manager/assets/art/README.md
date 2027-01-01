@@ -15,7 +15,8 @@ Retina); lo shader `pixel_netti.gdshader` li tiene netti e tutti uguali a ogni z
 * Ogni riga dell'immagine è una **striscia di fotogrammi** (`frames`, riprodotti a `fps`) quando la
   stanza lavora; spenta, al buio o inagibile mostra solo il primo, scurito. Con più `varianti` c'è
   una riga per ognuna: il nucleo del Generatore per ogni Tesi, la carica dell'Accumulatore, le casse
-  sullo scaffale del Magazzino (da 0 a 9 ricambi).
+  sullo scaffale del Magazzino (da 0 a 9 ricambi), le nicchie aperte della Cella (una per livello), la
+  Sala trasmissioni che sta per andare in onda.
 * `lights`: le luci di ogni variante, che il gioco somma al disegno solo quando la stanza lavora:
   `[x, y, raggio, colore, tipo]`; il colore può essere un elenco (uno per fotogramma), il tipo dice
   come brilla (`lampada`, `pulsa`, `fiamma`, `schermo`, `scintille` o niente).
@@ -26,6 +27,8 @@ Retina); lo shader `pixel_netti.gdshader` li tiene netti e tutti uguali a ogni z
 * `front` (Mensa): un'immagine sola, grande quanto la stanza e trasparente, disegnata sopra le
   persone: il tavolo apparecchiato davanti a chi mangia.
 * `robot` (Hangar): i tre tipi di Robot affiancati, disegnati sopra la stanza.
+* `alcoves` (Cella): le nicchie dei prigionieri, `[x, y, larghezza, altezza]`: il gioco ci disegna dentro
+  chi è stato preso vivo e davanti la barriera d'energia (`RaidArt.draw_prisoners`).
 
 ## Base: personale — `base/personale/` (sezione `sprite`)
 * Lo stile è quello dei cartoni di robot degli anni '70 e '80, con personaggi originali.
@@ -43,7 +46,8 @@ Retina); lo shader `pixel_netti.gdshader` li tiene netti e tutti uguali a ogni z
 
 Pose: `attesa`, `cammina`, `guardia` (Addetti Sicurezza), `chiave`, `pc`, `martello`, `ampolla`,
 `cartella` (lavori, letture, giochi), `rilassa` (seduto che beve), `brinda` (beve in piedi),
-`sciopero`, `dorme` e `a_letto` (sdraiati), `seduto` (crollo, catatonia), `folle`, `medita`.
+`sciopero`, `dorme` e `a_letto` (sdraiati), `seduto` (crollo, catatonia), `folle`, `medita`, `mira`
+(una guardia che spara), `mangia`, `vassoio` (in Mensa), `afferra` (una guardia che tiene fermo un intruso).
 
 ## Base: segnali e terreno — `base/segnali.png` (`signs`) e `base/terreno/` (`terrain`)
 * I segnali 15 × 15 si appendono sotto la trave quando qualcosa non va; cosa vogliono dire è in
@@ -53,6 +57,8 @@ Pose: `attesa`, `cammina`, `guardia` (Addetti Sicurezza), `chiave`, `pc`, `marte
   lati e sotto il gioco continua il disegno specchiato (`deep`: quante righe usare, dal fondo).
 * `door` (integra, danneggiata, distrutta), `corridor`, `ladder`, `hatch`, `lift_door`,
   `lift_shaft`, `lift_cabin`, `cracks` (lievi, gravi), `flood`, `pests`, `breach`.
+* `launch_shaft`, `launch_door`: i pozzi di lancio e i portelli. `antenna` (in verticale, in orizzontale) e
+  `antenna_top` (la parabola, col piede in `anchor`) sono la stessa cosa per la Sala trasmissioni (`LaunchArt`).
 
 Il codice: `scripts/ui/section_art.gd` (cosa si disegna), `scripts/ui/section_people.gd` (dove sta
 ognuno), `scripts/ui/staff_visuals.gd` (volti, pose, fumetti), `scenes/ui/section_view.gd` (la mappa).

@@ -21,6 +21,7 @@ var target_room := ""
 var assigning: StaffData = null
 ## id persona → [intestazione, pulsante «→ stanza»]
 var _entries := {}
+var _stale := false             # è cambiato qualcosa mentre il pannello era chiuso
 
 
 func _ready() -> void:
@@ -32,10 +33,16 @@ func _ready() -> void:
 	)
 	schedule_button.pressed.connect(func(): schedule_requested.emit(null))
 	GameState.staff_changed.connect(_refresh)
+	visibility_changed.connect(func(): if _stale: _refresh())
 	_refresh()
 
 
+## Le schede si rifanno tutte: a pannello chiuso si aspetta che lo si apra, se no a ogni ciclo il gioco perde
+## qualche fotogramma per niente.
 func _refresh() -> void:
+	_stale = not is_visible_in_tree()
+	if _stale:
+		return
 	for child in staff_list.get_children():
 		child.queue_free()
 	_entries.clear()
@@ -175,7 +182,7 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 	if GameState.patrols.has(staff.id):
 		assign_label.text += " — di ronda"
 	if ShiftManager.describe(staff) != "":
-		assign_label.text += " — %s %s" % ["💤" if staff.on_break == ShiftManager.Break.RIPOSO else "🎯" if staff.on_break == ShiftManager.Break.STUDIO else "🍜" if staff.on_break == ShiftManager.Break.PASTO else "☕", ShiftManager.describe(staff)]
+		assign_label.text += " — %s %s" % ["⛓" if staff.on_break == ShiftManager.Break.NONE else "💤" if staff.on_break == ShiftManager.Break.RIPOSO else "🎯" if staff.on_break == ShiftManager.Break.STUDIO else "🍜" if staff.on_break == ShiftManager.Break.PASTO else "☕", ShiftManager.describe(staff)]
 		assign_label.add_theme_color_override("font_color", UiPalette.INFO)
 	if staff.is_on_strike():
 		assign_label.text += " — ✊ IN SCIOPERO (stipendio non pagato)"

@@ -1,6 +1,7 @@
 # launch_art.gd - Disegna i pozzi di lancio, i portelli in superficie e le navicelle negli hangar
 # Il pozzo sta dietro a tutto: stanze e corridoi gli passano davanti. Al lancio la navicella sale
 # dalla rampa, sparisce dietro la trave, attraversa il pozzo ed esce dal portello (play).
+# Anche l'antenna della Sala trasmissioni è un pozzo (LaunchBays): al posto del portello ha la parabola.
 class_name LaunchArt
 extends RefCounted
 
@@ -82,7 +83,10 @@ static func draw_shafts(ci: CanvasItem, graph: BaseGraph, now: float) -> void:
 			continue
 		var tint := _tint(room)
 		for cell: Vector2i in room.shaft["cells"]:
-			PixelArt.draw_piece(ci, PixelArt.terrain("launch_shaft"), Vector2(cell) * CELL, _tile(room, cell), tint)
+			if LaunchBays.is_antenna(room):
+				PixelArt.draw_piece(ci, PixelArt.terrain("antenna"), Vector2(cell) * CELL, 0 if room.shaft["dir"].y != 0 else 1, tint)
+			else:
+				PixelArt.draw_piece(ci, PixelArt.terrain("launch_shaft"), Vector2(cell) * CELL, _tile(room, cell), tint)
 			if LaunchBays.shaft_ratio(room) < 0.66:
 				PixelArt.draw_piece(ci, PixelArt.terrain("cracks"), Vector2(cell) * CELL, 1 if LaunchBays.shaft_ratio(room) < 0.33 else 0)
 			if room.shaft["hp"] <= 0:
@@ -90,7 +94,9 @@ static func draw_shafts(ci: CanvasItem, graph: BaseGraph, now: float) -> void:
 		if _climb(room, now) > 0.0:
 			_draw_craft(ci, room, now, _outside(room))
 	for room: RoomData in graph.nodes.values():
-		if not room.shaft.is_empty():
+		if LaunchBays.is_antenna(room) and not room.shaft.is_empty():
+			_draw_dish(ci, room)
+		elif not room.shaft.is_empty():
 			_draw_door(ci, room, now)
 
 
@@ -147,6 +153,33 @@ static func _draw_door(ci: CanvasItem, room: RoomData, now: float) -> void:
 	ci.draw_set_transform(Vector2.ZERO)
 
 
+## Dove poggia la parabola: sul fianco un po' più in dentro, che lì fuori dalla base c'è poco posto.
+static func _dish_foot(room: RoomData) -> Vector2:
+	return mouth(room) + Vector2(room.shaft["dir"]) * (-2.0 if room.shaft["dir"].y != 0 else -22.0)
+
+
+## La parabola in superficie, o sul fianco; crollata, pende da una parte.
+static func _draw_dish(ci: CanvasItem, room: RoomData) -> void:
+	var down: bool = room.shaft["hp"] <= 0
+	var turn := Vector2(room.shaft["dir"]).angle() + PI / 2.0 + (0.5 if down else 0.0)
+	ci.draw_set_transform(_dish_foot(room) - Vector2(room.shaft["dir"]) * (3.0 if down else 0.0), turn)
+	PixelArt.draw_piece(ci, PixelArt.terrain("antenna_top"), Vector2.ZERO, 0, SectionArt.DARK * SectionArt.DAMAGED if down else _tint(room))
+	ci.draw_set_transform(Vector2.ZERO)
+
+
+## Le onde che partono dalla parabola quando si sta per andare in onda, e la sua luce rossa.
+static func _draw_waves(ci: CanvasItem, room: RoomData, now: float) -> void:
+	var out := Vector2(room.shaft["dir"])
+	var turn := out.angle() + PI / 2.0
+	var tip := _dish_foot(room) + Vector2(11, -37).rotated(turn)
+	SectionArt.glow_at(ci, tip, 9, Color("#ff4a30") * (0.9 if fposmod(now, 1.4) < 0.7 else 0.2))
+	if not LiveShow.is_chosen():
+		return
+	for i in 3:
+		var t := fposmod(now * 0.9 + i / 3.0, 1.0)
+		ci.draw_arc(tip, 8.0 + 34.0 * t, turn - 1.15, turn + 0.25, 14, Color(1.0, 0.45, 0.3, 0.75 * (1.0 - t)), 2.0)
+
+
 ## Il centro del portello, in pixel dall'angolo della griglia.
 static func mouth(room: RoomData) -> Vector2:
 	var at := axis(room)
@@ -193,7 +226,7 @@ const SUPPORT := 5
 
 ## Quale navicella sta in quell'hangar (la stessa della Sortita), -1 se è vuoto.
 static func ship_of(room: RoomData) -> int:
-	if not LaunchBays.required or GameState.robot == null:
+	if not LaunchBays.required or GameState.robot == null or LaunchBays.is_antenna(room):
 		return -1
 	if room.type == RoomData.RoomType.HANGAR_SUPPORTO:
 		return SUPPORT
@@ -289,6 +322,9 @@ static func _draw_smoke(ci: CanvasItem, room: RoomData, t: float) -> void:
 static func draw_lights(ci: CanvasItem, graph: BaseGraph, now: float) -> void:
 	for room: RoomData in graph.nodes.values():
 		if room.shaft.is_empty() or not SectionArt.is_working(room) or room.shaft["hp"] <= 0:
+			continue
+		if LaunchBays.is_antenna(room):
+			_draw_waves(ci, room, now)
 			continue
 		var going := _flight(room, now) > -OPENING
 		var k := 0.0

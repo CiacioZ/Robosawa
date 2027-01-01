@@ -4,7 +4,11 @@
 # cammina nei corridoi e nelle stanze fino al suo obiettivo:
 #   - sabotaggio: rovina una stanza importante;
 #   - furto: porta via Leghe o Dati, o i ricambi se nel Magazzino ce n'è, e per tenerseli deve tornare
-#     all'uscita.
+#     all'uscita;
+#   - liberazione: se nella Cella c'è un prigioniero vengono a riprenderselo, e non aspettano il loro turno.
+# Uno si può prendere vivo (order_capture): le guardie non gli sparano, gli vanno addosso e lo tengono fermo; poi
+# una lo porta nella Cella (Prison), e intanto non combatte. Se la Cella resta al buio si apre, e chi c'era
+# dentro corre verso l'uscita: è un'incursione al contrario (break_out, obiettivo «fuga»).
 # Li fermano gli Addetti Sicurezza (accorrono da soli; quelli della Guardiola si appostano prima,
 # vedi PatrolManager), le torrette e le porte blindate (Defenses).
 # Le stanze che attraversano smettono di lavorare e chi ci sta dentro si fa male.
@@ -16,7 +20,8 @@
 # La simulazione va a passi di STEP secondi; lo stato sta tutto in GameState.raid, che si salva:
 #   { phase, left, total, entry, side, target, goal, res, known, level, job, done, stolen,
 #     queue: tipi che devono ancora entrare, units, guards: { persona: … }, turrets, focus, time,
-#     killed, escaped; nell'assedio second: { entry, side }, from: da che parte entra ognuno della
+#     killed, escaped; capture: chi va preso vivo (-1 = nessuno), captured, freed; la guardia che ne porta uno
+#     ha captive: { l'intruso }; nell'assedio second: { entry, side }, from: da che parte entra ognuno della
 #     coda, soldiers: { numero: { salute, look } } }
 class_name RaidManager
 extends Node
@@ -30,6 +35,16 @@ signal fired(who: String, from: Vector2, to: Vector2)
 signal unit_killed(unit: Dictionary)
 ## Una guardia è troppo ferita per continuare
 signal guard_down(staff: StaffData)
+## Preso vivo: la guardia lo sta portando nella Cella
+signal captured(unit: Dictionary, guard: StaffData)
+## La Cella si è chiusa dietro di lui
+signal jailed(unit: Dictionary)
+## Era preso, e si è liberato
+signal slipped(unit: Dictionary)
+## La Cella è al buio: se la corrente non torna subito si apre
+signal cell_dark
+## …e si è aperta. gone: quanti sono già fuori dalla base, senza che si sia potuto inseguirli
+signal broke_out(gone: int)
 ## Obiettivo raggiunto: testo per il registro
 signal job_done(text: String)
 signal finished(report: Dictionary)
@@ -108,10 +123,20 @@ const KILL_METAL := 3
 const WIN_SANITY := 2
 const LOSS_SANITY := -3
 
+# --- Prenderne uno vivo ---
+const GRAB_RANGE := 0.75         # caselle: da così vicino una guardia gli è addosso…
+const GRAB_HEIGHT := 0.55        # …e da quanto più in su o più in giù, su una scala
+const GRAB_TIME := { "ragno": 2.5, "incursore": 4.0, "ariete": 8.0 }      # secondi per tenerlo fermo, da soli e se è sano
+const GRAB_HURT := 0.35          # quanto ne resta quando è allo stremo
+const GRAB_HANDS := { "ariete": 2 }      # quante guardie ci vogliono insieme
+const GRAB_FIGHT := 0.5          # quanto fa male mentre lo tengono
+const ESCORT_SPEED := 0.8        # chi lo porta via va più piano
+
 const PARTS := "ricambi"
 
 ## Che cosa vengono a fare: [«vogliono…», «stanno…»]
 const GOAL_NAMES := { "sabotaggio": ["sabotare", "sabotando"], "furto": ["svaligiare", "svaligiando"],
+	"liberazione": ["liberare chi tieni nella", "liberando chi tieni nella"], "fuga": ["scappare dalla", "scappando dalla"],
 	"macchina": ["distruggere la macchina nel", "distruggendo la macchina nel"], "nucleo": ["distruggere il nucleo nel", "distruggendo il nucleo nel"] }
 ## Quando finiscono il lavoro la stanza si rovina, e non portano via niente
 const WRECKING := ["sabotaggio", "macchina", "nucleo"]
@@ -192,6 +217,7 @@ func _process(delta: float) -> void:
 func on_cycle(in_combat: bool) -> void:
 	if in_combat:
 		return
+	_watch_the_cell()
 	if is_active():
 		if inside():
 			_harm_bystanders()
@@ -204,7 +230,7 @@ func on_cycle(in_combat: bool) -> void:
 	if GameState.attack_timer != START_AT:
 		return
 	GameState.raid_in -= 1
-	if GameState.raid_in <= 0:
+	if GameState.raid_in <= 0 or Prison.is_held():      # chi viene a liberare un prigioniero non aspetta il suo turno
 		GameState.raid_in = EVERY[randi() % EVERY.size()]
 		start()
 
@@ -256,9 +282,10 @@ func start(level: int = -1, goal := "", target := -1, siege := false) -> bool:
 	var radar := EnemyManager.radar_level()
 	var warning := WARNING + WARNING_PER_RADAR * radar
 	GameState.raid = { "phase": "scavo", "left": warning, "total": warning, "entry": plan["entry"], "side": plan["side"],
-		"target": plan["target"], "goal": plan["goal"], "res": plan["res"], "known": radar > 0 or plan["goal"] in ["macchina", "nucleo"],
+		"target": plan["target"], "goal": plan["goal"], "res": plan["res"], "known": radar > 0 or plan["goal"] in ["macchina", "nucleo", "liberazione"],
 		"level": level, "job": 0.0, "done": false, "stolen": 0, "queue": queue, "from": from, "second": second, "units": [], "guards": {},
-		"turrets": {}, "focus": -1, "time": 0.0, "killed": 0, "escaped": 0, "spawn": 0.0, "last_id": 0 }
+		"turrets": {}, "focus": -1, "time": 0.0, "killed": 0, "escaped": 0, "spawn": 0.0, "last_id": 0,
+		"capture": -1, "captured": 0, "freed": 0 }
 	if siege and StoryManager.sends_soldiers():
 		_send_soldiers()
 	for key: String in ["raids", "machine_raids"] if on_machine() else ["raids"]:
@@ -288,6 +315,11 @@ func _plan(goal: String, target: int) -> Dictionary:
 		var room := FinalProject.raid_target()
 		var way := _pick_entry(room) if graph.nodes.has(room) else {}
 		return {} if way.is_empty() else { "target": room, "goal": _machine_goal(room), "res": "", "entry": way["cell"], "side": way["side"] }
+	# Chi è nella Cella vengono a riprenderselo, prima di ogni altra cosa
+	if Prison.is_held() and goal in ["", "liberazione"] and target in [-1, Prison.room().id]:
+		var way := _pick_entry(Prison.room().id)
+		if not way.is_empty():
+			return { "target": Prison.room().id, "goal": "liberazione", "res": "", "entry": way["cell"], "side": way["side"] }
 	var choices := []
 	var others := []
 	# Se ci sono ricambi da parte i ladri vanno lì: chi li tiene in fondo alla base se li tiene
@@ -411,18 +443,22 @@ func step(dt: float) -> void:
 			if _look <= 0.0:
 				_look = 0.5
 				_follow_the_core()
+				_miss_the_captive()
 				_mark_rooms()
 				_lit = GameState.base_graph.lit_cells()
 				_fields.erase("caccia")
+				_fields.erase("preda")
 				_call_guards()
+				_choose_captive()
 				_keep_posted()
 			_spawn(dt)
 			_move_guards(dt)
+			_struggle(dt)
 			_fire_turrets(dt)
 			for unit: Dictionary in raid["units"].duplicate():
 				if unit["hp"] > 0.0:
 					_act(unit, dt)
-			if raid["units"].is_empty() and raid["queue"].is_empty():
+			if raid["units"].is_empty() and raid["queue"].is_empty() and escorts() == 0:
 				raid["phase"] = "rientro"
 				raid["time"] = 0.0
 				_mark_rooms()
@@ -454,8 +490,15 @@ func _follow_the_core() -> void:
 	_fields.erase("meta")
 
 
+## Venivano a liberare un prigioniero che non c'è più: se la prendono con la Cella.
+func _miss_the_captive() -> void:
+	var raid: Dictionary = GameState.raid
+	if raid["goal"] == "liberazione" and not raid["done"] and not Prison.is_held():
+		raid["goal"] = "sabotaggio"
+
+
 ## Un campo di distanze, calcolato una volta sola: "meta", "uscita <ingresso>", "posto <ingresso>",
-## "caccia", "casa <stanza>" o "cella <x> <y>".
+## "caccia", "preda" (chi va preso vivo), "casa <stanza>" o "cella <x> <y>".
 func _field(name: String) -> Dictionary:
 	if not _fields.has(name):
 		var goals: Array = []
@@ -473,6 +516,9 @@ func _field(name: String) -> Dictionary:
 		elif name == "caccia":
 			var prey: Array = alive().filter(func(u): return u["id"] == GameState.raid["focus"])
 			goals = (prey if not prey.is_empty() else alive()).map(func(u): return u["cell"])
+		elif name == "preda":
+			var wanted := wanted_alive()
+			goals = [] if wanted.is_empty() else [wanted["next"] if wanted["t"] > 0.5 else wanted["cell"]]
 		else:
 			goals = RaidMap.floor_cells(int(name.get_slice(" ", 1)))
 		_fields[name] = _map.field(goals, shut)
@@ -484,12 +530,13 @@ func _break_in() -> void:
 	var raid: Dictionary = GameState.raid
 	_follow_the_core()
 	# Nel frattempo la base può essere cambiata: se il punto o l'obiettivo non ci sono più, se ne cercano altri
-	if not _map.links.has(raid["entry"]) or not _field("meta").has(raid["entry"]):
+	if not _map.links.has(raid["entry"]) or not _field("meta").has(raid["entry"]) or (raid["goal"] == "liberazione" and not Prison.is_held()):
 		var plan := _plan(raid["goal"] if on_machine() else "", -1)
 		if plan.is_empty():
 			GameState.raid = {}
 			return
 		raid.merge(plan, true)
+		raid["known"] = EnemyManager.radar_level() > 0 or raid["goal"] in ["macchina", "nucleo", "liberazione"]
 		raid.erase("posts")
 		_fields.clear()
 	if is_siege() and not _field("meta").has(raid["second"]["entry"]):
@@ -516,11 +563,16 @@ func _spawn(dt: float) -> void:
 	var lines: Array = raid.get("from", [])
 	var g: int = 0 if lines.is_empty() else lines.pop_front()
 	var gate: Dictionary = gates()[mini(g, gates().size() - 1)]
-	raid["last_id"] += 1
-	var hp: float = KINDS[kind]["hp"] * (1.0 + HP_PER_LEVEL * (raid["level"] - 1))
-	raid["units"].append({ "id": raid["last_id"], "kind": kind, "hp": hp, "max_hp": hp, "cell": gate["entry"], "gate": g,
-		"next": gate["entry"], "t": 0.0, "state": "va", "doing": "entra", "cool": 0.4, "loot": 0, "face": -signi(gate["side"].x) if gate["side"].x != 0 else 1,
-		"stuck": 0.0 })
+	var unit := _new_unit(kind, raid["level"], gate["entry"], g)
+	unit["face"] = -signi(gate["side"].x) if gate["side"].x != 0 else 1
+	raid["units"].append(unit)
+
+
+func _new_unit(kind: String, level: int, cell: Vector2i, gate: int) -> Dictionary:
+	GameState.raid["last_id"] += 1
+	var hp: float = KINDS[kind]["hp"] * (1.0 + HP_PER_LEVEL * (level - 1))
+	return { "id": GameState.raid["last_id"], "kind": kind, "level": level, "hp": hp, "max_hp": hp, "cell": cell, "gate": gate,
+		"next": cell, "t": 0.0, "state": "va", "doing": "entra", "cool": 0.4, "loot": 0, "face": 1, "stuck": 0.0 }
 
 
 ## Un intruso: prima chi gli spara, poi la strada, poi il lavoro.
@@ -530,6 +582,12 @@ func _act(unit: Dictionary, dt: float) -> void:
 	unit["cool"] -= dt
 	if raid["time"] > TIME_LIMIT and unit["state"] != "torna":
 		unit["state"] = "torna"
+	if is_gripped(unit):         # lo stanno tenendo: si dibatte
+		unit["doing"] = "lotta"
+		if unit["cool"] <= 0.0:
+			unit["cool"] = ALIEN_EVERY
+			_hurt_guard(_holding()[0], kind["dps"] * ALIEN_EVERY * GRAB_FIGHT)
+		return
 	var foe := _guard_in_sight(unit)
 	if foe != -1:
 		unit["doing"] = "spara"
@@ -617,6 +675,11 @@ func _work(unit: Dictionary, dt: float) -> void:
 			_damage.apply_damage_to_room(raid["target"], damage, "sabotaggio alieno")
 		job_done.emit("💥 Gli intrusi hanno sabotato %s: −%d HP. %sOra scappano." % [name, maxi(damage, 0),
 			FinalProject.sabotage() + " " if on_machine() else ""])
+	elif raid["goal"] == "liberazione":
+		var out := _captives_out(unit.get("gate", 0))
+		raid["freed"] = out.size()
+		raid["units"].append_array(out)
+		job_done.emit("💥 Hanno liberato %s: scappano insieme, fermateli prima che escano!" % ("il prigioniero" if out.size() == 1 else "i prigionieri"))
 	else:
 		var loot := 0
 		if raid["res"] == PARTS:                       # metà della scorta
@@ -636,11 +699,13 @@ func _work(unit: Dictionary, dt: float) -> void:
 ## Che cosa vogliono, per le frasi: «sabotare l'Officina», «distruggere la macchina nel Cantiere»; o,
 ## con doing, che cosa stanno facendo: «sabotando l'Officina».
 static func aim(doing := false) -> String:
-	var verb: String = GOAL_NAMES[GameState.raid["goal"]][1 if doing else 0]
+	var goal: String = GameState.raid["goal"]
+	var verb: String = GOAL_NAMES[goal][1 if doing else 0]
 	var room: RoomData = GameState.base_graph.nodes.get(GameState.raid["target"])
-	if room == null:
-		return verb.trim_suffix(" nel") + ("" if on_machine() else " la stanza")
-	return "%s %s" % [verb, StaffRules.room_name(room.type) if on_machine() else room_name(room.type)]
+	if goal in ["sabotaggio", "furto"]:
+		return "%s %s" % [verb, "la stanza" if room == null else room_name(room.type)]
+	# Nelle altre frasi l'articolo c'è già: «…la macchina nel Cantiere», «…chi tieni nella Cella»
+	return verb.get_slice(" nel", 0).trim_suffix(" dalla") if room == null else "%s %s" % [verb, StaffRules.room_name(room.type)]
 
 
 ## I piani da cui entrano: floors("il piano", "i piani") → «il piano 3» o «i piani 3 e 6».
@@ -676,17 +741,226 @@ func hurt_unit(unit: Dictionary, amount: float) -> void:
 	var raid: Dictionary = GameState.raid
 	raid["units"].erase(unit)
 	raid["killed"] += 1
-	if unit["loot"] > 0:
-		if raid["res"] == PARTS:
-			SpareParts.put_back(unit["loot"])
-		else:
-			GameState.resources[raid["res"]] += unit["loot"]
-		raid["stolen"] -= unit["loot"]
+	_give_back(unit)
 	GameState.resources["dati"] += KILL_DATA
 	GameState.resources["leghe"] += KILL_METAL
 	GameState.resources_changed.emit()
 	_fields.erase("caccia")
 	unit_killed.emit(unit)
+
+
+## Quello che portava via torna al suo posto.
+func _give_back(unit: Dictionary) -> void:
+	var raid: Dictionary = GameState.raid
+	if unit["loot"] <= 0:
+		return
+	if raid["res"] == PARTS:
+		SpareParts.put_back(unit["loot"])
+	else:
+		GameState.resources[raid["res"]] += unit["loot"]
+	raid["stolen"] -= unit["loot"]
+
+
+# --- Prenderne uno vivo ---
+
+## L'intruso con quel numero, {} se non c'è più.
+static func unit_by_id(id: int) -> Dictionary:
+	for unit: Dictionary in alive():
+		if unit["id"] == id:
+			return unit
+	return {}
+
+
+## Chi le guardie devono prendere vivo, {} se nessuno.
+static func wanted_alive() -> Dictionary:
+	return unit_by_id(GameState.raid.get("capture", -1))
+
+
+## Lo stanno tenendo fermo.
+static func is_gripped(unit: Dictionary) -> bool:
+	return unit.get("gripped", false) and unit["id"] == GameState.raid.get("capture", -1) and not _holding().is_empty()
+
+
+## Le guardie che gli sono addosso.
+static func _holding() -> Array:
+	var guards: Dictionary = GameState.raid["guards"]
+	return guards.keys().filter(func(id): return guards[id]["doing"] == "afferra")
+
+
+## Quante guardie ne stanno portando uno nella Cella.
+static func escorts() -> int:
+	return GameState.raid.get("guards", {}).values().filter(func(g): return g.has("captive")).size()
+
+
+## Perché un intruso non si può prendere vivo ("" se si può).
+static func capture_error(unit: Dictionary) -> String:
+	var why := Prison.hold_error(escorts())
+	if why != "":
+		return why
+	var hands: int = GRAB_HANDS.get(unit["kind"], 1)
+	if ready_guards().filter(func(s): return can_reach(s)).size() - escorts() < hands:
+		return "Serve un Addetto Sicurezza che possa arrivarci" if hands == 1 else "È grosso: per tenerlo servono %d Addetti Sicurezza" % hands
+	return ""
+
+
+## «Prendetelo vivo»: nessuno gli spara più, e le guardie gli vanno addosso. Ridato, si annulla.
+static func order_capture(id: int) -> void:
+	var raid: Dictionary = GameState.raid
+	var off: bool = raid.get("capture", -1) == id
+	raid["capture"] = -1 if off else id
+	raid["spared"] = id if off else -1      # se non lo si vuole vivo non ci riprovano da sole
+	if raid["focus"] == id:
+		raid["focus"] = -1
+
+
+## Chi è stato scelto si può ancora prendere? E se nessuno è stato scelto, con l'ordine lasciato acceso nella
+## Cella si prende vivo l'ultimo che resta. Le guardie appostate più vicine lasciano il posto e gli vanno incontro.
+func _choose_captive() -> void:
+	var raid: Dictionary = GameState.raid
+	var unit := wanted_alive()
+	if unit.is_empty() or capture_error(unit) != "":
+		raid["capture"] = -1
+		unit = {}
+		if Prison.state()["auto"] and raid["queue"].is_empty() and raid["units"].size() == 1 and not raid["done"] \
+				and raid["units"][0]["id"] != raid.get("spared", -1) and capture_error(raid["units"][0]) == "":
+			unit = raid["units"][0]
+			raid["capture"] = unit["id"]
+			raid["focus"] = -1
+	if unit.is_empty():
+		return
+	var way := _field("preda")
+	var near: Array = raid["guards"].keys().filter(func(id): return id >= 0 and raid["guards"][id]["state"] != "torna" and not raid["guards"][id].has("captive"))
+	near.sort_custom(func(a, b): return way.get(raid["guards"][a]["cell"], INF) < way.get(raid["guards"][b]["cell"], INF))
+	for id: int in near.slice(0, GRAB_HANDS.get(unit["kind"], 1) + 1):
+		if raid["guards"][id]["state"] == "apposta":
+			raid["guards"][id]["state"] = "corre"
+
+
+## Gli è addosso: a meno di una casella, e non da un piano all'altro. Vale anche a metà di una scala, dove lui si
+## ferma a sparare.
+static func _is_on(guard: Dictionary, unit: Dictionary) -> bool:
+	var gap := place_of(guard) - place_of(unit)
+	return absf(gap.x) <= GRAB_RANGE and absf(gap.y) <= GRAB_HEIGHT
+
+
+## Lo tengono fermo finché non si arrende: prima se sono in tanti e robusti, e se lui è ferito.
+func _struggle(dt: float) -> void:
+	var unit := wanted_alive()
+	if unit.is_empty():
+		return
+	var holding := _holding()
+	unit["gripped"] = not holding.is_empty()
+	if holding.size() < GRAB_HANDS.get(unit["kind"], 1):
+		unit["grip"] = maxf(unit.get("grip", 0.0) - dt * 0.2, 0.0)
+		return
+	var strength := 0.0
+	for id: int in holding:
+		var stats := staff_by_id(id).stats
+		strength += 0.5 + (stats.get("resistenza", 5) + stats.get("reattivita", 5)) / 20.0
+	unit["grip"] = unit.get("grip", 0.0) + dt * strength / (GRAB_TIME[unit["kind"]] * lerpf(GRAB_HURT, 1.0, unit["hp"] / unit["max_hp"]))
+	if unit["grip"] >= 1.0:
+		_seize(unit, holding)
+
+
+## Preso: lo porta via la guardia più in forma, le altre tornano a combattere.
+func _seize(unit: Dictionary, holding: Array) -> void:
+	var raid: Dictionary = GameState.raid
+	raid["units"].erase(unit)
+	raid["capture"] = -1
+	_give_back(unit)
+	unit["loot"] = 0
+	GameState.resources_changed.emit()
+	holding.sort_custom(func(a, b): return staff_by_id(a).salute > staff_by_id(b).salute)
+	for id: int in holding:
+		raid["guards"][id]["doing"] = "fermo"
+	var guard: Dictionary = raid["guards"][holding[0]]
+	guard["captive"] = unit
+	guard["state"] = "corre"
+	_fields.erase("caccia")
+	captured.emit(unit, staff_by_id(holding[0]))
+
+
+## La guardia che ne porta uno: va nella Cella, e lo chiude dentro. Se non si può più, lui si libera.
+func _escort(guard: Dictionary, dt: float) -> void:
+	var cell := Prison.room()
+	if cell == null:
+		_slip(guard)
+		return
+	var home := "casa %d" % cell.id
+	if guard["cell"] != guard["next"] or _field(home).get(guard["cell"], INF) > 0.0:
+		if not _walk(guard, home, ESCORT_SPEED, dt, false) and guard.get("stuck", 0.0) > 3.0:
+			_slip(guard)
+		return
+	if Prison.hold_error() != "":
+		_slip(guard)
+		return
+	var unit: Dictionary = guard["captive"]
+	Prison.lock(unit, unit.get("level", GameState.raid["level"]))
+	GameState.raid["captured"] = GameState.raid.get("captured", 0) + 1
+	guard.erase("captive")
+	guard["doing"] = "fermo"
+	jailed.emit(unit)
+	GameState.room_changed.emit()
+
+
+## Si libera dalla guardia, e cerca di andarsene.
+func _slip(guard: Dictionary) -> void:
+	var unit: Dictionary = guard["captive"]
+	guard.erase("captive")
+	unit.merge({ "cell": guard["cell"], "next": guard["cell"], "t": 0.0, "state": "torna", "doing": "cammina", "cool": 0.5,
+		"stuck": 0.0, "grip": 0.0, "gripped": false }, true)
+	GameState.raid["units"].append(unit)
+	slipped.emit(unit)
+
+
+## La Cella è aperta: chi c'era dentro è in mezzo alla stanza, e vuole uscire.
+func _captives_out(gate: int) -> Array:
+	var cells: Array = RaidMap.floor_cells(Prison.room().id)
+	var result := []
+	for prisoner: Dictionary in Prison.let_out():
+		var unit := _new_unit(prisoner["kind"], prisoner["level"], cells[result.size() % cells.size()], gate)
+		unit["hp"] *= prisoner["hp"]
+		unit["studied"] = prisoner["studied"]
+		unit["state"] = "torna"
+		result.append(unit)
+	return result
+
+
+## La serratura va a corrente: al buio tiene per un ciclo, poi si apre.
+func _watch_the_cell() -> void:
+	if not Prison.is_held() or Prison.is_locked():
+		Prison.state()["dark"] = 0
+		return
+	Prison.state()["dark"] += 1
+	if Prison.state()["dark"] == 1:
+		cell_dark.emit()
+	else:
+		break_out()
+
+
+## Chi era nella Cella scappa verso il punto più lontano da cui si può uscire: è un'incursione al contrario. Se
+## gli intrusi sono già nella base si unisce a loro; se stanno arrivando, o non c'è una strada, è già fuori.
+func break_out() -> void:
+	if not Prison.is_held() or GameState.raid.get("phase", "") == "rientro":
+		return
+	if inside():
+		GameState.raid["units"].append_array(_captives_out(0))
+		broke_out.emit(0)
+		return
+	_refresh_map()
+	var gate := _pick_entry(Prison.room().id)
+	if coming() or gate.is_empty():
+		broke_out.emit(Prison.let_out().size())
+		return
+	GameState.raid = { "phase": "dentro", "left": 0.0, "total": 1.0, "entry": gate["cell"], "side": gate["side"], "target": Prison.room().id,
+		"goal": "fuga", "res": "", "known": true, "level": EnemyManager.current_level(), "job": 0.0, "done": false, "stolen": 0, "queue": [],
+		"from": [], "second": {}, "units": [], "guards": {}, "turrets": {}, "focus": -1, "time": 0.0, "killed": 0, "escaped": 0,
+		"spawn": 0.0, "last_id": 0, "capture": -1, "captured": 0, "freed": 0 }
+	GameState.raid["units"] = _captives_out(0)
+	_fields.clear()
+	_look = 0.0
+	broke_out.emit(0)
+	GameState.room_changed.emit()
 
 
 # --- Torrette e porte ---
@@ -704,6 +978,8 @@ func _fire_turrets(dt: float) -> void:
 		var best_far := INF
 		for unit: Dictionary in raid["units"]:
 			var far := absf(place_of(unit).x - cell.x - 0.5)
+			if unit["id"] == raid.get("capture", -1):
+				continue             # lo vogliamo vivo
 			if far <= Defenses.TURRET_RANGE and _map.sees(cell, unit["cell"], true):
 				if unit["id"] == raid["focus"]:
 					far = -1.0
@@ -795,6 +1071,8 @@ func _call_guards() -> void:
 		guards[s.id] = guard
 	for id: int in guards.keys():
 		if staff_by_id(id) == null:
+			if guards[id].has("captive"):
+				_slip(guards[id])
 			guards.erase(id)
 	# Le ronde rimaste (chi non può combattere) tornano nella loro stanza
 	GameState.patrols.clear()
@@ -849,6 +1127,9 @@ func _move_guards(dt: float) -> void:
 			raid["guards"].erase(id)
 			continue
 		guard["cool"] -= dt
+		if guard.has("captive"):
+			_escort(guard, dt)
+			continue
 		var over: bool = raid["phase"] == "rientro" or (inside() and raid["units"].is_empty() and raid["queue"].is_empty())
 		if guard["state"] == "apposta" and not over and _unit_in_sight(guard).is_empty():
 			var post: int = mini(guard.get("gate", 0), gates().size() - 1)
@@ -874,7 +1155,14 @@ func _move_guards(dt: float) -> void:
 			continue
 		var prey := _unit_in_sight(guard)
 		if prey.is_empty():
-			_walk(guard, "caccia", GUARD_SPEED, dt, false)
+			var wanted := wanted_alive() if id >= 0 else {}
+			if wanted.is_empty():
+				_walk(guard, "caccia", GUARD_SPEED, dt, false)
+			elif _is_on(guard, wanted):
+				guard["doing"] = "afferra"
+				_face(guard, place_of(wanted).x)
+			else:
+				_walk(guard, "preda", GUARD_SPEED, dt, false)
 			continue
 		guard["doing"] = "spara"
 		_face(guard, place_of(prey).x)
@@ -888,6 +1176,8 @@ func _unit_in_sight(guard: Dictionary) -> Dictionary:
 	var best := {}
 	var best_far := INF
 	for unit: Dictionary in GameState.raid["units"]:
+		if unit["id"] == GameState.raid.get("capture", -1):
+			continue                 # lo vogliamo vivo
 		var far := absf(place_of(unit).x - place_of(guard).x)
 		if far <= GUARD_RANGE and _map.sees(guard["cell"], unit["cell"], true):
 			if unit["id"] == GameState.raid["focus"]:
@@ -921,6 +1211,9 @@ func _hurt_guard(id: int, amount: float) -> void:
 		GameState.raid["soldiers"][id]["salute"] = s.salute
 	if s.salute < GUARD_RETREAT:
 		guard["state"] = "torna"
+		guard["doing"] = "fermo"
+		if guard.has("captive"):
+			_slip(guard)
 		guard_down.emit(s)
 
 
@@ -1016,12 +1309,16 @@ func _harm_bystanders() -> void:
 func _report() -> void:
 	var raid: Dictionary = GameState.raid
 	var report := { "killed": raid["killed"], "escaped": raid["escaped"], "done": raid["done"], "goal": raid["goal"], "siege": is_siege(),
+		"captured": raid.get("captured", 0), "freed": raid.get("freed", 0),
 		"stolen": raid["stolen"], "res": raid["res"], "target": raid["target"], "scrap": {},
 		"dati": raid["killed"] * KILL_DATA, "leghe": raid["killed"] * KILL_METAL }
+	if raid["goal"] == "fuga":       # uno solo che correva verso l'uscita: niente trivella, e niente da festeggiare
+		finished.emit(report)
+		return
 	if raid["escaped"] == 0:
 		report["scrap"] = ResearchManager.add_scrap(raid["level"])
 	if _sanity != null:
-		_sanity.modify_sanita(LOSS_SANITY if raid["done"] and (raid["goal"] in WRECKING or raid["stolen"] > 0) else WIN_SANITY, "incursioni")
+		_sanity.modify_sanita(LOSS_SANITY if raid["done"] and (raid["goal"] in WRECKING or raid["goal"] == "liberazione" or raid["stolen"] > 0) else WIN_SANITY, "incursioni")
 	for key: String in ["killed", "escaped"]:
 		GameState.stats["raid_" + key] = GameState.stats.get("raid_" + key, 0) + raid[key]
 	if not raid["done"]:

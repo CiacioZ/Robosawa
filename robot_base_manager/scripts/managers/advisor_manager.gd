@@ -49,7 +49,7 @@ func _advice() -> Array:
 			"when": func(): return GameState.base_graph.passages.values().any(func(p): return p["hp"] <= 0),
 			"text": "Lì non passa più nessuno, e le canaline che ci correvano sono tranciate. Lo riapre un Manutentore che non ha altro da riparare, da qualunque stanza: ci mette un po'. Con un secondo percorso, la prossima volta l'ala resta raggiungibile." },
 		{ "id": "pozzo_crollato", "title": "Un pozzo di lancio è crollato", "page": "hangar",
-			"when": func(): return GameState.base_graph.nodes.values().any(func(r): return LaunchBays.is_broken(r)),
+			"when": func(): return GameState.base_graph.nodes.values().any(func(r): return LaunchBays.is_hangar(r) and LaunchBays.is_broken(r)),
 			"text": "Da quell'hangar non si parte: se è di una navicella il Robot si forma senza, e colpisce meno. Lo sgombera un Manutentore che non ha altro da riparare. Un hangar in più, di riserva, salva la partenza: chi ha il suo fuori uso va lì." },
 		{ "id": "senza_hangar", "title": "Un Pilota non ha l'hangar", "page": "hangar",
 			"when": func(): return LaunchBays.required and GameState.robot != null and LaunchBays.ship_hangars().size() < GameState.robot.get_required_pilots(),
@@ -89,6 +89,10 @@ func _advice() -> Array:
 			"when": func(): return StoryManager.act() == 3 and FinalProject.phases_done() >= 2 and FinalAssault.ships().size() * 4 < GameState.regions.size() * 3,
 			"text": "All'assalto finale ogni regione con il Panico sotto %d manderà una nave: adesso ne partirebbero %d su %d. Il Panico cala vincendo, e da solo di 1 al minuto: quando ne attaccano due, pensa anche a quale vuoi con te." % [
 				AssaultData.SHIP_PANIC, FinalAssault.ships().size(), GameState.regions.size()] },
+		{ "id": "fortezza_piena", "title": "La Fortezza si riempie in fretta", "page": "luogo",
+			"when": func(): return LaunchBays.counted_rooms() >= GameData.max_rooms(GameState.base_type) * 0.6 and GameData.max_rooms(GameState.base_type) != -1 and FinalProject.site() == null,
+			"text": "Sei già a %d stanze su %d. Tieni un posto per un altro Generatore, perché l'Energia è la prima cosa che manca, e uno largo %d caselle e alto %d piani per il Cantiere, che servirà nell'Atto III. Se ti manca lo spazio, una stanza si può sempre demolire." % [
+				LaunchBays.counted_rooms(), GameData.max_rooms(GameState.base_type), RoomData.width_of(FinalProject.SITE_TYPE), RoomData.height_of(FinalProject.SITE_TYPE)] },
 		{ "id": "cantiere_posto", "title": "Pensa già al Cantiere", "page": "progetto",
 			"when": func(): return StoryManager.act() == 2 and GameState.story["act2_combats"] >= 2 and FinalProject.site() == null,
 			"text": "Dopo il duello dovrai costruire il Cantiere, dove nasce la macchina che chiude la guerra. È grande, %d caselle su %d piani, e per caricare la macchina vorrà %d kW: tienigli libero un posto, meglio se vicino ai Generatori." % [
@@ -153,6 +157,19 @@ func _advice() -> Array:
 		{ "id": "magazzino", "title": "Leghe che avanzano", "page": "officina",
 			"when": func(): return FightPlan.fights_fought() >= 4 and res["leghe"] >= 130 and res["fondi"] >= 40 and _has(RoomData.RoomType.OFFICINA) and SpareParts.room() == null,
 			"text": "Con un Magazzino diventano ricambi: li prepara l'Officina quando non ha altro da fare. Se il Robot torna rotto si montano subito, e con uno rimetti a posto una stanza all'istante, anche ad allarme suonato. Costruiscilo in fondo alla base: i ladri vanno lì per primi." },
+		{ "id": "cella", "title": "Un intruso vale di più da vivo", "page": "cella",
+			"when": func(): return GameState.stats.get("raids", 0) >= 2 and res["fondi"] >= 60 and res["leghe"] >= 90 and Prison.room() == null \
+				and GameState.staff.any(func(s): return s.role == StaffData.Role.ADDETTO_SICUREZZA),
+			"text": "Con una Cella le guardie possono prendere vivo l'ultimo intruso che resta. Poi decidi tu: l'ONU lo paga in Fondi, oppure un Tecnico di Laboratorio lo studia e il Robot impara a colpire meglio una famiglia di mostri." },
+		{ "id": "prigioniero", "title": "Che cosa ne facciamo?", "page": "cella",
+			"when": func(): return Prison.is_held() and not Prison.is_studying() and (not Prison.to_study().is_empty() or not Prison.held().all(Prison.is_known)),
+			"text": "Nella Cella c'è un prigioniero. Cliccala: puoi consegnarlo all'ONU, o farlo studiare. Finché è lì, la prossima squadra viene a liberarlo; e se la Cella resta senza corrente, si apre." },
+		{ "id": "diretta", "title": "Il mondo vuole vedere il Robot", "page": "diretta",
+			"when": func(): return LaunchBays.required and FightPlan.fights_fought() >= 5 and res["fondi"] >= 80 and res["leghe"] >= 90 and LiveShow.room() == null,
+			"text": "Con una Sala Trasmissioni gli scontri vanno in diretta TV: se vinci, più piacciono al pubblico più Fondi incassi, e il Panico cala dappertutto. Se perdi, però, lo vedono tutti. Vuole una colonna libera fino in superficie, per l'antenna." },
+		{ "id": "in_onda", "title": "Lo scontro si può mandare in TV", "page": "diretta",
+			"when": func(): return WorldManager.is_alarm() and LiveShow.error() == "" and GameState.stats.get("shows", 0) == 0 and not LiveShow.is_chosen(),
+			"text": "La Sala Trasmissioni è pronta. Nel pannello «🤖 Robot», sotto il pulsante per partire, metti la spunta a «📡 Manda in diretta TV lo scontro». Lo decidi a ogni allarme: conviene se il Robot è in forma." },
 		{ "id": "supporto", "title": "Un aiuto contro il Boss", "page": "supporto",
 			"when": func(): return LaunchBays.required and FightPlan.fights_fought() >= 4 and res["fondi"] >= 140 and res["leghe"] >= 90 and SupportShip.hangar() == null,
 			"text": "Con un Hangar Supporto e un Pilota in più hai la navicella di supporto: contro il Boss porta al Robot refrigerante, piastre e munizioni, preparati in Officina.%s Serve una colonna libera fino in superficie, per il pozzo: se non c'è, tocca spostare una stanza." % (

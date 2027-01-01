@@ -1162,6 +1162,8 @@ func test_nuclear_waste_in_game():
 	GameState.scorie = NuclearManager.RADIATION_THRESHOLD
 	_view._on_power_cycle()
 	await wait_process_frames(1)
+	assert_eq(_view.staff_panel.staff_list.get_child_count(), 0, "Closed: nothing to draw")
+	_view.show_staff_panel(true)
 	var entry_text := ""
 	for label in _view.staff_panel.find_children("*", "Label", true, false):
 		entry_text += label.text
@@ -1581,7 +1583,7 @@ func test_the_robot_panel_sends_the_ally():
 	WorldManager.start_attack([ids[0], ids[1]])
 	assert_true(panel.ally_button.visible)
 	assert_lt(panel.launch_button.get_index(), panel.stats_label.get_index(), "In an alarm the buttons go on top")
-	assert_eq(panel.ally_button.get_index(), panel.launch_button.get_index() + 1)
+	assert_between(panel.ally_button.get_index(), panel.launch_button.get_index() + 1, panel.stats_label.get_index() - 1)
 	# Due città: gliene si affida una, l'altra resta a noi e non si chiede più niente
 	panel.ally_button.pressed.emit()
 	assert_true(_view.story_overlay.visible)
@@ -2132,6 +2134,31 @@ func test_trial_games_bring_the_new_monsters():
 	assert_false(_view.story_overlay.visible, "Straight to the base")
 
 
+func test_trial_games_bring_the_new_rooms():
+	var menu = load("res://scenes/main_menu.tscn").instantiate()
+	add_child_autofree(menu)
+	menu.scene_changer = func(_scene): pass
+	var path := "%s/mostri.json" % menu.TRIALS
+	if not FileAccess.file_exists(path):
+		pass_test("No trial games here")
+		return
+	assert_true(menu.start_trial(path, "diretta"))
+	assert_eq(LiveShow.signal_error(), "", "The antenna is up")
+	assert_true(StaffRules.is_staffed(LiveShow.room()))
+	assert_eq([GameState.attack_timer, GameState.stats.get("shows", 0)], [menu.TRIAL_WAIT, 0])
+	assert_true(menu.start_trial(path, "incursione"))
+	GameState.save_slot = ""      # nei test non si salva
+	assert_eq(Prison.hold_error(), "", "The Cell is empty, and it works")
+	assert_gt(RaidManager.ready_guards().size(), 1)
+	_view = BaseViewScene.instantiate()
+	add_child_autofree(_view)
+	await wait_process_frames(2)
+	GameState.attack_timer = RaidManager.START_AT
+	_view.raid_manager.on_cycle(false)
+	assert_true(RaidManager.coming(), "The drill is on its way")
+	RaidManager.call_off()
+
+
 func test_trial_games_begin_with_the_rival():
 	var menu = load("res://scenes/main_menu.tscn").instantiate()
 	add_child_autofree(menu)
@@ -2153,3 +2180,179 @@ func test_trial_games_begin_with_the_rival():
 	assert_eq(_view.story_title.text, StoryManager.scene("act3")["title"])
 	_view.story_choices.get_child(0).pressed.emit()
 	assert_eq(GameState.story["countdown"], StoryData.ACT3_ATTACKS)
+
+
+# --- La Cella e la Sala trasmissioni ---
+
+func _hit_alien(unit: Dictionary) -> void:
+	var box: Rect2 = _view.section_view._raider_boxes.filter(func(b): return b[1]["id"] == unit["id"])[0][0]
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = box.get_center()
+	_view.section_view._gui_input(click)
+
+
+func test_a_prisoner_from_the_map_to_the_un():
+	var lab := _raid_base()
+	UiSettings.advice = false
+	_place("quarters", Vector2i(0, 1))
+	_place("generator", Vector2i(3, 1))
+	_view._start_drawing(BaseGraph.SCALA)
+	_drag(_view.section_view, Vector2i(5, 0), Vector2i(5, 1))
+	_view._stop_building()
+	var cell := _place("cell", Vector2i(6, 1))
+	assert_ne(cell, -1)
+	_view._stop_building()
+	GameState.base_graph.nodes[cell].powered = true
+	var guard: StaffData = _view.staff_manager.recruit("ADDETTO_SICUREZZA")
+	assert_true(_view.staff_manager.assign_to_room(guard, lab))
+	_view._on_room_selected(cell)
+	assert_true(_view.prison_box.visible)
+	assert_string_contains(_view.prison_box.state_label.text, "non c'è nessuno")
+	_view.prison_box.auto.button_pressed = false
+	assert_false(GameState.prison["auto"])
+
+	_view.raid_manager.start(1, "furto", lab)
+	GameState.raid["queue"] = ["incursore"]
+	GameState.raid["left"] = 0.0
+	for i in 4:
+		_view.raid_manager.step(0.1)
+	_view.raid_panel.refresh()
+	assert_false(_view.raid_panel.capture.visible, "Nobody chosen yet")
+	await wait_physics_frames(4)
+	_hit_alien(GameState.raid["units"][0])
+	_view.raid_panel.refresh()
+	assert_true(_view.raid_panel.capture.visible)
+	assert_false(_view.raid_panel.capture.disabled)
+	_view.raid_panel.capture.pressed.emit()
+	assert_eq(GameState.raid["capture"], GameState.raid["units"][0]["id"])
+	assert_string_contains(_view.raid_panel._text.text, "vivo")
+	var guard_time := 0
+	while Prison.held().is_empty() and guard_time < 600:
+		_view.raid_manager.step(0.1)
+		guard_time += 1
+		if guard_time % 40 == 0:      # la presa, poi la strada verso la Cella: si disegnano
+			await wait_physics_frames(2)
+			_view.raid_panel.refresh()
+	assert_eq(Prison.held().size(), 1)
+	for i in 100:
+		_view.raid_manager.step(0.1)
+	assert_string_contains("\n".join(GameState.event_log.map(func(e): return e["text"])), "nella Cella")
+	await wait_physics_frames(2)      # il prigioniero dietro la barriera
+	_view._on_room_selected(cell)
+	assert_eq(_view.prison_box.rows.get_child_count(), 1)
+	assert_true(_view.prison_box.study_button.disabled, "No technician")
+	assert_string_contains(_view.prison_box.note.text, "liberarlo")
+	assert_true(_view.demolish_button.disabled)
+	var before: int = GameState.resources["fondi"]
+	var funds := Prison.price(Prison.held()[0])
+	_view.prison_box.rows.get_child(0).get_child(1).pressed.emit()
+	assert_eq(GameState.resources["fondi"], before + funds)
+	assert_eq(_view.prison_box.rows.get_child_count(), 0)
+	UiSettings.advice = true
+
+
+func test_a_prisoner_teaches_something():
+	_raid_base()
+	_place("quarters", Vector2i(0, 1))
+	var cell := _place("cell", Vector2i(6, 1))
+	_view._stop_building()
+	GameState.base_graph.nodes[cell].powered = true
+	var tech: StaffData = _view.staff_manager.recruit("TECNICO_LABORATORIO")
+	_view.staff_manager.assign_to_room(tech, 0)
+	Prison.lock({ "kind": "ariete", "hp": 1.0, "max_hp": 2.0 }, 5)
+	_view._on_room_selected(cell)
+	var family: String = _view.prison_box.chosen()
+	assert_ne(family, "")
+	assert_false(_view.prison_box.study_button.disabled)
+	_view.prison_box.study_button.pressed.emit()
+	assert_string_contains(GameState.event_log[-1]["text"], tech.name)
+	assert_true(_view.prison_box.bar.visible)
+	assert_string_contains(_view.prison_box.note.text, "0 ore su 12")
+	tech.assigned_room_id = cell
+	GameState.base_graph.nodes[cell].powered = true
+	GameState.prison["hours"] = Prison.STUDY_HOURS - 0.5
+	_view._on_prison_cycle()
+	assert_gt(Prison.edge(family), 1.0)
+	assert_string_contains(GameState.event_log[-1]["text"], EnemyData.FAMILIES[family]["name"])
+	assert_string_contains(_view.prison_box.note.text, "Già studiati")
+
+
+## Titano, base pronta, e una Sala trasmissioni accesa con chi sta alla regia.
+func _studio_base() -> RoomData:
+	_new_game(GameData.RobotArchetype.TITANO_SOLITARIO, false)
+	GameState.resources = { "energia": 1000, "leghe": 2000, "fondi": 2000, "dati": 1000 }
+	_place("studio", Vector2i(13, 0))      # in superficie: dopo non ci sarebbe più posto per l'antenna
+	_setup_base_and_robot()
+	GameState.stats["victories"] = 6
+	_view._stop_building()
+	var studio := LiveShow.room()
+	assert_not_null(studio, "Built from its button")
+	_build("quarters")
+	_view._stop_building()
+	_view.staff_manager.assign_to_room(_view.staff_manager.recruit("TECNICO_LABORATORIO"), studio.id)
+	studio.powered = true
+	return studio
+
+
+func test_a_fight_on_air():
+	UiSettings.reports_in_headless = true
+	var studio := _studio_base()
+	_view._on_room_selected(studio.id)
+	assert_string_contains(_view.info_label.text, "Antenna")
+	var panel = _view.robot_panel
+	assert_false(panel.live_box.visible, "No alarm")
+	WorldManager.start_attack([GameState.home_region])
+	_view.robot_panel._refresh()
+	assert_true(panel.live_box.visible)
+	assert_false(panel.live_check.button_pressed, "Off at every alarm")
+	assert_string_contains(panel.live_note.text, "💰")
+	panel.live_check.button_pressed = true
+	assert_true(LiveShow.is_chosen())
+	assert_eq(SectionArt.variant(studio), 1, "The studio lights up")
+	_view._on_launch()
+	var cm: CombatManager = _view.combat_manager
+	assert_true(LiveShow.is_on_air(cm.live))
+	assert_false(cm.plan.quick)
+	var badge := _view._combat_view.find_child("LiveBadge", true, false) as LiveBadge
+	assert_not_null(badge, "The ratings are on top")
+	assert_eq(badge.words(), "IN DIRETTA")
+	cm._end_sortie()
+	cm.finish_docking(CombatManager.auto_docking_result())
+	badge = _view._combat_view.find_child("LiveBadge", true, false) as LiveBadge
+	assert_not_null(badge)
+	LiveShow.on_break(cm.live)
+	await wait_process_frames(3)
+	assert_string_contains(badge.words(), "+")
+	cm.live["rating"] = 50.0
+	var before: int = GameState.resources["fondi"]
+	var level: int = cm.encounter["level"]
+	cm.last_command = ""
+	cm._end_combat(true)
+	assert_eq(GameState.tv["last"]["rating"], 50)
+	assert_eq(GameState.tv["last"]["funds"], roundi(LiveShow.prize(level) * 0.5))
+	assert_gte(GameState.resources["fondi"], before + GameState.tv["last"]["funds"])
+	assert_string_contains(GameState.event_log[-1]["text"], "Ascolti 50%")
+	var lines: Array = _view.fight_report._lines.get_children().map(func(l): return l.text)
+	assert_true(lines.any(func(t): return "In diretta" in t), "And in the report")
+	_view.fight_report.close()
+	UiSettings.reports_in_headless = false
+
+
+func test_the_lights_go_out_during_the_show():
+	var studio := _studio_base()
+	WorldManager.start_attack([GameState.home_region])
+	LiveShow.choose(true)
+	_view._on_launch()
+	var cm: CombatManager = _view.combat_manager
+	_view._watch_the_show()
+	assert_true(LiveShow.is_on_air(cm.live))
+	studio.powered = false
+	_view._watch_the_show()
+	assert_false(LiveShow.is_on_air(cm.live))
+	assert_string_contains(GameState.event_log[-1]["text"], "diretta è saltata")
+	var badge := _view._combat_view.find_child("LiveBadge", true, false) as LiveBadge
+	assert_eq(badge.words(), "SEGNALE PERSO")
+	cm._end_combat(true)
+	assert_eq(GameState.tv["last"], {}, "Nothing to remember")

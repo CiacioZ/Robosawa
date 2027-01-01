@@ -478,10 +478,20 @@ layout_mode = 2
 tooltip_text = "Rapporto d'intelligence sul prossimo nemico. Lv1: famiglia e livello. Lv2: abilità e adattamenti. Lv3: 30 s in più per lanciare il Robot. Funziona solo acceso e alimentato."
 text = "Radar (35⚙️) — intelligence"
 
+[node name="BuildStudio" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
+layout_mode = 2
+tooltip_text = "Manda in diretta TV lo scontro del Robot: si decide a ogni allarme. Si gioca per intero, e più piace al pubblico più Fondi si incassano; il Panico cala in tutto il mondo. Ma se si perde sale dappertutto, e il mostro dopo arriva preparato contro l'arma usata di più. Vuole un'antenna fino in superficie, come un pozzo di lancio, e un Tecnico di Laboratorio alla regia. Ne basta una."
+text = "Sala Trasmissioni — dirette TV"
+
 [node name="BuildGuardhouse" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
 layout_mode = 2
 tooltip_text = "La stanza degli Addetti Sicurezza: 2 per livello. Fanno la ronda nei corridoi, si appostano quando si avvicina una trivella, e sono equipaggiati meglio contro gli intrusi."
 text = "Guardiola — Addetti Sicurezza"
+
+[node name="BuildCell" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
+layout_mode = 2
+tooltip_text = "Durante un'incursione le guardie possono prendere vivo un intruso e portarlo qui: uno per livello. Lo consegni all'ONU in cambio di Fondi, oppure un Tecnico di Laboratorio lo studia per un giorno, e da lì in poi il Robot colpisce meglio una famiglia di mostri a scelta. Finché è dentro, la prossima squadra viene a liberarlo; e se va via la corrente la Cella si apre. Ne basta una."
+text = "Cella — prigionieri"
 
 [node name="BuildTraining" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
 layout_mode = 2

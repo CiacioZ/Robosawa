@@ -18,7 +18,9 @@ signal wire_burned(wire: Vector3i)
 signal defense_broken(cell: Vector2i, kind: String)
 ## Una stanza è andata distrutta
 signal room_destroyed(room: RoomData)
-## Il pozzo di lancio di un hangar è crollato, o è di nuovo libero
+## Era la Cella, e c'era qualcuno dentro: nella confusione è scappato
+signal prisoners_lost(count: int)
+## Il pozzo di lancio di un hangar (o l'antenna della Sala trasmissioni) è crollato, o è di nuovo a posto
 signal shaft_collapsed(room: RoomData)
 signal shaft_reopened(room: RoomData)
 
@@ -271,6 +273,10 @@ func _destroy_room(room_id: int) -> void:
 	if room != null:
 		if room.type == RoomData.RoomType.MAGAZZINO:
 			SpareParts.lose_all()
+		elif room.type == RoomData.RoomType.CELLA:
+			var gone := Prison.lose_all()
+			if gone > 0:
+				prisoners_lost.emit(gone)
 		room_destroyed.emit(room)
 	GameState.room_changed.emit()
 

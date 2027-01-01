@@ -35,6 +35,10 @@ var support: Dictionary = SupportShip.blank()
 var arms: Dictionary = Armory.blank()
 # I ricambi del Magazzino, vedi SpareParts: quanti, e quello che l'Officina sta facendo
 var parts: Dictionary = SpareParts.blank()
+# La Cella, vedi Prison: chi c'è dentro, chi lo studia, le famiglie già studiate
+var prison: Dictionary = Prison.blank()
+# La Sala trasmissioni, vedi LiveShow: l'arma che gli alieni hanno visto in TV, com'è andata l'ultima diretta
+var tv: Dictionary = LiveShow.blank()
 # La macchina che chiude la guerra, vedi FinalProject: blocchi, nucleo, carica
 var project: Dictionary = FinalProject.blank()
 
@@ -168,6 +172,8 @@ func start_new_game(prof_name: String, energy: GameData.EnergyType, base: GameDa
 	support = SupportShip.blank()
 	arms = Armory.blank()
 	parts = SpareParts.blank()
+	prison = Prison.blank()
+	tv = LiveShow.blank()
 	project = FinalProject.blank()
 
 	base_graph = BaseGraph.new()

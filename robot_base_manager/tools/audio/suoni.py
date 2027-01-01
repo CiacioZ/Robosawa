@@ -297,6 +297,32 @@ _voci()
 def level(x, target):
     """volume percepito dei suoni corti: energia del tratto più forte (finestre di 120 ms), pesata come l'orecchio"""
     y = bp(x, 120); y = y + 0.8 * bp(y, 1800); w = int(0.12 * SR); e = np.convolve(np.concatenate([y, np.zeros(w)]) ** 2, np.ones(w) / w, "valid").max(); g = 10 ** (target / 20) / np.sqrt(e); x = x * g; k = np.abs(x).max(); return np.tanh(x / 0.9) * 0.9 if k > 0.9 else x
+@fx(-20)
+def catena(i):
+    """la guardia gli chiude i ceppi: anelli che scorrono e la serratura"""
+    r = R(41); return room(mix(1.0, *[(t, metal(0.10, 2100 + 900 * r.random(), k, 0.022, 0.9, 5), r.uniform(0.35, 0.8)) for k, t in enumerate(np.sort(r.uniform(0.0, 0.42, 11)))], (0.50, metal(0.35, 540, 45, 0.06), 0.9), (0.50, thud(0.14, 230, 90, 0.03), 0.7), (0.60, metal(0.3, 760, 46, 0.05), 0.7)), 0.45, 0.16)
+@fx(-19)
+def in_onda(i):
+    """la sigla della diretta: tre campanelle che salgono, e la spia che si accende"""
+    return room(mix(1.5, *[(0.13 * k, metal(1.0, f, 47 + k, 0.34, 0.5, 4) * 0.6 + blip(f, 1.0, "tri", 0.18, 6000) * 0.5, 0.7) for k, f in enumerate((783.99, 1046.5, 1318.5))], (0.44, metal(1.0, 1568, 50, 0.42, 0.5, 4) + blip(784, 1.0, "sq", 0.2, 2600) * 0.3, 0.8)), 0.9, 0.25)
+def folla(s, seme, n, alte, forma, curva):
+    """un coro di n voci che gridano la stessa vocale, ognuna con la sua altezza e un po' in ritardo"""
+    r = R(seme); o = np.zeros(int((s + 0.35) * SR))
+    for k in range(n):
+        f = r.uniform(*alte) * curva * (1 + 0.012 * np.sin(TAU * r.uniform(4, 7) * T(s) + k)); x = osc(f, "saw") + noise(s, seme + k) * 0.25
+        v = sum(svf(x, g * r.uniform(0.94, 1.07), 6.0, "bp") * a for g, a in forma) * np.sin(np.pi * np.linspace(0, 1, len(f)) ** r.uniform(0.55, 0.8)) ** 0.8; d = int(r.uniform(0, 0.3) * SR); o[d:d + len(v)] += v * r.uniform(0.5, 1.0)
+    return o
+@fx(-19)
+def applauso(i):
+    """il pubblico in delirio: mani che battono e qualche urlo"""
+    s = 1.9; r = R(51); mani = np.zeros(int((s + 0.1) * SR))
+    for k in range(260):
+        t = s * r.beta(1.5, 2.1); c = bp(noise(0.03, 300 + k), 700 + 900 * r.random(), 3000 + 2600 * r.random()) * env(0.03, 0.0006, 0.006); a = int(t * SR); m = min(len(c), len(mani) - a); mani[a:a + m] += c[:m] * r.uniform(0.3, 1.0)
+    return fade(room(mix(2.1, (0, mani, 0.9), (0.02, folla(1.3, 61, 9, (230, 420), ((620, 1.0), (1180, 0.8), (2600, 0.3)), curve(1.3, (0, 0.8), (0.35, 1.18), (1.3, 0.95))), 0.10)), 0.9, 0.22), 0.002, 0.25)
+@fx(-20)
+def delusione(i):
+    """«oooh»: il pubblico ci resta male"""
+    return fade(room(folla(1.15, 71, 12, (120, 250), ((430, 1.0), (790, 0.8), (2400, 0.12)), curve(1.15, (0, 1.12), (0.25, 1.06), (1.15, 0.72))), 0.9, 0.25), 0.02, 0.2)
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); tot = 0
     for n in sys.argv[2:] or F:

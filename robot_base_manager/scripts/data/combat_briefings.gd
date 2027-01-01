@@ -13,10 +13,12 @@ const SECOND := "seconda_forma"
 ## La prima volta che si incontra una famiglia con regole sue: le sue navi, poi il mostro
 const NEW_SHIPS := "navi_nuove"
 const NEW_FAMILY := "famiglia_nuova"
+## La prima volta che si va in diretta TV (LiveShow)
+const LIVE := "diretta"
 ## Le fasi di ogni scontro. La seconda forma dell'Imperatore non c'è: nelle Opzioni la svelerebbe.
 const PHASES := [SORTITA, AGGANCIO, BOSS, FINISHER]
 ## Pagine che si vedono una volta sola: non si possono nascondere, e non sono nelle Opzioni
-const ONCE := [NEW_SHIPS, NEW_FAMILY]
+const ONCE := [NEW_SHIPS, NEW_FAMILY, LIVE]
 
 ## Imprevisto della Tesi nello scontro col Boss: che cosa fare
 const THESIS_CRISIS := {
@@ -48,7 +50,29 @@ static func get_briefing(phase: String, cm: CombatManager) -> Dictionary:
 			return _new_ships(family_of(cm)).merged({ "look": { "what": "navi", "encounter": cm.encounter } })
 		NEW_FAMILY:
 			return _new_family(family_of(cm)).merged({ "look": { "what": "mostro", "encounter": cm.encounter } })
+		LIVE:
+			return _live(cm)
 	return {}
+
+
+## Le pagine da leggere prima di una fase, in ordine: quella della diretta la prima volta che si va in onda.
+static func pages(cm: CombatManager, usual: String) -> Array:
+	return ([LIVE] if cm != null and LiveShow.is_on_air(cm.live) and GameState.stats.get("shows", 0) == 0 else []) + [usual]
+
+
+static func _live(cm: CombatManager) -> Dictionary:
+	return { "title": "SIETE IN DIRETTA", "keys_title": "CHE COSA PIACE AL PUBBLICO",
+		"goal": "Il mondo intero vi guarda. In alto c'è la barra degli Ascolti: se vincete diventano Fondi, fino a %d💰, e il Panico cala dappertutto. Se perdete, lo vedono tutti: il Panico sale di %d in ogni regione." % [
+			LiveShow.prize(cm.encounter.get("level", 1)), LiveShow.LOSS_PANIC],
+		"keys": [["Cambiare arma", "Un bel colpo con un'arma che non si vedeva da un po'. Nella plancia ha il segno 📺↑."],
+			["Parare bene", "Una difesa perfetta vale quanto un colpo perfetto."],
+			["Rompere i pezzi", "Ogni parte del mostro che cede."],
+			["Il Colpo Finale", "È quello che aspettano tutti: più è preciso, meglio è."]],
+		"tips": ["Gli Ascolti calano un po' a ogni scambio: bisogna dare spettacolo.",
+			"La stessa arma due volte di fila, o «Difesa totale», li fa crollare: nella plancia hanno il segno 📺↓.",
+			"Col Robot quasi a terra il pubblico trattiene il fiato: tutto quello che sale, sale di più.",
+			"Vi guardano anche gli alieni: il prossimo mostro arriverà preparato contro l'arma che usi di più.",
+			"Se la Sala Trasmissioni resta al buio, o le crolla l'antenna, la diretta salta e non si incassa niente."] }
 
 
 # --- Volanti, Covata e Colossi ---

@@ -106,6 +106,7 @@ func set_combat_manager(cm: CombatManager) -> void:
 		CombatBriefings.FINISHER if duel.stage == BossDuel.Stage.FINISHER else CombatBriefings.SECOND if combat_manager.is_second_form()
 		else CombatBriefings.BOSS, combat_manager, true)))
 	briefing = PhaseBriefing.create(self)
+	LiveBadge.attach(bar, cm, func(): briefing.show_phase(CombatBriefings.LIVE, combat_manager, true))
 	if quick:
 		order_card = OrderCard.create(self)
 		order_card.chosen.connect(func(id): duel.order_id = id)

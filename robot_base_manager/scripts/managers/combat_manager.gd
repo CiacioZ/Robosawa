@@ -62,6 +62,8 @@ var launched_cold := false        # Zona Rossa o lancio a secco: l'Aggancio è p
 var machine := {}
 var beyond := false               # si combatte di là dal varco
 var region_ships := {}            # le navi delle regioni nell'assalto finale: { sent, back }
+## La diretta TV di questo scontro (LiveShow), {} se non va in onda
+var live := {}
 
 signal phase_changed(phase: CombatPhase)
 signal combat_ended(victory: bool, rewards: Dictionary)
@@ -209,6 +211,10 @@ func start_combat(scramble_zone: int = -1, pilots: Array = [], support_entry := 
 		and encounter.get("family", "") != "veloci" else 0
 	_cold_turns = COLD_TURNS if scramble_zone == ScrambleTime.Zone.ROSSA else 0
 	launched_cold = _cold_turns > 0
+	# In diretta TV: lo scontro si gioca per intero
+	live = LiveShow.start() if LiveShow.is_chosen() else {}
+	if LiveShow.is_on_air(live) and plan != null and plan.quick:
+		plan.play_in_full()
 	_start_shooter_phase()
 	return true
 
@@ -375,6 +381,7 @@ func _generate_enemies() -> void:
 		encounter["species"] = EnemyData.FINAL_SPECIES
 	encounter["coat"] = FightPlan.fights_fought() % EnemyData.COATS
 	encounter["fresh"] = EnemyManager.is_new(encounter.get("family", ""))      # la prima volta si spiega che cosa cambia
+	encounter["ready_for"] = GameState.tv["ready_for"]      # ha visto l'ultima diretta
 	GameState.bestiary.get_or_add(encounter["species"][0], { "armi": [], "colpi": [] })      # adesso lo si è visto
 
 	# Crescita lenta per livello: il Robot migliora di ~+1 stat ogni uno-due scontri,
@@ -496,6 +503,7 @@ func _end_sortie() -> void:
 	if plan != null and not plan.boss:
 		_end_combat(true)
 		return
+	LiveShow.on_sortie(live, _survival_ratio())
 	current_phase = CombatPhase.DOCKING
 	if SupportShip.is_modular() and launcher == "":      # niente da lanciare, e nessuno che lanci
 		finish_docking({ "attacco": 0.0, "difesa": 0.0, "velocita": 0.0, "lost_pieces": 0 })
@@ -523,6 +531,7 @@ func finish_docking(result: Dictionary) -> bool:
 	if current_phase != CombatPhase.DOCKING:
 		return false
 	docking = docking_multipliers(result)
+	LiveShow.on_docking(live, (result.get("attacco", 0.5) + result.get("difesa", 0.5) + result.get("velocita", 0.5)) / 3.0)
 	var lost: int = result.get("lost_pieces", 0) + pieces_sunk
 	var cost := mini(lost * piece_cost(), GameState.resources["leghe"])
 	GameState.resources["leghe"] -= cost
@@ -623,6 +632,8 @@ func issue_robot_command(command: String) -> Dictionary:
 
 ## Termina il combattimento (Req 5.17, 5.18, 5.19).
 func _end_combat(victory: bool) -> void:
+	if victory and last_command == "colpo_finale":
+		LiveShow.on_finale(live)
 	var rewards := {}
 	var enemy_level: int = boss.get("level", 1)
 
@@ -1017,10 +1028,11 @@ func _damage_to_boss(cmd: Dictionary, factor: float) -> int:
 	if StoryManager.ally_beside_us():
 		harmony += StoryData.ALLY_DAMAGE - 1.0
 	var adapted := ABLATIVE_ARMOR if cmd["command"] == "maglio_perforante" and EnemyManager.has_adaptation("corazza_ablativa") else 1.0
+	adapted = minf(adapted, LiveShow.surprise(encounter, cmd["command"]))      # quest'arma l'ha vista in TV
 	var defense: float = 0.0 if cmd["command"] == "trivella" else float(boss["defense"])      # la Trivella passa attraverso
 	return maxi(1, int(cmd["damage"] * _survival_ratio() * (1.0 + harmony) * _crew_efficiency() * ROBOT_DAMAGE_SCALE
 		* DEFENSE_SOFTCAP / (DEFENSE_SOFTCAP + defense)
-		* EnemyManager.family_mods(encounter)["dodge"] * adapted * armour_factor(cmd["command"]) * factor))
+		* EnemyManager.family_mods(encounter)["dodge"] * adapted * armour_factor(cmd["command"]) * Prison.edge(encounter.get("family", "")) * factor))
 
 
 ## Danno del Boss al Robot; factor 0 = in questo scambio non colpisce.

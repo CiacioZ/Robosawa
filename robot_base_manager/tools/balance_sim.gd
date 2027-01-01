@@ -20,6 +20,8 @@
 #   supporto=no                    niente navicella di supporto, per confronto
 #   armeria=no                     niente Armeria, per confronto
 #   mensa=no, magazzino=no         lo stesso per la Mensa e per il Magazzino
+#   cella=no, diretta=no           lo stesso per la Cella di contenimento e per la Sala trasmissioni
+#   cella=prudente                 ogni prigioniero si studia una volta sola, poi si consegna
 #   boss=pilota                    contro il Boss le mosse le sceglie il Pilota (default: ordini del bot)
 #   boss=attento|casuale           negli scontri che contano si gioca il duello a decisioni, difendendosi
 #                                  bene o a caso; quelli rapidi li fa il Pilota automatico
@@ -63,6 +65,9 @@ func _initialize() -> void:
 					_bot.with_armory = opts.get("armeria", "si") == "si"
 					_bot.with_canteen = opts.get("mensa", "si") == "si"
 					_bot.with_store = opts.get("magazzino", "si") == "si"
+					_bot.with_cell = opts.get("cella", "si") != "no"
+					_bot.keep_prisoner = opts.get("cella", "si") != "prudente"
+					_bot.with_studio = opts.get("diretta", "si") == "si"
 					_bot.network = opts.get("rete", "no") == "si"
 					if opts.get("da", "") == "atto3":
 						_bot.start_from = "res://tools/prove/atto3_%s.json" % String(GameData.EnergyType.keys()[energy]).to_lower()
@@ -95,6 +100,7 @@ func _initialize() -> void:
 	_sortie_summary(rows)
 	_mission_summary(rows)
 	_raid_summary(rows)
+	_show_summary(rows)
 	_life_summary(rows)
 	_project_summary(rows)
 	if opts.has("out"):
@@ -113,6 +119,20 @@ func _raid_summary(rows: Array) -> void:
 			list.reduce(func(a, x): return a + x["stolen"], 0), list.reduce(func(a, x): return a + x["killed"], 0),
 			list.reduce(func(a, x): return a + x["escaped"], 0), r["guards_down"],
 			list.map(func(x): return roundi(x["seconds"])), r["defences"]])
+
+
+## Le dirette TV e i prigionieri.
+func _show_summary(rows: Array) -> void:
+	print("\n== dirette e prigionieri ==")
+	for r in rows:
+		var list: Array = r["shows"]
+		var seen := list.filter(func(x): return x["vinta"] and not x["saltata"])
+		print("dirette: sala %s, %d in tutto, %d vinte, %d saltate, Ascolti medi %.0f%% (da %s a %s), Fondi %d" % ["sì" if r["studio"] else "no", list.size(), seen.size(),
+			list.filter(func(x): return x["saltata"]).size(), seen.reduce(func(a, x): return a + x["ascolti"], 0.0) / maxi(seen.size(), 1),
+			seen.map(func(x): return x["ascolti"]).min() if not seen.is_empty() else "-", seen.map(func(x): return x["ascolti"]).max() if not seen.is_empty() else "-",
+			list.reduce(func(a, x): return a + x["fondi"], 0)])
+		print("prigionieri: %s, squadre venute a liberarli %d, famiglie studiate %s" % [r["prisoners"],
+			r["raids"].filter(func(x): return x["goal"] == "liberazione").size(), r["studied"]])
 
 
 ## Come sta la gente in ogni atto: stanchezza, stress, abilità, ore coperte delle stanze.
@@ -159,6 +179,7 @@ func _project_summary(rows: Array) -> void:
 		print("   armeria: %s | l'arma adatta a bordo in %d scontri su %d, vinti %d; senza, vinti %d" % [", ".join(r["forged"]) if not r["forged"].is_empty() else "niente",
 			armed.size(), apt.size(), armed.filter(func(f): return f["victory"]).size(), apt.filter(func(f): return f["victory"] and not f["right_arm"]).size()])
 		var whole: Array = r["launch_hp"]
+		print("   spazio: %d stanze, %d per il limite, %d caselle libere %s" % [r["space"]["rooms"], r["space"]["counted"], r["space"]["free"], r["space"]["kinds"]])
 		print("   officina: Robot alla partenza in media %d%%, sotto l'80%% %d volte su %d (la peggiore %d%%) | ricambi %s | mensa dal ciclo %d, pasti in camera %d" % [
 			100.0 * whole.reduce(func(sum, x): return sum + x, 0.0) / maxi(whole.size(), 1), whole.filter(func(x): return x < 0.8).size(), whole.size(),
 			100.0 * (whole.min() if not whole.is_empty() else 1.0), r["spares"], r["canteen"][0], r["canteen"][1]])

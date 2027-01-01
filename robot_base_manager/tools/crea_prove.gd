@@ -1,7 +1,8 @@
 # crea_prove.gd - Prepara le partite di prova del menu («Partite di prova», solo dall'editor)
 # Per ogni Tesi il giocatore automatico (sim_bot.gd) gioca e salva in tools/prove: atto3_<tesi>.json
 # appena vinto il duello, assalto_<tesi>.json quando è tutto pronto per l'assalto finale. E una sola,
-# mostri.json, nell'Atto II con l'Armeria e le sue armi: per provare Volanti, Covata e Colossi (da=mostri).
+# mostri.json, nell'Atto II con l'Armeria, le sue armi, la Cella e la Sala trasmissioni: per provare Volanti,
+# Covata e Colossi, un'incursione e una diretta TV (da=mostri).
 # Da rifare quando cambiano le regole che vengono prima, o il formato dei salvataggi.
 # Uso (dalla cartella del progetto), una Tesi o tutte:
 #   Godot --headless --path . -s tools/crea_prove.gd -- energy=NUCLEARE da=assalto [seed=17]

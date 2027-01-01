@@ -19,9 +19,11 @@ const BUTTON_ROW := 64.0
 const OPTIONS_COLUMN := 440.0
 const GAME_SCENE := "res://scenes/base_view.tscn"
 const ACTS := ["I", "II", "III"]
-## Le partite di prova (tools/crea_prove.gd le prepara). Coi mostri nuovi l'allarme suona dopo tanti cicli
+## Le partite di prova (tools/crea_prove.gd le prepara). Nell'Atto II l'allarme suona dopo TRIAL_WAIT cicli, la
+## trivella arriva dopo TRIAL_RAID
 const TRIALS := "res://tools/prove"
 const TRIAL_WAIT := 12
+const TRIAL_RAID := 3
 const BRIEFING_NAMES := {
 	CombatBriefings.SORTITA: "Sortita",
 	CombatBriefings.AGGANCIO: "Aggancio",
@@ -109,7 +111,7 @@ func show_options() -> void:
 	_show(options_panel)
 
 
-## Partite di prova (tools/prove): basi già fatte per provare i mostri nuovi e l'Atto III senza rigiocare
+## Partite di prova (tools/prove): basi già fatte per provare mostri e stanze nuovi e l'Atto III senza rigiocare
 ## due ore. Solo aprendo il gioco dall'editor: nelle versioni esportate la cartella non c'è.
 func show_trials() -> void:
 	_show(trial_panel)
@@ -156,7 +158,7 @@ func _build_home() -> VBoxContainer:
 	box.add_child(load_button)
 	if trials_enabled():
 		var trial := _menu_button("TrialButton", "☄   Partite di prova", show_trials)
-		trial.tooltip_text = "Solo nell'editor: basi già fatte, per provare i mostri nuovi o l'Atto III"
+		trial.tooltip_text = "Solo nell'editor: basi già fatte, per provare i mostri nuovi, le stanze nuove o l'Atto III"
 		box.add_child(trial)
 	box.add_child(_menu_button("OptionsButton", "⚙   Opzioni", show_options))
 	box.add_child(_menu_button("QuitButton", "🚪   Esci", func(): get_tree().quit()))
@@ -201,13 +203,15 @@ func _build_trial_panel() -> VBoxContainer:
 	box.custom_minimum_size = Vector2(800, 0)
 	box.add_theme_constant_override("separation", 10)
 	box.add_child(_panel_title("Partite di prova"))
-	box.add_child(_trial_note("Mostri nuovi: una base dell'Atto II, con l'Armeria e le sue quattro armi già pronte. L'allarme suona dopo circa un minuto: intanto, nel pannello «🤖 Robot», scegli quali montare."))
+	box.add_child(_trial_note("Atto II, una base con tutto già costruito. Contro i mostri nuovi l'allarme suona dopo circa un minuto: intanto scegli le armi nel pannello «🤖 Robot», e lì all'allarme si accende anche la diretta TV. Nell'incursione la trivella arriva subito: clicca un intruso e ordina «⛓ Prendetelo vivo»."))
 	if trials_enabled():
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		box.add_child(row)
 		for family: String in EnemyData.SPECIAL:
 			row.add_child(_trial_button(family, "%s/mostri.json" % TRIALS, EnemyData.FAMILIES[family]["name"], family))
+		row.add_child(_trial_button("incursione", "%s/mostri.json" % TRIALS, "Un'incursione", "incursione"))
+		row.add_child(_trial_button("diretta", "%s/mostri.json" % TRIALS, "Una diretta TV", "diretta"))
 	box.add_child(_trial_note("Atto III: appena vinto il duello col Robot nero, con la macchina da costruire, oppure davanti al varco, con la macchina carica e l'assalto da lanciare."))
 	if trials_enabled():
 		var table := GridContainer.new()
@@ -234,30 +238,40 @@ func _trial_note(text: String) -> Label:
 	return note
 
 
-func _trial_button(node_name: String, path: String, text: String, family := "") -> Button:
+func _trial_button(node_name: String, path: String, text: String, what := "") -> Button:
 	var btn := Button.new()
 	btn.name = node_name
 	btn.custom_minimum_size = Vector2(150, 44)
 	btn.text = text
 	btn.disabled = not FileAccess.file_exists(path)
-	btn.pressed.connect(start_trial.bind(path, family))
+	btn.pressed.connect(start_trial.bind(path, what))
 	return btn
 
 
-## Comincia una partita di prova: si salva in un posto suo, come una partita nuova. family: il prossimo
-## mostro è di quella famiglia, come se non la si fosse mai vista.
-func start_trial(path: String, family := "") -> bool:
+## Comincia una partita di prova: si salva in un posto suo, come una partita nuova. what, nell'Atto II: il
+## prossimo mostro è di quella famiglia, come se non la si fosse mai vista; oppure «incursione» o «diretta».
+func start_trial(path: String, what := "") -> bool:
 	var save_manager := SaveManager.new()
 	var err := save_manager.load_game(path)
 	save_manager.free()
 	if err != OK:
 		return false
 	GameState.save_slot = SaveManager.new_slot_path()
-	if family != "":
-		for kinds: Dictionary in EnemyData.SPECIES.values():
-			GameState.bestiary.erase(kinds[family][0])
-		GameState.next_enemy = EnemyManager.of_family(family, EnemyManager.current_level())
+	if what != "":
+		# Sul Robot le armi di sempre: le altre le sceglie chi gioca. La Cella è vuota, e in TV non si è ancora visto niente
+		Armory.state()["mounted"] = DuelData.BASE_WEAPONS.duplicate()
+		GameState.prison = Prison.blank()
+		GameState.tv = LiveShow.blank()
+		GameState.stats.erase("shows")
 		GameState.attack_timer = TRIAL_WAIT
+		if what == "incursione":
+			GameState.raid_in = 1
+			GameState.stats["raids"] = 1      # una squadra piccola: c'è il tempo di provare a prenderne uno
+			GameState.attack_timer = RaidManager.START_AT + TRIAL_RAID
+		elif what != "diretta":
+			for kinds: Dictionary in EnemyData.SPECIES.values():
+				GameState.bestiary.erase(kinds[what][0])
+			GameState.next_enemy = EnemyManager.of_family(what, EnemyManager.current_level())
 		_go_to(GAME_SCENE)
 		return true
 	GameState.story["intro_pending"] = true

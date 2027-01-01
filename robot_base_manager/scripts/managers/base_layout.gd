@@ -13,7 +13,7 @@ extends RefCounted
 
 const GRID_SIZE := Vector2i(16, 8)
 ## Fortezza Itinerante: griglia fissa e piccola, già tutta disponibile
-const FORTEZZA_GRID_SIZE := Vector2i(14, 5)
+const FORTEZZA_GRID_SIZE := Vector2i(14, 6)
 ## Caverna già scavata a inizio partita: basta per la base minima
 const START_CAVERN := Rect2i(0, 0, 8, 3)
 const DIG_HORIZONTAL := 2        # Leghe per casella su un piano già aperto
@@ -148,15 +148,19 @@ static func placement_error(type: RoomData.RoomType, cell: Vector2i) -> String:
 		return "Di Armeria ne basta una: costruisce un'arma alla volta"
 	if type == RoomData.RoomType.MAGAZZINO and SpareParts.room() != null:
 		return "Di Magazzino ne basta uno: per più ricambi potenzialo"
+	if type == RoomData.RoomType.CELLA and Prison.room() != null:
+		return "Di Cella ne basta una: per più prigionieri potenziala"
+	if type == RoomData.RoomType.SALA_TRASMISSIONI and LiveShow.room() != null:
+		return "Di Sala Trasmissioni ne basta una"
 	if type == FinalProject.SITE_TYPE and FinalProject.site_error() != "":
 		return FinalProject.site_error()
 	var error := space_error(type, cell)
-	if error == "" and type in RoomData.HANGARS:
+	if error == "" and LaunchBays.has_shaft(type):
 		error = LaunchBays.plan_shaft(type, cell)["error"]
 	return error
 
 
-## Come placement_error, senza guardare dove passerebbe il pozzo di lancio.
+## Come placement_error, senza guardare dove passerebbe il pozzo di lancio (o l'antenna).
 static func space_error(type: RoomData.RoomType, cell: Vector2i) -> String:
 	var cells := RoomData.footprint(type, cell)
 	var rooms := room_cells()
@@ -171,7 +175,7 @@ static func space_error(type: RoomData.RoomType, cell: Vector2i) -> String:
 		if rooms.has(c) or shafts.has(c):
 			return "Lo spazio è occupato"
 		if wells.has(c):
-			return "Qui passa il pozzo di lancio di un hangar: ci si può mettere solo un corridoio"
+			return "Qui passa %s: ci si può mettere solo un corridoio" % ("l'antenna della Sala Trasmissioni" if LaunchBays.is_antenna(graph.nodes[wells[c]]) else "il pozzo di lancio di un hangar")
 		if graph.passages.has(c) and graph.passages[c]["kind"] != BaseGraph.CORRIDOIO:
 			return "C'è %s di mezzo: prima si toglie, poi si costruisce" % ("una scala" if graph.passages[c]["kind"] == BaseGraph.SCALA else "un ascensore")
 		if graph.passages.has(c) and not graph.is_open(c):
@@ -192,16 +196,16 @@ static func rubble_seconds(cells: Array[Vector2i]) -> int:
 	return int(cycles * ResourceManager.BASE_PRODUCTION_INTERVAL)
 
 
-## Leghe totali per costruire la stanza in cell: stanza più scavo (anche del pozzo di lancio), meno
+## Leghe totali per costruire la stanza in cell: stanza più scavo (anche del pozzo o dell'antenna), meno
 ## quello che si recupera dai corridoi che toglie di mezzo.
 static func placement_cost(type: RoomData.RoomType, cell: Vector2i) -> int:
 	return RoomData.BASE_COSTS[type] + dig_cost(site(type, cell)) - passage_refund(RoomData.footprint(type, cell))
 
 
-## Le caselle da scavare per costruirla: le sue e, per un hangar, quelle del pozzo di lancio.
+## Le caselle da scavare per costruirla: le sue e, se ce l'ha, quelle del pozzo di lancio o dell'antenna.
 static func site(type: RoomData.RoomType, cell: Vector2i) -> Array[Vector2i]:
 	var cells := RoomData.footprint(type, cell)
-	if type in RoomData.HANGARS:
+	if LaunchBays.has_shaft(type):
 		cells.append_array(LaunchBays.plan_shaft(type, cell)["cells"])
 	return cells
 

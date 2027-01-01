@@ -7,7 +7,8 @@
 #   Salute bassa o trauma → Infermeria (con un Medico), finché non è guarito e sereno
 #   sfinito o a un passo dal crollo → dorme, o si rilassa, finché non si è ripreso un po'
 #   molto stressato e non stanco → passa in una stanza ricreativa anche le ore di sonno
-#   allarme → i Tecnici Hangar rientrano e restano al loro posto
+#   allarme → i Tecnici Hangar, e chi sta alla regia della Sala trasmissioni, rientrano e restano al loro posto
+#   scelto per studiare un prigioniero → nelle ore di lavoro va nella Cella invece che al suo posto (Prison)
 #   Manutentore mandato a riparare una stanza → non stacca finché non ha finito
 #   mandato a mano in una stanza di cura → ci resta finché non si è ripreso
 # Chi impazzisce (Psicotronica) va in una stanza relax finché non si calma.
@@ -67,11 +68,11 @@ func on_cycle() -> Dictionary:
 	return report
 
 
-## L'allarme, o un lancio deciso da noi: i Tecnici Hangar corrono al loro posto.
+## L'allarme, o un lancio deciso da noi: chi serve al lancio corre al suo posto.
 func recall_hangar_crew() -> void:
 	var changed := false
 	for s: StaffData in GameState.staff:
-		if _is_hangar_crew(s) and s.on_break not in [Break.NONE, Break.CURE] and s.catatonic_cycles == 0 and not s.mad:
+		if _is_on_call(s) and s.on_break not in [Break.NONE, Break.CURE] and s.catatonic_cycles == 0 and not s.mad:
 			_send(s, Break.NONE)
 			changed = true
 	if changed:
@@ -82,7 +83,7 @@ func recall_hangar_crew() -> void:
 ## Testo breve per l'interfaccia, es. "dorme, poi torna a Generatore". Vuoto se è al lavoro.
 static func describe(s: StaffData) -> String:
 	if s.on_break == Break.NONE:
-		return ""
+		return "studia il prigioniero, nella Cella" if Prison.is_scholar(s) else ""
 	var text: String = BREAK_NAMES[s.on_break]
 	var post: RoomData = GameState.base_graph.nodes.get(s.post_room_id)
 	if post != null:
@@ -112,7 +113,7 @@ func _what_now(s: StaffData) -> Break:
 		return Break.CURE
 	if s.by_hand and not _recovered(s):
 		return s.on_break as Break
-	if WorldManager.is_alarm() and _is_hangar_crew(s):
+	if WorldManager.is_alarm() and _is_on_call(s):
 		return Break.NONE
 	if _is_repairing(s) and s.stanchezza < EXHAUSTED:
 		return Break.NONE
@@ -158,9 +159,11 @@ static func _is_repairing(s: StaffData) -> bool:
 		and post.type not in RoomData.CARE_ROOMS and (post.hp < post.max_hp or post.flooded or post.breached)
 
 
-static func _is_hangar_crew(s: StaffData) -> bool:
+## Quando suona l'allarme si alza anche se dorme: i Tecnici negli hangar, e chi manda in onda la diretta.
+static func _is_on_call(s: StaffData) -> bool:
 	var post: RoomData = GameState.base_graph.nodes.get(s.post_room_id)
-	return LaunchBays.is_hangar(post) and s.role == StaffData.Role.TECNICO_HANGAR
+	return (LaunchBays.is_hangar(post) and s.role == StaffData.Role.TECNICO_HANGAR) \
+		or (LaunchBays.is_antenna(post) and StaffRules.is_worker(s, post))
 
 
 # --- Dove si va ---
@@ -176,8 +179,11 @@ func _in_the_right_place(s: StaffData) -> bool:
 	return room_helps(room, s.on_break as Break)
 
 
-## Il posto di lavoro; per un Pilota senza posto il suo hangar, accanto alla navicella.
+## Il posto di lavoro; la Cella per chi studia il prigioniero; per un Pilota senza posto il suo hangar,
+## accanto alla navicella.
 static func _work_place(s: StaffData) -> int:
+	if Prison.is_scholar(s):
+		return Prison.room().id
 	if GameState.base_graph.nodes.has(s.post_room_id):
 		return s.post_room_id
 	if s.assigned_to_robot and Schedule.enforced:

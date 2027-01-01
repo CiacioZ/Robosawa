@@ -93,6 +93,8 @@ func demolish_error(room_id: int) -> String:
 		return "È l'ultimo Generatore: senza, la base si spegne per sempre"
 	if LaunchBays.is_hangar(room) and WorldManager.is_alarm():
 		return "C'è un attacco in corso: l'Hangar serve adesso"
+	if room.type == RoomData.RoomType.CELLA and Prison.is_held():
+		return "C'è qualcuno dentro: prima decidi che cosa farne"
 	if GameState.resources["fondi"] < room.demolition_cost():
 		return "Servono %d💰 per demolire: chi la smonta va pagato" % room.demolition_cost()
 	return ""

@@ -234,7 +234,7 @@ func _rooms() -> Control:
 	var help := Label.new()
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.theme_type_variation = RobosawaTheme.MUTED_LABEL
-	help.text = "Con due addetti, uno di giorno e uno di notte, una stanza non si ferma mai. Generatori, Serra e Deposito Scorie vanno avanti anche da soli, un po' più piano; Radar, Stabilizzatore, Hangar e Guardiola restano in servizio."
+	help.text = "Con due addetti, uno di giorno e uno di notte, una stanza non si ferma mai. Generatori, Serra e Deposito Scorie vanno avanti anche da soli, un po' più piano; Radar, Stabilizzatore, Hangar, Guardiola e Sala Trasmissioni restano in servizio."
 	box.add_child(help)
 	box.add_child(DayStrip.legend(["lavoro", "da sola", "nessuno"]))
 	var grid := GridContainer.new()

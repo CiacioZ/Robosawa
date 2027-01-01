@@ -183,6 +183,18 @@ func test_fortezza_room_limit():
 	assert_true(eh.check_room_limit(100), "Other biomes have no limit")
 
 
+func test_the_words_match_the_numbers_of_the_fortress():
+	var grid := BaseLayout.FORTEZZA_GRID_SIZE
+	var limit := "%d stanze" % GameData.FORTEZZA_MAX_ROOMS
+	var words: String = GameData.BASE_DESCRIPTIONS[GameData.BaseType.FORTEZZA_ITINERANTE]
+	assert_string_contains(words, "%d × %d" % [grid.x, grid.y])
+	assert_string_contains(words, limit)
+	GameState.base_type = GameData.BaseType.FORTEZZA_ITINERANTE
+	var page: Array = ManualPages.all().filter(func(p): return p["id"] == "luogo")
+	assert_string_contains(page[0]["text"], "%d piani" % grid.y)
+	assert_string_contains(page[0]["text"], limit)
+
+
 # --- Archetipi ---
 
 func test_archetype_starting_stats_and_pilots():

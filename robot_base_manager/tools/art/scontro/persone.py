@@ -9,7 +9,7 @@ from kit import at,unit
 from rodovetro import Tav
 import volti
 from volti import VOLTI,VESTI,PELLE,CAP,RUOLI,tono,hx,INK as CHINA
-POSE=['attesa','cammina','chiave','pc','martello','ampolla','cartella','rilassa','sciopero','dorme','a_letto','seduto','folle','medita','guardia','brinda','mira','mangia','vassoio']
+POSE=['attesa','cammina','chiave','pc','martello','ampolla','cartella','rilassa','sciopero','dorme','a_letto','seduto','folle','medita','guardia','brinda','mira','mangia','vassoio','afferra']
 NF=4; CORPO=(52,52); CA=(22,47); TESTA=(34,32); TA=(16,23); KT=0.235
 SG=dict(sun=(0.8,0.4,-0.2),key=(0.45,0.80,0.50)); VISTA=40
 def CEL(base,ombra,luce,scuro=None):
@@ -38,6 +38,7 @@ def posa(n,a):
     elif n=='mira': k=int(round(a/(2*np.pi)*NF))%NF==1; q.update(armR=(88+9*k,-3,3+10*k),armL=(74+8*k,-20,22),legL=(17,7),legR=(-17,5),lean=4-3*k,prop='lampo' if k else 'pistola',view=52)
     elif n=='mangia': k=max(0,s); q.update(sit=1,armR=(40+58*k,2,72+22*k),armL=(44+6*k,4,74),testa=1 if k>0.6 else 2,prop='ciotola',lean=6-3*k)
     elif n=='vassoio': k=max(0,s); q.update(armL=(34+2*c,4,58),armR=(44+50*k,4,50+44*k),testa=1 if k>0.6 else 2,prop='vassoio',lean=1,legL=(3,2),legR=(-4,3))
+    elif n=='afferra': q.update(armL=(86+7*s,-8,10+6*c),armR=(74-7*s,-6,20-6*c),legL=(28+3*s,16),legR=(-24+3*s,12),lean=11+3*s,testa=5,view=50)      # tiene fermo un intruso
     elif n=='seduto': q.update(sit=2,armL=(62,-6,34),armR=(62,-6,34),lean=16+1.5*s,testa=2)
     elif n=='folle': q.update(armL=(140+30*s,34,30+20*c),armR=(140-30*s,34,30-20*c),lean=8*c,lift=1.2*max(0,s),testa=5,legL=(16*s,14),legR=(-16*s,14))
     elif n=='medita': q.update(sit=3,armL=(26,30,36),armR=(26,30,36),lift=0.6*s,testa=4 if True else 0,view=26)

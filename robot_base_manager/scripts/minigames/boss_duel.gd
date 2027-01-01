@@ -803,6 +803,8 @@ func _strike() -> void:
 	var armoured := cm.is_armoured() and not joint
 	if is_weapon(command) and target not in targets():
 		target = targets()[0]
+	LiveShow.on_move(cm.live, command, inverse_lerp(FinisherGame.MIN_MULT, FinisherGame.MAX_MULT, aim) if command == "colpo_finale"
+		else inverse_lerp(AIM_MIN, AIM_MAX, aim))
 	last_result = cm.robot_strike(order_name, aim * attack_factor())
 	last_result["joint"] = joint
 	last_result["armoured"] = armoured
@@ -861,6 +863,7 @@ func _damage_part(id: String, dealt: int) -> void:
 		return
 	p["broken"] = true
 	broken_now = id
+	LiveShow.on_break(cm.live)
 	staggered = not _dazed_before
 	cm.boss["hp"] = maxi(cm.boss["hp"] - int(cm.boss["max_hp"] * BREAK_DAMAGE), 1)
 	ways.on_break(id, parts, clock)
@@ -945,7 +948,9 @@ func _blow_lands(i: int) -> void:
 func _end_defense() -> void:
 	if attack["name"] not in _notes()["colpi"]:
 		_notes()["colpi"].append(attack["name"])
-	momentum = clampi(defense.blows.filter(func(b): return b["result"] == "perfetta").size(), 0, MOMENTUM_MAX)
+	var flawless: int = defense.blows.filter(func(b): return b["result"] == "perfetta").size()
+	momentum = clampi(flawless, 0, MOMENTUM_MAX)
+	LiveShow.on_defense(cm.live, flawless, defense.avoided() - flawless, defense.blows.size())
 	if defense.perfect():
 		heat = maxi(heat - 1, 0)
 		if attack.get("dive", false):      # picchiata parata alla perfezione: va giù
@@ -1012,15 +1017,15 @@ func _auto_command() -> String:
 	return _instead_of(choice)
 
 
-## Il Pilota usa le armi che ci sono: se quella che voleva non è montata, o non arriva a chi vola, la più
-## forte tra le altre.
+## Il Pilota usa le armi che ci sono: se quella che voleva non è montata, non arriva a chi vola o il mostro l'ha
+## vista in TV, la più forte tra le altre.
 func _instead_of(choice: String) -> String:
-	if choice not in DuelData.BASE_WEAPONS or (choice in arms and ways.too_high(choice) == ""):
+	if choice not in DuelData.BASE_WEAPONS or (choice in arms and ways.too_high(choice) == "" and LiveShow.surprise(cm.encounter, choice) >= 1.0):
 		return choice
 	var others: Array = arms.filter(func(w): return cm.command_unavailable(w) == "" and ways.too_high(w) == "")
 	if others.is_empty():
 		return arms[0] if choice not in arms else choice
-	others.sort_custom(func(a, b): return cm.issue_robot_command(a)["damage"] > cm.issue_robot_command(b)["damage"])
+	others.sort_custom(func(a, b): return cm.issue_robot_command(a)["damage"] * LiveShow.surprise(cm.encounter, a) > cm.issue_robot_command(b)["damage"] * LiveShow.surprise(cm.encounter, b))
 	return others[0]
 
 
@@ -1033,6 +1038,7 @@ func _resolve_auto() -> void:
 	aim = 1.0
 	var push := _auto_loads()
 	var odds := FamilyRules.odds(cm.encounter.get("family", ""), arms)
+	LiveShow.on_move(cm.live, command)
 	last_result = cm.resolve_robot_turn(command, FightPlan.ORDERS[order_id]["attack"] * long_fight_factor() * push * odds["attack"],
 		FightPlan.ORDERS[order_id]["defense"] * long_fight_factor() * odds["defense"])
 	ways.drift(float(cm.boss["hp"]) / maxi(cm.boss["max_hp"], 1), arms, _rng, clock)

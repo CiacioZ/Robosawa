@@ -6,7 +6,7 @@
 # stanza senza esserne l'addetto (Piloti in attesa, Addetti Sicurezza, Manutentori
 # che riparano) non conta per il minimo né per il massimo.
 # Dal 2026-12-28 ci sono gli orari (Schedule): una stanza può avere un addetto (is_staffed) ma
-# nessuno di turno in questo momento (is_manned). Radar, Stabilizzatore, Hangar, Serra, Deposito
+# nessuno di turno in questo momento (is_manned). Radar, Stabilizzatore, Hangar, Sala trasmissioni, Serra, Deposito
 # Scorie e Generatori chiedono solo che un addetto ci sia; il resto va avanti con chi è di turno.
 class_name StaffRules
 extends RefCounted
@@ -33,12 +33,14 @@ const WORKERS := {
 	RoomData.RoomType.GUARDIOLA: StaffData.Role.ADDETTO_SICUREZZA,
 	RoomData.RoomType.CANTIERE: StaffData.Role.MANUTENTORE_BASE,
 	RoomData.RoomType.ARMERIA: StaffData.Role.TECNICO_HANGAR,
+	RoomData.RoomType.SALA_TRASMISSIONI: StaffData.Role.TECNICO_LABORATORIO,
 }
 
 ## Stanza che funziona da sola, ma dove questo ruolo può lavorare: nell'hangar di una navicella un
-## Tecnico la tiene pronta (LaunchBays), e quelli del Modulare ci lanciano i componenti
+## Tecnico la tiene pronta (LaunchBays), e quelli del Modulare ci lanciano i componenti; nella Cella un
+## Tecnico di Laboratorio studia il prigioniero (Prison)
 const HELPERS := { RoomData.RoomType.HANGAR_NAVICELLA: StaffData.Role.TECNICO_HANGAR,
-	RoomData.RoomType.HANGAR_SUPPORTO: StaffData.Role.TECNICO_HANGAR }
+	RoomData.RoomType.HANGAR_SUPPORTO: StaffData.Role.TECNICO_HANGAR, RoomData.RoomType.CELLA: StaffData.Role.TECNICO_LABORATORIO }
 
 ## Posti per livello nelle stanze di cura (nell'Infermeria i Medici non occupano posti)
 const SEATS_PER_LEVEL := {
@@ -66,7 +68,8 @@ const SKILL_BONUS := 0.04        # per ogni punto sopra (o sotto) la media
 
 ## Stanze a cui basta avere un addetto, di turno o no
 const ALWAYS_ON := [RoomData.RoomType.GENERATORE, RoomData.RoomType.SERRA, RoomData.RoomType.DEPOSITO_SCORIE,
-	RoomData.RoomType.RADAR, RoomData.RoomType.STABILIZZATORE, RoomData.RoomType.HANGAR, RoomData.RoomType.GUARDIOLA]
+	RoomData.RoomType.RADAR, RoomData.RoomType.STABILIZZATORE, RoomData.RoomType.HANGAR, RoomData.RoomType.GUARDIOLA,
+	RoomData.RoomType.SALA_TRASMISSIONI]
 
 const ROLE_NAMES := {
 	StaffData.Role.PILOTA: "Pilota",
@@ -85,6 +88,8 @@ static var enforced := true
 
 ## Quanti addetti ci stanno al massimo.
 static func max_workers(room: RoomData) -> int:
+	if room.type == RoomData.RoomType.SALA_TRASMISSIONI:      # alla regia ci sta uno solo
+		return 1
 	return GUARDS_PER_LEVEL * room.level if room.type == RoomData.RoomType.GUARDIOLA else MAX_WORKERS
 
 
@@ -228,6 +233,8 @@ static func capacity_error(staff: StaffData, room: RoomData) -> String:
 
 ## Testo per la scheda della stanza, es. "Addetti: 1/3 Manutentore (minimo 1)".
 static func describe(room: RoomData) -> String:
+	if room.type == RoomData.RoomType.CELLA:      # ci va da solo chi deve studiare (Prison)
+		return ""
 	if HELPERS.has(room.type):
 		return "Addetti: %d/%d %s (facoltativi)" % [posted_count(room), max_workers(room), ROLE_NAMES[worker_role(room.type)]] \
 			if GameState.robot == null or GameState.robot.get_required_support() == 0 or not LaunchBays.required \

@@ -18,6 +18,7 @@ const BODY := { "ragno": 9.0, "incursore": 19.0, "ariete": 20.0 }
 const TALL := { "ragno": 17.0, "incursore": 34.0, "ariete": 38.0 }
 const BEAM := { "guardia": Color("#ffe79a"), "alieno": Color("#ff7a3c"), "torretta": Color("#8fe8ff") }
 const DANGER := Color(1.0, 0.36, 0.28)
+const ENERGY := Color("#5ce4ff")       # la barriera della Cella, e chi va preso vivo
 ## Fotogrammi al secondo per azione
 const RATE := { "cammina": 8.0, "spara": 5.0, "lavora": 7.0 }
 
@@ -100,6 +101,25 @@ static func info(key: String) -> Dictionary:
 	return PixelArt.spec().get("raids", {}).get(key, {})
 
 
+## La figura di un intruso fermo, per i riquadri.
+static func portrait(kind: String, size: Vector2) -> Control:
+	var art := info("units")
+	if art.is_empty():
+		return Control.new()
+	# Il busto: dalla cima della testa in giù, su un fondo chiaro
+	var frame := PixelArt.vec(art["size"])
+	var side := 30.0
+	var top: float = PixelArt.vec(art["anchor"]).y - (TALL[kind] + 1.0 if kind != "ragno" else 23.0)
+	var from := Vector2(frame.x + PixelArt.vec(art["anchor"]).x - side / 2.0 + 1.0, art["kinds"].find(kind) * frame.y + top)
+	var back := ColorRect.new()
+	back.color = Color("#a9b8c4")
+	back.custom_minimum_size = size
+	var face := UiBits.art(UiBits.region(art["image"], Rect2(from, Vector2(side, minf(side, frame.y - top)))), size)
+	face.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.add_child(face)
+	return back
+
+
 # --- Difese ---
 
 ## Le porte blindate si chiudono da sole quando c'è un'incursione.
@@ -130,7 +150,7 @@ func draw_defense(ci: CanvasItem, d: Dictionary, cell: Vector2i, live: bool, shu
 ## Prima si avvicina nella roccia, poi resta piantata nella parete finché l'incursione non finisce.
 ## Nell'assedio sono due.
 func draw_drill(ci: CanvasItem, now: float) -> void:
-	if GameState.raid.get("phase", "rientro") == "rientro":
+	if GameState.raid.get("phase", "rientro") == "rientro" or GameState.raid["goal"] == "fuga":
 		return
 	for gate: Dictionary in RaidManager.gates():
 		_drill(ci, gate, now)
@@ -174,8 +194,12 @@ func draw_guards(ci: CanvasItem, now: float) -> Array:
 		var at := feet(guard) + Vector2(_aside(s.id, guard) * 0.6, 0)
 		if not patrol and guard["cell"] == guard["next"]:
 			at.x = feet(guard).x + _in_line(guards, s.id)
-		var pose := { "cammina": "cammina", "spara": "mira" }.get(guard["doing"], "guardia") as String
-		var frame := int(now * (6.0 if patrol else 10.0 if pose == "cammina" else 5.0) + s.id)
+		var pose := { "cammina": "cammina", "spara": "mira", "afferra": "afferra" }.get(guard["doing"], "guardia") as String
+		var frame := int(now * (6.0 if patrol else 10.0 if pose in ["cammina", "afferra"] else 5.0) + s.id)
+		if pose == "afferra" and not RaidManager.wanted_alive().is_empty():
+			at.x = _grip_side(guard, RaidManager.wanted_alive())
+		if guard.has("captive"):
+			_draw_captive(ci, guard, at, now)
 		if pose == "mira":
 			frame = 1 if guard["cool"] > RaidManager.GUARD_EVERY - 0.12 else 0
 		StaffVisuals.draw_person(ci, s, pose, frame, at.round(), _facing(guard))
@@ -227,9 +251,12 @@ func draw_units(ci: CanvasItem, now: float) -> Array:
 		return boxes
 	var size := PixelArt.vec(art["size"])
 	var anchor := PixelArt.vec(art["anchor"])
+	var wanted: int = GameState.raid.get("capture", -1)
 	for unit: Dictionary in RaidManager.alive():
-		var at := feet(unit) + Vector2(_aside(unit["id"], unit), 0)
-		var action: String = { "spara": "spara", "lavora": "lavora", "sfonda": "lavora" }.get(unit["doing"], "cammina")
+		var at := feet(unit) + Vector2(_aside(unit["id"], unit) if unit["id"] != wanted else 0.0, 0)
+		if unit["doing"] == "lotta":
+			at.x += roundf(sin(now * 31.0))
+		var action: String = { "spara": "spara", "lavora": "lavora", "sfonda": "lavora", "lotta": "lavora" }.get(unit["doing"], "cammina")
 		var frame := int(now * RATE[action] + unit["id"] * 1.3) % int(art["frames"])
 		if action == "spara":
 			frame = 1 if unit["cool"] > RaidManager.ALIEN_EVERY - 0.14 else 0
@@ -247,10 +274,77 @@ func draw_units(ci: CanvasItem, now: float) -> Array:
 			ci.draw_rect(Rect2(at + Vector2(-unit["face"] * 9.0 - 4.0, -tall * 0.72), Vector2(9, 9)), SectionArt.EDGE)
 			ci.draw_rect(Rect2(at + Vector2(-unit["face"] * 9.0 - 3.0, -tall * 0.72 + 1.0), Vector2(7, 7)), Color("#f4c430"))
 		_bar(ci, Vector2(at.x, at.y - tall - 5.0), unit["hp"] / unit["max_hp"], DANGER)
-		if unit["id"] == GameState.raid["focus"]:
-			_corners(ci, Rect2(at + Vector2(-15, -tall - 2.0), Vector2(30, tall + 4.0)), UiPalette.YELLOW, 6.0)
+		if unit["id"] == GameState.raid["focus"] or unit["id"] == wanted:
+			_corners(ci, Rect2(at + Vector2(-15, -tall - 2.0), Vector2(30, tall + 4.0)), ENERGY if unit["id"] == wanted else UiPalette.YELLOW, 6.0)
+		if unit.get("grip", 0.0) > 0.0:
+			_bar(ci, Vector2(at.x, at.y - tall - 10.0), unit["grip"], ENERGY)
 		boxes.append([Rect2(at + Vector2(-13, -tall), Vector2(26, tall + 2.0)), unit])
 	return boxes
+
+
+## Dove si mette chi lo tiene: di fianco, dalla sua parte.
+static func _grip_side(guard: Dictionary, unit: Dictionary) -> float:
+	var side := signf(feet(guard).x - feet(unit).x)
+	return feet(unit).x + (side if side != 0.0 else -float(unit["face"])) * 15.0
+
+
+## L'intruso preso vivo, che cammina davanti alla guardia con le braccia bloccate da due anelli d'energia.
+func _draw_captive(ci: CanvasItem, guard: Dictionary, at: Vector2, now: float) -> void:
+	var unit: Dictionary = guard["captive"]
+	var face := _facing(guard)
+	var where := at + Vector2(face * 19.0, 0)
+	if _on_stairs(guard):          # sulla rampa chi sta davanti è anche più in alto, o più in basso
+		var ramp := at + Vector2(face * 12.0, -face * 12.0 * CELL.y / (RAMP_SIDE * 2.0))
+		var low := maxi(guard["cell"].y, guard["next"].y) * CELL.y + SectionArt.FLOOR_ROW
+		ramp.y = clampf(ramp.y, low - CELL.y, low)
+		where = where.lerp(ramp, clampf(minf(guard["t"], 1.0 - guard["t"]) / 0.3, 0.0, 1.0))
+	_draw_unit(ci, unit["kind"], "cammina", int(now * 7.0), where, face)
+	_draw_rings(ci, unit["kind"], where, now)
+
+
+static func _draw_rings(ci: CanvasItem, kind: String, at: Vector2, now: float) -> void:
+	var tall: float = TALL[kind]
+	var wide := 11.0 if kind != "incursore" else 8.0
+	for share: float in ([0.42, 0.6] if kind != "ragno" else [0.5]):
+		var y := roundf(at.y - tall * share + sin(now * 6.0) * 0.8)
+		ci.draw_rect(Rect2(roundf(at.x - wide), y, wide * 2.0, 2.0), ENERGY)
+		ci.draw_rect(Rect2(roundf(at.x - wide + 2.0), y, wide * 2.0 - 4.0, 1.0), Color.WHITE)
+
+
+## Un intruso, coi piedi in at.
+static func _draw_unit(ci: CanvasItem, kind: String, action: String, frame: int, at: Vector2, face: int, tint := Color.WHITE) -> void:
+	var art := info("units")
+	var tex := PixelArt.texture(art.get("image", ""))
+	if tex == null:
+		return
+	var size := PixelArt.vec(art["size"])
+	var from := Vector2(art["actions"].find(action) * int(art["frames"]) + posmod(frame, int(art["frames"])), art["kinds"].find(kind)) * size
+	ci.draw_set_transform(at.round(), 0.0, Vector2(face, 1))
+	ci.draw_texture_rect_region(tex, Rect2(-PixelArt.vec(art["anchor"]), size), Rect2(from, size), tint)
+	ci.draw_set_transform(Vector2.ZERO)
+
+
+## Chi è nella Cella: ognuno nella sua nicchia, dietro la barriera d'energia. Senza corrente la barriera non c'è.
+func draw_prisoners(ci: CanvasItem, now: float) -> void:
+	var cell := Prison.room()
+	var held := Prison.held()
+	if cell == null or held.is_empty():
+		return
+	var alcoves: Array = PixelArt.room_info(cell.type).get("alcoves", [])
+	var lit := SectionArt.is_working(cell)
+	for i in mini(held.size(), alcoves.size()):
+		var box := Rect2(Vector2(cell.position) * CELL + Vector2(alcoves[i][0], alcoves[i][1]), Vector2(alcoves[i][2], alcoves[i][3]))
+		# Ogni tanto si gira, o prova la barriera
+		var turn := int(now / 3.1 + i * 1.7)
+		var pushing: bool = turn % 4 == 2 and held[i]["kind"] != "ragno"
+		_draw_unit(ci, held[i]["kind"], "lavora" if pushing else "cammina", int(now * 5.0) if pushing else 1, Vector2(box.get_center().x, box.end.y - 1.0),
+			1 if turn % 2 == 0 else -1, Color.WHITE if lit else SectionArt.DARK)
+		if not Prison.is_locked():
+			continue
+		ci.draw_rect(box, Color(ENERGY, 0.13 + 0.04 * sin(now * 9.0 + i)))
+		for k in 5:
+			var y := box.position.y + fposmod(now * 11.0 + k * box.size.y / 5.0 + i * 3.0, box.size.y)
+			ci.draw_rect(Rect2(box.position.x, floorf(y), box.size.x, 1.0), Color(ENERGY, 0.5))
 
 
 func _bar(ci: CanvasItem, middle: Vector2, share: float, color: Color) -> void:

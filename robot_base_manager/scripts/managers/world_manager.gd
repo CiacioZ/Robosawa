@@ -251,7 +251,7 @@ static func start_mission(type: int = -1, roll_region: int = -1) -> void:
 		MissionType.VINCI:
 			mission["text"] = "Vinci il prossimo scontro"
 		MissionType.CATTURA:
-			mission["text"] = "Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale"
+			mission["text"] = "Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale" + (", o consegna un prigioniero" if Prison.room() != null else "")
 		MissionType.CALMA:
 			mission["text"] = "Mantieni il Panico medio sotto %d fino alla scadenza" % CALM_TARGET
 	GameState.mission = mission
@@ -274,6 +274,11 @@ static func on_combat_for_mission(victory: bool, command_log: Dictionary) -> Str
 		MissionType.CATTURA:
 			return _complete_mission(victory and not command_log.has("colpo_finale"))
 	return ""
+
+
+## Un alieno vivo consegnato all'ONU: se era quello che aveva chiesto la missione è compiuta. Ritorna il testo.
+static func deliver_alien() -> String:
+	return _complete_mission(true) if GameState.mission.get("type", -1) == MissionType.CATTURA else ""
 
 
 static func _complete_mission(success: bool) -> String:

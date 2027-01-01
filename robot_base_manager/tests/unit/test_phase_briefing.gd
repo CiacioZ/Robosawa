@@ -123,7 +123,7 @@ func test_a_new_family_is_explained_the_first_time():
 		GameState.start_new_game("Test", GameData.EnergyType.NUCLEARE, GameData.BaseType.GEOFRONT, GameData.RobotArchetype.TITANO_SOLITARIO, false)
 		var cm := _meet(family)
 		assert_true(cm.encounter["fresh"], "%s: never met before" % family)
-		for page in CombatBriefings.ONCE:
+		for page in [CombatBriefings.NEW_SHIPS, CombatBriefings.NEW_FAMILY]:
 			var b := CombatBriefings.get_briefing(page, cm)
 			assert_string_contains(b["title"], "NOVITÀ")
 			assert_eq(b["keys"].size(), 3, "%s / %s" % [family, page])
@@ -132,6 +132,27 @@ func test_a_new_family_is_explained_the_first_time():
 			DuelData.NAMES[Armory.made_for(family)], "It names the weapon made for them")
 		var again := _meet(family)
 		assert_false(again.encounter["fresh"], "%s: known by now" % family)
+
+
+func test_the_first_live_show_is_explained_before_the_rest():
+	var cm := _meet("corazzati")
+	assert_eq(CombatBriefings.pages(cm, CombatBriefings.SORTITA), [CombatBriefings.SORTITA], "Not on air")
+	cm.live = LiveShow.start()
+	assert_eq(CombatBriefings.pages(cm, CombatBriefings.SORTITA), [CombatBriefings.LIVE, CombatBriefings.SORTITA])
+	var b := CombatBriefings.get_briefing(CombatBriefings.LIVE, cm)
+	assert_string_contains(b["goal"], "%d💰" % LiveShow.prize(cm.encounter["level"]))
+	var briefing := PhaseBriefing.create(add_child_autofree(Control.new()))
+	watch_signals(briefing)
+	briefing.show_all(CombatBriefings.pages(cm, CombatBriefings.SORTITA), cm)
+	assert_eq(briefing.phase, CombatBriefings.LIVE)
+	briefing.start()
+	assert_eq([briefing.phase, briefing.is_open()], [CombatBriefings.SORTITA, true], "Then the usual page")
+	assert_signal_not_emitted(briefing, "closed")
+	briefing.start()
+	assert_false(briefing.is_open())
+	assert_signal_emitted(briefing, "closed")
+	GameState.stats["shows"] = 1
+	assert_eq(CombatBriefings.pages(cm, CombatBriefings.SORTITA), [CombatBriefings.SORTITA], "Once only")
 
 
 func test_boss_page_reminds_of_the_family_rules():

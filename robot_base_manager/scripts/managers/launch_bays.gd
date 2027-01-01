@@ -11,6 +11,8 @@
 # Il pozzo ha i suoi HP: rovinato, la navicella parte in ritardo; crollato, non parte. Lo ripara un
 # Manutentore, come i corridoi. Un hangar grande in una base che non ne ha bisogno (partite salvate
 # prima del 2026-12-29) ospita una navicella.
+# L'antenna della Sala trasmissioni è un pozzo come gli altri: la stessa colonna libera fino in superficie,
+# gli stessi danni e le stesse riparazioni, ma non ci parte nessuno.
 class_name LaunchBays
 extends RefCounted
 
@@ -43,6 +45,15 @@ static func counted_rooms() -> int:
 
 static func is_hangar(room: RoomData) -> bool:
 	return room != null and room.type in RoomData.HANGARS
+
+
+## Le stanze che vogliono una colonna libera fino in superficie: gli hangar e la Sala trasmissioni.
+static func has_shaft(type: int) -> bool:
+	return type in RoomData.HANGARS or type == RoomData.RoomType.SALA_TRASMISSIONI
+
+
+static func is_antenna(room: RoomData) -> bool:
+	return room != null and room.type == RoomData.RoomType.SALA_TRASMISSIONI
 
 
 ## Da quell'hangar i Tecnici possono lanciare i componenti del Modulare? Non da quello della
@@ -78,7 +89,7 @@ static func plan_shaft(type: RoomData.RoomType, cell: Vector2i, lenient := false
 	var error := ""
 	for route: Array in _routes(type, cell):
 		var cells: Array[Vector2i] = route[0]
-		var blocked := _obstacle(cells, route[1])
+		var blocked := _obstacle(type, cells, route[1])
 		if blocked != "" and not lenient:
 			if cells.size() < shortest:
 				shortest = cells.size()
@@ -120,17 +131,18 @@ static func _routes(type: RoomData.RoomType, cell: Vector2i) -> Array:
 
 
 ## Che cosa impedisce al pozzo di passare ("" se è libero).
-static func _obstacle(cells: Array[Vector2i], dir: Vector2i) -> String:
+static func _obstacle(type: RoomData.RoomType, cells: Array[Vector2i], dir: Vector2i) -> String:
 	var graph: BaseGraph = GameState.base_graph
 	var rooms := BaseLayout.room_cells()
 	var old := BaseLayout.old_shafts()
 	var taken := shaft_cells()
-	var way := "Il pozzo di lancio non arriva in superficie" if dir == Vector2i.UP else "Il tunnel di lancio non arriva fuori"
+	var way := "L'antenna non arriva fuori" if type == RoomData.RoomType.SALA_TRASMISSIONI \
+		else "Il pozzo di lancio non arriva in superficie" if dir == Vector2i.UP else "Il tunnel di lancio non arriva fuori"
 	for c in cells:
 		if rooms.has(c):
 			return "%s: in mezzo c'è %s" % [way, StaffRules.room_name(graph.nodes[rooms[c]].type)]
 		if taken.has(c):
-			return "%s: in mezzo passa quello di un altro hangar" % way
+			return "%s: in mezzo passa %s" % [way, "l'antenna della Sala Trasmissioni" if is_antenna(graph.nodes[taken[c]]) else "il pozzo di lancio di un hangar"]
 		if old.has(c) or (graph.passages.has(c) and not crosses(graph.passages[c]["kind"], dir)):
 			return "%s: in mezzo c'è %s" % [way, "un corridoio" if dir.x != 0 else "una scala o un ascensore"]
 		if graph.rubble.has(c):
@@ -156,6 +168,8 @@ static func shaft_cells() -> Dictionary:
 static func passage_error(cell: Vector2i, kind: String, taken: Dictionary) -> String:
 	if not taken.has(cell) or crosses(kind, GameState.base_graph.nodes[taken[cell]].shaft["dir"]):
 		return ""
+	if is_antenna(GameState.base_graph.nodes[taken[cell]]):
+		return "Qui passa l'antenna della Sala Trasmissioni: la attraversano solo %s" % ("i corridoi" if kind != BaseGraph.CORRIDOIO else "scale e ascensori")
 	return "Qui passa un pozzo di lancio: lo attraversano solo i corridoi" if kind != BaseGraph.CORRIDOIO \
 		else "Qui passa un tunnel di lancio: lo attraversano solo scale e ascensori"
 
@@ -164,9 +178,9 @@ static func max_shaft_hp(level: int) -> int:
 	return SHAFT_HP + SHAFT_HP_PER_LEVEL * (level - 1)
 
 
-## Dà alla stanza il suo pozzo, se è un hangar.
+## Dà alla stanza il suo pozzo, se è un hangar, o la sua antenna.
 static func open_shaft(room: RoomData) -> void:
-	if not is_hangar(room):
+	if not has_shaft(room.type):
 		return
 	var plan := plan_shaft(room.type, room.position, true)
 	var hp := max_shaft_hp(room.level)
