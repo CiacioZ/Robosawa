@@ -73,13 +73,13 @@ Il posizionamento delle stanze non è estetico, è funzionale.
         *   **Zona Rossa (>60s):** Robot parte "Freddo" (Scudi al 50%, Armi non cariche).
 
 ### 2.3 Catalogo Stanze (Categorie)
-*   **Operative:** Reattore, Officina (ogni addetto ripara un elemento del Robot per volta), Laboratorio, Radar (Livelli 1-3 per previsione nemici), Armeria (i Tecnici Hangar costruiscono quattro armi nuove per il Robot), Cantiere (nell'Atto III, 4 caselle su 2 piani: ci si costruisce la macchina finale).
-*   **Logistiche:** Ascensori, Tubi Pneumatici (viaggio istantaneo), Magazzini.
+*   **Operative:** Reattore, Officina (ogni addetto ripara un elemento del Robot per volta; quando è libera prepara ricambi), Laboratorio, Radar (Livelli 1-3 per previsione nemici), Armeria (i Tecnici Hangar costruiscono quattro armi nuove per il Robot), Cantiere (nell'Atto III, 4 caselle su 2 piani: ci si costruisce la macchina finale).
+*   **Logistiche:** Ascensori, Tubi Pneumatici (viaggio istantaneo), Magazzino *(dal 2026-12-31, livelli 1-3: tiene i ricambi fatti in Officina; il Robot che torna rotto se li monta subito, oppure se ne spende uno per una stanza rovinata o un pozzo di lancio crollato, che tornano a posto all'istante; i ladri vanno lì per primi)*.
 *   **Addestramento:** una stanza sola per tutti i ruoli, con un programma diverso per ciascuno (simulatore, poligono, banco di prova, lavagna); il livello dice fin dove si può migliorare.
-*   **Vitali:** Dormitori, Mensa (Cibo), Infermeria.
+*   **Vitali:** Dormitori, Mensa *(dal 2026-12-31: obbligatoria, finito il turno ci vanno tutti; contano i posti, e chi resta fuori mangia in camera e si stressa)*, Infermeria.
 *   **Sociali:** Bar, Sala Giochi, Biblioteca, Giardino Zen.
 *   **Difensive:** Torrette Corridoio, Porte Blindate (nei corridoi, da «Costruisci»), Guardiola (la stanza degli Addetti Sicurezza, livelli 1-3: ronde nei corridoi ed equipaggiamento).
-*   **Incursioni:** ogni due o tre attacchi una trivella aliena buca la parete della base e una squadra cerca di sabotare una stanza o di rubare Leghe o Dati. La fermano gli Addetti Sicurezza, che accorrono da soli, le torrette e le porte blindate; queste ultime fermano anche danni, acqua e parassiti che si propagano lungo i corridoi.
+*   **Incursioni:** ogni due o tre attacchi una trivella aliena buca la parete della base e una squadra cerca di sabotare una stanza o di rubare Leghe, Dati o ricambi. La fermano gli Addetti Sicurezza, che accorrono da soli, le torrette e le porte blindate; queste ultime fermano anche danni, acqua e parassiti che si propagano lungo i corridoi.
 
 ---
 
@@ -122,7 +122,7 @@ Il giocatore sceglie un Archetipo. Questo definisce lo stile di gioco e la gesti
 Statistiche **C.R.I.S.I.** (Coraggio, Riflessi, Intelletto, Sintonia, Ingegneria).
 Ogni personaggio ha tratti procedurali (es. *Narcisista, Claustrofobico, Leader, Codardo*), un volto e un nome con cognome da ogni parte del mondo.
 
-*   **Orari** (dal 2026-12-28): la giornata è di 24 ore, due minuti veri. Un turno sono 12 ore di lavoro, di giorno o di notte; le altre 12 si dividono tra **sonno**, **ricreazione** e **addestramento**, per ruolo o persona per persona. Quello che manca alla somma sono straordinari. Una stanza lavora quando c'è qualcuno di turno: con due addetti non si ferma mai.
+*   **Orari** (dal 2026-12-28): la giornata è di 24 ore, due minuti veri. Un turno sono 12 ore di lavoro, di giorno o di notte; poi si mangia, due ore uguali per tutti, e le altre 10 si dividono tra **sonno**, **ricreazione** e **addestramento**, per ruolo o persona per persona. Quello che manca alla somma sono straordinari. Una stanza lavora quando c'è qualcuno di turno: con due addetti non si ferma mai.
 
 ### 4.2 Dinamiche Sociali
 *   **Rete di Relazioni:** Ogni coppia di personaggi ha un valore 0-100.

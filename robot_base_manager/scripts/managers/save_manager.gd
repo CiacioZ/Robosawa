@@ -198,6 +198,7 @@ func serialize_state() -> Dictionary:
 
 	data["support"] = GameState.support.duplicate(true)
 	data["arms"] = GameState.arms.duplicate(true)
+	data["parts"] = GameState.parts.duplicate(true)
 	data["project"] = GameState.project.duplicate(true)
 
 	# Robot
@@ -332,6 +333,7 @@ func deserialize_state(data: Dictionary) -> bool:
 
 	_deserialize_support(data.get("support", {}))
 	GameState.arms = Armory.from_save(data.get("arms", {}))
+	GameState.parts = SpareParts.from_save(data.get("parts", {}))
 
 	# Grafo base
 	var graph_data = data.get("base_graph", null)
@@ -473,11 +475,9 @@ func _deserialize_world(world: Dictionary) -> void:
 ## Un orario letto da un salvataggio: ore intere, mai più di quelle libere.
 static func _read_schedule(data: Dictionary) -> Dictionary:
 	var hours := {}
-	var left := Schedule.FREE_HOURS
 	for task: String in [Schedule.SLEEP, Schedule.PLAY, Schedule.STUDY]:
-		hours[task] = clampi(int(data.get(task, Schedule.DEFAULT[task])), 0, left)
-		left -= hours[task]
-	return hours
+		hours[task] = clampi(int(data.get(task, Schedule.DEFAULT[task])), 0, Schedule.FREE_HOURS)
+	return Schedule.fitted(hours)
 
 
 ## Serializza un membro del personale.

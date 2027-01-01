@@ -76,9 +76,10 @@ func test_the_day_is_split_in_order():
 	var w := _worker()
 	var day := _day(w)
 	assert_eq(day.slice(0, 12).filter(func(t): return t != ""), [], "Twelve hours of work")
-	assert_eq(day.slice(12, 15), [Schedule.PLAY, Schedule.PLAY, Schedule.PLAY])
-	assert_eq(day.slice(15, 17), [Schedule.STUDY, Schedule.STUDY])
-	assert_eq(day.slice(17).filter(func(t): return t != Schedule.SLEEP), [], "Then he sleeps till dawn")
+	assert_eq(day.slice(12, 14), [Schedule.EAT, Schedule.EAT], "First of all, a meal")
+	assert_eq(day.slice(14, 16), [Schedule.PLAY, Schedule.PLAY])
+	assert_eq(day.slice(16, 18), [Schedule.STUDY, Schedule.STUDY])
+	assert_eq(day.slice(18).filter(func(t): return t != Schedule.SLEEP), [], "Then he sleeps till dawn")
 	w.night_shift = true
 	assert_eq(_day(w), day.slice(12) + day.slice(0, 12), "The night shift is the same, twelve hours later")
 	assert_eq(Schedule.overtime(w), 0)
@@ -87,10 +88,10 @@ func test_the_day_is_split_in_order():
 func test_missing_rooms_lock_the_hours_into_sleep():
 	var w := _worker()
 	assert_false(Schedule.has_room_for(Schedule.PLAY))
-	assert_eq(Schedule.actual(w), { Schedule.SLEEP: 12, Schedule.PLAY: 0, Schedule.STUDY: 0 })
+	assert_eq(Schedule.actual(w), { Schedule.SLEEP: Schedule.SPLIT_HOURS, Schedule.PLAY: 0, Schedule.STUDY: 0 })
 	assert_eq(Schedule.work_hours(w), 12, "Never extra work")
 	_build(Type.BIBLIOTECA)
-	assert_eq(Schedule.actual(w)[Schedule.PLAY], 3, "The Library is a place to relax now")
+	assert_eq(Schedule.actual(w)[Schedule.PLAY], 2, "The Library is a place to relax now")
 	var gym := _build(Type.ADDESTRAMENTO)
 	assert_eq(Schedule.actual(w)[Schedule.STUDY], 2)
 	for stat in w.stats:
@@ -102,14 +103,16 @@ func test_what_is_left_becomes_overtime():
 	_build(Type.BAR)
 	var w := _worker()
 	w.schedule = Schedule.PRESETS["Straordinari"].duplicate()
-	assert_eq(Schedule.work_hours(w), 17)
-	assert_eq(Schedule.overtime(w), 5)
+	assert_eq(Schedule.work_hours(w), 16)
+	assert_eq(Schedule.overtime(w), 4)
 	assert_false(Schedule.is_overtime(w, 11))
 	assert_true(Schedule.is_overtime(w, 12))
-	assert_false(Schedule.is_overtime(w, 17), "Now he rests")
-	assert_eq(Schedule.covered_hours(GameState.base_graph.nodes[_gen]), 17)
-	assert_string_contains(Schedule.describe(w), "06:00-23:00")
-	assert_string_contains(Schedule.describe(w), "5 h di straordinari")
+	assert_eq(Schedule.task_at(w, 16), Schedule.EAT, "He eats later than the others")
+	assert_false(Schedule.is_overtime(w, 16), "Now he rests")
+	assert_eq(Schedule.covered_hours(GameState.base_graph.nodes[_gen]), 16)
+	assert_string_contains(Schedule.describe(w), "06:00-22:00")
+	assert_string_contains(Schedule.describe(w), "mensa 2 h")
+	assert_string_contains(Schedule.describe(w), "4 h di straordinari")
 
 
 func test_role_hours_and_personal_hours():
@@ -118,11 +121,12 @@ func test_role_hours_and_personal_hours():
 	GameState.schedules[Role.MANUTENTORE_BASE][Schedule.SLEEP] = 5
 	assert_eq(Schedule.chosen(a)[Schedule.SLEEP], 5)
 	b.schedule = Schedule.DEFAULT.duplicate()
-	assert_eq(Schedule.chosen(b)[Schedule.SLEEP], 7, "His own hours win")
-	assert_eq(Schedule.DEFAULT[Schedule.SLEEP], 7, "The usual hours never change")
-	assert_eq(Schedule.most(GameState.schedules[Role.MANUTENTORE_BASE], Schedule.PLAY), 5, "Never more than 12 in all")
+	assert_eq(Schedule.chosen(b)[Schedule.SLEEP], 6, "His own hours win")
+	assert_eq(Schedule.DEFAULT[Schedule.SLEEP], 6, "The usual hours never change")
+	assert_eq(Schedule.most(GameState.schedules[Role.MANUTENTORE_BASE], Schedule.PLAY), 3, "Never more than ten in all")
 	for preset: String in Schedule.PRESETS:
-		assert_lte(Schedule.total(Schedule.PRESETS[preset]), Schedule.FREE_HOURS, preset)
+		assert_lte(Schedule.total(Schedule.PRESETS[preset]), Schedule.SPLIT_HOURS, preset)
+	assert_eq(Schedule.total(Schedule.DEFAULT), Schedule.SPLIT_HOURS, "No overtime unless you ask for it")
 
 
 func test_new_workers_take_the_empty_shift():
@@ -169,7 +173,7 @@ func test_overtime_wears_people_out():
 	var calm := _worker()
 	w.schedule = Schedule.PRESETS["Straordinari"].duplicate()
 	_hours(24 * 4)
-	assert_gt(w.stanchezza + w.stress, calm.stanchezza + calm.stress + 25, "After four days it shows")
+	assert_gt(w.stanchezza + w.stress, calm.stanchezza + calm.stress + 15, "After four days it shows")
 	assert_lt(w.stanchezza, ShiftManager.EXHAUSTED, "A few days are fine")
 	w.schedule = { Schedule.SLEEP: 2, Schedule.PLAY: 0, Schedule.STUDY: 0 }
 	var slept_on_duty := false
@@ -321,10 +325,10 @@ func test_panel_has_a_row_for_every_role():
 	var row: int = StaffRules.ROLE_NAMES.keys().find(Role.MANUTENTORE_BASE)
 	_sliders(panel, Schedule.SLEEP)[row].value = 5
 	assert_eq(GameState.schedules[Role.MANUTENTORE_BASE][Schedule.SLEEP], 5)
-	assert_eq(GameState.schedules[Role.PILOTA][Schedule.SLEEP], 7, "Only that role")
-	_sliders(panel, Schedule.PLAY)[row].value = 12
-	assert_eq(GameState.schedules[Role.MANUTENTORE_BASE][Schedule.PLAY], 5, "The sum stops at 12")
-	assert_eq(int(_sliders(panel, Schedule.PLAY)[row].value), 5, "And the bar goes back")
+	assert_eq(GameState.schedules[Role.PILOTA][Schedule.SLEEP], 6, "Only that role")
+	_sliders(panel, Schedule.PLAY)[row].value = Schedule.SPLIT_HOURS
+	assert_eq(GameState.schedules[Role.MANUTENTORE_BASE][Schedule.PLAY], 3, "The sum stops at ten")
+	assert_eq(int(_sliders(panel, Schedule.PLAY)[row].value), 3, "And the bar goes back")
 
 
 func test_panel_for_one_person():
@@ -338,7 +342,7 @@ func test_panel_for_one_person():
 	assert_eq(w.schedule, Schedule.DEFAULT)
 	_sliders(panel, Schedule.SLEEP)[0].value = 4
 	assert_eq(w.schedule[Schedule.SLEEP], 4)
-	assert_eq(GameState.schedules[Role.MANUTENTORE_BASE][Schedule.SLEEP], 7)
+	assert_eq(GameState.schedules[Role.MANUTENTORE_BASE][Schedule.SLEEP], 6)
 	panel.find_child("Notte", true, false).pressed.emit()
 	assert_true(w.night_shift)
 

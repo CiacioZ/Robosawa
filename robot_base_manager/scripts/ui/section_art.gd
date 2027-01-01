@@ -115,7 +115,8 @@ static func is_working(room: RoomData) -> bool:
 	return room.is_active and room.powered and not room.flooded and not room.breached and not room.infested and not room.invaded
 
 
-## Quale versione del disegno: il Generatore cambia con la Tesi, l'Accumulatore con la carica.
+## Quale versione del disegno: il Generatore cambia con la Tesi, l'Accumulatore con la carica, il
+## Magazzino coi ricambi sugli scaffali.
 static func variant(room: RoomData) -> int:
 	var count := int(PixelArt.room_info(room.type).get("varianti", 1))
 	match room.type:
@@ -123,6 +124,8 @@ static func variant(room: RoomData) -> int:
 			return clampi(GameState.energy_type, 0, count - 1)
 		RoomData.RoomType.ACCUMULATORE:
 			return clampi(roundi(room.battery_charge / maxf(PowerManager.get_battery_storage(room), 1.0) * (count - 1)), 0, count - 1)
+		RoomData.RoomType.MAGAZZINO:
+			return clampi(SpareParts.stock(), 0, count - 1)
 	return 0
 
 
@@ -158,6 +161,15 @@ static func draw_room(ci: CanvasItem, room: RoomData, now: float) -> void:
 				PixelArt.draw_piece(ci, PixelArt.terrain("pests"), cell, int(now * 4.0) + x)
 	if room.breached:
 		PixelArt.draw_piece(ci, PixelArt.terrain("breach"), at + Vector2(roundf((size.x - CELL.x) / 2.0), size.y - CELL.y))
+
+
+## Quello che in una stanza sta davanti alle persone: i tavoli della Mensa.
+static func draw_front(ci: CanvasItem, room: RoomData) -> void:
+	var info: Dictionary = PixelArt.room_info(room.type).get("front", {})
+	var tex := PixelArt.texture(info.get("image", ""))
+	if tex != null:
+		ci.draw_texture_rect(tex, Rect2(Vector2(room.position) * CELL, Vector2(room.get_width(), room.get_height()) * CELL), false,
+			Color.WHITE if is_working(room) else DARK)
 
 
 ## La macchina del Progetto Finale, nel Cantiere: i blocchi montati finora e, sopra, in trasparenza,

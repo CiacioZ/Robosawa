@@ -14,7 +14,8 @@ Retina); lo shader `pixel_netti.gdshader` li tiene netti e tutti uguali a ogni z
   sono il bordo del pavimento, dove compare la barra degli HP se la stanza è danneggiata.
 * Ogni riga dell'immagine è una **striscia di fotogrammi** (`frames`, riprodotti a `fps`) quando la
   stanza lavora; spenta, al buio o inagibile mostra solo il primo, scurito. Con più `varianti` c'è
-  una riga per ognuna: il nucleo del Generatore per ogni Tesi, la carica dell'Accumulatore.
+  una riga per ognuna: il nucleo del Generatore per ogni Tesi, la carica dell'Accumulatore, le casse
+  sullo scaffale del Magazzino (da 0 a 9 ricambi).
 * `lights`: le luci di ogni variante, che il gioco somma al disegno solo quando la stanza lavora:
   `[x, y, raggio, colore, tipo]`; il colore può essere un elenco (uno per fotogramma), il tipo dice
   come brilla (`lampada`, `pulsa`, `fiamma`, `schermo`, `scintille` o niente).
@@ -22,6 +23,8 @@ Retina); lo shader `pixel_netti.gdshader` li tiene netti e tutti uguali a ogni z
   `y` dei piedi, `face` (1 guarda a destra, −1 a sinistra) e `pose`. Chi ha più posti a disposizione
   gira tra le macchine. `walk`: da dove a dove e su quale riga passeggia chi aspetta (`[x, x, y]`).
 * `beds` (Alloggi, Infermeria): dove si sdraia chi dorme o si cura (il punto è la spalla).
+* `front` (Mensa): un'immagine sola, grande quanto la stanza e trasparente, disegnata sopra le
+  persone: il tavolo apparecchiato davanti a chi mangia.
 * `robot` (Hangar): i tre tipi di Robot affiancati, disegnati sopra la stanza.
 
 ## Base: personale — `base/personale/` (sezione `sprite`)

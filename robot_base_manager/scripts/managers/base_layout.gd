@@ -146,6 +146,8 @@ static func placement_error(type: RoomData.RoomType, cell: Vector2i) -> String:
 		return "La navicella di supporto è una sola: ha già il suo hangar"
 	if type == RoomData.RoomType.ARMERIA and Armory.room() != null:
 		return "Di Armeria ne basta una: costruisce un'arma alla volta"
+	if type == RoomData.RoomType.MAGAZZINO and SpareParts.room() != null:
+		return "Di Magazzino ne basta uno: per più ricambi potenzialo"
 	if type == FinalProject.SITE_TYPE and FinalProject.site_error() != "":
 		return FinalProject.site_error()
 	var error := space_error(type, cell)

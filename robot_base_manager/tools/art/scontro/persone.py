@@ -1,6 +1,6 @@
 """persone.py - Il personale sulla mappa, nello stile dei cartoni di robot degli anni '70 e '80: figure slanciate, colletti
 ampi, stivali e guanti coi risvolti, pantaloni a zampa, ombra netta. I corpi sono modelli 3D (6 ruoli × 3 corporature ×
-17 pose × 4 fotogrammi); le teste sono gli stessi disegni dei ritratti (volti.py), in piccolo."""
+19 pose × 4 fotogrammi); le teste sono gli stessi disegni dei ritratti (volti.py), in piccolo."""
 import numpy as np, sys, json, os
 from PIL import Image
 from engine import *
@@ -9,7 +9,7 @@ from kit import at,unit
 from rodovetro import Tav
 import volti
 from volti import VOLTI,VESTI,PELLE,CAP,RUOLI,tono,hx,INK as CHINA
-POSE=['attesa','cammina','chiave','pc','martello','ampolla','cartella','rilassa','sciopero','dorme','a_letto','seduto','folle','medita','guardia','brinda','mira']
+POSE=['attesa','cammina','chiave','pc','martello','ampolla','cartella','rilassa','sciopero','dorme','a_letto','seduto','folle','medita','guardia','brinda','mira','mangia','vassoio']
 NF=4; CORPO=(52,52); CA=(22,47); TESTA=(34,32); TA=(16,23); KT=0.235
 SG=dict(sun=(0.8,0.4,-0.2),key=(0.45,0.80,0.50)); VISTA=40
 def CEL(base,ombra,luce,scuro=None):
@@ -36,6 +36,8 @@ def posa(n,a):
     elif n=='sciopero': q.update(armR=(118+8*s,6,40),armL=(150+26*s,12,14+20*max(0,s)),testa=5,prop='cartello',lift=0.8*max(0,s),legL=(6,4),legR=(-8,4))
     elif n in('dorme','a_letto'): q.update(giu=1,view=0,resp=s,testa=4 if n=='dorme' else 6)
     elif n=='mira': k=int(round(a/(2*np.pi)*NF))%NF==1; q.update(armR=(88+9*k,-3,3+10*k),armL=(74+8*k,-20,22),legL=(17,7),legR=(-17,5),lean=4-3*k,prop='lampo' if k else 'pistola',view=52)
+    elif n=='mangia': k=max(0,s); q.update(sit=1,armR=(40+58*k,2,72+22*k),armL=(44+6*k,4,74),testa=1 if k>0.6 else 2,prop='ciotola',lean=6-3*k)
+    elif n=='vassoio': k=max(0,s); q.update(armL=(34+2*c,4,58),armR=(44+50*k,4,50+44*k),testa=1 if k>0.6 else 2,prop='vassoio',lean=1,legL=(3,2),legR=(-4,3))
     elif n=='seduto': q.update(sit=2,armL=(62,-6,34),armR=(62,-6,34),lean=16+1.5*s,testa=2)
     elif n=='folle': q.update(armL=(140+30*s,34,30+20*c),armR=(140-30*s,34,30-20*c),lean=8*c,lift=1.2*max(0,s),testa=5,legL=(16*s,14),legR=(-16*s,14))
     elif n=='medita': q.update(sit=3,armL=(26,30,36),armR=(26,30,36),lift=0.6*s,testa=4 if True else 0,view=26)
@@ -99,6 +101,10 @@ def corpo(r,q,tipo=0):
     elif p=='martello': m.group().limb(at(R,0,1.4,0),at(R,0,-0.6,6.0),0.65,0.65,'cuoio'); m.group().box(R@tr(0,-0.6,6.6)@rx(8),1.2,2.4,1.2,'ferro',r=0.4)
     elif p=='ampolla': P=tr(*(R[:3,3]+[0,0.8,1.0])); m.group().spike(P,2.0,0.8,3.8,'vetro'); m.group().spike(P@tr(0,0,0.6),1.8,1.2,1.8,'gG')
     elif p=='cartella': m.group().box(tr(*(M_+[0,1.4,1.0]))@rx(-34),3.4,2.6,0.4,'bianco',r=0.2,pat=lambda p_,n:np.where((np.abs(p_[:,1])%1.4)<0.5,-0.3,0).astype(np.float32)); m.box(tr(*(M_+[0,1.2,0.5]))@rx(-34),3.7,2.9,0.4,'cuoio',r=0.2)
+    elif p in('ciotola','vassoio'):               # la ciotola del riso nella sinistra (o sul vassoio) e le bacchette nella destra
+        b=hands[-1][:3,3]+([0.9,1.2,1.3] if p=='ciotola' else [2.0,2.2,1.9]); m.group().spike(tr(*b),1.3,2.3,1.3,'bianco' if p=='ciotola' else 'rosso_'); m.group().ell(tr(*(b+[0,1.4,0])),1.9,0.9,1.9,'bianco' if p!='ciotola' else 'oro_')
+        if p=='vassoio': m.group().box(tr(*(hands[-1][:3,3]+[2.4,0.5,1.8])),4.6,0.5,3.0,'cuoio',r=0.3); m.group().cyl(tr(*(hands[-1][:3,3]+[5.4,2.0,1.4])),0.9,1.2,'vetro',b=0.2)
+        h=R[:3,3]; [m.group().limb(h+[0.2+j*0.7,0.2,0.4],h+[-1.6+j*0.5,2.6,2.6],0.34,0.26,'rosso_') for j in(0,1)]
     elif p=='tazza': m.group().cyl(tr(*(R[:3,3]+[0.2,0.9,1.4])),1.1,1.3,'oro_',b=0.3); m.group().ell(tr(*(R[:3,3]+[0.2,2.2,1.4])),1.1,0.5,1.1,'bianco')
     elif p=='cartello': b=R[:3,3]; m.group().limb(b+[0,-3,0],b+[0,7.4,0],0.5,0.5,'cuoio'); m.group().box(tr(*(b+[0,9.2,0.4]))@ry(20),5.6,3.2,0.5,'bianco',r=0.3,pat=lambda p_,n:(np.zeros(len(p_),np.float32),[('rosso_',(np.abs(p_[:,0])<0.7)&(p_[:,1]>-0.9)|((np.abs(p_[:,0])<0.7)&(p_[:,1]<-1.6)))]))
     return m,W@tr(0,8.9,0.3)

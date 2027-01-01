@@ -112,6 +112,8 @@ func demolish_room(room_id: int) -> int:
 		graph.rubble[c] = RoomData.RUBBLE_CYCLES
 	StaffManager.release_room(room_id)
 	graph.remove_room(room_id)
+	if room.type == RoomData.RoomType.MAGAZZINO:
+		SpareParts.lose_all()
 	GameState.resources["leghe"] += refund
 	GameState.resources_changed.emit()
 	GameState.staff_changed.emit()

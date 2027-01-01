@@ -1,6 +1,6 @@
 # shift_manager.gd - Chi va dove, ora per ora
 # A ogni ciclo (un'ora) ognuno fa quello che prevede il suo orario (Schedule): al posto di lavoro,
-# in una stanza ricreativa, in Addestramento, a dormire negli Alloggi. Vale per chi ha un posto
+# in Mensa (o a mangiare in camera, se non c'è posto), in una stanza ricreativa, in Addestramento, a dormire negli Alloggi. Vale per chi ha un posto
 # (StaffData.post_room_id) e per i Piloti del Robot, che di turno aspettano nell'Hangar se non
 # hanno un posto loro.
 # Qualche volta l'orario non conta:
@@ -16,7 +16,7 @@ class_name ShiftManager
 extends Node
 
 ## Che cosa fa chi non è al lavoro. Nuove voci sempre in coda: i salvataggi tengono il numero
-enum Break { NONE, RIPOSO, RELAX, CURE, STUDIO }
+enum Break { NONE, RIPOSO, RELAX, CURE, STUDIO, PASTO }
 
 const REST_UNTIL := 20       # Stanchezza e
 const RELAX_UNTIL := 30      # Stress a cui torna chi era stato mandato a mano
@@ -29,8 +29,8 @@ const NOT_TIRED := 40
 const CURE_AT := 50          # Salute sotto cui si va in Infermeria
 const CURE_UNTIL := 90
 
-const BREAK_NAMES := { Break.RIPOSO: "dorme", Break.RELAX: "si svaga", Break.CURE: "si cura", Break.STUDIO: "si allena" }
-const TASK_BREAKS := { "": Break.NONE, Schedule.SLEEP: Break.RIPOSO, Schedule.PLAY: Break.RELAX, Schedule.STUDY: Break.STUDIO }
+const BREAK_NAMES := { Break.RIPOSO: "dorme", Break.RELAX: "si svaga", Break.CURE: "si cura", Break.STUDIO: "si allena", Break.PASTO: "mangia" }
+const TASK_BREAKS := { "": Break.NONE, Schedule.EAT: Break.PASTO, Schedule.SLEEP: Break.RIPOSO, Schedule.PLAY: Break.RELAX, Schedule.STUDY: Break.STUDIO }
 
 
 ## Un ciclo: ognuno va dove deve essere. Ritorna { left: [testo], back: [testo] } per chi vuole raccontarlo.
@@ -39,13 +39,19 @@ func on_cycle() -> Dictionary:
 	if GameState.base_graph == null:
 		return report
 	var changed := false
+	var moves := []
+	var hungry := []
 	for s: StaffData in GameState.staff:
 		_forget_missing_post(s)
 		if s.catatonic_cycles > 0 or not has_schedule(s):
 			continue
 		var goal := _what_now(s)
-		if goal == s.on_break and _in_the_right_place(s):
-			continue
+		if goal != s.on_break or not _in_the_right_place(s):
+			(hungry if goal == Break.PASTO else moves).append([s, goal])
+	# A tavola non si siede sempre per primo lo stesso
+	for move: Array in moves + Canteen.queue(hungry):
+		var s: StaffData = move[0]
+		var goal: Break = move[1]
 		var before := s.assigned_room_id
 		var was := s.on_break
 		_send(s, goal)
@@ -163,6 +169,8 @@ func _in_the_right_place(s: StaffData) -> bool:
 	if s.on_break == Break.NONE:
 		return s.assigned_room_id == _work_place(s)
 	var room: RoomData = GameState.base_graph.nodes.get(s.assigned_room_id)
+	if s.on_break == Break.PASTO:      # chi ha cominciato in camera finisce in camera
+		return room == null or room.type != RoomData.RoomType.MENSA or room_helps(room, Break.PASTO)
 	if room == null:
 		return _find_room(s, s.on_break as Break) == -1
 	return room_helps(room, s.on_break as Break)
@@ -182,7 +190,8 @@ static func _work_place(s: StaffData) -> int:
 	return -1
 
 
-## Senza posto nella stanza giusta si va a dormire; senza un letto ci si arrangia (nessuna stanza).
+## Senza posto nella stanza giusta si va a dormire; senza un letto ci si arrangia (nessuna stanza). Chi
+## non trova posto in Mensa mangia in camera.
 func _send(s: StaffData, goal: Break) -> void:
 	if goal == Break.NONE:
 		s.on_break = Break.NONE
@@ -190,6 +199,8 @@ func _send(s: StaffData, goal: Break) -> void:
 		move(s, _work_place(s))
 		return
 	var room_id := _find_room(s, goal)
+	if room_id == -1 and goal == Break.PASTO:
+		room_id = _find_room(s, Break.RIPOSO)
 	if room_id == -1 and goal in [Break.RELAX, Break.STUDIO]:
 		goal = Break.RIPOSO
 		room_id = _find_room(s, goal)
@@ -212,6 +223,8 @@ static func room_helps(room: RoomData, kind: Break) -> bool:
 			return room.type == RoomData.RoomType.INFERMERIA and StaffRules.is_staffed(room)
 		Break.STUDIO:
 			return room.type == RoomData.RoomType.ADDESTRAMENTO
+		Break.PASTO:
+			return room.type == RoomData.RoomType.MENSA
 	return false
 
 

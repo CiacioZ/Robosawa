@@ -112,12 +112,27 @@ func _advice() -> Array:
 		{ "id": "robot_danneggiato", "title": "Il Robot è danneggiato", "page": "robot",
 			"when": func(): return GameState.robot != null and GameState.robot.integrity() < 0.8 and not _has(RoomData.RoomType.OFFICINA),
 			"text": "Da solo non guarisce. Costruisci un'Officina e mettici un Tecnico Hangar: lo ripara tra uno scontro e l'altro, usando Leghe." },
+		{ "id": "officina_lenta", "title": "Il Robot non farà in tempo", "page": "officina",
+			"when": func(): return _has(RoomData.RoomType.OFFICINA) and not WorldManager.is_alarm() and not resources.robot_away and resources.repaired_by_next_attack() < 0.8,
+			"text": "Con l'Officina di adesso, al prossimo attacco sarà circa al %d%%. %s%s" % [
+				int(resources.repaired_by_next_attack() * 100), "Un secondo Tecnico Hangar farebbe l'altro turno: adesso per metà giornata non ci lavora nessuno." if _one_shift_workshop() else
+				"Con altri Tecnici si fa prima: quelli dello stesso turno riparano un elemento diverso ciascuno." if _workshop_has_room() else
+				"L'Officina sta già facendo tutto il possibile.",
+				" Un Magazzino di ricambi aiuterebbe: si montano appena il Robot torna." if SpareParts.room() == null else ""] },
 		{ "id": "pilota_ferito", "title": "Un Pilota è ferito", "page": "personale",
 			"when": func(): return GameState.staff.any(func(s): return s.assigned_to_robot and s.salute < ShiftManager.CURE_AT) and not _has(RoomData.RoomType.INFERMERIA),
 			"text": "Sotto %d di Salute un Pilota non può combattere. Un'Infermeria con un Medico lo rimette in piedi, e ci va da solo." % StaffData.INJURED_HEALTH },
 		{ "id": "stress", "title": "L'equipaggio è sotto pressione", "page": "personale",
 			"when": func(): return GameState.staff.any(func(s): return s.stress >= ShiftManager.RELAX_AT) and not Schedule.has_room_for(Schedule.PLAY),
 			"text": "Chi è stressato rende meno e litiga di più. Costruisci un Bar o un'altra stanza ricreativa: ci andranno da soli nelle ore di ricreazione." },
+		{ "id": "senza_mensa", "title": "Siete in tanti: serve una Mensa", "page": "mensa",
+			"when": func(): return Canteen.is_needed() and Canteen.rooms().is_empty() and Schedule.enforced,
+			"text": "Finito il turno si mangia, e senza Mensa ognuno lo fa da solo in camera: in pochi non pesava, adesso a tutti sale lo Stress. Costruiscila da «🏗 Costruisci»: %d⚙️ e %d💰, e va collegata alla corrente." % [
+				RoomData.BASE_COSTS[RoomData.RoomType.MENSA], RoomData.FUNDS_COSTS[RoomData.RoomType.MENSA]] },
+		{ "id": "mensa_piccola", "title": "In Mensa non c'è posto per tutti", "page": "mensa",
+			"when": func(): return Canteen.is_needed() and Canteen.seats() > 0 and Canteen.left_out() > 0,
+			"text": "Nell'ora di punta %s in camera, dove lo Stress sale. Potenzia la Mensa, sono %d posti in più a livello, oppure sposta qualcuno nell'altro turno: mangerà a un'altra ora." % [
+				"una persona resta senza posto e mangia" if Canteen.left_out() == 1 else "%d persone restano senza posto e mangiano" % Canteen.left_out(), Canteen.SEATS_PER_LEVEL] },
 		{ "id": "di_notte", "title": "Una stanza si è fermata per la notte" if not GameState.is_daytime() else "Una stanza è ferma fino a stasera", "page": "orari",
 			"when": func(): return _idle_room() != null and res["fondi"] >= 60 and resources.per_minute("fondi") > PER_PERSON,
 			"text": "%s ha un addetto solo, e quando dorme la stanza si ferma. Assumine un secondo e mandalo lì: prende da solo l'altro turno, e la stanza lavora tutto il giorno. Clicca l'orologio in alto per vedere chi copre che cosa." % (
@@ -135,6 +150,9 @@ func _advice() -> Array:
 			"when": func(): return Armory.room() != null and Armory.state()["making"] == "" and not Armory.to_build().is_empty() \
 				and Armory.to_build().any(func(id): return Armory.plan_error(id) == ""),
 			"text": "Le armi le scegli tu: seleziona l'Armeria e premi il costo accanto a quella che vuoi. L'Arpione è la più economica, e tira giù i mostri che volano." },
+		{ "id": "magazzino", "title": "Leghe che avanzano", "page": "officina",
+			"when": func(): return FightPlan.fights_fought() >= 4 and res["leghe"] >= 130 and res["fondi"] >= 40 and _has(RoomData.RoomType.OFFICINA) and SpareParts.room() == null,
+			"text": "Con un Magazzino diventano ricambi: li prepara l'Officina quando non ha altro da fare. Se il Robot torna rotto si montano subito, e con uno rimetti a posto una stanza all'istante, anche ad allarme suonato. Costruiscilo in fondo alla base: i ladri vanno lì per primi." },
 		{ "id": "supporto", "title": "Un aiuto contro il Boss", "page": "supporto",
 			"when": func(): return LaunchBays.required and FightPlan.fights_fought() >= 4 and res["fondi"] >= 140 and res["leghe"] >= 90 and SupportShip.hangar() == null,
 			"text": "Con un Hangar Supporto e un Pilota in più hai la navicella di supporto: contro il Boss porta al Robot refrigerante, piastre e munizioni, preparati in Officina.%s Serve una colonna libera fino in superficie, per il pozzo: se non c'è, tocca spostare una stanza." % (
@@ -171,6 +189,16 @@ func _idle_room() -> RoomData:
 		if StaffRules.is_idle(room) and room.powered and StaffRules.posted_count(room) == 1:
 			return room
 	return null
+
+
+func _workshop_has_room() -> bool:
+	return GameState.base_graph.nodes.values().any(func(r): return r.type == RoomData.RoomType.OFFICINA and StaffRules.posted_count(r) < StaffRules.MAX_WORKERS)
+
+
+## Un'Officina dove si lavora in un turno solo.
+func _one_shift_workshop() -> bool:
+	var shops: Array = GameState.base_graph.nodes.values().filter(func(r): return r.type == RoomData.RoomType.OFFICINA)
+	return shops.all(func(r): return StaffRules.posted_count(r) < 2)
 
 
 ## Un'Officina sola di livello 1, o con meno di due Tecnici.

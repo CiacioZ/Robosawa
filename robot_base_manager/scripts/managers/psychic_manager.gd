@@ -1,5 +1,5 @@
 # psychic_manager.gd - Tesi Psicotronica: reattore psichico, relax e follia (GDD §1.1)
-# Il reattore si nutre delle menti: Bar, Sala Giochi e Giardino Zen sono stanze relax
+# Il reattore si nutre delle menti: Bar, Sala Giochi, Giardino Zen e Mensa sono stanze relax
 # obbligatorie. Ogni livello
 # alimentato regge RELAX_PER_LEVEL persone; se non bastano, tutto il personale accumula
 # Stress a ogni ciclo (tensione psichica). Chi arriva a MADNESS_STRESS
@@ -40,12 +40,12 @@ static func is_active() -> bool:
 	return GameState.energy_type == GameData.EnergyType.PSICOTRONICA
 
 
-## Persone che le stanze relax (Bar, Sala Giochi, Giardino Zen) alimentate e accese
+## Persone che le stanze relax (Bar, Sala Giochi, Giardino Zen, Mensa) alimentate e accese
 ## riescono a rilassare.
 static func relax_capacity() -> int:
 	var total := 0
 	for room in GameState.base_graph.nodes.values():
-		if room.type in RoomData.RELAX_ROOMS and room.is_active and room.powered:
+		if (room.type in RoomData.RELAX_ROOMS or room.type == RoomData.RoomType.MENSA) and room.is_active and room.powered:
 			total += (GUIDED_RELAX_PER_LEVEL if ResearchManager.has("meditazione_guidata") else RELAX_PER_LEVEL) * room.level
 	return total
 

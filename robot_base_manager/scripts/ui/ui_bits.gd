@@ -167,3 +167,8 @@ static func wrapped(text: String, width := 66) -> String:
 				line = word if line == "" else line + " " + word
 		lines.append(line)
 	return "\n".join(lines)
+
+
+## La stessa frase con la maiuscola.
+static func sentence(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)

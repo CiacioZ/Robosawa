@@ -20,7 +20,9 @@ def stanza(k):
     n=k.lower(); info=dict(frames=FR[k],fps=8 if FR[k]==8 else 10,image=f'base/stanze/{n}.png')
     if k=='GENERATORE': r=[striscia(k,tesi=t) for t in range(6)]; im=colonna([a for a,_ in r]); info.update(varianti=6,lights=[l for _,l in r])
     elif k=='ACCUMULATORE': r=[striscia(k,carica=t) for t in range(5)]; im=colonna([a for a,_ in r]); info.update(varianti=5,lights=[l for _,l in r])
+    elif k=='MAGAZZINO': r=[striscia(k,ricambi=t) for t in range(10)]; im=colonna([a for a,_ in r]); info.update(varianti=10,lights=[l for _,l in r])
     else: im,l=striscia(k); info.update(varianti=1,lights=[l])
+    if k in DAVANTI: Image.fromarray(disegna_davanti(k)).save(O+f'stanze/{n}_davanti.png'); info['front']=dict(image=f'base/stanze/{n}_davanti.png')
     q=POSTI[k]; W=Image.open if 0 else im.width//FR[k]; info['spots']=q['spots']; info['walk']=q.get('walk',[10,W-11,48]); 
     if 'beds' in q: info['beds']=q['beds']
     if k=='HANGAR':

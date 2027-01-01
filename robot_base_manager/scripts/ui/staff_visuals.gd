@@ -12,7 +12,10 @@ const CARE_POSES := {
 	RoomData.RoomType.SALA_GIOCHI: "pc",
 	RoomData.RoomType.GIARDINO_ZEN: "medita",
 	RoomData.RoomType.ADDESTRAMENTO: "pc",
+	RoomData.RoomType.MENSA: "mangia",
 }
+## Chi non ha trovato posto in Mensa: in piedi, col vassoio in mano
+const STANDING_MEAL := "vassoio"
 ## Che programma segue ognuno in Addestramento, e quale posto della stanza (spots in art.json) preferisce
 const TRAINING := {
 	StaffData.Role.PILOTA: "si allena al simulatore",
@@ -54,6 +57,8 @@ static func activity(s: StaffData, room: RoomData) -> String:
 		return "sciopero"
 	if _works(s, room):
 		return "" if room.is_active and room.powered else "attesa"
+	if s.on_break == ShiftManager.Break.PASTO and room.type != RoomData.RoomType.MENSA:
+		return STANDING_MEAL
 	if CARE_POSES.has(room.type):
 		return CARE_POSES[room.type]
 	if s.role == StaffData.Role.MANUTENTORE_BASE and room.hp < room.max_hp:
@@ -85,6 +90,10 @@ static func describe(s: StaffData, room: RoomData) -> String:
 			return TRAINING[s.role] if room.type == RoomData.RoomType.ADDESTRAMENTO else "gioca"
 		"medita":
 			return "medita"
+		"mangia":
+			return "mangia in Mensa"
+		STANDING_MEAL:
+			return "mangia da solo: in Mensa non c'era posto" if Canteen.seats() > 0 else "mangia da solo: non c'è una Mensa"
 		"chiave":
 			return "ripara la stanza"
 	if room.type == RoomData.RoomType.ADDESTRAMENTO:

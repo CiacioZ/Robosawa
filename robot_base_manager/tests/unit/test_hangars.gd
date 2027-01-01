@@ -415,7 +415,7 @@ func test_each_technician_repairs_one_element():
 	var shop := _bm.place_room(T.OFFICINA, Vector2i(0, 0))
 	_bm.place_room(T.GENERATORE, Vector2i(3, 0))
 	_bm.place_room(T.ALLOGGI, Vector2i(5, 0))
-	GameState.robot.hp = 40
+	GameState.robot.hp = 60
 	var techs := []
 	for i in 2:
 		techs.append(_sm.recruit("TECNICO_HANGAR"))
@@ -445,7 +445,7 @@ func test_the_worst_element_comes_first_and_the_leftover_goes_on():
 	var shop := _bm.place_room(T.OFFICINA, Vector2i(0, 0))
 	_bm.place_room(T.GENERATORE, Vector2i(3, 0))
 	_room(shop).level = 5
-	for i in 20:
+	for i in 60:
 		_rm._repair_robot()
 	assert_eq(robot.hp, robot.max_hp)
 	assert_true(robot.damaged_elements().is_empty())

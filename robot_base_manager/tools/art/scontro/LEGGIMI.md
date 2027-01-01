@@ -42,9 +42,10 @@ Per la base (tre minuti in tutto):
     python3 cantiere.py esporta ../../../assets/art  # il Cantiere e le sei macchine finali (scrive già al suo posto)
     python3 soldati.py esporta ../../../assets/art  # i soldati che difendono il Cantiere durante l'assedio (scrive già al suo posto)
 
-* `stanze.py` — le 21 stanze: una funzione per stanza, che disegna i mobili nel tempo `t` (da 0 a 1,
+* `stanze.py` — le 23 stanze: una funzione per stanza, che disegna i mobili nel tempo `t` (da 0 a 1,
   un giro dell'animazione) e dice dove sono le luci (`s.luce`). Il colore di pareti e trave è in
-  `COL` e `TRV`. `python3 stanze.py BAR` fa solo un'anteprima.
+  `COL` e `TRV`. `python3 stanze.py BAR` fa solo un'anteprima. Quello che sta davanti alle persone (il tavolo della
+  Mensa, `tavolata`) è in `DAVANTI`; il Magazzino si disegna con `ricambi` da 0 a 9 casse sullo scaffale.
 * `posti.py` — dove stanno le persone in ogni stanza, i letti e dove passeggia chi aspetta.
 * `cantiere.py` — la stanza dell'Atto III (4 caselle × 2 piani) e le sei macchine, una per Tesi: `macchina(tesi, stato, t)`,
   stato 0-6 = blocchi montati, 7 = anche il nucleo, 8 = accesa. `python3 cantiere.py 3` fa l'anteprima di tutti gli stati
@@ -55,7 +56,7 @@ Per la base (tre minuti in tutto):
   tratti (i nomi sono quelli che avevano i primi 24: ora servono solo a distinguerli); `busto` e `cappello` sono le divise. Gli stessi disegni fanno i ritratti (80 × 80) e le teste sulla
   mappa. Un volto nuovo: una riga in `VOLTI`, poi `export_base.py personale` e `installa_base.py`.
 * `persone.py` — i corpi sulla mappa: `VEST` le divise, tre corporature (slanciato, donna, massiccio), `posa`
-  le 17 pose. `rtesta` rimpicciolisce il volto e rifà a mano occhi e bocca.
+  le 19 pose. `rtesta` rimpicciolisce il volto e rifà a mano occhi e bocca.
 * `segni.py` — fumetti e segnali appesi nelle stanze (disegnati a quadretti).
 * `terreno.py` — tutto quello che sta attorno alle stanze.
 * `robot.py` — il Robot (forme, colori `MATS`, colori del Black Robot `BLACK`) e le sue varianti

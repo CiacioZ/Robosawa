@@ -1,10 +1,10 @@
 # schedule.gd - Gli orari del personale (2026-12-28, idea dell'utente)
 # La giornata è di 24 ore, una per ciclo di produzione (due minuti veri). Ognuno ha un turno, di
-# giorno o di notte, che comincia con 12 ore di lavoro; le altre 12 sono libere e si dividono tra
-# ricreazione, addestramento e sonno, in quest'ordine. Le ore si decidono per ruolo
-# (GameState.schedules) e si possono cambiare per una persona sola (StaffData.schedule).
+# giorno o di notte, che comincia con 12 ore di lavoro; le altre 12 sono libere. Prima si mangia, due
+# ore uguali per tutti (Canteen), poi SPLIT_HOURS si dividono tra ricreazione, addestramento e sonno, in
+# quest'ordine. Si decidono per ruolo (GameState.schedules) o per una persona sola (StaffData.schedule).
 # - Se manca la stanza per un'attività, quelle ore si dormono.
-# - Se le ore libere sono meno di 12, il resto sono straordinari: si lavora di più, in coda al
+# - Se la somma è meno di SPLIT_HOURS, il resto sono straordinari: si lavora di più, in coda al
 #   turno, ma costa più stanchezza e più stress.
 # Una stanza va avanti quando c'è qualcuno di turno: con due addetti, uno di giorno e uno di
 # notte, non si ferma mai (gli impianti, PLANTS, rallentano soltanto). Chi fa che cosa e quando lo decide ShiftManager.
@@ -13,18 +13,21 @@ extends RefCounted
 
 const HOURS := 24
 const FREE_HOURS := 12
+const MEAL_HOURS := 2                          # dieci secondi veri: il tempo di arrivarci e sedersi
+const SPLIT_HOURS := FREE_HOURS - MEAL_HOURS   # quelle che si decidono
+const EAT := "mensa"
 const SLEEP := "sonno"
 const PLAY := "ricreazione"
 const STUDY := "addestramento"
 const TASKS := [PLAY, STUDY, SLEEP]            # nell'ordine in cui si fanno
-const NAMES := { SLEEP: "Sonno", PLAY: "Ricreazione", STUDY: "Addestramento" }
-const DEFAULT := { SLEEP: 7, PLAY: 3, STUDY: 2 }
+const NAMES := { SLEEP: "Sonno", PLAY: "Ricreazione", STUDY: "Addestramento", EAT: "Mensa" }
+const DEFAULT := { SLEEP: 6, PLAY: 2, STUDY: 2 }
 ## Ore già pronte da scegliere con un clic
 const PRESETS := {
 	"Equilibrato": DEFAULT,
-	"Studio": { SLEEP: 7, PLAY: 1, STUDY: 4 },
-	"Riposo": { SLEEP: 8, PLAY: 4, STUDY: 0 },
-	"Straordinari": { SLEEP: 6, PLAY: 1, STUDY: 0 },
+	"Studio": { SLEEP: 6, PLAY: 1, STUDY: 3 },
+	"Riposo": { SLEEP: 7, PLAY: 3, STUDY: 0 },
+	"Straordinari": { SLEEP: 5, PLAY: 1, STUDY: 0 },
 }
 ## La giornata del gioco comincia all'alba
 const DAWN := 6
@@ -76,9 +79,22 @@ static func total(hours: Dictionary) -> int:
 	return hours[SLEEP] + hours[PLAY] + hours[STUDY]
 
 
-## Quante ore si possono dare al massimo a un'attività senza passare le 12 in tutto.
+## Quante ore si possono dare al massimo a un'attività senza passare SPLIT_HOURS in tutto.
 static func most(hours: Dictionary, task: String) -> int:
-	return FREE_HOURS - total(hours) + hours[task]
+	return SPLIT_HOURS - total(hours) + hours[task]
+
+
+## Un orario di quando le ore da dividere erano di più: lo svago e il sonno ne cedono una per volta.
+static func fitted(hours: Dictionary) -> Dictionary:
+	var result := hours.duplicate()
+	var turn := 0
+	while total(result) > SPLIT_HOURS:
+		var task: String = [PLAY, SLEEP][turn % 2]
+		if result[task] <= 0:
+			task = TASKS.reduce(func(a, b): return a if result[a] >= result[b] else b)
+		result[task] -= 1
+		turn += 1
+	return result
 
 
 ## C'è nella base la stanza per farlo (anche se adesso è piena o al buio).
@@ -108,7 +124,7 @@ static func actual(s: StaffData) -> Dictionary:
 
 
 static func work_hours(s: StaffData) -> int:
-	return HOURS - total(actual(s)) if enforced else HOURS
+	return HOURS - MEAL_HOURS - total(actual(s)) if enforced else HOURS
 
 
 static func overtime(s: StaffData) -> int:
@@ -125,9 +141,12 @@ static func task_at(s: StaffData, hour: int = now()) -> String:
 	if not enforced:
 		return ""
 	var hours := actual(s)
-	var k := posmod(hour - start_of(s), HOURS) - (HOURS - total(hours))
+	var k := posmod(hour - start_of(s), HOURS) - (HOURS - MEAL_HOURS - total(hours))
 	if k < 0:
 		return ""
+	if k < MEAL_HOURS:
+		return EAT
+	k -= MEAL_HOURS
 	for task: String in TASKS:
 		if k < hours[task]:
 			return task
@@ -224,11 +243,11 @@ static func hours_needed(value: int) -> int:
 	return 4 + value
 
 
-## "6:00-18:00 lavoro, poi 3 h svago, 2 h addestramento, 7 h sonno"
+## "6:00-18:00 lavoro, poi mensa, 2 h svago, 2 h addestramento, 6 h sonno"
 static func describe(s: StaffData) -> String:
 	var hours := actual(s)
-	var work := HOURS - total(hours)
-	var parts: Array[String] = ["%s lavora %s-%s" % ["🌙" if s.night_shift else "☀", clock(start_of(s)), clock(start_of(s) + work)]]
+	var work := HOURS - MEAL_HOURS - total(hours)
+	var parts: Array[String] = ["%s lavora %s-%s" % ["🌙" if s.night_shift else "☀", clock(start_of(s)), clock(start_of(s) + work)], "mensa %d h" % MEAL_HOURS]
 	for task: String in TASKS:
 		if hours[task] > 0:
 			parts.append("%s %d h" % [NAMES[task].to_lower(), hours[task]])

@@ -458,6 +458,11 @@ layout_mode = 2
 tooltip_text = "Ripara il Robot danneggiato dopo gli scontri, consumando Leghe. Senza un'Officina accesa e alimentata i danni restano. I Tecnici Hangar assegnati qui riparano più in fretta."
 text = "Officina (25⚙️) — ripara il Robot"
 
+[node name="BuildStore" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
+layout_mode = 2
+tooltip_text = "Quando l'Officina non ha altro da fare prepara ricambi con le Leghe che avanzano, e qui se ne tengono da parte. Il Robot che torna rotto se li monta subito; oppure ne spendi uno per una stanza rovinata o il pozzo di un hangar, che tornano a posto all'istante. I ladri vengono a cercarli: tienilo in fondo alla base."
+text = "Magazzino — ricambi"
+
 [node name="BuildArmory" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
 layout_mode = 2
 tooltip_text = "I Tecnici Hangar ci costruiscono altre armi per il Robot, una alla volta, con Leghe e Dati: Arpione, Lanciafiamme, Trivella e Raggio Gelante, ognuna fatta contro certi mostri. Ne basta una."
@@ -482,6 +487,11 @@ text = "Guardiola — Addetti Sicurezza"
 layout_mode = 2
 tooltip_text = "Qui tutti migliorano le loro abilità, ognuno col suo programma: simulatore per i Piloti, poligono per le guardie, banco di prova per i tecnici. Ci vanno nelle ore di addestramento che decidi in Orari; il livello della stanza dice fin dove si può arrivare."
 text = "Addestramento — abilità"
+
+[node name="BuildCanteen" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid"]
+layout_mode = 2
+tooltip_text = "Finito il turno ci vanno tutti a mangiare, due ore: passa lo Stress e si fa amicizia. Contano i posti: chi fa lo stesso turno ci arriva insieme. Finché siete in pochi se ne fa a meno; poi chi resta fuori mangia in camera, e lo Stress gli sale."
+text = "Mensa — i pasti"
 
 [node name="BuildBar" type="Button" parent="MapArea/MapStage/RightDrawer/RightScroll/VBox/BuildPanel/Grid" unique_id=177587595]
 layout_mode = 2

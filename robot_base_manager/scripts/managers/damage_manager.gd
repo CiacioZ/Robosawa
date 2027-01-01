@@ -269,8 +269,35 @@ func _destroy_room(room_id: int) -> void:
 	StaffManager.release_room(room_id)
 	graph.remove_room(room_id)
 	if room != null:
+		if room.type == RoomData.RoomType.MAGAZZINO:
+			SpareParts.lose_all()
 		room_destroyed.emit(room)
 	GameState.room_changed.emit()
+
+
+## Un ricambio del Magazzino rimette a posto una stanza in un attimo: gli HP, il pozzo se è un hangar, e
+## via anche l'acqua che era entrata.
+func fix_with_part(room: RoomData) -> bool:
+	if SpareParts.fix_error(room) != "":
+		return false
+	SpareParts.take(1)
+	var collapsed := LaunchBays.is_broken(room)
+	room.repair(room.max_hp)
+	room.breached = false
+	room.flooded = false
+	if not room.shaft.is_empty():
+		room.shaft["hp"] = room.shaft["max_hp"]
+		room.shaft.erase("mend")
+	for s: StaffData in GameState.staff:      # chi era stato mandato lì a ripararla ha finito
+		if s.role == StaffData.Role.MANUTENTORE_BASE and s.post_room_id == room.id and not StaffRules.is_worker(s, room):
+			room.assigned_staff.erase(s.id)
+			s.assigned_room_id = -1 if s.assigned_room_id == room.id else s.assigned_room_id
+			s.post_room_id = -1
+	if collapsed:
+		shaft_reopened.emit(room)
+	GameState.staff_changed.emit()
+	GameState.room_changed.emit()
+	return true
 
 
 ## Contrattacco Addetto_Sicurezza: danno al nemico = (vigilanza + reattività) per addetto (Req 9.14).

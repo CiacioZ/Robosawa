@@ -1,7 +1,7 @@
 # relations_manager.gd - Rete di relazioni tra il personale (GDD §4.2)
 # Ogni coppia ha un valore 0-100, salvato in GameState.relations con chiave "idA_idB"
-# (idA < idB). Nasce dai caratteri al reclutamento e cambia lavorando insieme, giocando
-# in Sala Giochi, litigando e combattendo fianco a fianco.
+# (idA < idB). Nasce dai caratteri al reclutamento e cambia lavorando insieme, mangiando in Mensa,
+# giocando in Sala Giochi, litigando e combattendo fianco a fianco.
 # Relazione alta: più produzione per chi lavora insieme e mosse combinate più forti.
 # Relazione bassa: meno produzione e, sotto LOW_RELATION, liti spontanee.
 # Lontani (in stanze diverse) i rancori sbolliscono: +1 ogni APART_RECOVERY_CYCLES
@@ -124,13 +124,19 @@ func on_cycle(rolls: Array = []) -> Array:
 	for room_id in by_room:
 		var room: RoomData = GameState.base_graph.nodes.get(room_id)
 		var people: Array = by_room[room_id]
+		var at_table := room != null and room.type == RoomData.RoomType.MENSA
 		for i in range(people.size()):
 			for j in range(i + 1, people.size()):
 				var a: StaffData = people[i]
 				var b: StaffData = people[j]
 				if a.is_compatible_with(b):
 					var playing := room != null and room.type == RoomData.RoomType.SALA_GIOCHI
-					modify(a.id, b.id, PLAY_TOGETHER if playing else WORK_TOGETHER)
+					modify(a.id, b.id, PLAY_TOGETHER if playing else Canteen.TOGETHER if at_table else WORK_TOGETHER)
+				elif at_table:
+					var roll: float = rolls.pop_front() if not rolls.is_empty() else randf()
+					if roll < Canteen.QUARREL and _harmony_manager != null:
+						_harmony_manager.generate_diverbio(a, b, "Lite a tavola")
+						quarrels.append("%s e %s litigano a tavola" % [a.name, b.name])
 				elif a.on_break == ShiftManager.Break.NONE and b.on_break == ShiftManager.Break.NONE:
 					# Nel tempo libero chi non si sopporta si evita
 					modify(a.id, b.id, -WORK_TOGETHER)
@@ -138,7 +144,7 @@ func on_cycle(rolls: Array = []) -> Array:
 					var roll: float = rolls.pop_front() if not rolls.is_empty() else randf()
 					if roll < LOW_QUARREL_CHANCE and _harmony_manager != null:
 						_harmony_manager.generate_diverbio(a, b, "Rancore tra colleghi")
-						quarrels.append("%s e %s" % [a.name, b.name])
+						quarrels.append("%s e %s litigano" % [a.name, b.name])
 	return quarrels
 
 

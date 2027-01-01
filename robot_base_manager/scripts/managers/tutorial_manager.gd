@@ -61,7 +61,7 @@ const INSTRUCTIONS := {
 	TutorialStep.STAFF_ROOMS: "Recluta chi manca e mandalo al lavoro: nel Personale «📍 Scegli stanza» accanto al nome, poi clic sulla stanza.",
 	TutorialStep.ECONOMY: "Controlla le entrate: il numero tra parentesi è quanto sale o scende in un minuto.",
 	TutorialStep.DEFENSE: "Dai un'occhiata alla 🌍 Mappa e al pannello «🤖 Robot».",
-	TutorialStep.GROWTH: "Prossime stanze consigliate: Officina, Infermeria, Bar, Addestramento, e più avanti l'Armeria.",
+	TutorialStep.GROWTH: "Prossime stanze consigliate: Officina, Infermeria, Bar, Addestramento, una Mensa quando siete in dieci, e più avanti Armeria e Magazzino.",
 	TutorialStep.COMPLETE: "Base e Robot pronti! Buona fortuna, Professore.",
 }
 

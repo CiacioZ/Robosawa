@@ -96,6 +96,18 @@ static func site_problem(grid := {}) -> String:
 	return "non c'è ancora" if FinalProject.site() == null else _room_problem(FinalProject.site(), grid)
 
 
+## Perché adesso in Officina non lavora nessuno ("" se qualcuno c'è): lo dice a chi aspetta riparazioni,
+## carichi e ricambi. «serve un'Officina», «l'Officina è spenta», «l'Officina è ferma: mancano kW».
+static func workshop_problem(rm: ResourceManager, grid := {}) -> String:
+	if not rm.repair_workshops().is_empty():
+		return ""
+	var shops: Array = GameState.base_graph.nodes.values().filter(func(r): return r.type == RoomData.RoomType.OFFICINA)
+	if shops.is_empty():
+		return "serve un'Officina"
+	var why := _room_problem(shops[0], grid, "a").get_slice(":", 0)
+	return "l'Officina %s" % (why if why.begins_with("è ") or why.begins_with("non è") else "è ferma" if why == "" else "è ferma: " + why)
+
+
 ## Perché in una stanza di lavoro non si lavora ("" se si lavora). a: la desinenza, «è spento» o «è spenta».
 static func _room_problem(room: RoomData, grid: Dictionary, a := "o") -> String:
 	if not room.is_active:

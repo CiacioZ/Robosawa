@@ -201,6 +201,8 @@ static func medic_factor(room: RoomData, skill := "medicina") -> float:
 
 ## Posti della stanza per chi non ci lavora (-1 = nessun limite).
 static func seats(room: RoomData) -> int:
+	if room.type == RoomData.RoomType.MENSA:
+		return Canteen.seats_of(room.level)
 	return SEATS_PER_LEVEL[room.type] * room.level if SEATS_PER_LEVEL.has(room.type) else -1
 
 

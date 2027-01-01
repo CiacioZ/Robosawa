@@ -231,6 +231,25 @@ func test_sabotage_never_destroys_the_room():
 	assert_eq(_graph().nodes[gen].hp, 5)
 
 
+func test_thieves_go_for_the_spare_parts_first():
+	var lab := _long_base()
+	var store := _room(RoomData.RoomType.MAGAZZINO, Vector2i(13, 0))
+	_rm._map = RaidMap.new(_graph())
+	for i in 10:
+		assert_eq(_rm._plan("furto", -1)["target"], lab, "Empty shelves are no use to them")
+	GameState.parts["count"] = 3
+	for i in 10:
+		var plan := _rm._plan("furto", -1)
+		assert_eq([plan["target"], plan["res"]], [store, RaidManager.PARTS])
+	var raid := _raid(store, "furto", ["incursore", "incursore"])
+	while not raid["done"]:
+		_rm.step(0.1)
+	assert_eq([raid["stolen"], SpareParts.stock()], [2, 1], "Half of them")
+	for unit: Dictionary in raid["units"].duplicate():
+		_rm.hurt_unit(unit, 999)
+	assert_eq(SpareParts.stock(), 3, "Nobody got out: all back on the shelves")
+
+
 func test_thieves_lose_the_loot_if_they_fall():
 	var fon := _room(FON, Vector2i(0, 0))
 	_corridor(Vector2i(RoomData.width_of(FON), 0), Vector2i(12, 0))

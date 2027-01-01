@@ -116,6 +116,8 @@ func assign_error(staff: StaffData, room_id: int) -> String:
 	if graph == null or not graph.nodes.has(room_id):
 		return "Seleziona prima una stanza"
 	var room: RoomData = graph.nodes[room_id]
+	if room.type == RoomData.RoomType.MENSA and not (staff.role == StaffData.Role.MANUTENTORE_BASE and room.hp < room.max_hp):
+		return "In Mensa ci vanno tutti da soli, finito il turno"
 	if not _is_role_allowed_in_room(staff, room):
 		return "Questo ruolo non può lavorare in questa stanza"
 	return StaffRules.capacity_error(staff, room)

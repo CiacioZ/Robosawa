@@ -6,6 +6,7 @@ extends Control
 const COLORS := {
 	"lavoro": UiPalette.ACCENT,
 	"straordinari": UiPalette.ACTION,
+	Schedule.EAT: Color("#e8d3a0"),
 	Schedule.PLAY: UiPalette.GOOD,
 	Schedule.STUDY: UiPalette.INFO,
 	Schedule.SLEEP: UiPalette.STEEL,
@@ -13,7 +14,7 @@ const COLORS := {
 	"nessuno": UiPalette.INK,
 }
 const NAMES := {
-	"lavoro": "Lavoro", "straordinari": "Straordinari", Schedule.PLAY: "Ricreazione",
+	"lavoro": "Lavoro", "straordinari": "Straordinari", Schedule.EAT: "Mensa", Schedule.PLAY: "Ricreazione",
 	Schedule.STUDY: "Addestramento", Schedule.SLEEP: "Sonno", "da sola": "Va avanti da sola",
 	"nessuno": "Ferma: nessuno di turno",
 }

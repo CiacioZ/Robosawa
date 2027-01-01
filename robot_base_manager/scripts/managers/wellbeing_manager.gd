@@ -1,6 +1,7 @@
 # wellbeing_manager.gd - Salute, Stanchezza e Stress del personale (GDD §4.1)
 # Le stanze cambiano lo stato di chi ci si trova: Alloggi → Stanchezza,
-# Bar → Stress, Infermeria → Salute, Addestramento → abilità (solo se alimentate). Lavorare
+# Bar → Stress, Infermeria → Salute, Addestramento → abilità (solo se alimentate). In Mensa si stacca un
+# po', ma chi non ci trova posto mangia in camera e si porta via dello Stress (Canteen). Lavorare
 # stanca e stressa un po', gli straordinari di più: con gli orari normali (Schedule) il sonno e la
 # ricreazione bastano a tornare come prima.
 # combattimenti, Armonia bassa e stipendi non pagati stressano; ferite e
@@ -67,6 +68,9 @@ func on_cycle(salaries_paid: bool, rolls: Array = []) -> Dictionary:
 		if room != null:
 			s.room_cycles += 1
 		var was_fresh: bool = s.stanchezza < ShiftManager.EXHAUSTED
+		var eating: bool = s.on_break == ShiftManager.Break.PASTO
+		if eating and not Canteen.serves(room) and Canteen.is_needed():
+			s.stress += Canteen.ALONE
 		if room == null:
 			s.stanchezza -= REST_IDLE
 			s.salute += REST_HEALING
@@ -94,6 +98,10 @@ func on_cycle(salaries_paid: bool, rolls: Array = []) -> Dictionary:
 					RoomData.RoomType.BIBLIOTECA:
 						s.stress -= LIBRARY_RELIEF
 						s.stanchezza -= LIBRARY_REST
+					RoomData.RoomType.MENSA:
+						if eating:
+							s.stress -= Canteen.RELIEF
+							s.stanchezza -= Canteen.REST
 					RoomData.RoomType.ADDESTRAMENTO:
 						s.stanchezza += TRAINING_FATIGUE
 						var learned := _train(s, room)

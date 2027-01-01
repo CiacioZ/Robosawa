@@ -1,19 +1,45 @@
 {
-	"adaptations": [],
+	"adaptations": [
+		"formazioni_disperse"
+	],
 	"advice_seen": [
-		"rete_piena",
+		"senza_mensa",
 		"di_notte",
-		"dati_fermi",
 		"stanza_rovinata",
-		"leghe_finite",
+		"rete_piena",
+		"difese",
 		"senza_energia",
+		"mensa_piccola",
+		"officina_lenta",
 		"addestramento",
+		"armeria",
+		"robot_indietro",
 		"supporto",
-		"supporto_pilota",
+		"stanze_ferme",
+		"armeria_ferma",
+		"fondi_in_calo",
 		"linea_piena",
+		"supporto_pilota",
+		"arma_adatta",
 		"cantiere_posto"
 	],
 	"armonia": 50,
+	"arms": {
+		"built": [
+			"arpione",
+			"lanciafiamme",
+			"trivella",
+			"raggio_gelante"
+		],
+		"making": "",
+		"mounted": [
+			"maglio_perforante",
+			"attacco_combinato",
+			"salva_missili",
+			"lanciafiamme"
+		],
+		"work": 0
+	},
 	"base_graph": {
 		"boxes": [
 			[
@@ -25,7 +51,7 @@
 				0
 			],
 			[
-				12,
+				13,
 				1,
 				true,
 				false,
@@ -33,16 +59,24 @@
 				0
 			],
 			[
-				13,
-				2,
+				11,
+				0,
 				true,
 				false,
 				false,
 				0
 			],
 			[
-				5,
-				2,
+				14,
+				1,
+				true,
+				false,
+				false,
+				0
+			],
+			[
+				14,
+				3,
 				true,
 				false,
 				false,
@@ -57,14 +91,14 @@
 				60
 			],
 			[
-				5,
 				3,
+				4,
 				"torretta",
 				60
 			],
 			[
-				6,
-				3,
+				4,
+				4,
 				"porta_blindata",
 				160
 			]
@@ -85,7 +119,7 @@
 				"cells": [],
 				"column": -1,
 				"from": 5,
-				"hp": 45,
+				"hp": 44,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
@@ -117,8 +151,8 @@
 			{
 				"cells": [],
 				"column": -1,
-				"from": 10,
-				"hp": 29,
+				"from": 11,
+				"hp": 45,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
@@ -128,7 +162,7 @@
 			{
 				"cells": [],
 				"column": -1,
-				"from": 11,
+				"from": 10,
 				"hp": 45,
 				"kind": "porta",
 				"length": 0,
@@ -139,8 +173,8 @@
 			{
 				"cells": [],
 				"column": -1,
-				"from": 13,
-				"hp": 45,
+				"from": 4,
+				"hp": 23,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
@@ -150,24 +184,13 @@
 			{
 				"cells": [],
 				"column": -1,
-				"from": 4,
-				"hp": 45,
+				"from": 14,
+				"hp": 36,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
 				"to": 15,
 				"type": "corridoio"
-			},
-			{
-				"cells": [],
-				"column": -1,
-				"from": 4,
-				"hp": 30,
-				"kind": "porta",
-				"length": 0,
-				"max_hp": 30,
-				"to": 15,
-				"type": "cavo_energia"
 			},
 			{
 				"cells": [],
@@ -183,7 +206,7 @@
 			{
 				"cells": [],
 				"column": -1,
-				"from": 14,
+				"from": 9,
 				"hp": 45,
 				"kind": "porta",
 				"length": 0,
@@ -194,7 +217,7 @@
 			{
 				"cells": [],
 				"column": -1,
-				"from": 9,
+				"from": 17,
 				"hp": 45,
 				"kind": "porta",
 				"length": 0,
@@ -205,18 +228,7 @@
 			{
 				"cells": [],
 				"column": -1,
-				"from": 18,
-				"hp": 45,
-				"kind": "porta",
-				"length": 0,
-				"max_hp": 45,
-				"to": 19,
-				"type": "corridoio"
-			},
-			{
-				"cells": [],
-				"column": -1,
-				"from": 17,
+				"from": 16,
 				"hp": 45,
 				"kind": "porta",
 				"length": 0,
@@ -227,7 +239,18 @@
 			{
 				"cells": [],
 				"column": -1,
-				"from": 19,
+				"from": 18,
+				"hp": 45,
+				"kind": "porta",
+				"length": 0,
+				"max_hp": 45,
+				"to": 22,
+				"type": "corridoio"
+			},
+			{
+				"cells": [],
+				"column": -1,
+				"from": 20,
 				"hp": 45,
 				"kind": "porta",
 				"length": 0,
@@ -238,13 +261,79 @@
 			{
 				"cells": [],
 				"column": -1,
+				"from": 20,
+				"hp": 30,
+				"kind": "porta",
+				"length": 0,
+				"max_hp": 30,
+				"to": 23,
+				"type": "cavo_energia"
+			},
+			{
+				"cells": [],
+				"column": -1,
+				"from": 23,
+				"hp": 45,
+				"kind": "porta",
+				"length": 0,
+				"max_hp": 45,
+				"to": 24,
+				"type": "corridoio"
+			},
+			{
+				"cells": [],
+				"column": -1,
 				"from": 24,
-				"hp": 21,
+				"hp": 45,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
 				"to": 25,
 				"type": "corridoio"
+			},
+			{
+				"cells": [],
+				"column": -1,
+				"from": 25,
+				"hp": 45,
+				"kind": "porta",
+				"length": 0,
+				"max_hp": 45,
+				"to": 26,
+				"type": "corridoio"
+			},
+			{
+				"cells": [],
+				"column": -1,
+				"from": 26,
+				"hp": 45,
+				"kind": "porta",
+				"length": 0,
+				"max_hp": 45,
+				"to": 27,
+				"type": "corridoio"
+			},
+			{
+				"cells": [],
+				"column": -1,
+				"from": 12,
+				"hp": 45,
+				"kind": "porta",
+				"length": 0,
+				"max_hp": 45,
+				"to": 28,
+				"type": "corridoio"
+			},
+			{
+				"cells": [],
+				"column": -1,
+				"from": 4,
+				"hp": 30,
+				"kind": "porta",
+				"length": 0,
+				"max_hp": 30,
+				"to": 14,
+				"type": "cavo_energia"
 			}
 		],
 		"excavated": [
@@ -385,6 +474,10 @@
 				0
 			],
 			[
+				13,
+				0
+			],
+			[
 				11,
 				1
 			],
@@ -399,14 +492,6 @@
 			[
 				14,
 				1
-			],
-			[
-				15,
-				1
-			],
-			[
-				13,
-				0
 			],
 			[
 				10,
@@ -441,14 +526,6 @@
 				3
 			],
 			[
-				14,
-				0
-			],
-			[
-				15,
-				0
-			],
-			[
 				3,
 				3
 			],
@@ -458,19 +535,11 @@
 			],
 			[
 				15,
+				1
+			],
+			[
+				15,
 				2
-			],
-			[
-				9,
-				3
-			],
-			[
-				10,
-				3
-			],
-			[
-				11,
-				3
 			],
 			[
 				5,
@@ -489,11 +558,83 @@
 				3
 			],
 			[
+				9,
+				3
+			],
+			[
+				10,
+				3
+			],
+			[
+				11,
+				3
+			],
+			[
 				12,
 				3
+			],
+			[
+				13,
+				3
+			],
+			[
+				14,
+				3
+			],
+			[
+				15,
+				3
+			],
+			[
+				14,
+				0
+			],
+			[
+				15,
+				0
+			],
+			[
+				9,
+				4
+			],
+			[
+				10,
+				4
+			],
+			[
+				11,
+				4
+			],
+			[
+				2,
+				4
+			],
+			[
+				3,
+				4
+			],
+			[
+				4,
+				4
+			],
+			[
+				5,
+				4
+			],
+			[
+				6,
+				4
+			],
+			[
+				7,
+				4
+			],
+			[
+				8,
+				4
 			]
 		],
-		"next_id": 26,
+		"next_id": 30,
 		"nodes": {
 			"0": {
 				"assigned_staff": [],
@@ -519,7 +660,7 @@
 						0,
 						-1
 					],
-					"hp": 47,
+					"hp": 90,
 					"length": 0,
 					"max_hp": 90,
 					"mend": 0
@@ -550,7 +691,7 @@
 						0,
 						-1
 					],
-					"hp": 38,
+					"hp": 75,
 					"length": 0,
 					"max_hp": 75,
 					"mend": 0
@@ -559,7 +700,7 @@
 			},
 			"10": {
 				"assigned_staff": [],
-				"battery_charge": 287.0,
+				"battery_charge": 290.0,
 				"breached": false,
 				"damage_by": {},
 				"flooded": false,
@@ -578,7 +719,22 @@
 			},
 			"11": {
 				"assigned_staff": [
-					13
+					22,
+					25,
+					0,
+					1,
+					2,
+					3,
+					4,
+					5,
+					6,
+					8,
+					11,
+					13,
+					14,
+					16,
+					17,
+					18
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -588,18 +744,20 @@
 				"id": 11,
 				"infested": false,
 				"is_active": true,
-				"level": 1,
+				"level": 3,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
 				"position_x": 8,
 				"position_y": 0,
-				"type": 4
+				"type": 22
 			},
 			"12": {
-				"assigned_staff": [],
-				"battery_charge": 300.0,
+				"assigned_staff": [
+					12
+				],
+				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
 				"flooded": false,
@@ -607,18 +765,18 @@
 				"id": 12,
 				"infested": false,
 				"is_active": true,
-				"level": 5,
+				"level": 4,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 0,
-				"position_y": 2,
-				"type": 7
+				"position_x": 11,
+				"position_y": 0,
+				"type": 4
 			},
 			"13": {
 				"assigned_staff": [],
-				"battery_charge": 94.0,
+				"battery_charge": 300.0,
 				"breached": false,
 				"damage_by": {},
 				"flooded": false,
@@ -631,13 +789,13 @@
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 11,
-				"position_y": 0,
+				"position_x": 0,
+				"position_y": 2,
 				"type": 7
 			},
 			"14": {
 				"assigned_staff": [],
-				"battery_charge": 245.0,
+				"battery_charge": 240.0,
 				"breached": false,
 				"damage_by": {},
 				"flooded": false,
@@ -650,15 +808,13 @@
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 12,
-				"position_y": 0,
+				"position_x": 11,
+				"position_y": 1,
 				"type": 7
 			},
 			"15": {
-				"assigned_staff": [
-					14
-				],
-				"battery_charge": 0.0,
+				"assigned_staff": [],
+				"battery_charge": 146.0,
 				"breached": false,
 				"damage_by": {},
 				"flooded": false,
@@ -666,19 +822,17 @@
 				"id": 15,
 				"infested": false,
 				"is_active": true,
-				"level": 1,
+				"level": 5,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 11,
+				"position_x": 12,
 				"position_y": 1,
-				"type": 6
+				"type": 7
 			},
 			"16": {
-				"assigned_staff": [
-					15
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -687,14 +841,14 @@
 				"id": 16,
 				"infested": false,
 				"is_active": true,
-				"level": 5,
+				"level": 1,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
 				"position_x": 13,
 				"position_y": 1,
-				"type": 1
+				"type": 6
 			},
 			"17": {
 				"assigned_staff": [],
@@ -706,17 +860,19 @@
 				"id": 17,
 				"infested": false,
 				"is_active": true,
-				"level": 5,
+				"level": 1,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 13,
-				"position_y": 0,
-				"type": 7
+				"position_x": 10,
+				"position_y": 2,
+				"type": 5
 			},
 			"18": {
-				"assigned_staff": [],
+				"assigned_staff": [
+					15
+				],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -725,20 +881,19 @@
 				"id": 18,
 				"infested": false,
 				"is_active": true,
-				"level": 3,
+				"level": 2,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 10,
+				"position_x": 12,
 				"position_y": 2,
 				"type": 15
 			},
 			"19": {
 				"assigned_staff": [
-					5,
-					11,
-					19
+					23,
+					24
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -750,12 +905,12 @@
 				"is_active": true,
 				"level": 2,
 				"max_hp": 100,
-				"max_level": 5,
+				"max_level": 3,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 13,
-				"position_y": 2,
-				"type": 3
+				"position_x": 0,
+				"position_y": 3,
+				"type": 16
 			},
 			"2": {
 				"assigned_staff": [],
@@ -789,9 +944,7 @@
 				"type": 18
 			},
 			"20": {
-				"assigned_staff": [
-					17
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -800,14 +953,14 @@
 				"id": 20,
 				"infested": false,
 				"is_active": true,
-				"level": 2,
+				"level": 3,
 				"max_hp": 100,
-				"max_level": 3,
+				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 0,
+				"position_x": 3,
 				"position_y": 3,
-				"type": 16
+				"type": 0
 			},
 			"21": {
 				"assigned_staff": [],
@@ -817,6 +970,145 @@
 				"flooded": false,
 				"hp": 100,
 				"id": 21,
+				"infested": false,
+				"is_active": true,
+				"level": 5,
+				"max_hp": 100,
+				"max_level": 5,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 15,
+				"position_y": 1,
+				"type": 7
+			},
+			"22": {
+				"assigned_staff": [],
+				"battery_charge": 0.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 22,
+				"infested": false,
+				"is_active": true,
+				"level": 5,
+				"max_hp": 100,
+				"max_level": 5,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 15,
+				"position_y": 2,
+				"type": 7
+			},
+			"23": {
+				"assigned_staff": [],
+				"battery_charge": 260.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 23,
+				"infested": false,
+				"is_active": true,
+				"level": 5,
+				"max_hp": 100,
+				"max_level": 5,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 5,
+				"position_y": 3,
+				"type": 7
+			},
+			"24": {
+				"assigned_staff": [],
+				"battery_charge": 0.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 24,
+				"infested": false,
+				"is_active": true,
+				"level": 3,
+				"max_hp": 100,
+				"max_level": 3,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 6,
+				"position_y": 3,
+				"type": 23
+			},
+			"25": {
+				"assigned_staff": [
+					19
+				],
+				"battery_charge": 0.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 25,
+				"infested": false,
+				"is_active": true,
+				"level": 5,
+				"max_hp": 100,
+				"max_level": 5,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 8,
+				"position_y": 3,
+				"type": 1
+			},
+			"26": {
+				"assigned_staff": [
+					20
+				],
+				"battery_charge": 0.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 26,
+				"infested": false,
+				"is_active": true,
+				"level": 1,
+				"max_hp": 100,
+				"max_level": 3,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 11,
+				"position_y": 3,
+				"type": 21
+			},
+			"27": {
+				"assigned_staff": [
+					21
+				],
+				"battery_charge": 0.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 27,
+				"infested": false,
+				"is_active": true,
+				"level": 1,
+				"max_hp": 100,
+				"max_level": 3,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 14,
+				"position_y": 3,
+				"type": 14
+			},
+			"28": {
+				"assigned_staff": [],
+				"battery_charge": 0.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 28,
 				"infested": false,
 				"is_active": true,
 				"level": 3,
@@ -840,57 +1132,14 @@
 				},
 				"type": 19
 			},
-			"22": {
-				"assigned_staff": [
-					0,
-					1,
-					2,
-					3
-				],
-				"battery_charge": 0.0,
-				"breached": false,
-				"damage_by": {},
-				"flooded": false,
-				"hp": 100,
-				"id": 22,
-				"infested": false,
-				"is_active": true,
-				"level": 1,
-				"max_hp": 100,
-				"max_level": 5,
-				"polarity": 0,
-				"polarity_cooldown": 0,
-				"position_x": 3,
-				"position_y": 3,
-				"type": 5
-			},
-			"23": {
+			"29": {
 				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
 				"flooded": false,
 				"hp": 100,
-				"id": 23,
-				"infested": false,
-				"is_active": true,
-				"level": 5,
-				"max_hp": 100,
-				"max_level": 5,
-				"polarity": 0,
-				"polarity_cooldown": 0,
-				"position_x": 15,
-				"position_y": 2,
-				"type": 7
-			},
-			"24": {
-				"assigned_staff": [],
-				"battery_charge": 0.0,
-				"breached": false,
-				"damage_by": {},
-				"flooded": false,
-				"hp": 100,
-				"id": 24,
+				"id": 29,
 				"infested": false,
 				"is_active": true,
 				"level": 1,
@@ -899,27 +1148,8 @@
 				"polarity": 0,
 				"polarity_cooldown": 0,
 				"position_x": 9,
-				"position_y": 3,
+				"position_y": 4,
 				"type": 17
-			},
-			"25": {
-				"assigned_staff": [],
-				"battery_charge": 0.0,
-				"breached": false,
-				"damage_by": {},
-				"flooded": false,
-				"hp": 100,
-				"id": 25,
-				"infested": false,
-				"is_active": true,
-				"level": 5,
-				"max_hp": 100,
-				"max_level": 5,
-				"polarity": 0,
-				"polarity_cooldown": 0,
-				"position_x": 12,
-				"position_y": 3,
-				"type": 7
 			},
 			"3": {
 				"assigned_staff": [],
@@ -931,7 +1161,7 @@
 				"id": 3,
 				"infested": false,
 				"is_active": true,
-				"level": 5,
+				"level": 4,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
@@ -950,7 +1180,7 @@
 				"id": 4,
 				"infested": false,
 				"is_active": true,
-				"level": 5,
+				"level": 4,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
@@ -960,12 +1190,7 @@
 				"type": 0
 			},
 			"5": {
-				"assigned_staff": [
-					6,
-					8,
-					12,
-					21
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -974,7 +1199,7 @@
 				"id": 5,
 				"infested": false,
 				"is_active": true,
-				"level": 2,
+				"level": 4,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
@@ -984,12 +1209,7 @@
 				"type": 3
 			},
 			"6": {
-				"assigned_staff": [
-					4,
-					16,
-					18,
-					20
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -998,7 +1218,7 @@
 				"id": 6,
 				"infested": false,
 				"is_active": true,
-				"level": 2,
+				"level": 3,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
@@ -1009,7 +1229,7 @@
 			},
 			"7": {
 				"assigned_staff": [],
-				"battery_charge": 243.0,
+				"battery_charge": 246.0,
 				"breached": false,
 				"damage_by": {},
 				"flooded": false,
@@ -1123,13 +1343,37 @@
 				2,
 				3,
 				"scala",
+				30,
+				30,
+				0
+			],
+			[
+				2,
+				4,
+				"scala",
+				45,
+				45,
+				0
+			],
+			[
+				3,
+				4,
+				"corridoio",
+				45,
+				45,
+				0
+			],
+			[
+				4,
+				4,
+				"corridoio",
 				45,
 				45,
 				0
 			],
 			[
 				5,
-				3,
+				4,
 				"corridoio",
 				45,
 				45,
@@ -1137,7 +1381,7 @@
 			],
 			[
 				6,
-				3,
+				4,
 				"corridoio",
 				45,
 				45,
@@ -1145,7 +1389,7 @@
 			],
 			[
 				7,
-				3,
+				4,
 				"corridoio",
 				45,
 				45,
@@ -1153,7 +1397,7 @@
 			],
 			[
 				8,
-				3,
+				4,
 				"corridoio",
 				45,
 				45,
@@ -1239,8 +1483,8 @@
 				2,
 				0,
 				"dorsale",
-				30,
-				30
+				20,
+				20
 			],
 			[
 				9,
@@ -1299,17 +1543,17 @@
 				20
 			],
 			[
+				10,
 				0,
-				1,
-				1,
-				"dorsale",
+				0,
+				"canalina",
 				20,
 				20
 			],
 			[
-				10,
 				0,
-				0,
+				1,
+				1,
 				"dorsale",
 				20,
 				20
@@ -1324,54 +1568,126 @@
 			],
 			[
 				11,
+				0,
+				0,
+				"dorsale",
+				20,
+				20
+			],
+			[
+				12,
+				1,
+				0,
+				"canalina",
+				20,
+				20
+			],
+			[
+				11,
+				1,
+				1,
+				"canalina",
+				20,
+				20
+			],
+			[
+				13,
+				1,
+				1,
+				"canalina",
+				20,
+				20
+			],
+			[
+				1,
+				2,
+				1,
+				"canalina",
+				20,
+				20
+			],
+			[
+				11,
+				2,
+				0,
+				"canalina",
+				20,
+				20
+			],
+			[
+				4,
+				2,
+				1,
+				"dorsale",
+				20,
+				20
+			],
+			[
+				14,
 				1,
 				0,
 				"dorsale",
 				20,
 				20
+			],
+			[
+				13,
+				1,
+				0,
+				"dorsale",
+				20,
+				20
+			],
+			[
+				11,
+				0,
+				1,
+				"canalina",
+				20,
+				20
+			],
+			[
+				14,
+				2,
+				0,
+				"dorsale",
+				20,
+				20
+			],
+			[
+				13,
+				2,
+				0,
+				"dorsale",
+				20,
+				20
+			],
+			[
+				5,
+				3,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				10,
+				2,
+				1,
+				"canalina",
+				30,
+				30
 			],
 			[
 				10,
 				1,
-				0,
-				"dorsale",
-				20,
-				20
+				1,
+				"canalina",
+				30,
+				30
 			],
 			[
 				12,
-				1,
-				0,
-				"canalina",
-				20,
-				20
-			],
-			[
-				13,
-				0,
-				1,
-				"dorsale",
-				20,
-				20
-			],
-			[
-				12,
-				1,
-				1,
-				"canalina",
-				20,
-				20
-			],
-			[
-				12,
-				2,
-				0,
-				"canalina",
-				20,
-				20
-			],
-			[
-				1,
 				2,
 				1,
 				"canalina",
@@ -1379,15 +1695,7 @@
 				30
 			],
 			[
-				13,
-				0,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				4,
+				15,
 				2,
 				1,
 				"canalina",
@@ -1396,94 +1704,22 @@
 			],
 			[
 				14,
+				1,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				14,
 				2,
-				0,
-				"dorsale",
+				1,
+				"canalina",
 				30,
 				30
 			],
 			[
 				13,
-				2,
-				0,
-				"dorsale",
-				30,
-				30
-			],
-			[
-				9,
-				2,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				5,
-				0,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				5,
-				1,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				5,
-				2,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				5,
-				3,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				4,
-				4,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				3,
-				4,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				3,
-				3,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				2,
-				3,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				1,
 				3,
 				0,
 				"canalina",
@@ -1492,7 +1728,7 @@
 			],
 			[
 				13,
-				2,
+				3,
 				1,
 				"canalina",
 				30,
@@ -1500,6 +1736,62 @@
 			],
 			[
 				12,
+				4,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				11,
+				4,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				10,
+				4,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				9,
+				4,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				9,
+				3,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				8,
+				3,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				7,
+				3,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				6,
 				3,
 				0,
 				"canalina",
@@ -1509,30 +1801,30 @@
 			[
 				11,
 				3,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				10,
-				3,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				10,
-				2,
 				1,
 				"canalina",
 				30,
 				30
 			],
 			[
+				11,
+				4,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				10,
+				5,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
 				9,
-				2,
+				5,
 				0,
 				"canalina",
 				30,
@@ -1540,8 +1832,32 @@
 			],
 			[
 				8,
-				2,
+				5,
 				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				8,
+				4,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				8,
+				3,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				8,
+				2,
+				1,
 				"canalina",
 				30,
 				30
@@ -1571,16 +1887,168 @@
 				30
 			],
 			[
-				15,
-				0,
+				5,
+				2,
 				1,
 				"canalina",
 				30,
 				30
 			],
 			[
-				15,
+				14,
+				3,
 				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				14,
+				4,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				13,
+				5,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				12,
+				5,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				12,
+				5,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				11,
+				6,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				10,
+				6,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				9,
+				6,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				8,
+				6,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				7,
+				6,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				6,
+				6,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				5,
+				6,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				4,
+				6,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				3,
+				6,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				2,
+				6,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				2,
+				5,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				2,
+				4,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				2,
+				3,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				1,
+				3,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				15,
+				0,
 				1,
 				"canalina",
 				30,
@@ -1590,18 +2058,41 @@
 	},
 	"base_type": 3,
 	"bestiary": {
+		"aquilonix": {
+			"armi": [
+				"attacco_combinato",
+				"salva_missili"
+			],
+			"colpi": [
+				"Penne di ghiaccio"
+			]
+		},
+		"balenorr": {
+			"armi": [
+				"attacco_combinato",
+				"lama_stellare"
+			],
+			"colpi": [
+				"Pinna in faccia"
+			]
+		},
 		"cometar": {
 			"armi": [
-				"lama_stellare",
-				"maglio_perforante",
 				"attacco_combinato"
 			],
 			"colpi": [
-				"Picchiata",
-				"Pioggia di comete"
+				"Sbattere d'ali"
 			]
 		},
-		"nebulon": {
+		"dunaraptor": {
+			"armi": [
+				"attacco_combinato"
+			],
+			"colpi": [
+				"Scatto del predatore"
+			]
+		},
+		"gelartiglio": {
 			"armi": [
 				"lama_stellare",
 				"attacco_combinato",
@@ -1609,166 +2100,179 @@
 				"maglio_perforante"
 			],
 			"colpi": [
-				"Tentacoli",
-				"Impulso"
+				"Artigliata",
+				"Lancia di ghiaccio"
 			]
 		},
-		"robot_nero": {
+		"karapax": {
 			"armi": [
 				"lama_stellare",
 				"attacco_combinato"
 			],
 			"colpi": [
-				"Lama d'ombra",
-				"Pugno nero"
+				"Chela destra, chela sinistra",
+				"Onda di marea"
 			]
+		},
+		"kobrana": {
+			"armi": [
+				"salva_missili"
+			],
+			"colpi": [
+				"Morso velenoso",
+				"Spira"
+			]
+		},
+		"muskorr": {
+			"armi": [],
+			"colpi": []
+		},
+		"oktopandra": {
+			"armi": [],
+			"colpi": []
+		},
+		"robot_nero": {
+			"armi": [
+				"lama_stellare",
+				"salva_missili",
+				"attacco_combinato"
+			],
+			"colpi": [
+				"Lama d'ombra",
+				"Pugno nero",
+				"Ferox Omega Finale"
+			]
+		},
+		"squalarion": {
+			"armi": [],
+			"colpi": []
 		},
 		"vampiri": {
 			"armi": [
 				"lama_stellare",
-				"maglio_perforante",
 				"attacco_combinato",
-				"salva_missili"
+				"salva_missili",
+				"maglio_perforante"
 			],
 			"colpi": [
-				"Battito d'ali",
-				"Sete"
+				"Sete",
+				"Battito d'ali"
 			]
 		}
 	},
 	"biomassa": 0,
-	"combat_count": 15,
+	"combat_count": 16,
 	"day_cycle": 1021,
 	"diverbi": [],
 	"energy_type": 3,
 	"event_log": [
 		{
-			"cycle": 329,
-			"text": "👾 Incursione respinta: 5 eliminati (+20💾 +15⚙️ dalle loro armi), dalla trivella: rottame organico Lv5."
+			"cycle": 381,
+			"text": "BLACKOUT! Carico 94 kW su 85: saltano Armeria (sovratensione, -10 HP, feriti: Reza Khoury), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 333,
-			"text": "BLACKOUT! Carico 54 kW su 45: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara). Costruisci Accumulatori per la notte."
+			"cycle": 382,
+			"text": "BLACKOUT! Carico 94 kW su 80: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Annika Becker, Keiko Kato). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 334,
-			"text": "BLACKOUT! Carico 54 kW su 35: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt), Hangar Navicella (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"cycle": 383,
+			"text": "BLACKOUT! Carico 94 kW su 84: saltano Armeria (sovratensione, -10 HP, feriti: Reza Khoury), Hangar Navicella (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP, feriti: Annika Becker), Radar (sovratensione, -10 HP, feriti: Keiko Kato). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 359,
-			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
+			"cycle": 386,
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
 		},
 		{
-			"cycle": 360,
-			"text": "Scramble 🟢 10 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+			"cycle": 391,
+			"text": "👾 Incursione respinta: 4 eliminati (+16💾 +12⚙️ dalle loro armi), dalla trivella: rottame organico Lv5."
 		},
 		{
-			"cycle": 360,
-			"text": "💥 COLPO FINALE! Vittoria! +100 Leghe, +58 Dati, +110 Fondi, rottame organico Lv8, rottame organico Lv8. Robot al 68% (85/125 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Haruka Hoshino migliora in difesa (2). Nord America è salva: Panico −15, +60💰."
-		},
-		{
-			"cycle": 363,
-			"text": "La mediazione fallisce: Diego Quispe e Davide Giordano tornano a picchiarsi."
-		},
-		{
-			"cycle": 376,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 376,
-			"text": "Scoperto il carattere di Edson Ribeiro: Analitico"
-		},
-		{
-			"cycle": 379,
-			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 379,
-			"text": "Scoperto il carattere di Edson Ribeiro: Impulsivo"
-		},
-		{
-			"cycle": 395,
-			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame organico Lv8."
+			"cycle": 405,
+			"text": "📦 Il Magazzino è pieno: 6 ricambi su 6."
 		},
 		{
 			"cycle": 407,
-			"text": "BLACKOUT! Carico 56 kW su 44: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 95 kW su 84: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Radar (sovratensione, -10 HP, feriti: Keiko Kato). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 412,
+			"cycle": 411,
 			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
 		},
 		{
 			"cycle": 419,
-			"text": "⚠ ATTACCO: Africa! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Africa (Noxferax)! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
 		},
 		{
 			"cycle": 420,
-			"text": "Scramble 🟡 44 s (Gialla): il Robot parte, ma intanto Africa subisce danni (Panico +5)."
+			"text": "Scramble 🟢 27 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
 		},
 		{
 			"cycle": 420,
-			"text": "💥 COLPO FINALE! Vittoria! +100 Leghe, +58 Dati, +110 Fondi, rottame meccanico Lv8, rottame strutturale Lv8. Robot al 77% (97/125 HP): l'Officina lo sta riparando. 🎖 Sergio Russo migliora in difesa (4); 🎖 Judau Kravchenko migliora in attacco (5); 🎖 Jürgen Schmidt migliora in difesa (7). Africa è salva: Panico −15, +40⚡ +20⚙️."
+			"text": "Sconfitta! Recuperate 65 Leghe dai rottami. 📦 Montati 4 ricambi dal Magazzino: il Robot è già al 100%. Africa non è stata difesa: Panico +15."
 		},
 		{
-			"cycle": 423,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
+			"cycle": 421,
+			"text": "⚔ L'Armeria ha finito l'Arpione: si monta dal pannello del Robot."
 		},
 		{
-			"cycle": 425,
-			"text": "🔬 Tecnologia sbloccata: Lanciarazzi — +20% di fuoco nella Sortita"
+			"cycle": 421,
+			"text": "💢 Rancore: Sergio Russo e Jürgen Schmidt litigano a tavola"
 		},
 		{
-			"cycle": 426,
+			"cycle": 431,
+			"text": "BLACKOUT! Carico 95 kW su 84: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Radar (sovratensione, -10 HP, feriti: Keiko Kato). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 431,
+			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
+		},
+		{
+			"cycle": 440,
+			"text": "📦 Il Magazzino è pieno: 6 ricambi su 6."
+		},
+		{
+			"cycle": 455,
 			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 431,
-			"text": "BLACKOUT! Carico 56 kW su 47: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 431,
-			"text": "BLACKOUT! Carico 56 kW su 54: saltano Hangar Navicella (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 437,
-			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
-		},
-		{
-			"cycle": 444,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
-		},
-		{
-			"cycle": 446,
-			"text": "🩹 Kasumi Shimizu è troppo ferito e si ritira."
-		},
-		{
-			"cycle": 451,
-			"text": "👾 Incursione respinta: 3 eliminati (+12💾 +9⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv8."
+			"cycle": 455,
+			"text": "BLACKOUT! Carico 97 kW su 83: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 455,
-			"text": "BLACKOUT! Carico 56 kW su 54: saltano Hangar Navicella (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 97 kW su 90: saltano Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 455,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
+			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame organico Lv9."
 		},
 		{
-			"cycle": 460,
-			"text": "La mediazione fallisce: Diego Quispe e Davide Giordano tornano a picchiarsi."
+			"cycle": 457,
+			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 467,
-			"text": "💢 Rancore: Diego Quispe e Davide Giordano litigano"
+			"cycle": 463,
+			"text": "Scoperto il carattere di Matteo Bianchi: Aggressivo"
+		},
+		{
+			"cycle": 464,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 465,
+			"text": "📦 Il Magazzino è pieno: 9 ricambi su 9."
+		},
+		{
+			"cycle": 466,
+			"text": "Scoperto il carattere di Matteo Bianchi: Analitico"
 		},
 		{
 			"cycle": 479,
-			"text": "BLACKOUT! Carico 57 kW su 54: saltano Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 97 kW su 90: saltano Infermeria (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 479,
-			"text": "⚠ ATTACCO: Africa! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Asia (Gelartiglio)! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 480,
@@ -1776,135 +2280,159 @@
 		},
 		{
 			"cycle": 480,
-			"text": "Vittoria! +110 Leghe, +64 Dati, +120 Fondi, rottame meccanico Lv9, rottame meccanico Lv9. Robot al 60% (76/125 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Haruka Hoshino migliora in difesa (3). Africa è salva: Panico −15, +40⚡ +20⚙️. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame strutturale Lv10."
+			"text": "💥 COLPO FINALE! Vittoria! +110 Leghe, +64 Dati, +120 Fondi, rottame strutturale Lv9, rottame meccanico Lv9. 📦 Montato un ricambio dal Magazzino: il Robot è già al 100%. 🎖 Matteo Bianchi migliora in tecnica (2). Asia è salva: Panico −15, +40⚙️ +20💾."
 		},
 		{
-			"cycle": 481,
-			"text": "💢 Rancore: Diego Quispe e Davide Giordano litigano"
-		},
-		{
-			"cycle": 482,
-			"text": "BLACKOUT! Carico 69 kW su 242: saltano Fonderia (sovratensione, -10 HP, feriti: Olga Bondarenko, Emre Shapira). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
-		},
-		{
-			"cycle": 494,
-			"text": "🔬 Tecnologia sbloccata: Arma a chiamata — Nuovo carico per la navicella di supporto: l'arma gigante, un colpo fortissimo contro il Boss"
-		},
-		{
-			"cycle": 497,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 501,
-			"text": "BLACKOUT! Carico 70 kW su 54: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 502,
-			"text": "BLACKOUT! Carico 70 kW su 48: saltano Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP), Bar (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 505,
-			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
-		},
-		{
-			"cycle": 507,
-			"text": "🔬 Tecnologia sbloccata: Telaio avanzato — +2 a tutte le statistiche del Robot e limite di potenziamento +5"
-		},
-		{
-			"cycle": 518,
+			"cycle": 483,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 522,
+			"cycle": 483,
 			"text": "🚀 Caricatore pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
+			"cycle": 488,
+			"text": "📦 Il Magazzino è pieno: 9 ricambi su 9."
+		},
+		{
+			"cycle": 499,
+			"text": "⚔ L'Armeria ha finito il Lanciafiamme: si monta dal pannello del Robot."
+		},
+		{
+			"cycle": 502,
+			"text": "BLACKOUT! Carico 99 kW su 93: saltano Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 503,
+			"text": "BLACKOUT! Carico 99 kW su 90: saltano Infermeria (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 513,
+			"text": "Prometti un aumento a Keiko Kato: tornerà a chiederlo."
+		},
+		{
+			"cycle": 515,
+			"text": "🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
+		},
+		{
 			"cycle": 526,
-			"text": "BLACKOUT! Carico 70 kW su 49: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Fonderia (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 99 kW su 93: saltano Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 527,
-			"text": "BLACKOUT! Carico 70 kW su 48: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP), Bar (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 99 kW su 90: saltano Infermeria (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 539,
-			"text": "⚠ ATTACCO: Asia! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
+			"cycle": 529,
+			"text": "💢 Rancore: Goran Smirnov e Keiko Kato litigano a tavola"
 		},
 		{
-			"cycle": 540,
-			"text": "Scramble 🟡 44 s (Gialla): il Robot parte, ma intanto Asia subisce danni (Panico +5)."
-		},
-		{
-			"cycle": 540,
-			"text": "💥 COLPO FINALE! Vittoria! +186 Leghe, +70 Dati, +130 Fondi, rottame strutturale Lv10, rottame organico Lv10. Robot al 88% (111/125 HP): l'Officina lo sta riparando. Asia è salva: Panico −15, +40⚙️ +20💾 ×2."
-		},
-		{
-			"cycle": 542,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 550,
-			"text": "BLACKOUT! Carico 73 kW su 45: saltano Fonderia (sovratensione, -10 HP), Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 551,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 551,
-			"text": "BLACKOUT! Carico 73 kW su 49: saltano Alloggi (sovratensione, -10 HP, feriti: Olga Bondarenko, Davide Giordano, Emre Shapira, Leila Sabbagh), Hangar Navicella (sovratensione, -10 HP), Bar (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 552,
-			"text": "La mediazione fallisce: Diego Quispe e Davide Giordano tornano a picchiarsi."
-		},
-		{
-			"cycle": 557,
-			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
-		},
-		{
-			"cycle": 564,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
-		},
-		{
-			"cycle": 566,
-			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 566,
-			"text": "💥 Sfondata una porta blindata al piano -3: la ripara un Manutentore."
-		},
-		{
-			"cycle": 568,
-			"text": "🩹 Kasumi Shimizu è troppo ferito e si ritira."
-		},
-		{
-			"cycle": 569,
-			"text": "👾 Incursione respinta: 3 eliminati (+12💾 +9⚙️ dalle loro armi), dalla trivella: rottame meccanico Lv11."
-		},
-		{
-			"cycle": 574,
-			"text": "BLACKOUT! Carico 73 kW su 49: saltano Alloggi (sovratensione, -10 HP, feriti: Olga Bondarenko, Davide Giordano, Emre Shapira, Leila Sabbagh), Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt), Hangar Navicella (sovratensione, -10 HP), Bar (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 575,
-			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame strutturale Lv11."
-		},
-		{
-			"cycle": 577,
+			"cycle": 534,
 			"text": "💢 Rancore: Diego Quispe e Davide Giordano litigano"
 		},
 		{
-			"cycle": 591,
-			"text": "📚 Moussa Sarr migliora in efficienza (2)"
+			"cycle": 534,
+			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
+		},
+		{
+			"cycle": 539,
+			"text": "⚠ ATTACCO: Medio Oriente (Cometar)! Hai 90 s per lanciare il Robot."
+		},
+		{
+			"cycle": 540,
+			"text": "Scramble 🟢 21 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+		},
+		{
+			"cycle": 540,
+			"text": "💥 COLPO FINALE! Vittoria! +225 Leghe, +70 Dati, +130 Fondi, rottame strutturale Lv10, rottame strutturale Lv10. 📦 Montato un ricambio dal Magazzino: il Robot è già al 100%. Medio Oriente è salva: Panico −15, +80⚡ ×2. 🇺🇳 Missione ONU fallita (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): Panico +15 in Medio Oriente."
+		},
+		{
+			"cycle": 541,
+			"text": "💢 Rancore: Sergio Russo e Judau Kravchenko litigano a tavola"
+		},
+		{
+			"cycle": 543,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 548,
+			"text": "📦 Il Magazzino è pieno: 9 ricambi su 9."
+		},
+		{
+			"cycle": 550,
+			"text": "BLACKOUT! Carico 99 kW su 93: saltano Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 551,
+			"text": "BLACKOUT! Carico 99 kW su 90: saltano Infermeria (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 557,
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 45 s."
+		},
+		{
+			"cycle": 565,
+			"text": "💢 Rancore: Judau Kravchenko e Olga Bondarenko litigano a tavola"
+		},
+		{
+			"cycle": 566,
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
+		},
+		{
+			"cycle": 569,
+			"text": "🩹 Kavita Ozkan è troppo ferito e si ritira."
+		},
+		{
+			"cycle": 572,
+			"text": "💥 Distrutta una torretta al piano -1: la ripara un Manutentore."
+		},
+		{
+			"cycle": 574,
+			"text": "BLACKOUT! Carico 99 kW su 93: saltano Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 575,
+			"text": "BLACKOUT! Carico 99 kW su 90: saltano Infermeria (sovratensione, -10 HP, feriti: Kavita Ozkan). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 575,
+			"text": "BLACKOUT! Carico 99 kW su 88: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 575,
+			"text": "💥 Gli intrusi hanno sabotato il Generatore: −46 HP. Ora scappano."
+		},
+		{
+			"cycle": 575,
+			"text": "BLACKOUT! Carico 99 kW su 72: saltano Officina (sovratensione, -10 HP, feriti: Lautaro Molina). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 575,
+			"text": "🔌 Bruciata una canalina: la ripara un Manutentore, o rifalla dall'impianto (E)"
+		},
+		{
+			"cycle": 577,
+			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
+		},
+		{
+			"cycle": 580,
+			"text": "👾 Incursione finita: 1 eliminato (+4💾 +3⚙️ dalle loro armi), 3 fuggiti."
+		},
+		{
+			"cycle": 597,
+			"text": "⚔ L'Armeria ha finito la Trivella: si monta dal pannello del Robot."
 		},
 		{
 			"cycle": 598,
-			"text": "BLACKOUT! Carico 73 kW su 57: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 99 kW su 93: saltano Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 599,
-			"text": "⚠ ATTACCO: Europa! Hai 90 s per lanciare il Robot."
+			"text": "BLACKOUT! Carico 99 kW su 90: saltano Infermeria (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 599,
+			"text": "⚠ ATTACCO: Africa (Kobrana)! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
 		},
 		{
 			"cycle": 600,
@@ -1912,171 +2440,131 @@
 		},
 		{
 			"cycle": 600,
-			"text": "💥 COLPO FINALE! Vittoria! +130 Leghe, +76 Dati, +140 Fondi, rottame organico Lv11, rottame strutturale Lv11. Robot al 83% (104/125 HP): serve un'Officina accesa e alimentata per ripararlo. Europa è salva: Panico −15, +60⚙️."
+			"text": "💥 COLPO FINALE! Vittoria! +181 Leghe, +76 Dati, +140 Fondi, rottame organico Lv11, rottame strutturale Lv11. 📦 Montato un ricambio dal Magazzino: il Robot è già al 95%. Robot al 95% (119/125 HP): l'Officina lo sta riparando. 🎖 Matteo Bianchi migliora in tecnica (3). Africa è salva: Panico −15, +40⚡ +20⚙️ ×2. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame meccanico Lv11."
+		},
+		{
+			"cycle": 602,
+			"text": "💢 Rancore: Lachlan Ngata e Reza Khoury litigano a tavola"
 		},
 		{
 			"cycle": 603,
-			"text": "📚 Nicola Ferrara migliora in analisi (2)"
-		},
-		{
-			"cycle": 604,
-			"text": "📚 Goran Smirnov migliora in analisi (3)"
-		},
-		{
-			"cycle": 608,
-			"text": "La mediazione fallisce: Diego Quispe e Davide Giordano tornano a picchiarsi."
-		},
-		{
-			"cycle": 614,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
-			"cycle": 616,
-			"text": "📚 Sergio Russo migliora in difesa (5); Judau Kravchenko migliora in tecnica (5)"
+			"cycle": 605,
+			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 619,
-			"text": "BLACKOUT! Carico 79 kW su 75: saltano Alloggi (sovratensione, -10 HP, feriti: Olga Bondarenko, Davide Giordano, Emre Shapira, Leila Sabbagh), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 622,
-			"text": "BLACKOUT! Carico 79 kW su 60: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 623,
+			"cycle": 607,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 627,
-			"text": "📚 Dev Bhatt migliora in resistenza (4)"
+			"cycle": 612,
+			"text": "📦 Il Magazzino è pieno: 9 ricambi su 9."
 		},
 		{
-			"cycle": 634,
-			"text": "💢 Rancore: Diego Quispe e Davide Giordano litigano"
+			"cycle": 622,
+			"text": "BLACKOUT! Carico 102 kW su 93: saltano Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 635,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
-		},
-		{
-			"cycle": 638,
-			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 645,
-			"text": "BLACKOUT! Carico 85 kW su 82: saltano Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"cycle": 623,
+			"text": "BLACKOUT! Carico 102 kW su 90: saltano Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 646,
-			"text": "BLACKOUT! Carico 85 kW su 54: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 102 kW su 93: saltano Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 647,
-			"text": "BLACKOUT! Carico 85 kW su 346: saltano Hangar Supporto (sovratensione, -10 HP). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
+			"text": "BLACKOUT! Carico 102 kW su 90: saltano Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 649,
-			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
+			"text": "La mediazione fallisce: Diego Quispe e Davide Giordano tornano a picchiarsi."
 		},
 		{
 			"cycle": 659,
-			"text": "⚠ ATTACCO: Sud America e Europa! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
+			"text": "⚠ ATTACCO: Sud America (Noxferax)! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
 		},
 		{
 			"cycle": 660,
-			"text": "Scramble 🟡 44 s (Gialla): il Robot parte, ma intanto Sud America subisce danni (Panico +5)."
+			"text": "Scramble 🟢 27 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
 		},
 		{
 			"cycle": 660,
-			"text": "💥 COLPO FINALE! Vittoria! +130 Leghe, +76 Dati, +140 Fondi, rottame organico Lv11, rottame meccanico Lv11. Robot al 83% (104/125 HP): l'Officina lo sta riparando. 🎖 Sergio Russo migliora in difesa (6); 🎖 Judau Kravchenko migliora in attacco (6); 🎖 Jürgen Schmidt migliora in difesa (8); 🎖 Haruka Hoshino migliora in attacco (4). Sud America è salva: Panico −15, +60⚡ ×2. Europa è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame organico Lv12."
+			"text": "💥 COLPO FINALE! Vittoria! +178 Leghe, +76 Dati, +140 Fondi, rottame organico Lv12, rottame strutturale Lv12. 📦 Montato un ricambio dal Magazzino: il Robot è già al 98%. Robot al 98% (123/125 HP): l'Officina lo sta riparando. 🎖 Sergio Russo migliora in difesa (5); 🎖 Judau Kravchenko migliora in tecnica (5); 🎖 Jürgen Schmidt migliora in difesa (8). Sud America è salva: Panico −15, +60⚡. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame meccanico Lv12."
+		},
+		{
+			"cycle": 662,
+			"text": "💢 Rancore: Jürgen Schmidt e Olga Bondarenko litigano a tavola"
 		},
 		{
 			"cycle": 662,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
-			"cycle": 663,
-			"text": "📚 Moussa Sarr migliora in efficienza (3)"
+			"cycle": 664,
+			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 669,
-			"text": "BLACKOUT! Carico 85 kW su 70: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara). Costruisci Accumulatori per la notte."
+			"cycle": 665,
+			"text": "Scoperto il carattere di Nuno Vogel: Aggressivo"
 		},
 		{
-			"cycle": 670,
-			"text": "BLACKOUT! Carico 85 kW su 54: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 671,
+			"cycle": 666,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 675,
-			"text": "📚 Nicola Ferrara migliora in analisi (3)"
+			"cycle": 668,
+			"text": "Scoperto il carattere di Nuno Vogel: Prudente"
 		},
 		{
-			"cycle": 676,
-			"text": "📚 Goran Smirnov migliora in concentrazione (3)"
+			"cycle": 670,
+			"text": "BLACKOUT! Carico 102 kW su 93: saltano Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 677,
-			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
+			"cycle": 671,
+			"text": "📦 Il Magazzino è pieno: 9 ricambi su 9."
 		},
 		{
-			"cycle": 684,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
+			"cycle": 671,
+			"text": "BLACKOUT! Carico 102 kW su 90: saltano Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 686,
-			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
+			"cycle": 672,
+			"text": "⚔ L'Armeria ha finito il Raggio Gelante: si monta dal pannello del Robot."
 		},
 		{
-			"cycle": 686,
-			"text": "🩹 Kasumi Shimizu è troppo ferito e si ritira."
+			"cycle": 679,
+			"text": "💢 Rancore: Diego Quispe e Davide Giordano litigano"
 		},
 		{
-			"cycle": 688,
-			"text": "🩹 Edson Ribeiro è troppo ferito e si ritira."
-		},
-		{
-			"cycle": 691,
-			"text": "💥 Distrutta una torretta al piano -3: la ripara un Manutentore."
-		},
-		{
-			"cycle": 693,
-			"text": "BLACKOUT! Carico 85 kW su 70: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara). Costruisci Accumulatori per la notte."
+			"cycle": 685,
+			"text": "💢 Rancore: Sergio Russo e Matteo Bianchi litigano a tavola"
 		},
 		{
 			"cycle": 694,
-			"text": "BLACKOUT! Carico 85 kW su 54: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 102 kW su 93: saltano Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 696,
-			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
+			"cycle": 695,
+			"text": "BLACKOUT! Carico 102 kW su 90: saltano Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 700,
-			"text": "💥 Sfondata una porta blindata al piano -3: la ripara un Manutentore."
-		},
-		{
-			"cycle": 708,
-			"text": "💥 Gli intrusi hanno sabotato l'Accumulatore: −54 HP. Ora scappano."
-		},
-		{
-			"cycle": 711,
-			"text": "👾 Incursione finita: 4 eliminati (+16💾 +12⚙️ dalle loro armi), 1 fuggito."
-		},
-		{
-			"cycle": 717,
-			"text": "BLACKOUT! Carico 85 kW su 70: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara). Costruisci Accumulatori per la notte."
+			"text": "La mediazione fallisce: Diego Quispe e Davide Giordano tornano a picchiarsi."
 		},
 		{
 			"cycle": 718,
-			"text": "BLACKOUT! Carico 85 kW su 54: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 102 kW su 93: saltano Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 719,
-			"text": "⚠ ATTACCO: Nord America e Africa! Hai 90 s per lanciare il Robot (puoi difenderne una sola). 🇺🇳 Nuova missione del Consiglio ONU: Proteggi Africa: Panico sotto 30 alla scadenza (180 s)."
+			"text": "BLACKOUT! Carico 102 kW su 90: saltano Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 719,
+			"text": "⚠ ATTACCO: Giappone (Oktopandra)! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
 		},
 		{
 			"cycle": 720,
@@ -2084,71 +2572,55 @@
 		},
 		{
 			"cycle": 720,
-			"text": "Vittoria! +197 Leghe, +82 Dati, +150 Fondi, rottame organico Lv13, rottame organico Lv13. Nord America è salva: Panico −15, +60💰 ×2. Africa è stata abbandonata: Panico +25."
+			"text": "Vittoria! +140 Leghe, +82 Dati, +150 Fondi, rottame organico Lv12, rottame meccanico Lv12. 📦 Montato un ricambio dal Magazzino: il Robot è già al 100%. Giappone è salva: Panico −15, +60💾. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame meccanico Lv12."
 		},
 		{
 			"cycle": 723,
-			"text": "📚 Dev Bhatt migliora in efficienza (5)"
-		},
-		{
-			"cycle": 727,
-			"text": "Scoperto il carattere di Marco De Luca: Solitario"
-		},
-		{
-			"cycle": 730,
-			"text": "Scoperto il carattere di Marco De Luca: Impulsivo"
-		},
-		{
-			"cycle": 735,
-			"text": "📚 Moussa Sarr migliora in resistenza (3); Diego Quispe migliora in analisi (4)"
-		},
-		{
-			"cycle": 741,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 741,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"cycle": 726,
+			"text": "La mediazione fallisce: Diego Quispe e Davide Giordano tornano a picchiarsi."
+		},
+		{
+			"cycle": 728,
+			"text": "📦 Il Magazzino è pieno: 9 ricambi su 9."
+		},
+		{
+			"cycle": 734,
+			"text": "💢 Rancore: Diego Quispe e Davide Giordano litigano"
+		},
+		{
+			"cycle": 737,
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 45 s."
 		},
 		{
 			"cycle": 742,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 743,
-			"text": "Scoperto il carattere di Leonor Moreira: Aggressivo"
+			"text": "BLACKOUT! Carico 104 kW su 90: saltano Armeria (sovratensione, -10 HP, feriti: Reza Khoury), Hangar Navicella (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 746,
-			"text": "Scoperto il carattere di Leonor Moreira: Prudente"
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
 		},
 		{
-			"cycle": 748,
-			"text": "📚 Nicola Ferrara migliora in analisi (4)"
+			"cycle": 749,
+			"text": "🩹 Kavita Ozkan è troppo ferito e si ritira."
 		},
 		{
-			"cycle": 755,
-			"text": "🇺🇳 Missione ONU compiuta (Proteggi Africa: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame strutturale Lv12."
+			"cycle": 752,
+			"text": "👾 Incursione respinta: 5 eliminati (+20💾 +15⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv11."
 		},
 		{
-			"cycle": 759,
-			"text": "📚 Judau Kravchenko migliora in tecnica (6)"
-		},
-		{
-			"cycle": 765,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"cycle": 757,
+			"text": "💢 Rancore: Sergio Russo e Jürgen Schmidt litigano a tavola"
 		},
 		{
 			"cycle": 766,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 104 kW su 90: saltano Armeria (sovratensione, -10 HP, feriti: Reza Khoury), Hangar Navicella (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 771,
-			"text": "📚 Goran Smirnov migliora in analisi (4)"
-		},
-		{
-			"cycle": 772,
-			"text": "La mediazione fallisce: Diego Quispe e Davide Giordano tornano a picchiarsi."
+			"cycle": 769,
+			"text": "Prometti un aumento a Nuno Vogel: tornerà a chiederlo."
 		},
 		{
 			"cycle": 778,
@@ -2156,15 +2628,19 @@
 		},
 		{
 			"cycle": 779,
-			"text": "⚠ ATTACCO: Oceania! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Africa (Dunaraptor)! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
 		},
 		{
 			"cycle": 780,
-			"text": "Scramble 🟡 44 s (Gialla): il Robot parte, ma intanto Oceania subisce danni (Panico +5)."
+			"text": "Scramble 🟢 27 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
 		},
 		{
 			"cycle": 780,
-			"text": "Sconfitta! Recuperate 80 Leghe dai rottami. Robot al 24% (31/125 HP): l'Officina lo sta riparando. Oceania non è stata difesa: Panico +15."
+			"text": "💥 COLPO FINALE! Vittoria! +185 Leghe, +82 Dati, +150 Fondi, rottame strutturale Lv12, rottame meccanico Lv12. Robot al 88% (111/125 HP): l'Officina lo sta riparando. 🎖 Matteo Bianchi migliora in difesa (4). Africa è salva: Panico −15, +40⚡ +20⚙️ ×2."
+		},
+		{
+			"cycle": 786,
+			"text": "Scoperto il carattere di Milena Pellegrini: Cooperativo"
 		},
 		{
 			"cycle": 789,
@@ -2172,91 +2648,71 @@
 		},
 		{
 			"cycle": 789,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"text": "Scoperto il carattere di Milena Pellegrini: Analitico"
 		},
 		{
 			"cycle": 790,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 110 kW su 89: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Hangar Navicella (sovratensione, -10 HP), Addestramento (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 790,
+			"cycle": 791,
+			"text": "BLACKOUT! Carico 110 kW su 73: saltano Officina (sovratensione, -10 HP, feriti: Lautaro Molina). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 792,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 796,
 			"text": "La mediazione fallisce: Diego Quispe e Davide Giordano tornano a picchiarsi."
 		},
 		{
-			"cycle": 797,
-			"text": "💢 Rancore: Diego Quispe e Davide Giordano litigano"
-		},
-		{
-			"cycle": 797,
-			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
-		},
-		{
-			"cycle": 804,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
-		},
-		{
-			"cycle": 806,
+			"cycle": 798,
 			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 806,
-			"text": "🩹 Kasumi Shimizu è troppo ferito e si ritira."
-		},
-		{
-			"cycle": 808,
-			"text": "📚 Moussa Sarr migliora in efficienza (4)"
-		},
-		{
-			"cycle": 808,
-			"text": "👾 Incursione respinta: 3 eliminati (+12💾 +9⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv12."
-		},
-		{
-			"cycle": 813,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 814,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 815,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 815,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
-		},
-		{
-			"cycle": 819,
-			"text": "📚 Dev Bhatt migliora in resistenza (5)"
-		},
-		{
-			"cycle": 827,
-			"text": "Prometti un aumento a Leonor Moreira: tornerà a chiederlo."
-		},
-		{
-			"cycle": 830,
+			"cycle": 798,
 			"text": "🚀 Caricatore pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 831,
-			"text": "📚 Diego Quispe migliora in analisi (5); Olga Bondarenko migliora in riparazione (3)"
-		},
-		{
-			"cycle": 833,
+			"cycle": 799,
 			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 837,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"cycle": 814,
+			"text": "BLACKOUT! Carico 110 kW su 89: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Hangar Navicella (sovratensione, -10 HP), Addestramento (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 815,
+			"text": "BLACKOUT! Carico 110 kW su 70: saltano Officina (sovratensione, -10 HP, feriti: Lautaro Molina), Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 815,
+			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame meccanico Lv13."
+		},
+		{
+			"cycle": 830,
+			"text": "💢 Rancore: Olga Bondarenko e Matteo Bianchi litigano a tavola"
+		},
+		{
+			"cycle": 832,
+			"text": "📚 Moussa Sarr migliora in efficienza (2)"
 		},
 		{
 			"cycle": 838,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 110 kW su 89: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Hangar Navicella (sovratensione, -10 HP), Addestramento (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 839,
-			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot."
+			"text": "BLACKOUT! Carico 110 kW su 70: saltano Officina (sovratensione, -10 HP, feriti: Lautaro Molina), Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 839,
+			"text": "⚠ ATTACCO: Oceania (Balenorr) e Nord America (Astromante)! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
+		},
+		{
+			"cycle": 840,
+			"text": "La mediazione fallisce: Diego Quispe e Davide Giordano tornano a picchiarsi."
 		},
 		{
 			"cycle": 840,
@@ -2264,119 +2720,159 @@
 		},
 		{
 			"cycle": 840,
-			"text": "💥 COLPO FINALE! Vittoria! +140 Leghe, +82 Dati, +150 Fondi, rottame organico Lv12, rottame meccanico Lv12. Robot al 88% (111/125 HP): serve un'Officina accesa e alimentata per ripararlo. Nord America è salva: Panico −15, +60💰. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame organico Lv13."
+			"text": "💥 COLPO FINALE! Vittoria! +204 Leghe, +88 Dati, +160 Fondi, rottame meccanico Lv13, rottame organico Lv13. 📦 Montati 2 ricambi dal Magazzino: il Robot è già al 100%. Oceania è salva: Panico −15, +30💰 +30💾 ×2. Nord America è stata abbandonata: Panico +25."
+		},
+		{
+			"cycle": 842,
+			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 844,
-			"text": "📚 Goran Smirnov migliora in concentrazione (4); Nicola Ferrara migliora in analisi (5)"
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 844,
+			"text": "📚 Noa Toprak migliora in resistenza (2)"
 		},
 		{
 			"cycle": 845,
-			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
+			"text": "📚 Goran Smirnov migliora in analisi (3)"
 		},
 		{
-			"cycle": 854,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
+			"cycle": 853,
+			"text": "📦 Il Magazzino è pieno: 9 ricambi su 9."
 		},
 		{
-			"cycle": 861,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"cycle": 857,
+			"text": "👾 Una trivella aliena punta il piano -4: arriva tra 45 s."
 		},
 		{
 			"cycle": 862,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 110 kW su 89: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Hangar Navicella (sovratensione, -10 HP), Addestramento (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 863,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+			"text": "BLACKOUT! Carico 110 kW su 70: saltano Officina (sovratensione, -10 HP, feriti: Lautaro Molina), Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 885,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"cycle": 866,
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -4!"
+		},
+		{
+			"cycle": 868,
+			"text": "📚 Thierry Besson migliora in efficienza (4)"
+		},
+		{
+			"cycle": 870,
+			"text": "👾 Incursione respinta: 3 eliminati (+12💾 +9⚙️ dalle loro armi), dalla trivella: rottame organico Lv13."
+		},
+		{
+			"cycle": 875,
+			"text": "💢 Rancore: Diego Quispe e Davide Giordano litigano"
+		},
+		{
+			"cycle": 875,
+			"text": "🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
+		},
+		{
+			"cycle": 880,
+			"text": "📚 Sergio Russo migliora in difesa (6); Judau Kravchenko migliora in attacco (6)"
 		},
 		{
 			"cycle": 886,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 110 kW su 89: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Hangar Navicella (sovratensione, -10 HP), Addestramento (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 889,
-			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
+			"cycle": 887,
+			"text": "BLACKOUT! Carico 110 kW su 70: saltano Officina (sovratensione, -10 HP, feriti: Lautaro Molina), Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 888,
+			"text": "La mediazione fallisce: Diego Quispe e Davide Giordano tornano a picchiarsi."
+		},
+		{
+			"cycle": 895,
+			"text": "💢 Rancore: Diego Quispe e Davide Giordano litigano"
 		},
 		{
 			"cycle": 899,
-			"text": "⚠ ATTACCO: Africa! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
+			"text": "⚠ ATTACCO: Africa (Noxferax)! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 900,
-			"text": "Scramble 🟡 44 s (Gialla): il Robot parte, ma intanto Africa subisce danni (Panico +5)."
+			"text": "Scramble 🟢 27 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
 		},
 		{
 			"cycle": 900,
-			"text": "💥 COLPO FINALE! Vittoria! +201 Leghe, +88 Dati, +160 Fondi, rottame strutturale Lv13, rottame organico Lv13. Robot al 63% (79/125 HP): l'Officina lo sta riparando. Africa è salva: Panico −15, +40⚡ +20⚙️ ×2. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame strutturale Lv13."
+			"text": "💥 COLPO FINALE! Vittoria! +216 Leghe, +88 Dati, +160 Fondi, rottame organico Lv14, rottame meccanico Lv14. 📦 Montati 4 ricambi dal Magazzino: il Robot è già al 100%. Africa è salva: Panico −15, +40⚡ +20⚙️ ×2. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame strutturale Lv14."
 		},
 		{
-			"cycle": 903,
-			"text": "📚 Moussa Sarr migliora in resistenza (4); Olga Bondarenko migliora in resistenza (3)"
+			"cycle": 902,
+			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 904,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 909,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 910,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
-		},
-		{
-			"cycle": 916,
-			"text": "📚 Dev Bhatt migliora in riparazione (6)"
-		},
-		{
-			"cycle": 917,
-			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
-		},
-		{
-			"cycle": 924,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
-		},
-		{
-			"cycle": 925,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 927,
-			"text": "👾 Incursione respinta: 5 eliminati (+20💾 +15⚙️ dalle loro armi), dalla trivella: rottame organico Lv13."
+			"cycle": 904,
+			"text": "📚 Moussa Sarr migliora in efficienza (3)"
 		},
 		{
-			"cycle": 928,
-			"text": "📚 Diego Quispe migliora in analisi (6)"
+			"cycle": 910,
+			"text": "BLACKOUT! Carico 110 kW su 89: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Hangar Navicella (sovratensione, -10 HP), Addestramento (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 933,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"cycle": 911,
+			"text": "BLACKOUT! Carico 110 kW su 70: saltano Officina (sovratensione, -10 HP, feriti: Lautaro Molina), Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 913,
+			"text": "Scoperto il carattere di Ngozi Traoré: Cooperativo"
+		},
+		{
+			"cycle": 916,
+			"text": "📚 Noa Toprak migliora in resistenza (3)"
+		},
+		{
+			"cycle": 916,
+			"text": "Scoperto il carattere di Ngozi Traoré: Prudente"
+		},
+		{
+			"cycle": 917,
+			"text": "📚 Goran Smirnov migliora in concentrazione (3)"
+		},
+		{
+			"cycle": 922,
+			"text": "📦 Il Magazzino è pieno: 9 ricambi su 9."
 		},
 		{
 			"cycle": 934,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 110 kW su 89: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Hangar Navicella (sovratensione, -10 HP), Addestramento (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 940,
-			"text": "📚 Goran Smirnov migliora in analisi (5)"
+			"cycle": 935,
+			"text": "BLACKOUT! Carico 110 kW su 70: saltano Officina (sovratensione, -10 HP, feriti: Lautaro Molina), Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 957,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"cycle": 938,
+			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
+		},
+		{
+			"cycle": 953,
+			"text": "📚 Diego Quispe migliora in analisi (4)"
 		},
 		{
 			"cycle": 958,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 110 kW su 89: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Hangar Navicella (sovratensione, -10 HP), Addestramento (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP, feriti: Ngozi Traoré), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
 			"cycle": 959,
-			"text": "⚠ ATTACCO: Africa! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Proteggi Oceania: Panico sotto 30 alla scadenza (180 s)."
+			"text": "BLACKOUT! Carico 110 kW su 70: saltano Officina (sovratensione, -10 HP, feriti: Lautaro Molina), Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 959,
+			"text": "⚠ ATTACCO: Giappone (Squalarion) e Oceania (Idrakon)! Hai 90 s per lanciare il Robot (puoi difenderne una sola). 🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
 		},
 		{
 			"cycle": 960,
@@ -2384,76 +2880,109 @@
 		},
 		{
 			"cycle": 960,
-			"text": "Vittoria! +213 Leghe, +88 Dati, +160 Fondi, rottame organico Lv14, rottame meccanico Lv14. 🎖 Sergio Russo migliora in difesa (7); 🎖 Judau Kravchenko migliora in attacco (7); 🎖 Jürgen Schmidt migliora in tecnica (8); 🎖 Haruka Hoshino migliora in difesa (4). Africa è salva: Panico −15, +40⚡ +20⚙️ ×2."
+			"text": "Vittoria! +160 Leghe, +94 Dati, +170 Fondi, rottame strutturale Lv14, rottame strutturale Lv14. 📦 Montato un ricambio dal Magazzino: il Robot è già al 94%. Robot al 94% (118/125 HP): l'Officina lo sta riparando. 🎖 Sergio Russo migliora in difesa (7); 🎖 Judau Kravchenko migliora in tecnica (6); 🎖 Jürgen Schmidt migliora in tecnica (8). Giappone è salva: Panico −15, +60💾 ×2. Oceania è stata abbandonata: Panico +25. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame strutturale Lv14."
 		},
 		{
-			"cycle": 963,
-			"text": "📚 Nicola Ferrara migliora in analisi (6)"
+			"cycle": 962,
+			"text": "💢 Rancore: Noa Toprak e Reza Khoury litigano a tavola"
 		},
 		{
-			"cycle": 965,
-			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
+			"cycle": 964,
+			"text": "📚 Thierry Besson migliora in efficienza (5)"
 		},
 		{
-			"cycle": 976,
-			"text": "📚 Olga Bondarenko migliora in riparazione (4)"
+			"cycle": 964,
+			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
-			"cycle": 981,
+			"cycle": 967,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 981,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"cycle": 967,
+			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 967,
+			"text": "📚 Ngozi Traoré migliora in riparazione (4)"
+		},
+		{
+			"cycle": 972,
+			"text": "📦 Il Magazzino è pieno: 9 ricambi su 9."
+		},
+		{
+			"cycle": 976,
+			"text": "📚 Moussa Sarr migliora in resistenza (3)"
+		},
+		{
+			"cycle": 977,
+			"text": "👾 Una trivella aliena punta il piano -4: arriva tra 45 s."
 		},
 		{
 			"cycle": 982,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 110 kW su 89: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Hangar Navicella (sovratensione, -10 HP), Addestramento (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 995,
-			"text": "🇺🇳 Missione ONU compiuta (Proteggi Oceania: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame organico Lv14."
+			"cycle": 983,
+			"text": "BLACKOUT! Carico 110 kW su 70: saltano Officina (sovratensione, -10 HP, feriti: Lautaro Molina), Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
 		},
 		{
-			"cycle": 999,
-			"text": "📚 Moussa Sarr migliora in efficienza (5)"
+			"cycle": 986,
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -4!"
 		},
 		{
-			"cycle": 1005,
-			"text": "BLACKOUT! Carico 87 kW su 67: saltano Laboratorio (sovratensione, -10 HP, feriti: Nicola Ferrara), Hangar Navicella (sovratensione, -10 HP), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+			"cycle": 987,
+			"text": "La mediazione funziona: Diego Quispe e Davide Giordano fanno pace."
+		},
+		{
+			"cycle": 990,
+			"text": "👾 Incursione respinta: 4 eliminati (+16💾 +12⚙️ dalle loro armi), dalla trivella: rottame organico Lv14."
 		},
 		{
 			"cycle": 1006,
-			"text": "BLACKOUT! Carico 87 kW su 56: saltano Fonderia (sovratensione, -10 HP, feriti: Dev Bhatt). Costruisci Accumulatori per la notte."
+			"text": "BLACKOUT! Carico 111 kW su 90: saltano Fonderia (sovratensione, -10 HP, feriti: Noa Toprak), Hangar Navicella (sovratensione, -10 HP), Addestramento (sovratensione, -10 HP), Infermeria (sovratensione, -10 HP, feriti: Kavita Ozkan), Radar (sovratensione, -10 HP, feriti: Keiko Kato), Hangar Supporto (sovratensione, -10 HP). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 1007,
+			"text": "BLACKOUT! Carico 111 kW su 70: saltano Officina (sovratensione, -10 HP, feriti: Lautaro Molina), Alloggi (sovratensione, -10 HP, feriti: Sergio Russo, Olga Bondarenko, Davide Giordano, Kavita Ozkan, Calvin Boudreaux, Ngozi Traoré), Armeria (sovratensione, -10 HP, feriti: Reza Khoury). Costruisci Accumulatori per la notte."
+		},
+		{
+			"cycle": 1012,
+			"text": "📚 Goran Smirnov migliora in analisi (4)"
+		},
+		{
+			"cycle": 1013,
+			"text": "📚 Noa Toprak migliora in resistenza (4)"
 		},
 		{
 			"cycle": 1019,
-			"text": "⚠ ATTACCO: Medio Oriente! Hai 90 s per lanciare il Robot."
-		},
-		{
-			"cycle": 1019,
-			"text": "💥 L'avanguardia nemica ha colpito il pozzo di lancio di Sergio Russo: chi parte di lì farà 12 s di ritardo, se un Manutentore non lo ripara prima"
+			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
 		},
 		{
 			"cycle": 1020,
-			"text": "Scramble 🟡 35 s (Gialla): il Robot parte, ma il nemico colpisce il pozzo di lancio di Judau Kravchenko (47 danni). Pozzo di lancio rovinato: Sergio Russo arriva 10 s dopo."
+			"text": "Scramble 🟢 27 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
 		},
 		{
 			"cycle": 1020,
-			"text": "💥 COLPO FINALE! Vittoria! +214 Leghe, +94 Dati, +170 Fondi, rottame meccanico Lv14, rottame meccanico Lv14. Robot al 24% (31/125 HP): l'Officina lo sta riparando. Medio Oriente è salva: Panico −15, +80⚡."
+			"text": "💥 COLPO FINALE! Vittoria! +247 Leghe, +94 Dati, +170 Fondi, rottame organico Lv15, rottame organico Lv15. 📦 Montati 3 ricambi dal Magazzino: il Robot è già al 100%. 🎖 Matteo Bianchi migliora in tecnica (4). Nord America è salva: Panico −15, +60💰. 🇺🇳 Missione ONU fallita (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): Panico +15 in Medio Oriente."
 		}
 	],
 	"gravity_cycles": 0,
 	"hangar_priority": false,
 	"meta": {
-		"saved_at": 1798626008
+		"saved_at": 1798757926
 	},
 	"next_enemy": {
 		"ability": "",
 		"family": "rigeneranti",
-		"level": 14,
+		"level": 15,
 		"name": "Rigeneranti",
 		"nemesis": false
+	},
+	"parts": {
+		"auto": true,
+		"count": 6,
+		"work": 0
 	},
 	"professor_name": "Prova Atto III",
 	"project": {
@@ -2470,246 +2999,340 @@
 		"work": 0
 	},
 	"raid": "{}",
-	"raid_in": 2,
+	"raid_in": 3,
 	"relations": {
 		"0_1": 100,
-		"0_10": 60,
-		"0_11": 50,
+		"0_10": 50,
+		"0_11": 40,
 		"0_12": 60,
-		"0_13": 50,
-		"0_14": 60,
-		"0_15": 50,
-		"0_16": 50,
-		"0_17": 60,
+		"0_13": 100,
+		"0_14": 100,
+		"0_15": 40,
+		"0_16": 100,
+		"0_17": 100,
 		"0_18": 100,
-		"0_19": 60,
+		"0_19": 40,
 		"0_2": 100,
-		"0_20": 40,
-		"0_21": 50,
+		"0_20": 60,
+		"0_21": 60,
+		"0_22": 100,
+		"0_23": 40,
+		"0_24": 60,
+		"0_25": 88,
 		"0_3": 40,
 		"0_4": 40,
 		"0_5": 40,
-		"0_6": 60,
+		"0_6": 100,
 		"0_7": 60,
-		"0_8": 60,
+		"0_8": 100,
 		"0_9": 50,
 		"10_11": 60,
-		"10_12": 50,
-		"10_13": 100,
-		"10_14": 60,
+		"10_12": 100,
+		"10_13": 60,
+		"10_14": 50,
 		"10_15": 100,
-		"10_16": 60,
-		"10_17": 60,
+		"10_16": 50,
+		"10_17": 40,
 		"10_18": 60,
-		"10_19": 60,
-		"10_20": 60,
-		"10_21": 50,
-		"11_12": 60,
-		"11_13": 40,
-		"11_14": 40,
-		"11_15": 40,
-		"11_16": 40,
-		"11_17": 50,
-		"11_18": 40,
-		"11_19": 50,
-		"11_20": 60,
+		"10_19": 100,
+		"10_20": 100,
+		"10_21": 100,
+		"10_22": 60,
+		"10_23": 100,
+		"10_24": 100,
+		"10_25": 54,
+		"11_12": 52,
+		"11_13": 100,
+		"11_14": 100,
+		"11_15": 60,
+		"11_16": 100,
+		"11_17": 100,
+		"11_18": 100,
+		"11_19": 60,
+		"11_20": 40,
 		"11_21": 60,
-		"12_13": 42,
-		"12_14": 40,
-		"12_15": 40,
-		"12_16": 40,
-		"12_17": 60,
-		"12_18": 40,
-		"12_19": 50,
-		"12_20": 60,
-		"12_21": 60,
-		"13_14": 60,
+		"11_22": 100,
+		"11_23": 60,
+		"11_24": 50,
+		"11_25": 78,
+		"12_13": 60,
+		"12_14": 50,
+		"12_15": 100,
+		"12_16": 50,
+		"12_17": 40,
+		"12_18": 60,
+		"12_19": 100,
+		"12_20": 100,
+		"12_21": 100,
+		"12_22": 50,
+		"12_23": 100,
+		"12_24": 100,
+		"12_25": 60,
+		"13_14": 100,
 		"13_15": 60,
-		"13_16": 60,
-		"13_17": 50,
-		"13_18": 60,
-		"13_19": 50,
-		"13_20": 50,
-		"13_21": 40,
-		"14_15": 60,
-		"14_16": 60,
-		"14_17": 60,
-		"14_18": 60,
-		"14_19": 60,
+		"13_16": 100,
+		"13_17": 40,
+		"13_18": 100,
+		"13_19": 60,
+		"13_20": 60,
+		"13_21": 50,
+		"13_22": 100,
+		"13_23": 60,
+		"13_24": 50,
+		"13_25": 100,
+		"14_15": 50,
+		"14_16": 40,
+		"14_17": 100,
+		"14_18": 100,
+		"14_19": 50,
 		"14_20": 50,
 		"14_21": 40,
+		"14_22": 100,
+		"14_23": 50,
+		"14_24": 60,
+		"14_25": 80,
 		"15_16": 60,
 		"15_17": 50,
-		"15_18": 60,
-		"15_19": 50,
-		"15_20": 100,
-		"15_21": 40,
-		"16_17": 50,
-		"16_18": 60,
-		"16_19": 50,
-		"16_20": 60,
-		"16_21": 40,
-		"17_18": 50,
-		"17_19": 62,
-		"17_20": 60,
+		"15_18": 50,
+		"15_19": 100,
+		"15_20": 40,
+		"15_21": 100,
+		"15_22": 60,
+		"15_23": 100,
+		"15_24": 100,
+		"15_25": 50,
+		"16_17": 100,
+		"16_18": 100,
+		"16_19": 60,
+		"16_20": 54,
+		"16_21": 64,
+		"16_22": 100,
+		"16_23": 50,
+		"16_24": 40,
+		"16_25": 40,
+		"17_18": 40,
+		"17_19": 50,
+		"17_20": 50,
 		"17_21": 50,
+		"17_22": 100,
+		"17_23": 50,
+		"17_24": 60,
+		"17_25": 88,
 		"18_19": 50,
 		"18_20": 60,
-		"18_21": 40,
-		"19_20": 50,
+		"18_21": 60,
+		"18_22": 100,
+		"18_23": 60,
+		"18_24": 50,
+		"18_25": 100,
+		"19_20": 40,
 		"19_21": 100,
+		"19_22": 60,
+		"19_23": 100,
+		"19_24": 100,
+		"19_25": 50,
 		"1_10": 60,
-		"1_11": 60,
-		"1_12": 100,
-		"1_13": 50,
-		"1_14": 50,
+		"1_11": 100,
+		"1_12": 60,
+		"1_13": 100,
+		"1_14": 100,
 		"1_15": 60,
-		"1_16": 60,
-		"1_17": 60,
+		"1_16": 100,
+		"1_17": 100,
 		"1_18": 100,
-		"1_19": 50,
+		"1_19": 60,
 		"1_2": 100,
-		"1_20": 60,
-		"1_21": 50,
+		"1_20": 40,
+		"1_21": 60,
+		"1_22": 100,
+		"1_23": 60,
+		"1_24": 50,
+		"1_25": 88,
 		"1_3": 100,
-		"1_4": 98,
-		"1_5": 78,
+		"1_4": 100,
+		"1_5": 100,
 		"1_6": 40,
 		"1_7": 50,
 		"1_8": 40,
 		"1_9": 50,
-		"20_21": 50,
+		"20_21": 100,
+		"20_22": 40,
+		"20_23": 40,
+		"20_24": 100,
+		"20_25": 62,
+		"21_22": 50,
+		"21_23": 100,
+		"21_24": 40,
+		"21_25": 40,
+		"22_23": 60,
+		"22_24": 60,
+		"22_25": 78,
+		"23_24": 100,
+		"23_25": 60,
+		"24_25": 60,
 		"2_10": 60,
-		"2_11": 60,
-		"2_12": 72,
-		"2_13": 60,
-		"2_14": 50,
+		"2_11": 100,
+		"2_12": 50,
+		"2_13": 100,
+		"2_14": 100,
 		"2_15": 60,
-		"2_16": 60,
-		"2_17": 50,
+		"2_16": 100,
+		"2_17": 100,
 		"2_18": 100,
-		"2_19": 50,
-		"2_20": 60,
+		"2_19": 60,
+		"2_20": 40,
 		"2_21": 60,
+		"2_22": 100,
+		"2_23": 60,
+		"2_24": 50,
+		"2_25": 100,
 		"2_3": 100,
-		"2_4": 60,
-		"2_5": 60,
+		"2_4": 100,
+		"2_5": 100,
 		"2_6": 40,
 		"2_7": 50,
 		"2_8": 40,
 		"2_9": 60,
 		"3_10": 60,
-		"3_11": 60,
+		"3_11": 100,
 		"3_12": 50,
-		"3_13": 60,
-		"3_14": 60,
+		"3_13": 100,
+		"3_14": 100,
 		"3_15": 60,
-		"3_16": 60,
-		"3_17": 50,
-		"3_18": 60,
-		"3_19": 50,
-		"3_20": 60,
+		"3_16": 100,
+		"3_17": 100,
+		"3_18": 100,
+		"3_19": 60,
+		"3_20": 40,
 		"3_21": 50,
-		"3_4": 60,
-		"3_5": 60,
+		"3_22": 100,
+		"3_23": 60,
+		"3_24": 60,
+		"3_25": 88,
+		"3_4": 100,
+		"3_5": 100,
 		"3_6": 40,
 		"3_7": 50,
 		"3_8": 40,
 		"3_9": 60,
 		"4_10": 60,
-		"4_11": 60,
-		"4_12": 50,
-		"4_13": 50,
-		"4_14": 50,
+		"4_11": 100,
+		"4_12": 60,
+		"4_13": 100,
+		"4_14": 100,
 		"4_15": 60,
-		"4_16": 60,
-		"4_17": 50,
-		"4_18": 60,
+		"4_16": 100,
+		"4_17": 100,
+		"4_18": 100,
 		"4_19": 60,
-		"4_20": 60,
-		"4_21": 60,
+		"4_20": 40,
+		"4_21": 50,
+		"4_22": 100,
+		"4_23": 60,
+		"4_24": 50,
+		"4_25": 78,
 		"4_5": 100,
 		"4_6": 40,
 		"4_7": 60,
 		"4_8": 40,
 		"4_9": 50,
 		"5_10": 60,
-		"5_11": 60,
-		"5_12": 61,
-		"5_13": 60,
-		"5_14": 50,
+		"5_11": 100,
+		"5_12": 50,
+		"5_13": 100,
+		"5_14": 100,
 		"5_15": 60,
-		"5_16": 60,
-		"5_17": 50,
-		"5_18": 60,
-		"5_19": 50,
-		"5_20": 60,
+		"5_16": 100,
+		"5_17": 100,
+		"5_18": 100,
+		"5_19": 60,
+		"5_20": 40,
 		"5_21": 60,
+		"5_22": 100,
+		"5_23": 60,
+		"5_24": 50,
+		"5_25": 78,
 		"5_6": 40,
 		"5_7": 51,
-		"5_8": 38,
+		"5_8": 41,
 		"5_9": 61,
-		"6_10": 61,
-		"6_11": 100,
+		"6_10": 51,
+		"6_11": 40,
 		"6_12": 60,
-		"6_13": 50,
-		"6_14": 60,
-		"6_15": 50,
-		"6_16": 50,
-		"6_17": 60,
-		"6_18": 50,
-		"6_19": 60,
-		"6_20": 40,
-		"6_21": 50,
+		"6_13": 100,
+		"6_14": 100,
+		"6_15": 40,
+		"6_16": 100,
+		"6_17": 100,
+		"6_18": 100,
+		"6_19": 40,
+		"6_20": 60,
+		"6_21": 60,
+		"6_22": 40,
+		"6_23": 40,
+		"6_24": 60,
+		"6_25": 88,
 		"6_7": 60,
-		"6_8": 60,
+		"6_8": 100,
 		"6_9": 50,
-		"7_10": 40,
-		"7_11": 50,
-		"7_12": 51,
-		"7_13": 100,
+		"7_10": 100,
+		"7_11": 51,
+		"7_12": 100,
+		"7_13": 60,
 		"7_14": 60,
-		"7_15": 50,
-		"7_16": 50,
+		"7_15": 100,
+		"7_16": 60,
 		"7_17": 40,
-		"7_18": 50,
-		"7_19": 40,
-		"7_20": 50,
-		"7_21": 60,
+		"7_18": 60,
+		"7_19": 100,
+		"7_20": 100,
+		"7_21": 100,
+		"7_22": 60,
+		"7_23": 100,
+		"7_24": 100,
+		"7_25": 50,
 		"7_8": 50,
 		"7_9": 100,
 		"8_10": 50,
-		"8_11": 60,
-		"8_12": 61,
-		"8_13": 60,
-		"8_14": 50,
-		"8_15": 50,
-		"8_16": 50,
-		"8_17": 60,
-		"8_18": 50,
-		"8_19": 50,
-		"8_20": 40,
+		"8_11": 40,
+		"8_12": 60,
+		"8_13": 100,
+		"8_14": 100,
+		"8_15": 40,
+		"8_16": 100,
+		"8_17": 100,
+		"8_18": 100,
+		"8_19": 40,
+		"8_20": 60,
 		"8_21": 60,
+		"8_22": 40,
+		"8_23": 40,
+		"8_24": 50,
+		"8_25": 88,
 		"8_9": 61,
 		"9_10": 100,
-		"9_11": 40,
-		"9_12": 40,
-		"9_13": 100,
+		"9_11": 61,
+		"9_12": 100,
+		"9_13": 50,
 		"9_14": 60,
 		"9_15": 100,
-		"9_16": 60,
-		"9_17": 50,
-		"9_18": 60,
-		"9_19": 50,
-		"9_20": 50,
-		"9_21": 40
+		"9_16": 40,
+		"9_17": 60,
+		"9_18": 50,
+		"9_19": 100,
+		"9_20": 100,
+		"9_21": 40,
+		"9_22": 50,
+		"9_23": 100,
+		"9_24": 100,
+		"9_25": 64
 	},
 	"research": {},
 	"resources": {
-		"dati": 497.579024375997,
-		"energia": 1358.43369600013,
-		"fondi": 240,
-		"leghe": 820.924823000006
+		"dati": 2682.07990816,
+		"energia": 1324.55479199979,
+		"fondi": 487,
+		"leghe": 1798.238926875
 	},
 	"robot": {
 		"archetype": 1,
@@ -2719,72 +3342,80 @@
 			2
 		],
 		"attacco": 16,
-		"difesa": 16,
-		"hp": 43,
+		"difesa": 15,
+		"hp": 125,
 		"max_hp": 125,
 		"parts": [
 			{
-				"hp": 22,
+				"hp": 42,
 				"max_hp": 42,
 				"name": "Navicella 1"
 			},
 			{
-				"hp": 10,
+				"hp": 42,
 				"max_hp": 42,
 				"name": "Navicella 2"
 			},
 			{
-				"hp": 11,
+				"hp": 41,
 				"max_hp": 41,
 				"name": "Navicella 3"
 			}
 		],
 		"pilot_slots": 3,
-		"velocita": 14
+		"velocita": 13
 	},
 	"robot_archetype": 1,
 	"sanita": 98,
 	"schedules": {
 		"0": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		},
 		"1": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		},
 		"2": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		},
 		"3": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		},
 		"4": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		},
 		"5": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		}
 	},
 	"scorie": 0,
 	"scraps": [
 		{
-			"level": 7,
+			"level": 2,
 			"type": 2
 		},
 		{
 			"level": 8,
 			"type": 2
+		},
+		{
+			"level": 8,
+			"type": 2
+		},
+		{
+			"level": 9,
+			"type": 0
 		},
 		{
 			"level": 8,
@@ -2795,24 +3426,16 @@
 			"type": 2
 		},
 		{
-			"level": 8,
+			"level": 9,
 			"type": 2
 		},
 		{
-			"level": 8,
-			"type": 2
-		},
-		{
-			"level": 8,
-			"type": 2
-		},
-		{
-			"level": 8,
+			"level": 9,
 			"type": 1
 		},
 		{
-			"level": 8,
-			"type": 1
+			"level": 9,
+			"type": 0
 		},
 		{
 			"level": 10,
@@ -2823,16 +3446,8 @@
 			"type": 1
 		},
 		{
-			"level": 10,
-			"type": 2
-		},
-		{
 			"level": 11,
 			"type": 0
-		},
-		{
-			"level": 11,
-			"type": 1
 		},
 		{
 			"level": 11,
@@ -2844,26 +3459,30 @@
 		},
 		{
 			"level": 12,
+			"type": 0
+		},
+		{
+			"level": 12,
 			"type": 2
+		},
+		{
+			"level": 12,
+			"type": 1
+		},
+		{
+			"level": 12,
+			"type": 0
+		},
+		{
+			"level": 12,
+			"type": 2
+		},
+		{
+			"level": 12,
+			"type": 0
 		},
 		{
 			"level": 11,
-			"type": 2
-		},
-		{
-			"level": 11,
-			"type": 0
-		},
-		{
-			"level": 13,
-			"type": 2
-		},
-		{
-			"level": 13,
-			"type": 2
-		},
-		{
-			"level": 12,
 			"type": 1
 		},
 		{
@@ -2871,62 +3490,70 @@
 			"type": 1
 		},
 		{
-			"level": 13,
-			"type": 2
-		},
-		{
-			"level": 12,
-			"type": 2
-		},
-		{
 			"level": 12,
 			"type": 0
 		},
 		{
 			"level": 13,
+			"type": 0
+		},
+		{
+			"level": 13,
+			"type": 0
+		},
+		{
+			"level": 13,
+			"type": 2
+		},
+		{
+			"level": 13,
+			"type": 2
+		},
+		{
+			"level": 14,
 			"type": 1
 		},
 		{
-			"level": 13,
+			"level": 14,
+			"type": 2
+		},
+		{
+			"level": 14,
+			"type": 0
+		},
+		{
+			"level": 14,
 			"type": 1
 		},
 		{
-			"level": 13,
-			"type": 2
+			"level": 14,
+			"type": 1
 		},
 		{
-			"level": 13,
-			"type": 2
+			"level": 14,
+			"type": 1
 		},
 		{
 			"level": 14,
 			"type": 2
 		},
 		{
-			"level": 14,
-			"type": 0
-		},
-		{
-			"level": 14,
+			"level": 15,
 			"type": 2
 		},
 		{
-			"level": 14,
-			"type": 0
-		},
-		{
-			"level": 14,
-			"type": 0
+			"level": 15,
+			"type": 2
 		}
 	],
 	"staff": [
 		{
-			"assigned_room_id": 22,
+			"assigned_room_id": 11,
 			"assigned_to_robot": true,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
-			"experience": 4,
+			"experience": 6,
 			"face": 22,
 			"focus": "",
 			"id": 0,
@@ -2934,7 +3561,7 @@
 			"mad": false,
 			"name": "Sergio Russo",
 			"night_shift": false,
-			"on_break": 2,
+			"on_break": 5,
 			"post_room_id": -1,
 			"primary_trait": 1,
 			"primary_trait_discovered": true,
@@ -2944,30 +3571,28 @@
 			"role": 0,
 			"room_cycles": 2,
 			"salary_bonus": 0,
-			"salute": 98,
+			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 12,
+			"stanchezza": 8,
 			"stats": {
 				"attacco": 10,
 				"difesa": 7,
 				"tecnica": 7
 			},
-			"stress": 0,
-			"training": {
-				"difesa": 2
-			},
+			"stress": 1,
+			"training": {},
 			"trauma": 5,
 			"work_cycles": 1021
 		},
 		{
-			"assigned_room_id": 22,
+			"assigned_room_id": 11,
 			"assigned_to_robot": true,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
-			"experience": 4,
+			"experience": 6,
 			"face": 19,
 			"focus": "",
 			"id": 1,
@@ -2975,7 +3600,7 @@
 			"mad": false,
 			"name": "Judau Kravchenko",
 			"night_shift": false,
-			"on_break": 2,
+			"on_break": 5,
 			"post_room_id": -1,
 			"primary_trait": 0,
 			"primary_trait_discovered": true,
@@ -2985,30 +3610,30 @@
 			"role": 0,
 			"room_cycles": 2,
 			"salary_bonus": 0,
-			"salute": 96,
+			"salute": 99,
 			"schedule": {},
 			"secondary_trait": 1,
 			"secondary_trait_discovered": true,
-			"stanchezza": 12,
+			"stanchezza": 8,
 			"stats": {
-				"attacco": 7,
+				"attacco": 6,
 				"difesa": 8,
 				"tecnica": 6
 			},
-			"stress": 0,
+			"stress": 1,
 			"training": {
-				"attacco": 2
+				"tecnica": 7
 			},
 			"trauma": 5,
 			"work_cycles": 1021
 		},
 		{
-			"assigned_room_id": 22,
+			"assigned_room_id": 11,
 			"assigned_to_robot": true,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
-			"experience": 4,
+			"experience": 6,
 			"face": 20,
 			"focus": "",
 			"id": 2,
@@ -3016,7 +3641,7 @@
 			"mad": false,
 			"name": "Jürgen Schmidt",
 			"night_shift": false,
-			"on_break": 2,
+			"on_break": 5,
 			"post_room_id": -1,
 			"primary_trait": 0,
 			"primary_trait_discovered": true,
@@ -3026,23 +3651,23 @@
 			"role": 0,
 			"room_cycles": 2,
 			"salary_bonus": 0,
-			"salute": 100,
+			"salute": 92,
 			"schedule": {},
 			"secondary_trait": 5,
 			"secondary_trait_discovered": true,
-			"stanchezza": 12,
+			"stanchezza": 8,
 			"stats": {
 				"attacco": 9,
 				"difesa": 8,
 				"tecnica": 8
 			},
-			"stress": 0,
+			"stress": 1,
 			"training": {},
-			"trauma": 5,
+			"trauma": 10,
 			"work_cycles": 1021
 		},
 		{
-			"assigned_room_id": 22,
+			"assigned_room_id": 11,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3055,7 +3680,7 @@
 			"mad": false,
 			"name": "Samira Karimi",
 			"night_shift": false,
-			"on_break": 2,
+			"on_break": 5,
 			"post_room_id": 3,
 			"primary_trait": 0,
 			"primary_trait_discovered": true,
@@ -3069,19 +3694,19 @@
 			"schedule": {},
 			"secondary_trait": 4,
 			"secondary_trait_discovered": true,
-			"stanchezza": 18,
+			"stanchezza": 14,
 			"stats": {
 				"efficienza": 6,
 				"resistenza": 7,
 				"riparazione": 8
 			},
-			"stress": 0,
+			"stress": 4,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1012
+			"work_cycles": 999
 		},
 		{
-			"assigned_room_id": 6,
+			"assigned_room_id": 11,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3094,7 +3719,7 @@
 			"mad": false,
 			"name": "Moussa Sarr",
 			"night_shift": false,
-			"on_break": 1,
+			"on_break": 5,
 			"post_room_id": 4,
 			"primary_trait": 0,
 			"primary_trait_discovered": true,
@@ -3108,21 +3733,21 @@
 			"schedule": {},
 			"secondary_trait": 3,
 			"secondary_trait_discovered": true,
-			"stanchezza": 13,
+			"stanchezza": 17,
 			"stats": {
-				"efficienza": 5,
-				"resistenza": 4,
+				"efficienza": 3,
+				"resistenza": 3,
 				"riparazione": 9
 			},
-			"stress": 46,
+			"stress": 8,
 			"training": {
-				"resistenza": 1
+				"efficienza": 3
 			},
 			"trauma": 0,
-			"work_cycles": 1015
+			"work_cycles": 999
 		},
 		{
-			"assigned_room_id": 19,
+			"assigned_room_id": 11,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3135,7 +3760,7 @@
 			"mad": false,
 			"name": "Diego Quispe",
 			"night_shift": false,
-			"on_break": 1,
+			"on_break": 5,
 			"post_room_id": 9,
 			"primary_trait": 0,
 			"primary_trait_discovered": true,
@@ -3149,21 +3774,21 @@
 			"schedule": {},
 			"secondary_trait": 5,
 			"secondary_trait_discovered": true,
-			"stanchezza": 16,
+			"stanchezza": 20,
 			"stats": {
-				"analisi": 6,
+				"analisi": 4,
 				"concentrazione": 5,
 				"creativita": 8
 			},
-			"stress": 36,
+			"stress": 11,
 			"training": {
-				"concentrazione": 6
+				"analisi": 4
 			},
 			"trauma": 0,
-			"work_cycles": 1015
+			"work_cycles": 999
 		},
 		{
-			"assigned_room_id": 5,
+			"assigned_room_id": 11,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3176,7 +3801,7 @@
 			"mad": false,
 			"name": "Olga Bondarenko",
 			"night_shift": false,
-			"on_break": 1,
+			"on_break": 5,
 			"post_room_id": 8,
 			"primary_trait": 1,
 			"primary_trait_discovered": true,
@@ -3190,18 +3815,18 @@
 			"schedule": {},
 			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 13,
+			"stanchezza": 18,
 			"stats": {
 				"efficienza": 8,
-				"resistenza": 3,
+				"resistenza": 2,
+				"riparazione": 2
+			},
+			"stress": 5,
+			"training": {
 				"riparazione": 4
 			},
-			"stress": 27,
-			"training": {
-				"resistenza": 2
-			},
 			"trauma": 0,
-			"work_cycles": 1015
+			"work_cycles": 999
 		},
 		{
 			"assigned_room_id": 9,
@@ -3243,7 +3868,7 @@
 			"work_cycles": 1016
 		},
 		{
-			"assigned_room_id": 5,
+			"assigned_room_id": 11,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3256,7 +3881,7 @@
 			"mad": false,
 			"name": "Davide Giordano",
 			"night_shift": false,
-			"on_break": 1,
+			"on_break": 5,
 			"post_room_id": 9,
 			"primary_trait": 1,
 			"primary_trait_discovered": true,
@@ -3270,7 +3895,7 @@
 			"schedule": {},
 			"secondary_trait": 5,
 			"secondary_trait_discovered": true,
-			"stanchezza": 16,
+			"stanchezza": 20,
 			"stats": {
 				"analisi": 1,
 				"concentrazione": 1,
@@ -3279,7 +3904,7 @@
 			"stress": 6,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1008
+			"work_cycles": 992
 		},
 		{
 			"assigned_room_id": 9,
@@ -3311,13 +3936,13 @@
 			"secondary_trait_discovered": true,
 			"stanchezza": 4,
 			"stats": {
-				"analisi": 5,
-				"concentrazione": 4,
+				"analisi": 4,
+				"concentrazione": 3,
 				"creativita": 4
 			},
 			"stress": 1,
 			"training": {
-				"creativita": 6
+				"concentrazione": 1
 			},
 			"trauma": 0,
 			"work_cycles": 1013
@@ -3329,16 +3954,16 @@
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 8,
+			"face": 0,
 			"focus": "",
 			"id": 10,
 			"lealta": 100,
 			"mad": false,
-			"name": "Dev Bhatt",
+			"name": "Thierry Besson",
 			"night_shift": true,
 			"on_break": 0,
 			"post_room_id": 8,
-			"primary_trait": 2,
+			"primary_trait": 3,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
@@ -3353,93 +3978,15 @@
 			"stanchezza": 3,
 			"stats": {
 				"efficienza": 5,
-				"resistenza": 5,
+				"resistenza": 7,
 				"riparazione": 6
 			},
 			"stress": 1,
 			"training": {
-				"efficienza": 8
+				"efficienza": 5
 			},
 			"trauma": 0,
-			"work_cycles": 1012
-		},
-		{
-			"assigned_room_id": 19,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 21,
-			"focus": "",
-			"id": 11,
-			"lealta": 100,
-			"mad": false,
-			"name": "Emre Shapira",
-			"night_shift": false,
-			"on_break": 1,
-			"post_room_id": 8,
-			"primary_trait": 5,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 2,
-			"room_cycles": 2,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 0,
-			"secondary_trait_discovered": true,
-			"stanchezza": 11,
-			"stats": {
-				"efficienza": 8,
-				"resistenza": 6,
-				"riparazione": 9
-			},
-			"stress": 6,
-			"training": {},
-			"trauma": 0,
-			"work_cycles": 1005
-		},
-		{
-			"assigned_room_id": 5,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 11,
-			"focus": "",
-			"id": 12,
-			"lealta": 100,
-			"mad": false,
-			"name": "Leila Sabbagh",
-			"night_shift": false,
-			"on_break": 1,
-			"post_room_id": 1,
-			"primary_trait": 5,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 2,
-			"room_cycles": 2,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 1,
-			"secondary_trait_discovered": true,
-			"stanchezza": 10,
-			"stats": {
-				"efficienza": 5,
-				"resistenza": 8,
-				"riparazione": 4
-			},
-			"stress": 5,
-			"training": {},
-			"trauma": 0,
-			"work_cycles": 1007
+			"work_cycles": 1011
 		},
 		{
 			"assigned_room_id": 11,
@@ -3448,16 +3995,55 @@
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 4,
+			"face": 14,
 			"focus": "",
-			"id": 13,
+			"id": 11,
 			"lealta": 100,
 			"mad": false,
-			"name": "Nikola Kuznetsov",
+			"name": "Zeynep Mansour",
+			"night_shift": false,
+			"on_break": 5,
+			"post_room_id": 18,
+			"primary_trait": 0,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 2,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 5,
+			"secondary_trait_discovered": true,
+			"stanchezza": 19,
+			"stats": {
+				"efficienza": 5,
+				"resistenza": 1,
+				"riparazione": 8
+			},
+			"stress": 4,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 892
+		},
+		{
+			"assigned_room_id": 12,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 21,
+			"focus": "",
+			"id": 12,
+			"lealta": 100,
+			"mad": false,
+			"name": "Lautaro Molina",
 			"night_shift": true,
 			"on_break": 0,
-			"post_room_id": 11,
-			"primary_trait": 4,
+			"post_room_id": 12,
+			"primary_trait": 3,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
@@ -3467,13 +4053,13 @@
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 5,
+			"secondary_trait": 1,
 			"secondary_trait_discovered": true,
-			"stanchezza": 3,
+			"stanchezza": 2,
 			"stats": {
-				"meccanica": 9,
+				"meccanica": 7,
 				"precisione": 7,
-				"resistenza": 7
+				"resistenza": 10
 			},
 			"stress": 1,
 			"training": {},
@@ -3481,7 +4067,7 @@
 			"work_cycles": 1008
 		},
 		{
-			"assigned_room_id": 15,
+			"assigned_room_id": 11,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3489,53 +4075,248 @@
 			"experience": 0,
 			"face": 17,
 			"focus": "",
+			"id": 13,
+			"lealta": 100,
+			"mad": false,
+			"name": "Baraka Mensah",
+			"night_shift": false,
+			"on_break": 5,
+			"post_room_id": 16,
+			"primary_trait": 3,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 5,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 0,
+			"secondary_trait_discovered": true,
+			"stanchezza": 17,
+			"stats": {
+				"empatia": 7,
+				"medicina": 1,
+				"resistenza": 4
+			},
+			"stress": 5,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 970
+		},
+		{
+			"assigned_room_id": 11,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 18,
+			"focus": "",
 			"id": 14,
 			"lealta": 100,
 			"mad": false,
-			"name": "Harish Nair",
-			"night_shift": true,
-			"on_break": 0,
-			"post_room_id": 15,
+			"name": "Kavita Ozkan",
+			"night_shift": false,
+			"on_break": 5,
+			"post_room_id": 19,
 			"primary_trait": 4,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
 			"raise_promises": 1,
-			"role": 5,
+			"role": 3,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 92,
+			"schedule": {},
+			"secondary_trait": 2,
+			"secondary_trait_discovered": true,
+			"stanchezza": 13,
+			"stats": {
+				"reattivita": 1,
+				"resistenza": 9,
+				"vigilanza": 7
+			},
+			"stress": 14,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 874
+		},
+		{
+			"assigned_room_id": 18,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 11,
+			"focus": "",
+			"id": 15,
+			"lealta": 100,
+			"mad": false,
+			"name": "Noa Toprak",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 18,
+			"primary_trait": 0,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 2,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 5,
+			"secondary_trait_discovered": true,
+			"stanchezza": 3,
+			"stats": {
+				"efficienza": 9,
+				"resistenza": 4,
+				"riparazione": 6
+			},
+			"stress": 1,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 889
+		},
+		{
+			"assigned_room_id": 11,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 3,
+			"focus": "",
+			"id": 16,
+			"lealta": 100,
+			"mad": false,
+			"name": "Annika Becker",
+			"night_shift": false,
+			"on_break": 5,
+			"post_room_id": 4,
+			"primary_trait": 5,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 2,
 			"room_cycles": 2,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 3,
+			"stanchezza": 13,
 			"stats": {
-				"empatia": 8,
-				"medicina": 6,
-				"resistenza": 6
+				"efficienza": 3,
+				"resistenza": 9,
+				"riparazione": 8
 			},
-			"stress": 1,
+			"stress": 4,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 975
+			"work_cycles": 820
 		},
 		{
-			"assigned_room_id": 16,
+			"assigned_room_id": 11,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 23,
+			"face": 8,
 			"focus": "",
-			"id": 15,
+			"id": 17,
 			"lealta": 100,
 			"mad": false,
-			"name": "Nicola Ferrara",
+			"name": "Calvin Boudreaux",
+			"night_shift": false,
+			"on_break": 5,
+			"post_room_id": 20,
+			"primary_trait": 2,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 2,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 4,
+			"secondary_trait_discovered": true,
+			"stanchezza": 14,
+			"stats": {
+				"efficienza": 7,
+				"resistenza": 7,
+				"riparazione": 6
+			},
+			"stress": 4,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 864
+		},
+		{
+			"assigned_room_id": 11,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 9,
+			"focus": "",
+			"id": 18,
+			"lealta": 100,
+			"mad": false,
+			"name": "Uwe Krüger",
+			"night_shift": false,
+			"on_break": 5,
+			"post_room_id": 12,
+			"primary_trait": 3,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 1,
+			"role": 1,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 1,
+			"secondary_trait_discovered": true,
+			"stanchezza": 18,
+			"stats": {
+				"meccanica": 10,
+				"precisione": 7,
+				"resistenza": 2
+			},
+			"stress": 4,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 776
+		},
+		{
+			"assigned_room_id": 25,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 12,
+			"focus": "",
+			"id": 19,
+			"lealta": 100,
+			"mad": false,
+			"name": "Lachlan Ngata",
 			"night_shift": true,
 			"on_break": 0,
-			"post_room_id": 16,
-			"primary_trait": 4,
+			"post_room_id": 25,
+			"primary_trait": 0,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
@@ -3545,77 +4326,153 @@
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 0,
+			"secondary_trait": 5,
 			"secondary_trait_discovered": true,
 			"stanchezza": 4,
 			"stats": {
-				"analisi": 6,
-				"concentrazione": 5,
-				"creativita": 5
+				"analisi": 7,
+				"concentrazione": 2,
+				"creativita": 3
 			},
-			"stress": 41,
-			"training": {
-				"creativita": 5
-			},
+			"stress": 1,
+			"training": {},
 			"trauma": 0,
-			"work_cycles": 955
+			"work_cycles": 719
 		},
 		{
-			"assigned_room_id": 6,
+			"assigned_room_id": 26,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 0,
+			"face": 23,
 			"focus": "",
-			"id": 16,
+			"id": 20,
 			"lealta": 100,
 			"mad": false,
-			"name": "Gang He",
-			"night_shift": false,
-			"on_break": 1,
-			"post_room_id": 18,
-			"primary_trait": 4,
+			"name": "Reza Khoury",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 26,
+			"primary_trait": 1,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
 			"raise_promises": 0,
-			"role": 2,
+			"role": 1,
 			"room_cycles": 2,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 0,
 			"secondary_trait_discovered": true,
-			"stanchezza": 15,
+			"stanchezza": 3,
 			"stats": {
-				"efficienza": 1,
-				"resistenza": 1,
-				"riparazione": 6
+				"meccanica": 3,
+				"precisione": 1,
+				"resistenza": 2
 			},
-			"stress": 5,
+			"stress": 1,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 920
+			"work_cycles": 687
 		},
 		{
-			"assigned_room_id": 20,
+			"assigned_room_id": 27,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 14,
+			"face": 10,
 			"focus": "",
-			"id": 17,
+			"id": 21,
 			"lealta": 100,
 			"mad": false,
-			"name": "Kasumi Shimizu",
+			"name": "Keiko Kato",
 			"night_shift": true,
 			"on_break": 0,
-			"post_room_id": 20,
-			"primary_trait": 2,
+			"post_room_id": 27,
+			"primary_trait": 5,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 1,
+			"role": 4,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 1,
+			"secondary_trait_discovered": true,
+			"stanchezza": 4,
+			"stats": {
+				"analisi": 8,
+				"concentrazione": 10,
+				"creativita": 10
+			},
+			"stress": 1,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 667
+		},
+		{
+			"assigned_room_id": 11,
+			"assigned_to_robot": true,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 4,
+			"focus": "",
+			"id": 22,
+			"lealta": 100,
+			"mad": false,
+			"name": "Matteo Bianchi",
+			"night_shift": false,
+			"on_break": 5,
+			"post_room_id": -1,
+			"primary_trait": 0,
+			"primary_trait_discovered": true,
+			"promotions": 4,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 0,
+			"room_cycles": 2,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 2,
+			"secondary_trait_discovered": true,
+			"stanchezza": 8,
+			"stats": {
+				"attacco": 5,
+				"difesa": 4,
+				"tecnica": 4
+			},
+			"stress": 1,
+			"training": {},
+			"trauma": 5,
+			"work_cycles": 561
+		},
+		{
+			"assigned_room_id": 19,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 7,
+			"focus": "",
+			"id": 23,
+			"lealta": 85,
+			"mad": false,
+			"name": "Nuno Vogel",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 19,
+			"primary_trait": 0,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
@@ -3629,53 +4486,14 @@
 			"secondary_trait_discovered": true,
 			"stanchezza": 3,
 			"stats": {
-				"reattivita": 3,
-				"resistenza": 3,
-				"vigilanza": 10
+				"reattivita": 7,
+				"resistenza": 8,
+				"vigilanza": 8
 			},
-			"stress": 3,
+			"stress": 4,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 888
-		},
-		{
-			"assigned_room_id": 6,
-			"assigned_to_robot": true,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 6,
-			"face": 3,
-			"focus": "",
-			"id": 18,
-			"lealta": 100,
-			"mad": false,
-			"name": "Haruka Hoshino",
-			"night_shift": false,
-			"on_break": 1,
-			"post_room_id": -1,
-			"primary_trait": 4,
-			"primary_trait_discovered": true,
-			"promotions": 4,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 0,
-			"room_cycles": 2,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 0,
-			"secondary_trait_discovered": true,
-			"stanchezza": 4,
-			"stats": {
-				"attacco": 4,
-				"difesa": 4,
-				"tecnica": 6
-			},
-			"stress": 1,
-			"training": {},
-			"trauma": 5,
-			"work_cycles": 718
+			"work_cycles": 359
 		},
 		{
 			"assigned_room_id": 19,
@@ -3684,16 +4502,16 @@
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 9,
+			"face": 13,
 			"focus": "",
-			"id": 19,
-			"lealta": 100,
+			"id": 24,
+			"lealta": 70,
 			"mad": false,
-			"name": "Edson Ribeiro",
-			"night_shift": false,
-			"on_break": 1,
-			"post_room_id": 20,
-			"primary_trait": 2,
+			"name": "Milena Pellegrini",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 19,
+			"primary_trait": 4,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
@@ -3703,40 +4521,40 @@
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 3,
+			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 11,
+			"stanchezza": 3,
 			"stats": {
 				"reattivita": 4,
-				"resistenza": 6,
+				"resistenza": 7,
 				"vigilanza": 3
 			},
-			"stress": 33,
+			"stress": 4,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 648
+			"work_cycles": 238
 		},
 		{
-			"assigned_room_id": 6,
+			"assigned_room_id": 11,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 10,
+			"face": 3,
 			"focus": "",
-			"id": 20,
-			"lealta": 80,
+			"id": 25,
+			"lealta": 60,
 			"mad": false,
-			"name": "Leonor Moreira",
+			"name": "Ngozi Traoré",
 			"night_shift": false,
-			"on_break": 1,
-			"post_room_id": 16,
-			"primary_trait": 0,
+			"on_break": 5,
+			"post_room_id": 2,
+			"primary_trait": 4,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
-			"raise_promises": 1,
+			"raise_promises": 0,
 			"role": 2,
 			"room_cycles": 2,
 			"salary_bonus": 0,
@@ -3744,73 +4562,35 @@
 			"schedule": {},
 			"secondary_trait": 1,
 			"secondary_trait_discovered": true,
-			"stanchezza": 12,
+			"stanchezza": 15,
 			"stats": {
-				"efficienza": 2,
-				"resistenza": 9,
-				"riparazione": 1
+				"efficienza": 4,
+				"resistenza": 6,
+				"riparazione": 4
 			},
-			"stress": 28,
-			"training": {},
-			"trauma": 0,
-			"work_cycles": 281
-		},
-		{
-			"assigned_room_id": 5,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 12,
-			"focus": "",
-			"id": 21,
-			"lealta": 75,
-			"mad": false,
-			"name": "Marco De Luca",
-			"night_shift": false,
-			"on_break": 1,
-			"post_room_id": 20,
-			"primary_trait": 5,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 3,
-			"room_cycles": 2,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 3,
-			"secondary_trait_discovered": true,
-			"stanchezza": 13,
-			"stats": {
-				"reattivita": 6,
-				"resistenza": 3,
-				"vigilanza": 7
+			"stress": 3,
+			"training": {
+				"riparazione": 5
 			},
-			"stress": 15,
-			"training": {},
 			"trauma": 0,
-			"work_cycles": 297
+			"work_cycles": 111
 		}
 	],
 	"stats": {
 		"cycles": 1021,
-		"defeats": 2,
-		"mission_calma_ok": 2,
-		"mission_cattura_ok": 1,
-		"mission_proteggi_ok": 3,
-		"mission_vinci_ko": 1,
+		"defeats": 1,
+		"mission_calma_ok": 3,
+		"mission_cattura_ko": 2,
+		"mission_cattura_ok": 2,
+		"mission_proteggi_ok": 1,
 		"mission_vinci_ok": 5,
-		"raid_escaped": 1,
-		"raid_killed": 26,
-		"raids": 7,
-		"raids_stopped": 6,
-		"regions_saved": 15,
+		"raid_escaped": 3,
+		"raid_killed": 20,
+		"raids": 6,
+		"raids_stopped": 5,
+		"regions_saved": 16,
 		"staff_lost": 0,
-		"vanguards": 1,
-		"victories": 15
+		"victories": 16
 	},
 	"storm_countdown": -1,
 	"story": {
@@ -3825,6 +4605,7 @@
 		"glory": 0,
 		"had_pilot": true,
 		"intro_pending": false,
+		"last_city": "nord_america",
 		"reactor_built": true,
 		"risk": 0,
 		"rival": "arrested",
@@ -3842,46 +4623,54 @@
 			"refrigerante"
 		],
 		"launcher": "",
-		"pilot": 18,
+		"pilot": 22,
 		"stock": {
 			"arma": 0,
-			"caricatore": 1,
+			"caricatore": 0,
 			"piastre": 0,
 			"refrigerante": 1
 		},
-		"work": {}
+		"work": {
+			"piastre": 42
+		}
 	},
 	"tactics_history": [
 		{
 			"arma_a_chiamata": 1,
 			"attacco_combinato": 2,
-			"colpo_finale": 1
+			"colpo_finale": 1,
+			"maglio_perforante": 1,
+			"scudo_energetico": 1
 		},
 		{
 			"arma_a_chiamata": 1,
-			"attacco_combinato": 1
+			"attacca": 5,
+			"concentra_fuoco": 4,
+			"maglio_perforante": 4,
+			"sbarramento": 3
 		},
 		{
 			"arma_a_chiamata": 1,
 			"attacco_combinato": 1,
 			"colpo_finale": 1,
-			"lama_stellare": 2,
+			"lama_stellare": 1,
+			"salva_missili": 2,
 			"scudo_energetico": 1
 		}
 	],
 	"techs": [
 		"neurostimolanti",
 		"terapia_avanzata",
+		"corazza",
+		"lanciarazzi",
+		"sincronia",
 		"generatori_ottimizzati",
 		"cavi_schermati",
-		"sincronia",
-		"corazza",
-		"ascensori",
 		"rigenerazione",
-		"automazione",
-		"lanciarazzi",
 		"arma_chiamata",
-		"telaio"
+		"telaio",
+		"ascensori",
+		"automazione"
 	],
 	"tutorial_completed": true,
 	"version": 3,
@@ -3891,7 +4680,7 @@
 		"base_travel": {},
 		"home_region": "medio_oriente",
 		"mission": {},
-		"mission_timer": 35,
+		"mission_timer": 59,
 		"regions": {
 			"africa": {
 				"panic": 0,
@@ -3910,7 +4699,7 @@
 				"withdrawn": false
 			},
 			"medio_oriente": {
-				"panic": 0,
+				"panic": 5,
 				"withdrawn": false
 			},
 			"nord_america": {
@@ -3918,7 +4707,7 @@
 				"withdrawn": false
 			},
 			"oceania": {
-				"panic": 0,
+				"panic": 10,
 				"withdrawn": false
 			},
 			"sud_america": {

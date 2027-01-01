@@ -1,29 +1,46 @@
 {
-	"adaptations": [],
+	"adaptations": [
+		"formazioni_disperse"
+	],
 	"advice_seen": [
-		"stanze_ferme",
+		"senza_mensa",
 		"di_notte",
 		"dati_fermi",
 		"difese",
-		"linea_piena",
+		"stanze_ferme",
 		"addestramento",
+		"armeria",
+		"magazzino",
 		"supporto",
+		"armeria_ferma",
+		"stanza_isolata",
+		"supporto_pilota",
+		"fondi_in_calo",
 		"stanza_rovinata",
 		"cantiere_posto",
 		"cantiere_fermo",
+		"arma_adatta",
 		"assedio"
 	],
 	"armonia": 50,
+	"arms": {
+		"built": [
+			"arpione",
+			"lanciafiamme",
+			"trivella",
+			"raggio_gelante"
+		],
+		"making": "",
+		"mounted": [
+			"maglio_perforante",
+			"attacco_combinato",
+			"salva_missili",
+			"trivella"
+		],
+		"work": 0
+	},
 	"base_graph": {
 		"boxes": [
-			[
-				12,
-				1,
-				true,
-				false,
-				false,
-				0
-			],
 			[
 				8,
 				1,
@@ -33,7 +50,7 @@
 				0
 			],
 			[
-				6,
+				7,
 				1,
 				true,
 				false,
@@ -41,32 +58,8 @@
 				0
 			],
 			[
-				6,
-				3,
-				true,
-				false,
-				false,
-				0
-			],
-			[
-				5,
-				3,
-				true,
-				false,
-				false,
-				0
-			],
-			[
-				5,
+				7,
 				2,
-				true,
-				false,
-				false,
-				0
-			],
-			[
-				5,
-				1,
 				true,
 				false,
 				false,
@@ -98,7 +91,7 @@
 				"cells": [],
 				"column": -1,
 				"from": 1,
-				"hp": 45,
+				"hp": 20,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
@@ -109,7 +102,7 @@
 				"cells": [],
 				"column": -1,
 				"from": 5,
-				"hp": 45,
+				"hp": 42,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
@@ -142,7 +135,7 @@
 				"cells": [],
 				"column": -1,
 				"from": 11,
-				"hp": 45,
+				"hp": 42,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
@@ -153,7 +146,7 @@
 				"cells": [],
 				"column": -1,
 				"from": 4,
-				"hp": 45,
+				"hp": 23,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
@@ -163,19 +156,8 @@
 			{
 				"cells": [],
 				"column": -1,
-				"from": 4,
-				"hp": 30,
-				"kind": "porta",
-				"length": 0,
-				"max_hp": 30,
-				"to": 13,
-				"type": "cavo_energia"
-			},
-			{
-				"cells": [],
-				"column": -1,
 				"from": 13,
-				"hp": 45,
+				"hp": 36,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
@@ -207,13 +189,46 @@
 			{
 				"cells": [],
 				"column": -1,
+				"from": 18,
+				"hp": 45,
+				"kind": "porta",
+				"length": 0,
+				"max_hp": 45,
+				"to": 19,
+				"type": "corridoio"
+			},
+			{
+				"cells": [],
+				"column": -1,
+				"from": 19,
+				"hp": 45,
+				"kind": "porta",
+				"length": 0,
+				"max_hp": 45,
+				"to": 20,
+				"type": "corridoio"
+			},
+			{
+				"cells": [],
+				"column": -1,
 				"from": 12,
 				"hp": 45,
 				"kind": "porta",
 				"length": 0,
 				"max_hp": 45,
-				"to": 17,
+				"to": 21,
 				"type": "corridoio"
+			},
+			{
+				"cells": [],
+				"column": -1,
+				"from": 4,
+				"hp": 29,
+				"kind": "porta",
+				"length": 0,
+				"max_hp": 30,
+				"to": 13,
+				"type": "cavo_energia"
 			}
 		],
 		"excavated": [
@@ -398,12 +413,16 @@
 				2
 			],
 			[
-				13,
-				0
+				0,
+				3
 			],
 			[
-				14,
-				0
+				1,
+				3
+			],
+			[
+				2,
+				3
 			],
 			[
 				3,
@@ -418,8 +437,32 @@
 				3
 			],
 			[
-				2,
+				6,
 				3
+			],
+			[
+				7,
+				3
+			],
+			[
+				8,
+				3
+			],
+			[
+				9,
+				3
+			],
+			[
+				10,
+				3
+			],
+			[
+				13,
+				0
+			],
+			[
+				14,
+				0
 			],
 			[
 				5,
@@ -478,12 +521,10 @@
 				5
 			]
 		],
-		"next_id": 20,
+		"next_id": 23,
 		"nodes": {
 			"0": {
-				"assigned_staff": [
-					0
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -514,9 +555,7 @@
 				"type": 18
 			},
 			"1": {
-				"assigned_staff": [
-					1
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -549,7 +588,10 @@
 			"10": {
 				"assigned_staff": [
 					19,
-					25
+					25,
+					6,
+					8,
+					15
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -589,7 +631,7 @@
 			},
 			"12": {
 				"assigned_staff": [
-					10
+					23
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -606,10 +648,12 @@
 				"polarity_cooldown": 0,
 				"position_x": 10,
 				"position_y": 0,
-				"type": 4
+				"type": 22
 			},
 			"13": {
-				"assigned_staff": [],
+				"assigned_staff": [
+					10
+				],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -618,18 +662,18 @@
 				"id": 13,
 				"infested": false,
 				"is_active": true,
-				"level": 1,
+				"level": 3,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
 				"position_x": 11,
 				"position_y": 1,
-				"type": 6
+				"type": 4
 			},
 			"14": {
 				"assigned_staff": [
-					15
+					11
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -639,20 +683,17 @@
 				"id": 14,
 				"infested": false,
 				"is_active": true,
-				"level": 5,
+				"level": 1,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 13,
+				"position_x": 14,
 				"position_y": 1,
-				"type": 1
+				"type": 6
 			},
 			"15": {
-				"assigned_staff": [
-					16,
-					22
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -661,18 +702,19 @@
 				"id": 15,
 				"infested": false,
 				"is_active": true,
-				"level": 2,
+				"level": 5,
 				"max_hp": 100,
-				"max_level": 3,
+				"max_level": 5,
 				"polarity": 0,
 				"polarity_cooldown": 0,
 				"position_x": 11,
 				"position_y": 2,
-				"type": 16
+				"type": 1
 			},
 			"16": {
 				"assigned_staff": [
-					21
+					22,
+					27
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -682,25 +724,132 @@
 				"id": 16,
 				"infested": false,
 				"is_active": true,
-				"level": 3,
+				"level": 2,
 				"max_hp": 100,
-				"max_level": 5,
+				"max_level": 3,
 				"polarity": 0,
 				"polarity_cooldown": 0,
-				"position_x": 13,
+				"position_x": 14,
 				"position_y": 2,
-				"type": 15
+				"type": 16
 			},
 			"17": {
-				"assigned_staff": [
-					18
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
 				"flooded": false,
 				"hp": 100,
 				"id": 17,
+				"infested": false,
+				"is_active": true,
+				"level": 3,
+				"max_hp": 100,
+				"max_level": 3,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 0,
+				"position_y": 3,
+				"type": 23
+			},
+			"18": {
+				"assigned_staff": [],
+				"battery_charge": 0.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 18,
+				"infested": false,
+				"is_active": true,
+				"level": 1,
+				"max_hp": 100,
+				"max_level": 3,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 3,
+				"position_y": 3,
+				"type": 21
+			},
+			"19": {
+				"assigned_staff": [
+					20
+				],
+				"battery_charge": 0.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 19,
+				"infested": false,
+				"is_active": true,
+				"level": 1,
+				"max_hp": 100,
+				"max_level": 3,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 6,
+				"position_y": 3,
+				"type": 14
+			},
+			"2": {
+				"assigned_staff": [],
+				"battery_charge": 0.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 2,
+				"infested": false,
+				"is_active": true,
+				"level": 2,
+				"max_hp": 100,
+				"max_level": 5,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 5,
+				"position_y": 0,
+				"shaft": {
+					"among": 3,
+					"cells": [],
+					"dir": [
+						0,
+						-1
+					],
+					"hp": 75,
+					"length": 0,
+					"max_hp": 75,
+					"mend": 0
+				},
+				"type": 18
+			},
+			"20": {
+				"assigned_staff": [],
+				"battery_charge": 0.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 20,
+				"infested": false,
+				"is_active": true,
+				"level": 2,
+				"max_hp": 100,
+				"max_level": 5,
+				"polarity": 0,
+				"polarity_cooldown": 0,
+				"position_x": 8,
+				"position_y": 3,
+				"type": 17
+			},
+			"21": {
+				"assigned_staff": [],
+				"battery_charge": 0.0,
+				"breached": false,
+				"damage_by": {},
+				"flooded": false,
+				"hp": 100,
+				"id": 21,
 				"infested": false,
 				"is_active": true,
 				"level": 3,
@@ -724,35 +873,16 @@
 				},
 				"type": 19
 			},
-			"18": {
-				"assigned_staff": [],
-				"battery_charge": 0.0,
-				"breached": false,
-				"damage_by": {},
-				"flooded": false,
-				"hp": 100,
-				"id": 18,
-				"infested": false,
-				"is_active": true,
-				"level": 4,
-				"max_hp": 100,
-				"max_level": 5,
-				"polarity": 0,
-				"polarity_cooldown": 0,
-				"position_x": 3,
-				"position_y": 3,
-				"type": 17
-			},
-			"19": {
+			"22": {
 				"assigned_staff": [
-					23
+					26
 				],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
 				"flooded": false,
 				"hp": 100,
-				"id": 19,
+				"id": 22,
 				"infested": false,
 				"is_active": true,
 				"level": 1,
@@ -764,42 +894,9 @@
 				"position_y": 4,
 				"type": 20
 			},
-			"2": {
-				"assigned_staff": [
-					2
-				],
-				"battery_charge": 0.0,
-				"breached": false,
-				"damage_by": {},
-				"flooded": false,
-				"hp": 100,
-				"id": 2,
-				"infested": false,
-				"is_active": true,
-				"level": 3,
-				"max_hp": 100,
-				"max_level": 5,
-				"polarity": 0,
-				"polarity_cooldown": 0,
-				"position_x": 5,
-				"position_y": 0,
-				"shaft": {
-					"among": 3,
-					"cells": [],
-					"dir": [
-						0,
-						-1
-					],
-					"hp": 90,
-					"length": 0,
-					"max_hp": 90,
-					"mend": 0
-				},
-				"type": 18
-			},
 			"3": {
 				"assigned_staff": [
-					3
+					13
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -819,9 +916,7 @@
 				"type": 0
 			},
 			"4": {
-				"assigned_staff": [
-					4
-				],
+				"assigned_staff": [],
 				"battery_charge": 0.0,
 				"breached": false,
 				"damage_by": {},
@@ -841,12 +936,14 @@
 			},
 			"5": {
 				"assigned_staff": [
-					7,
-					9,
-					11,
-					12,
-					13,
-					20
+					0,
+					1,
+					2,
+					5,
+					17,
+					21,
+					3,
+					16
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -867,10 +964,9 @@
 			},
 			"6": {
 				"assigned_staff": [
-					17,
+					18,
 					24,
-					26,
-					27
+					4
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -910,7 +1006,7 @@
 			},
 			"8": {
 				"assigned_staff": [
-					6,
+					12,
 					14
 				],
 				"battery_charge": 0.0,
@@ -921,7 +1017,7 @@
 				"id": 8,
 				"infested": false,
 				"is_active": true,
-				"level": 4,
+				"level": 5,
 				"max_hp": 100,
 				"max_level": 5,
 				"polarity": 0,
@@ -932,8 +1028,8 @@
 			},
 			"9": {
 				"assigned_staff": [
-					5,
-					8
+					7,
+					9
 				],
 				"battery_charge": 0.0,
 				"breached": false,
@@ -1230,6 +1326,14 @@
 				20
 			],
 			[
+				13,
+				1,
+				0,
+				"canalina",
+				20,
+				20
+			],
+			[
 				12,
 				1,
 				0,
@@ -1254,7 +1358,15 @@
 				20
 			],
 			[
-				12,
+				10,
+				2,
+				0,
+				"canalina",
+				20,
+				20
+			],
+			[
+				14,
 				1,
 				1,
 				"canalina",
@@ -1262,64 +1374,40 @@
 				20
 			],
 			[
-				12,
+				13,
 				2,
 				0,
 				"canalina",
-				20,
-				20
+				30,
+				30
+			],
+			[
+				0,
+				2,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				0,
+				1,
+				1,
+				"canalina",
+				30,
+				30
 			],
 			[
 				7,
 				2,
 				0,
 				"canalina",
-				20,
-				20
+				30,
+				30
 			],
 			[
 				8,
 				2,
-				0,
-				"canalina",
-				20,
-				20
-			],
-			[
-				9,
-				1,
-				1,
-				"canalina",
-				20,
-				20
-			],
-			[
-				13,
-				2,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				12,
-				3,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				11,
-				3,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				10,
-				3,
 				0,
 				"canalina",
 				30,
@@ -1327,39 +1415,7 @@
 			],
 			[
 				9,
-				3,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				8,
-				3,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				8,
-				2,
 				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				8,
-				1,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				13,
-				0,
 				1,
 				"canalina",
 				30,
@@ -1369,77 +1425,13 @@
 				5,
 				2,
 				1,
-				"dorsale",
-				30,
-				30
-			],
-			[
-				12,
-				0,
-				0,
 				"canalina",
 				30,
 				30
 			],
 			[
-				12,
-				0,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				14,
-				2,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				14,
+				5,
 				3,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				13,
-				4,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				12,
-				4,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				11,
-				4,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				10,
-				4,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				9,
-				4,
 				0,
 				"canalina",
 				30,
@@ -1447,7 +1439,39 @@
 			],
 			[
 				8,
-				4,
+				2,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				8,
+				1,
+				1,
+				"canalina",
+				30,
+				30
+			],
+			[
+				12,
+				0,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				11,
+				0,
+				0,
+				"canalina",
+				30,
+				30
+			],
+			[
+				10,
+				0,
 				0,
 				"canalina",
 				30,
@@ -1455,22 +1479,30 @@
 			],
 			[
 				7,
-				4,
+				1,
+				1,
+				"dorsale",
+				30,
+				30
+			],
+			[
+				6,
+				0,
 				0,
 				"canalina",
 				30,
 				30
 			],
 			[
-				6,
-				4,
+				7,
 				0,
+				1,
 				"canalina",
 				30,
 				30
 			],
 			[
-				6,
+				8,
 				3,
 				1,
 				"canalina",
@@ -1478,31 +1510,7 @@
 				30
 			],
 			[
-				6,
-				2,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				6,
-				1,
-				1,
-				"canalina",
-				30,
-				30
-			],
-			[
-				5,
-				3,
-				0,
-				"canalina",
-				30,
-				30
-			],
-			[
-				5,
+				7,
 				3,
 				1,
 				"dorsale",
@@ -1510,8 +1518,8 @@
 				30
 			],
 			[
-				5,
-				1,
+				7,
+				2,
 				1,
 				"dorsale",
 				30,
@@ -1521,40 +1529,50 @@
 	},
 	"base_type": 0,
 	"bestiary": {
-		"centurix": {
+		"aquilonix": {
 			"armi": [
-				"lama_stellare"
-			],
-			"colpi": [
-				"Onda di zampe"
-			]
-		},
-		"gelartiglio": {
-			"armi": [
-				"lama_stellare",
 				"attacco_combinato",
+				"salva_missili",
 				"maglio_perforante"
 			],
 			"colpi": [
-				"Lancia di ghiaccio",
-				"Artigliata"
+				"Colpo d'ala"
 			]
 		},
-		"muskorr": {
+		"dunaraptor": {
+			"armi": [],
+			"colpi": []
+		},
+		"gelartiglio": {
+			"armi": [],
+			"colpi": []
+		},
+		"idolith": {
 			"armi": [
-				"lama_stellare",
 				"salva_missili"
 			],
 			"colpi": [
-				"Zoccolata",
-				"Carica del branco"
+				"Mano di pietra"
 			]
+		},
+		"idrakon": {
+			"armi": [],
+			"colpi": []
+		},
+		"istrikora": {
+			"armi": [],
+			"colpi": []
+		},
+		"nekrovolt": {
+			"armi": [],
+			"colpi": []
 		},
 		"robot_nero": {
 			"armi": [
 				"attacco_combinato"
 			],
 			"colpi": [
+				"Lama d'ombra",
 				"Pugno nero"
 			]
 		},
@@ -1569,27 +1587,179 @@
 				"Pestone"
 			]
 		},
-		"spettri": {
+		"saturnox": {
+			"armi": [
+				"salva_missili",
+				"maglio_perforante"
+			],
+			"colpi": [
+				"Anello tagliente",
+				"Passo lunare"
+			]
+		},
+		"scorpiakon": {
 			"armi": [
 				"lama_stellare",
-				"maglio_perforante",
 				"attacco_combinato"
+			],
+			"colpi": [
+				"Pungiglione"
+			]
+		},
+		"spettri": {
+			"armi": [
+				"attacco_combinato",
+				"lama_stellare",
+				"salva_missili",
+				"maglio_perforante"
 			],
 			"colpi": [
 				"Mano dal nulla",
 				"Voci"
 			]
+		},
+		"squalarion": {
+			"armi": [],
+			"colpi": []
+		},
+		"tarantessa": {
+			"armi": [],
+			"colpi": []
 		}
 	},
 	"biomassa": 0,
-	"combat_count": 20,
-	"day_cycle": 1205,
+	"combat_count": 18,
+	"day_cycle": 1149,
 	"diverbi": [],
 	"energy_type": 1,
 	"event_log": [
 		{
+			"cycle": 419,
+			"text": "⚠ ATTACCO: Giappone (Squalarion) e Medio Oriente (Scorpiakon)! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
+		},
+		{
+			"cycle": 420,
+			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Giappone subisce danni (Panico +5)."
+		},
+		{
+			"cycle": 420,
+			"text": "💥 COLPO FINALE! Vittoria! +110 Leghe, +64 Dati, +120 Fondi, rottame strutturale Lv9, rottame meccanico Lv9. Robot al 84% (105/125 HP): l'Officina lo sta riparando. 🎖 Dmitri Sikora migliora in attacco (3). Giappone è salva: Panico −15, +60💾 ×2. Medio Oriente è stata abbandonata: Panico +25."
+		},
+		{
+			"cycle": 425,
+			"text": "📚 Abigail Calloway migliora in tecnica (5)"
+		},
+		{
+			"cycle": 433,
+			"text": "🔬 Tecnologia sbloccata: Telaio avanzato — +2 a tutte le statistiche del Robot e limite di potenziamento +5"
+		},
+		{
+			"cycle": 440,
+			"text": "⚔ L'Armeria ha finito la Trivella: si monta dal pannello del Robot."
+		},
+		{
+			"cycle": 440,
+			"text": "Prometti un aumento a Sanjay Patel: tornerà a chiederlo."
+		},
+		{
+			"cycle": 446,
+			"text": "🔧 Robot riparato: di nuovo al 100%."
+		},
+		{
+			"cycle": 449,
+			"text": "📚 Harish Bhatt migliora in riparazione (5)"
+		},
+		{
+			"cycle": 455,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 461,
+			"text": "📚 Beatriz Fonseca migliora in creativita (3)"
+		},
+		{
+			"cycle": 467,
+			"text": "🇺🇳 Nuova missione del Consiglio ONU: Proteggi Europa: Panico sotto 30 alla scadenza (180 s)."
+		},
+		{
+			"cycle": 479,
+			"text": "⚠ ATTACCO: Sud America (Psikomante)! Hai 90 s per lanciare il Robot."
+		},
+		{
+			"cycle": 480,
+			"text": "Scramble 🟢 10 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+		},
+		{
+			"cycle": 480,
+			"text": "💥 COLPO FINALE! Vittoria! +162 Leghe, +70 Dati, +130 Fondi, rottame organico Lv11, rottame strutturale Lv11. Robot al 89% (112/125 HP): l'Officina lo sta riparando. Sud America è salva: Panico −15, +60⚡."
+		},
+		{
+			"cycle": 484,
+			"text": "📚 Masaru Sasaki migliora in resistenza (4)"
+		},
+		{
+			"cycle": 489,
+			"text": "⚔ L'Armeria ha finito il Raggio Gelante: si monta dal pannello del Robot."
+		},
+		{
+			"cycle": 496,
+			"text": "📚 Daisuke Kimura migliora in riparazione (4)"
+		},
+		{
+			"cycle": 497,
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 45 s."
+		},
+		{
+			"cycle": 498,
+			"text": "🔧 Robot riparato: di nuovo al 100%."
+		},
+		{
+			"cycle": 503,
+			"text": "🇺🇳 Missione ONU compiuta (Proteggi Europa: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame strutturale Lv11."
+		},
+		{
+			"cycle": 506,
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
+		},
+		{
+			"cycle": 508,
+			"text": "📚 Yasmin Sabbagh migliora in medicina (5)"
+		},
+		{
+			"cycle": 509,
+			"text": "🩹 Rangi Ramírez è troppo ferito e si ritira."
+		},
+		{
+			"cycle": 511,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 511,
+			"text": "💥 Distrutta una torretta al piano -1: la ripara un Manutentore."
+		},
+		{
+			"cycle": 513,
+			"text": "💥 Gli intrusi hanno sabotato il Generatore: −46 HP. Ora scappano."
+		},
+		{
+			"cycle": 513,
+			"text": "🔌 Bruciata una canalina: la ripara un Manutentore, o rifalla dall'impianto (E)"
+		},
+		{
+			"cycle": 516,
+			"text": "👾 Incursione finita: 1 eliminato (+4💾 +3⚙️ dalle loro armi), 5 fuggiti."
+		},
+		{
+			"cycle": 518,
+			"text": "🚀 Caricatore pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 521,
+			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
 			"cycle": 539,
-			"text": "⚠ ATTACCO: Europa! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Proteggi Oceania: Panico sotto 30 alla scadenza (180 s)."
+			"text": "⚠ ATTACCO: Europa (Istrikora) e Asia (Aquilonix)! Hai 90 s per lanciare il Robot (puoi difenderne una sola)."
 		},
 		{
 			"cycle": 540,
@@ -1597,119 +1767,83 @@
 		},
 		{
 			"cycle": 540,
-			"text": "💥 COLPO FINALE! Vittoria! +172 Leghe, +76 Dati, +140 Fondi, rottame organico Lv11, rottame meccanico Lv11. Robot al 69% (87/125 HP): serve un'Officina accesa e alimentata per ripararlo. Europa è salva: Panico −15, +60⚙️ ×2."
-		},
-		{
-			"cycle": 543,
-			"text": "📚 Daisuke Kimura migliora in riparazione (5)"
+			"text": "Vittoria! +172 Leghe, +76 Dati, +140 Fondi, rottame organico Lv11, rottame organico Lv11. 🎖 Dmitri Sikora migliora in attacco (4). Europa è salva: Panico −15, +60⚙️ ×2. Asia è stata abbandonata: Panico +25."
 		},
 		{
 			"cycle": 544,
+			"text": "📚 Abigail Calloway migliora in tecnica (6)"
+		},
+		{
+			"cycle": 545,
 			"text": "📚 Harish Bhatt migliora in efficienza (5)"
 		},
 		{
-			"cycle": 548,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
-		},
-		{
-			"cycle": 558,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 567,
-			"text": "📚 Rohan Singh migliora in analisi (3)"
-		},
-		{
-			"cycle": 575,
-			"text": "🇺🇳 Missione ONU compiuta (Proteggi Oceania: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame strutturale Lv11."
-		},
-		{
-			"cycle": 578,
-			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 580,
-			"text": "📚 Dustin Foster migliora in medicina (4)"
-		},
-		{
-			"cycle": 599,
-			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot."
-		},
-		{
-			"cycle": 600,
-			"text": "Scramble 🟢 10 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
-		},
-		{
-			"cycle": 600,
-			"text": "💥 COLPO FINALE! Vittoria! +130 Leghe, +76 Dati, +140 Fondi, rottame organico Lv11, rottame organico Lv11. Robot al 84% (105/125 HP): l'Officina lo sta riparando. 🎖 Abigail Calloway migliora in attacco (7); 🎖 Dewi Faleolo migliora in tecnica (7); 🎖 Odile Marchand migliora in attacco (7); 🎖 Kamil Kuznetsov migliora in difesa (6). Nord America è salva: Panico −15, +60💰."
-		},
-		{
-			"cycle": 603,
-			"text": "📚 Mathieu Mercier migliora in riparazione (6)"
-		},
-		{
-			"cycle": 603,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 604,
-			"text": "📚 Beatriz Fonseca migliora in creativita (4)"
-		},
-		{
-			"cycle": 607,
+			"cycle": 550,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 617,
-			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
+			"cycle": 554,
+			"text": "💢 Rancore: Hassan Jang e Ravi Joshi litigano a tavola"
 		},
 		{
-			"cycle": 624,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
+			"cycle": 556,
+			"text": "📚 Beatriz Fonseca migliora in analisi (4)"
 		},
 		{
-			"cycle": 625,
-			"text": "🚀 Caricatore pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 627,
-			"text": "🩹 Arjun Desai è troppo ferito e si ritira."
-		},
-		{
-			"cycle": 629,
-			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 629,
-			"text": "🩹 Seiji Ikeda è troppo ferito e si ritira."
-		},
-		{
-			"cycle": 633,
-			"text": "Prometti un aumento a Tunde Ndlovu: tornerà a chiederlo."
-		},
-		{
-			"cycle": 634,
-			"text": "💥 Gli intrusi hanno preso 407💾 e scappano: fermali prima che escano!"
-		},
-		{
-			"cycle": 635,
+			"cycle": 563,
 			"text": "🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
 		},
 		{
-			"cycle": 638,
-			"text": "👾 Incursione finita: 1 eliminato (+4💾 +3⚙️ dalle loro armi), 3 fuggiti, rubati 407💾."
+			"cycle": 580,
+			"text": "📚 Masaru Sasaki migliora in resistenza (5)"
 		},
 		{
-			"cycle": 640,
-			"text": "📚 Daisuke Kimura migliora in riparazione (6); Rohan Singh migliora in analisi (4)"
+			"cycle": 584,
+			"text": "📦 Il Magazzino è pieno: 3 ricambi su 3."
 		},
 		{
-			"cycle": 651,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
+			"cycle": 592,
+			"text": "📚 Daisuke Kimura migliora in riparazione (5)"
+		},
+		{
+			"cycle": 599,
+			"text": "⚠ ATTACCO: Asia (Psikomante)! Hai 90 s per lanciare il Robot. 🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame organico Lv11."
+		},
+		{
+			"cycle": 600,
+			"text": "Scramble 🟢 10 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+		},
+		{
+			"cycle": 600,
+			"text": "💥 COLPO FINALE! Vittoria! +184 Leghe, +76 Dati, +140 Fondi, rottame organico Lv12, rottame organico Lv12. 📦 Montati 2 ricambi dal Magazzino: il Robot è già al 100%. 🎖 Abigail Calloway migliora in attacco (7); 🎖 Dewi Faleolo migliora in tecnica (7); 🎖 Odile Marchand migliora in attacco (7). Asia è salva: Panico −15, +40⚙️ +20💾."
+		},
+		{
+			"cycle": 604,
+			"text": "Scoperto il carattere di Fiona Mamani: Analitico"
+		},
+		{
+			"cycle": 605,
+			"text": "📚 Yasmin Sabbagh migliora in medicina (6)"
+		},
+		{
+			"cycle": 607,
+			"text": "Scoperto il carattere di Fiona Mamani: Cooperativo"
+		},
+		{
+			"cycle": 616,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 616,
+			"text": "📚 Rohan Singh migliora in analisi (3)"
+		},
+		{
+			"cycle": 629,
+			"text": "📚 Beatriz Fonseca migliora in creativita (4)"
 		},
 		{
 			"cycle": 659,
-			"text": "⚠ ATTACCO: Giappone! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Giappone (Squalarion)! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Proteggi Asia: Panico sotto 30 alla scadenza (180 s)."
 		},
 		{
 			"cycle": 660,
@@ -1717,175 +1851,195 @@
 		},
 		{
 			"cycle": 660,
-			"text": "💥 COLPO FINALE! Vittoria! +206 Leghe, +82 Dati, +150 Fondi, rottame organico Lv13, rottame strutturale Lv13. Robot al 79% (99/125 HP): serve un'Officina accesa e alimentata per ripararlo. Giappone è salva: Panico −15, +60💾 ×2."
+			"text": "💥 COLPO FINALE! Vittoria! +140 Leghe, +82 Dati, +150 Fondi, rottame strutturale Lv12, rottame organico Lv12. 📦 Montato un ricambio dal Magazzino: il Robot è già al 100%. Giappone è salva: Panico −15, +60💾."
 		},
 		{
-			"cycle": 663,
+			"cycle": 664,
 			"text": "📚 Harish Bhatt migliora in riparazione (6)"
 		},
 		{
-			"cycle": 671,
-			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame organico Lv12."
-		},
-		{
-			"cycle": 675,
-			"text": "📚 Dustin Foster migliora in resistenza (4); Nomvula Abebe migliora in resistenza (4); Murilo Lim migliora in resistenza (4)"
-		},
-		{
-			"cycle": 676,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 684,
-			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 687,
-			"text": "📚 Efua Mwangi migliora in efficienza (4)"
-		},
-		{
-			"cycle": 699,
-			"text": "📚 Sunita Nair migliora in efficienza (6)"
-		},
-		{
-			"cycle": 700,
-			"text": "📚 Beatriz Fonseca migliora in analisi (5); Mathieu Mercier migliora in efficienza (6)"
-		},
-		{
-			"cycle": 712,
-			"text": "📚 Abigail Calloway migliora in tecnica (7); Odile Marchand migliora in difesa (7)"
-		},
-		{
-			"cycle": 719,
-			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot."
-		},
-		{
-			"cycle": 720,
-			"text": "Scramble 🟢 10 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
-		},
-		{
-			"cycle": 720,
-			"text": "💥 COLPO FINALE! Vittoria! +209 Leghe, +82 Dati, +150 Fondi, rottame organico Lv13, rottame organico Lv13. Robot al 64% (81/125 HP): l'Officina lo sta riparando. Nord America è salva: Panico −15, +60💰 ×2."
-		},
-		{
-			"cycle": 725,
-			"text": "Scoperto il carattere di Jürgen Brandt: Cooperativo"
-		},
-		{
-			"cycle": 727,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 728,
-			"text": "Scoperto il carattere di Jürgen Brandt: Analitico"
-		},
-		{
-			"cycle": 731,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Proteggi Sud America: Panico sotto 30 alla scadenza (180 s)."
-		},
-		{
-			"cycle": 736,
-			"text": "📚 Rohan Singh migliora in analisi (5)"
-		},
-		{
-			"cycle": 747,
-			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 748,
+			"cycle": 670,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 749,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
-		},
-		{
-			"cycle": 754,
-			"text": "🚀 Caricatore pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 759,
-			"text": "📚 Daisuke Kimura migliora in resistenza (6)"
-		},
-		{
-			"cycle": 760,
-			"text": "📚 Odile Marchand migliora in tecnica (7); Harish Bhatt migliora in efficienza (6)"
-		},
-		{
-			"cycle": 767,
-			"text": "🇺🇳 Missione ONU compiuta (Proteggi Sud America: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame meccanico Lv13."
-		},
-		{
-			"cycle": 770,
+			"cycle": 674,
 			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 771,
-			"text": "📚 Dustin Foster migliora in medicina (5); Nomvula Abebe migliora in riparazione (5); Murilo Lim migliora in resistenza (5)"
+			"cycle": 677,
+			"text": "📚 Masaru Sasaki migliora in resistenza (6)"
 		},
 		{
-			"cycle": 779,
-			"text": "⚠ ATTACCO: Giappone! Hai 90 s per lanciare il Robot."
+			"cycle": 677,
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 45 s."
 		},
 		{
-			"cycle": 780,
-			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Giappone subisce danni (Panico +5)."
-		},
-		{
-			"cycle": 780,
-			"text": "💥 COLPO FINALE! Vittoria! +195 Leghe, +88 Dati, +160 Fondi, rottame organico Lv14, rottame strutturale Lv14. Robot al 72% (91/125 HP): serve un'Officina accesa e alimentata per ripararlo. Giappone è salva: Panico −15, +60💾."
-		},
-		{
-			"cycle": 783,
-			"text": "📚 Efua Mwangi migliora in efficienza (5); Saverio Barbieri migliora in analisi (2)"
-		},
-		{
-			"cycle": 793,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
-		},
-		{
-			"cycle": 796,
-			"text": "📚 Beatriz Fonseca migliora in creativita (5)"
-		},
-		{
-			"cycle": 797,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 797,
-			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 35 s."
-		},
-		{
-			"cycle": 804,
+			"cycle": 686,
 			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
 		},
 		{
-			"cycle": 809,
-			"text": "👾 Incursione respinta: 6 eliminati (+24💾 +18⚙️ dalle loro armi), dalla trivella: rottame meccanico Lv13."
+			"cycle": 689,
+			"text": "📚 Daisuke Kimura migliora in riparazione (6); Rohan Singh migliora in analisi (4)"
 		},
 		{
-			"cycle": 819,
-			"text": "📚 Sunita Nair migliora in efficienza (7)"
+			"cycle": 689,
+			"text": "🩹 Rangi Ramírez è troppo ferito e si ritira."
 		},
 		{
-			"cycle": 820,
-			"text": "📚 Mathieu Mercier migliora in riparazione (7)"
+			"cycle": 691,
+			"text": "🩹 Fiona Mamani è troppo ferito e si ritira."
 		},
 		{
-			"cycle": 824,
+			"cycle": 695,
+			"text": "🇺🇳 Missione ONU compiuta (Proteggi Asia: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame meccanico Lv12."
+		},
+		{
+			"cycle": 696,
+			"text": "💥 Gli intrusi hanno sabotato l'Hangar Navicella: −52 HP. Ora scappano."
+		},
+		{
+			"cycle": 696,
+			"text": "🔌 Bruciata una canalina: la ripara un Manutentore, o rifalla dall'impianto (E)"
+		},
+		{
+			"cycle": 698,
+			"text": "👾 Incursione finita: 4 eliminati (+16💾 +12⚙️ dalle loro armi), 3 fuggiti."
+		},
+		{
+			"cycle": 699,
+			"text": "Scoperto il carattere di Ewan Kendrick: Cooperativo"
+		},
+		{
+			"cycle": 699,
+			"text": "Prometti un aumento a Dmitri Sikora: tornerà a chiederlo."
+		},
+		{
+			"cycle": 701,
+			"text": "📚 Travis Thompson migliora in efficienza (5)"
+		},
+		{
+			"cycle": 702,
+			"text": "Scoperto il carattere di Ewan Kendrick: Analitico"
+		},
+		{
+			"cycle": 719,
+			"text": "⚠ ATTACCO: Medio Oriente (Nekrovolt)! Hai 90 s per lanciare il Robot."
+		},
+		{
+			"cycle": 720,
+			"text": "Scramble 🟢 10 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+		},
+		{
+			"cycle": 720,
+			"text": "Vittoria! +140 Leghe, +82 Dati, +150 Fondi, rottame strutturale Lv12, rottame organico Lv12. Robot al 96% (120/125 HP): l'Officina lo sta riparando. 🎖 Dmitri Sikora migliora in attacco (5). Medio Oriente è salva: Panico −15, +80⚡."
+		},
+		{
+			"cycle": 725,
+			"text": "📚 Beatriz Fonseca migliora in analisi (5)"
+		},
+		{
+			"cycle": 726,
+			"text": "💢 Rancore: Rangi Ramírez e Amina Keita litigano"
+		},
+		{
+			"cycle": 727,
+			"text": "Scoperto il carattere di Amina Keita: Impulsivo"
+		},
+		{
+			"cycle": 728,
+			"text": "🔧 Robot riparato: di nuovo al 100%."
+		},
+		{
+			"cycle": 730,
+			"text": "Scoperto il carattere di Amina Keita: Prudente"
+		},
+		{
+			"cycle": 740,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 827,
+			"cycle": 744,
+			"text": "La mediazione funziona: Odile Marchand e Ewan Kendrick fanno pace."
+		},
+		{
+			"cycle": 750,
+			"text": "💢 Rancore: Rangi Ramírez e Amina Keita litigano"
+		},
+		{
+			"cycle": 755,
 			"text": "🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
 		},
 		{
-			"cycle": 832,
-			"text": "📚 Saverio Barbieri migliora in concentrazione (2); Calvin McCoy migliora in precisione (3)"
+			"cycle": 756,
+			"text": "💢 Rancore: Rangi Ramírez e Amina Keita litigano"
+		},
+		{
+			"cycle": 761,
+			"text": "📚 Harish Bhatt migliora in efficienza (6)"
+		},
+		{
+			"cycle": 768,
+			"text": "La mediazione funziona: Rangi Ramírez e Amina Keita fanno pace."
+		},
+		{
+			"cycle": 773,
+			"text": "📚 Hassan Jang migliora in riparazione (5)"
+		},
+		{
+			"cycle": 779,
+			"text": "⚠ ATTACCO: Oceania (Psikomante)! Hai 90 s per lanciare il Robot."
+		},
+		{
+			"cycle": 780,
+			"text": "Scramble 🟡 41 s (Gialla): il Robot parte, ma intanto Oceania subisce danni (Panico +5)."
+		},
+		{
+			"cycle": 780,
+			"text": "Vittoria! +201 Leghe, +88 Dati, +160 Fondi, rottame organico Lv14, rottame organico Lv14. 📦 Montati 2 ricambi dal Magazzino: il Robot è già al 96%. Robot al 96% (121/125 HP): l'Officina lo sta riparando. Oceania è salva: Panico −15, +30💰 +30💾 ×2. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame strutturale Lv13."
+		},
+		{
+			"cycle": 784,
+			"text": "🔧 Robot riparato: di nuovo al 100%."
+		},
+		{
+			"cycle": 785,
+			"text": "📚 Rohan Singh migliora in analisi (5)"
+		},
+		{
+			"cycle": 789,
+			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 805,
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 808,
+			"text": "📚 Daisuke Kimura migliora in resistenza (6)"
+		},
+		{
+			"cycle": 809,
+			"text": "🚀 Caricatore pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 812,
+			"text": "🚀 Refrigerante pronto: l'Officina l'ha caricato sulla navicella di supporto."
+		},
+		{
+			"cycle": 820,
+			"text": "📚 Travis Thompson migliora in efficienza (6)"
+		},
+		{
+			"cycle": 821,
+			"text": "📚 Beatriz Fonseca migliora in creativita (5)"
+		},
+		{
+			"cycle": 821,
+			"text": "La mediazione funziona: Rangi Ramírez e Amina Keita fanno pace."
 		},
 		{
 			"cycle": 839,
-			"text": "⚠ ATTACCO: Asia! Hai 90 s per lanciare il Robot."
+			"text": "⚠ ATTACCO: Nord America (Saturnox)! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Proteggi Sud America: Panico sotto 30 alla scadenza (180 s)."
 		},
 		{
 			"cycle": 840,
@@ -1893,91 +2047,95 @@
 		},
 		{
 			"cycle": 840,
-			"text": "Vittoria! +150 Leghe, +88 Dati, +160 Fondi, rottame meccanico Lv13, rottame meccanico Lv13. Robot al 92% (115/125 HP): l'Officina lo sta riparando. 🎖 Kamil Kuznetsov migliora in difesa (7). Asia è salva: Panico −15, +40⚙️ +20💾. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame meccanico Lv14."
+			"text": "Sconfitta! Recuperate 85 Leghe dai rottami. 📦 Montati 4 ricambi dal Magazzino: il Robot è già al 100%. Nord America non è stata difesa: Panico +15."
 		},
 		{
-			"cycle": 842,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
+			"cycle": 849,
+			"text": "🚀 Piastre di ricambio pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 855,
-			"text": "📚 Rohan Singh migliora in analisi (6)"
+			"cycle": 856,
+			"text": "📚 Efua Mwangi migliora in efficienza (4)"
 		},
 		{
-			"cycle": 867,
-			"text": "📚 Dustin Foster migliora in resistenza (5); Nomvula Abebe migliora in resistenza (5)"
+			"cycle": 857,
+			"text": "📚 Saverio Barbieri migliora in analisi (2)"
 		},
 		{
-			"cycle": 868,
+			"cycle": 857,
+			"text": "👾 Una trivella aliena punta il piano -3: arriva tra 45 s."
+		},
+		{
+			"cycle": 861,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 868,
-			"text": "📚 Murilo Lim migliora in resistenza (6)"
+			"cycle": 866,
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -3!"
 		},
 		{
-			"cycle": 879,
-			"text": "📚 Daisuke Kimura migliora in riparazione (7); Efua Mwangi migliora in resistenza (5)"
+			"cycle": 870,
+			"text": "👾 Incursione respinta: 6 eliminati (+24💾 +18⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv13."
 		},
 		{
-			"cycle": 880,
-			"text": "📚 Harish Bhatt migliora in riparazione (7)"
+			"cycle": 875,
+			"text": "🇺🇳 Missione ONU compiuta (Proteggi Sud America: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame organico Lv13."
 		},
 		{
 			"cycle": 892,
-			"text": "📚 Seiji Ikeda migliora in resistenza (4)"
+			"text": "📚 Hassan Jang migliora in riparazione (6)"
+		},
+		{
+			"cycle": 893,
+			"text": "La mediazione funziona: Rangi Ramírez e Amina Keita fanno pace."
 		},
 		{
 			"cycle": 899,
-			"text": "⚠ ATTACCO: Medio Oriente! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
+			"text": "⚠ ATTACCO: Oceania (Idrakon)! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 900,
-			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Medio Oriente subisce danni (Panico +5)."
+			"text": "Scramble 🟡 41 s (Gialla): il Robot parte, ma intanto Oceania subisce danni (Panico +5)."
 		},
 		{
 			"cycle": 900,
-			"text": "💥 COLPO FINALE! Vittoria! +211 Leghe, +94 Dati, +170 Fondi, rottame strutturale Lv14, rottame meccanico Lv14. Robot al 69% (87/125 HP): serve un'Officina accesa e alimentata per ripararlo. 🎖 Abigail Calloway migliora in attacco (8); 🎖 Dewi Faleolo migliora in difesa (8); 🎖 Odile Marchand migliora in attacco (8). Medio Oriente è salva: Panico −15, +80⚡ ×2. 🇺🇳 Missione ONU fallita (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): Panico +15 in Africa."
+			"text": "💥 COLPO FINALE! Vittoria! +150 Leghe, +88 Dati, +160 Fondi, rottame organico Lv13, rottame strutturale Lv13. Robot al 92% (115/125 HP): l'Officina lo sta riparando. Oceania è salva: Panico −15, +30💰 +30💾."
 		},
 		{
 			"cycle": 904,
-			"text": "📚 Saverio Barbieri migliora in analisi (3)"
+			"text": "📚 Rohan Singh migliora in analisi (6)"
 		},
 		{
-			"cycle": 915,
-			"text": "📚 Beatriz Fonseca migliora in analisi (6)"
-		},
-		{
-			"cycle": 916,
-			"text": "Prometti un aumento a Jürgen Brandt: tornerà a chiederlo."
-		},
-		{
-			"cycle": 917,
+			"cycle": 910,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
-			"cycle": 927,
-			"text": "📚 Calvin McCoy migliora in precisione (4)"
+			"cycle": 917,
+			"text": "📚 Ravi Joshi migliora in analisi (6)"
 		},
 		{
-			"cycle": 939,
-			"text": "💢 Rancore: Efua Mwangi e Jack Brooks litigano"
-		},
-		{
-			"cycle": 939,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
-		},
-		{
-			"cycle": 940,
-			"text": "📚 Mathieu Mercier migliora in efficienza (7)"
-		},
-		{
-			"cycle": 943,
+			"cycle": 926,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
+			"cycle": 928,
+			"text": "📚 Saverio Barbieri migliora in concentrazione (2)"
+		},
+		{
+			"cycle": 935,
+			"text": "🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
+		},
+		{
+			"cycle": 940,
+			"text": "📚 Beatriz Fonseca migliora in analisi (6)"
+		},
+		{
+			"cycle": 952,
+			"text": "📚 Efua Mwangi migliora in efficienza (5)"
+		},
+		{
 			"cycle": 959,
-			"text": "⚠ ATTACCO: Nord America! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
+			"text": "⚠ ATTACCO: Europa! Hai 90 s per lanciare il Robot."
 		},
 		{
 			"cycle": 960,
@@ -1985,78 +2143,58 @@
 		},
 		{
 			"cycle": 960,
-			"text": "💥 COLPO FINALE! Vittoria! +229 Leghe, +94 Dati, +170 Fondi, rottame organico Lv15, rottame strutturale Lv15. Robot al 76% (96/125 HP): l'Officina lo sta riparando. Nord America è salva: Panico −15, +60💰."
-		},
-		{
-			"cycle": 963,
-			"text": "📚 Emilio Adeyemi migliora in creativita (8); Sunita Nair migliora in efficienza (8)"
+			"text": "💥 COLPO FINALE! Vittoria! +214 Leghe, +94 Dati, +170 Fondi, rottame meccanico Lv14, rottame strutturale Lv14. 📦 Montati 2 ricambi dal Magazzino: il Robot è già al 100%. 🎖 Abigail Calloway migliora in tecnica (7); 🎖 Dewi Faleolo migliora in difesa (8); 🎖 Odile Marchand migliora in difesa (7). Europa è salva: Panico −15, +60⚙️. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame strutturale Lv14."
 		},
 		{
 			"cycle": 964,
-			"text": "📚 Dustin Foster migliora in medicina (6); Nomvula Abebe migliora in riparazione (6)"
-		},
-		{
-			"cycle": 964,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 964,
-			"text": "BLACKOUT! Carico 111 kW su 216: saltano Addestramento (sovratensione, -10 HP, feriti: Beatriz Fonseca, Dustin Foster, Mathieu Mercier, Nomvula Abebe, Murilo Lim, Seiji Ikeda, Nathan Grady). I kW ci sono, ma la linea non li regge: rinforzala con una dorsale o tirane un'altra (🔌)."
+			"text": "📚 Fiona Mamani migliora in reattivita (3)"
 		},
 		{
 			"cycle": 965,
-			"text": "Scoperto il carattere di Baraka Keita: Cooperativo"
+			"text": "Scoperto il carattere di Stefano Conti: Prudente"
 		},
 		{
-			"cycle": 966,
-			"text": "Scoperto il carattere di Nathan Grady: Analitico"
+			"cycle": 965,
+			"text": "Scoperto il carattere di Cem Liu: Analitico"
 		},
 		{
 			"cycle": 968,
-			"text": "Scoperto il carattere di Baraka Keita: Impulsivo"
+			"text": "Scoperto il carattere di Stefano Conti: Solitario"
+		},
+		{
+			"cycle": 968,
+			"text": "Scoperto il carattere di Cem Liu: Aggressivo"
 		},
 		{
 			"cycle": 969,
-			"text": "Scoperto il carattere di Nathan Grady: Impulsivo"
-		},
-		{
-			"cycle": 969,
-			"text": "Scoperto il carattere di Aroha Suwan: Prudente"
-		},
-		{
-			"cycle": 970,
 			"text": "⚙ Officina: pronto il blocco 1 di 6 per la macchina."
 		},
 		{
-			"cycle": 972,
-			"text": "Scoperto il carattere di Aroha Suwan: Aggressivo"
-		},
-		{
-			"cycle": 974,
+			"cycle": 973,
 			"text": "⚙ Officina: pronto il blocco 2 di 6 per la macchina."
 		},
 		{
+			"cycle": 973,
+			"text": "💢 Rancore: Rangi Ramírez e Amina Keita litigano a tavola"
+		},
+		{
 			"cycle": 975,
-			"text": "📚 Rohan Singh migliora in analisi (7)"
+			"text": "🏗 Cantiere: montato il blocco 1 di 6."
 		},
 		{
 			"cycle": 976,
 			"text": "⚙ Officina: pronto il blocco 3 di 6 per la macchina."
 		},
 		{
-			"cycle": 976,
-			"text": "📚 Efua Mwangi migliora in efficienza (6); Saverio Barbieri migliora in creativita (3)"
+			"cycle": 977,
+			"text": "📚 Kwame Nkosi migliora in efficienza (4)"
+		},
+		{
+			"cycle": 977,
+			"text": "👾 Una trivella aliena punta il piano -4: arriva tra 45 s."
 		},
 		{
 			"cycle": 978,
-			"text": "🏗 Cantiere: montato il blocco 1 di 6."
-		},
-		{
-			"cycle": 978,
-			"text": "👾 Una trivella aliena punta il piano -4: arriva tra 35 s."
-		},
-		{
-			"cycle": 979,
 			"text": "⚙ Officina: pronto il blocco 4 di 6 per la macchina."
 		},
 		{
@@ -2064,120 +2202,128 @@
 			"text": "⚙ Officina: pronto il blocco 5 di 6 per la macchina."
 		},
 		{
+			"cycle": 983,
+			"text": "🏗 Cantiere: montato il blocco 2 di 6."
+		},
+		{
 			"cycle": 984,
 			"text": "⚙ Officina: pronto il blocco 6 di 6 per la macchina."
 		},
 		{
 			"cycle": 984,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
+			"text": "La mediazione funziona: Rangi Ramírez e Amina Keita fanno pace."
 		},
 		{
-			"cycle": 985,
+			"cycle": 986,
 			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -4!"
 		},
 		{
 			"cycle": 988,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 988,
-			"text": "📚 Murilo Lim migliora in efficienza (7); Seiji Ikeda migliora in resistenza (5)"
+			"text": "🩹 Rangi Ramírez è troppo ferito e si ritira."
 		},
 		{
 			"cycle": 989,
-			"text": "🩹 Arjun Desai è troppo ferito e si ritira."
+			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
 			"cycle": 990,
-			"text": "🏗 Cantiere: montato il blocco 2 di 6."
-		},
-		{
-			"cycle": 991,
-			"text": "👾 Incursione respinta: 6 eliminati (+24💾 +18⚙️ dalle loro armi), dalla trivella: rottame meccanico Lv15."
-		},
-		{
-			"cycle": 995,
-			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame organico Lv15."
-		},
-		{
-			"cycle": 999,
-			"text": "📚 Daisuke Kimura migliora in resistenza (7)"
-		},
-		{
-			"cycle": 1000,
 			"text": "🏗 Cantiere: montato il blocco 3 di 6."
 		},
 		{
-			"cycle": 1000,
-			"text": "📚 Harish Bhatt migliora in efficienza (7)"
+			"cycle": 990,
+			"text": "🩹 Fiona Mamani è troppo ferito e si ritira."
 		},
 		{
-			"cycle": 1009,
+			"cycle": 993,
+			"text": "🩹 Amina Keita è troppo ferito e si ritira."
+		},
+		{
+			"cycle": 995,
+			"text": "👾 Incursione respinta: 5 eliminati (+20💾 +15⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv14."
+		},
+		{
+			"cycle": 998,
 			"text": "🏗 Cantiere: montato il blocco 4 di 6."
 		},
 		{
-			"cycle": 1012,
-			"text": "📚 Beatriz Fonseca migliora in creativita (6)"
+			"cycle": 1000,
+			"text": "📚 Saverio Barbieri migliora in analisi (3)"
 		},
 		{
-			"cycle": 1018,
+			"cycle": 1006,
 			"text": "🏗 Cantiere: montato il blocco 5 di 6."
 		},
 		{
+			"cycle": 1013,
+			"text": "🏗 Cantiere: montato il blocco 6 di 6."
+		},
+		{
 			"cycle": 1019,
-			"text": "⚠ ATTACCO: Nord America e Asia! Hai 90 s per lanciare il Robot (una la può difendere Yamiou)."
+			"text": "⚠ IL GENERALE IDOLITH ATTACCA: Medio Oriente! Hai 90 s per lanciare il Robot: ha lui il nucleo. 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
 		},
 		{
 			"cycle": 1020,
-			"text": "Yamiou parte per difendere Asia."
+			"text": "Scramble 🟡 41 s (Gialla): il Robot parte, ma intanto Medio Oriente subisce danni (Panico +5). La navicella di supporto arriva 7 s dopo."
 		},
 		{
 			"cycle": 1020,
-			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Nord America subisce danni (Panico +5)."
-		},
-		{
-			"cycle": 1020,
-			"text": "💥 COLPO FINALE! Vittoria! +250 Leghe, +100 Dati, +180 Fondi, rottame organico Lv16, rottame organico Lv16. Nord America è salva: Panico −15, +60💰. Yamiou non riesce a salvare Asia: Panico +15. Rischio che Strand ti tradisca: 28%."
+			"text": "💥 COLPO FINALE! Vittoria! +232 Leghe, +94 Dati, +170 Fondi, rottame meccanico Lv14, rottame strutturale Lv14. 🎖 Dmitri Sikora migliora in attacco (6). Medio Oriente è salva: Panico −15, +80⚡. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame strutturale Lv15."
 		},
 		{
 			"cycle": 1023,
-			"text": "📚 Abigail Calloway migliora in tecnica (8); Dewi Faleolo migliora in tecnica (8); Odile Marchand migliora in difesa (8); Calvin McCoy migliora in precisione (5)"
-		},
-		{
-			"cycle": 1023,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
+			"text": "La mediazione funziona: Rangi Ramírez e Amina Keita fanno pace."
 		},
 		{
 			"cycle": 1024,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 1027,
-			"text": "🏗 Cantiere: montato il blocco 6 di 6."
+			"cycle": 1031,
+			"text": "📦 Il Magazzino è pieno: 6 ricambi su 6."
 		},
 		{
-			"cycle": 1036,
-			"text": "📚 Nathan Grady migliora in riparazione (4); Aroha Suwan migliora in resistenza (3)"
+			"cycle": 1032,
+			"text": "👾 Una trivella aliena punta il piano -5: arriva tra 45 s."
+		},
+		{
+			"cycle": 1037,
+			"text": "📚 Beatriz Fonseca migliora in creativita (6)"
+		},
+		{
+			"cycle": 1041,
+			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -5!"
+		},
+		{
+			"cycle": 1046,
+			"text": "👾 Incursione respinta: 6 eliminati (+24💾 +18⚙️ dalle loro armi), dalla trivella: rottame organico Lv15."
 		},
 		{
 			"cycle": 1048,
-			"text": "📚 Saverio Barbieri migliora in concentrazione (3)"
+			"text": "📚 Efua Mwangi migliora in resistenza (5)"
 		},
 		{
-			"cycle": 1055,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Mantieni il Panico medio sotto 40 fino alla scadenza (180 s)."
+			"cycle": 1057,
+			"text": "📦 Il Magazzino è pieno: 9 ricambi su 9."
 		},
 		{
-			"cycle": 1060,
-			"text": "📚 Mathieu Mercier migliora in resistenza (7)"
+			"cycle": 1068,
+			"text": "🔬 I Laboratori hanno finito di studiare il nucleo: adesso i Manutentori lo montano."
+		},
+		{
+			"cycle": 1069,
+			"text": "💢 Rancore: Harish Bhatt e Ewan Kendrick litigano a tavola"
 		},
 		{
 			"cycle": 1072,
-			"text": "📚 Jack Brooks migliora in riparazione (2)"
+			"text": "📚 Saverio Barbieri migliora in creativita (3)"
 		},
 		{
 			"cycle": 1079,
-			"text": "⚠ IL GENERALE CENTURIX ATTACCA: Europa! Hai 90 s per lanciare il Robot: ha lui il nucleo."
+			"text": "⚠ ATTACCO: Asia (Psikomante) e Giappone (Squalarion)! Hai 90 s per lanciare il Robot (una la può difendere Yamiou). 🇺🇳 Nuova missione del Consiglio ONU: Vinci il prossimo scontro (al prossimo scontro)."
+		},
+		{
+			"cycle": 1080,
+			"text": "Yamiou parte per difendere Giappone."
 		},
 		{
 			"cycle": 1080,
@@ -2185,19 +2331,15 @@
 		},
 		{
 			"cycle": 1080,
-			"text": "💥 COLPO FINALE! Vittoria! +230 Leghe, +100 Dati, +180 Fondi, rottame strutturale Lv15, rottame strutturale Lv15. Robot al 78% (98/125 HP): l'Officina lo sta riparando. Europa è salva: Panico −15, +60⚙️."
-		},
-		{
-			"cycle": 1082,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 1083,
-			"text": "📚 Dustin Foster migliora in resistenza (6); Nomvula Abebe migliora in resistenza (6)"
+			"text": "Vittoria! +262 Leghe, +100 Dati, +180 Fondi, rottame organico Lv16, rottame meccanico Lv16. 📦 Montati 2 ricambi dal Magazzino: il Robot è già al 100%. Asia è salva: Panico −15, +40⚙️ +20💾. Yamiou salva Giappone: Panico −10. Rischio che Strand ti tradisca: 28%. 🇺🇳 Missione ONU compiuta (Vinci il prossimo scontro): +40💰, +30💾, rottame strutturale Lv15."
 		},
 		{
 			"cycle": 1084,
-			"text": "Scoperto il carattere di Keiko Hasegawa: Analitico"
+			"text": "Scoperto il carattere di Javier Carter: Prudente"
+		},
+		{
+			"cycle": 1085,
+			"text": "⚡ Comincia la carica dell'Amplificatore di coscienza: il Cantiere assorbe 40 kW."
 		},
 		{
 			"cycle": 1086,
@@ -2205,200 +2347,109 @@
 		},
 		{
 			"cycle": 1087,
-			"text": "Scoperto il carattere di Keiko Hasegawa: Impulsivo"
+			"text": "Scoperto il carattere di Javier Carter: Analitico"
 		},
 		{
 			"cycle": 1091,
-			"text": "🇺🇳 Missione ONU compiuta (Mantieni il Panico medio sotto 40 fino alla scadenza): +40💰, +30💾, rottame organico Lv16."
-		},
-		{
-			"cycle": 1091,
-			"text": "👾 Una trivella aliena punta il piano -5: arriva tra 35 s."
-		},
-		{
-			"cycle": 1095,
-			"text": "📚 Efua Mwangi migliora in resistenza (6); Arjun Desai migliora in reattivita (3)"
-		},
-		{
-			"cycle": 1096,
-			"text": "📚 Rohan Singh migliora in analisi (8)"
+			"text": "👾 ASSEDIO! Due trivelle aliene puntano i piani 0 e -4: arrivano tra 45 s."
 		},
 		{
 			"cycle": 1097,
-			"text": "Prometti un aumento a Nathan Grady: tornerà a chiederlo."
+			"text": "📚 Odile Marchand migliora in tecnica (7)"
 		},
 		{
-			"cycle": 1098,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dal piano -5!"
+			"cycle": 1100,
+			"text": "👾 GLI INTRUSI SONO ENTRATI dai piani 0 e -4!"
 		},
 		{
-			"cycle": 1104,
-			"text": "👾 Incursione respinta: 5 eliminati (+20💾 +15⚙️ dalle loro armi), dalla trivella: rottame organico Lv16."
+			"cycle": 1103,
+			"text": "📦 Il Magazzino è pieno: 9 ricambi su 9."
 		},
 		{
-			"cycle": 1107,
-			"text": "📚 Seiji Ikeda migliora in vigilanza (6)"
-		},
-		{
-			"cycle": 1108,
-			"text": "📚 Murilo Lim migliora in resistenza (7)"
-		},
-		{
-			"cycle": 1118,
-			"text": "La mediazione funziona: Seiji Ikeda e Keiko Hasegawa fanno pace."
-		},
-		{
-			"cycle": 1120,
-			"text": "📚 Daisuke Kimura migliora in riparazione (8); Calvin McCoy migliora in meccanica (6)"
-		},
-		{
-			"cycle": 1123,
-			"text": "🔬 I Laboratori hanno finito di studiare il nucleo: adesso i Manutentori lo montano."
-		},
-		{
-			"cycle": 1131,
-			"text": "📚 Aroha Suwan migliora in resistenza (4); Keiko Hasegawa migliora in resistenza (2)"
-		},
-		{
-			"cycle": 1132,
-			"text": "📚 Beatriz Fonseca migliora in analisi (7); Nathan Grady migliora in riparazione (5)"
-		},
-		{
-			"cycle": 1137,
-			"text": "La mediazione funziona: Seiji Ikeda e Keiko Hasegawa fanno pace."
-		},
-		{
-			"cycle": 1139,
-			"text": "⚠ ATTACCO: Giappone e Nord America! Hai 90 s per lanciare il Robot (una la può difendere Yamiou)."
-		},
-		{
-			"cycle": 1140,
-			"text": "Yamiou parte per difendere Nord America."
-		},
-		{
-			"cycle": 1140,
-			"text": "Scramble 🟡 36 s (Gialla): il Robot parte, ma intanto Giappone subisce danni (Panico +5)."
-		},
-		{
-			"cycle": 1140,
-			"text": "Vittoria! +264 Leghe, +106 Dati, +190 Fondi, rottame organico Lv17, rottame meccanico Lv17. Robot al 58% (73/125 HP): l'Officina lo sta riparando. 🎖 Kamil Kuznetsov migliora in difesa (8). Giappone è salva: Panico −15, +60💾. Yamiou salva Nord America: Panico −10. Rischio che Strand ti tradisca: 16%."
-		},
-		{
-			"cycle": 1142,
-			"text": "🔧 Robot riparato: di nuovo al 100%."
-		},
-		{
-			"cycle": 1142,
-			"text": "⚡ Comincia la carica dell'Amplificatore di coscienza: il Cantiere assorbe 40 kW."
-		},
-		{
-			"cycle": 1143,
-			"text": "📚 Harish Bhatt migliora in riparazione (8); Saverio Barbieri migliora in analisi (4); Jack Brooks migliora in efficienza (2)"
-		},
-		{
-			"cycle": 1144,
-			"text": "📚 Odile Marchand migliora in tecnica (8)"
-		},
-		{
-			"cycle": 1146,
-			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
-		},
-		{
-			"cycle": 1148,
-			"text": "👾 ASSEDIO! Due trivelle aliene puntano i piani 0 e -3: arrivano tra 35 s."
-		},
-		{
-			"cycle": 1151,
-			"text": "🇺🇳 Nuova missione del Consiglio ONU: Proteggi Giappone: Panico sotto 30 alla scadenza (180 s)."
-		},
-		{
-			"cycle": 1155,
-			"text": "👾 GLI INTRUSI SONO ENTRATI dai piani 0 e -3!"
-		},
-		{
-			"cycle": 1155,
-			"text": "La mediazione funziona: Efua Mwangi e Jack Brooks fanno pace."
-		},
-		{
-			"cycle": 1159,
-			"text": "🩹 Arjun Desai è troppo ferito e si ritira."
-		},
-		{
-			"cycle": 1160,
+			"cycle": 1103,
 			"text": "💥 Distrutta una torretta al piano -5: la ripara un Manutentore."
 		},
 		{
-			"cycle": 1162,
-			"text": "🩹 Seiji Ikeda è troppo ferito e si ritira."
+			"cycle": 1103,
+			"text": "🩹 Fiona Mamani è troppo ferito e si ritira."
 		},
 		{
-			"cycle": 1164,
-			"text": "💥 Gli intrusi hanno sabotato il Cantiere: −62 HP. La carica scende al 14%. Ora scappano."
+			"cycle": 1105,
+			"text": "🩹 Rangi Ramírez è troppo ferito e si ritira."
 		},
 		{
-			"cycle": 1164,
-			"text": "👾 Assedio finito: 8 eliminati (+32💾 +24⚙️ dalle loro armi), dalla trivella: rottame strutturale Lv16."
+			"cycle": 1105,
+			"text": "🩹 Amina Keita è troppo ferito e si ritira."
 		},
 		{
-			"cycle": 1167,
-			"text": "Scoperto il carattere di Qiang Chen: Aggressivo"
+			"cycle": 1107,
+			"text": "💥 Gli intrusi hanno sabotato il Cantiere: −60 HP. La carica scende al 16%. Ora scappano."
 		},
 		{
-			"cycle": 1170,
-			"text": "Scoperto il carattere di Qiang Chen: Prudente"
+			"cycle": 1110,
+			"text": "👾 Assedio finito: 2 eliminati (+8💾 +6⚙️ dalle loro armi), 6 fuggiti."
 		},
 		{
-			"cycle": 1187,
-			"text": "🇺🇳 Missione ONU compiuta (Proteggi Giappone: Panico sotto 30 alla scadenza): +40💰, +30💾, rottame organico Lv16."
+			"cycle": 1121,
+			"text": "📚 Daisuke Kimura migliora in riparazione (7); Harish Bhatt migliora in riparazione (7); Rohan Singh migliora in analisi (7)"
 		},
 		{
-			"cycle": 1192,
-			"text": "📚 Jack Brooks migliora in resistenza (2); Arjun Desai migliora in vigilanza (4)"
+			"cycle": 1133,
+			"text": "📚 Darlene Grady migliora in meccanica (7); Yasmin Sabbagh migliora in medicina (7); Masaru Sasaki migliora in resistenza (7); Travis Thompson migliora in efficienza (7); Hassan Jang migliora in riparazione (7)"
 		},
 		{
-			"cycle": 1199,
-			"text": "⚠ ATTACCO: Sud America! Hai 90 s per lanciare il Robot."
+			"cycle": 1139,
+			"text": "⚠ ATTACCO: Sud America (Tarantessa)! Hai 90 s per lanciare il Robot. 🇺🇳 Nuova missione del Consiglio ONU: Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale (al prossimo scontro)."
 		},
 		{
-			"cycle": 1200,
-			"text": "Scramble 🟢 10 s (Verde): iniziativa! Al primo turno i nemici non rispondono."
+			"cycle": 1140,
+			"text": "Scramble 🟡 41 s (Gialla): il Robot parte, ma intanto Sud America subisce danni (Panico +5)."
 		},
 		{
-			"cycle": 1200,
-			"text": "💥 COLPO FINALE! Vittoria! +260 Leghe, +106 Dati, +190 Fondi, rottame organico Lv17, rottame strutturale Lv17. Robot al 79% (99/125 HP): l'Officina lo sta riparando. Sud America è salva: Panico −15, +60⚡."
+			"cycle": 1140,
+			"text": "Vittoria! +170 Leghe, +100 Dati, +180 Fondi, rottame organico Lv15, rottame organico Lv15. Robot al 96% (120/125 HP): l'Officina lo sta riparando. Sud America è salva: Panico −15, +60⚡. 🇺🇳 Missione ONU compiuta (Cattura un alieno vivo: vinci il prossimo scontro senza usare il Colpo Finale): +40💰, +30💾, rottame organico Lv16."
 		},
 		{
-			"cycle": 1201,
+			"cycle": 1142,
+			"text": "Prometti un aumento a Stefano Conti: tornerà a chiederlo."
+		},
+		{
+			"cycle": 1144,
+			"text": "📚 Saverio Barbieri migliora in concentrazione (3)"
+		},
+		{
+			"cycle": 1144,
 			"text": "🔧 Robot riparato: di nuovo al 100%."
 		},
 		{
-			"cycle": 1203,
-			"text": "📚 Dustin Foster migliora in medicina (7); Mathieu Mercier migliora in riparazione (8); Nomvula Abebe migliora in riparazione (7); Keiko Hasegawa migliora in resistenza (3)"
+			"cycle": 1145,
+			"text": "📚 Efua Mwangi migliora in efficienza (6)"
 		},
 		{
-			"cycle": 1204,
-			"text": "📚 Seiji Ikeda migliora in resistenza (6)"
-		},
-		{
-			"cycle": 1205,
+			"cycle": 1148,
 			"text": "🚀 Arma a Chiamata pronto: l'Officina l'ha caricato sulla navicella di supporto."
 		},
 		{
-			"cycle": 1205,
+			"cycle": 1149,
 			"text": "☄ La macchina è carica: puoi lanciare l'assalto finale!"
 		}
 	],
 	"gravity_cycles": 0,
 	"hangar_priority": false,
 	"meta": {
-		"saved_at": 1798650783
+		"saved_at": 1798758500
 	},
 	"next_enemy": {
-		"ability": "spettri",
-		"family": "spettri",
+		"ability": "",
+		"family": "colossi",
 		"level": 16,
-		"name": "Spettri",
-		"nemesis": true
+		"name": "Colossi",
+		"nemesis": false
+	},
+	"parts": {
+		"auto": true,
+		"count": 9,
+		"work": 0
 	},
 	"professor_name": "Prova assalto finale",
 	"project": {
@@ -2408,10 +2459,10 @@
 		"core": "montato",
 		"first": true,
 		"general": {
-			"family": "veloci",
+			"family": "colossi",
 			"species": [
-				"centurix",
-				"Centurix"
+				"idolith",
+				"Idolith"
 			]
 		},
 		"mount": 0,
@@ -2421,28 +2472,28 @@
 		"work": 0
 	},
 	"raid": "{}",
-	"raid_in": 1,
+	"raid_in": 2,
 	"relations": {
 		"0_1": 100,
-		"0_10": 100,
-		"0_11": 40,
-		"0_12": 60,
-		"0_13": 50,
-		"0_14": 100,
-		"0_15": 100,
+		"0_10": 40,
+		"0_11": 60,
+		"0_12": 50,
+		"0_13": 40,
+		"0_14": 50,
+		"0_15": 40,
 		"0_16": 100,
-		"0_17": 50,
+		"0_17": 100,
 		"0_18": 100,
-		"0_19": 50,
+		"0_19": 40,
 		"0_2": 100,
-		"0_20": 50,
+		"0_20": 60,
 		"0_21": 100,
-		"0_22": 66,
-		"0_23": 50,
-		"0_24": 60,
+		"0_22": 60,
+		"0_23": 100,
+		"0_24": 100,
 		"0_25": 40,
 		"0_26": 60,
-		"0_27": 60,
+		"0_27": 40,
 		"0_3": 100,
 		"0_4": 100,
 		"0_5": 100,
@@ -2450,150 +2501,150 @@
 		"0_7": 50,
 		"0_8": 100,
 		"0_9": 60,
-		"10_11": 50,
-		"10_12": 60,
-		"10_13": 60,
+		"10_11": 40,
+		"10_12": 100,
+		"10_13": 100,
 		"10_14": 100,
-		"10_15": 100,
-		"10_16": 100,
+		"10_15": 60,
+		"10_16": 60,
 		"10_17": 60,
-		"10_18": 100,
+		"10_18": 40,
 		"10_19": 60,
-		"10_20": 60,
-		"10_21": 100,
+		"10_20": 100,
+		"10_21": 50,
 		"10_22": 100,
 		"10_23": 100,
-		"10_24": 40,
-		"10_25": 52,
-		"10_26": 40,
-		"10_27": 50,
+		"10_24": 60,
+		"10_25": 60,
+		"10_26": 100,
+		"10_27": 88,
 		"11_12": 100,
-		"11_13": 100,
-		"11_14": 60,
-		"11_15": 60,
+		"11_13": 40,
+		"11_14": 100,
+		"11_15": 40,
 		"11_16": 60,
-		"11_17": 100,
+		"11_17": 60,
 		"11_18": 60,
-		"11_19": 100,
+		"11_19": 40,
 		"11_20": 100,
 		"11_21": 50,
-		"11_22": 60,
-		"11_23": 60,
-		"11_24": 98,
-		"11_25": 100,
-		"11_26": 80,
-		"11_27": 38,
+		"11_22": 100,
+		"11_23": 100,
+		"11_24": 60,
+		"11_25": 40,
+		"11_26": 100,
+		"11_27": 40,
 		"12_13": 100,
-		"12_14": 51,
-		"12_15": 60,
+		"12_14": 100,
+		"12_15": 61,
 		"12_16": 50,
-		"12_17": 40,
-		"12_18": 40,
-		"12_19": 40,
+		"12_17": 50,
+		"12_18": 50,
+		"12_19": 60,
 		"12_20": 100,
-		"12_21": 60,
-		"12_22": 40,
-		"12_23": 40,
-		"12_24": 100,
-		"12_25": 100,
-		"12_26": 86,
-		"12_27": 58,
-		"13_14": 61,
-		"13_15": 50,
+		"12_21": 40,
+		"12_22": 100,
+		"12_23": 100,
+		"12_24": 60,
+		"12_25": 60,
+		"12_26": 100,
+		"12_27": 80,
+		"13_14": 100,
+		"13_15": 60,
 		"13_16": 60,
-		"13_17": 100,
-		"13_18": 60,
-		"13_19": 100,
+		"13_17": 60,
+		"13_18": 40,
+		"13_19": 60,
 		"13_20": 100,
-		"13_21": 60,
-		"13_22": 60,
-		"13_23": 60,
-		"13_24": 40,
-		"13_25": 100,
-		"13_26": 40,
-		"13_27": 64,
-		"14_15": 100,
-		"14_16": 100,
-		"14_17": 60,
-		"14_18": 100,
-		"14_19": 60,
-		"14_20": 60,
-		"14_21": 100,
-		"14_22": 100,
+		"13_21": 50,
+		"13_22": 100,
+		"13_23": 100,
+		"13_24": 60,
+		"13_25": 60,
+		"13_26": 100,
+		"13_27": 88,
+		"14_15": 51,
+		"14_16": 40,
+		"14_17": 40,
+		"14_18": 50,
+		"14_19": 50,
+		"14_20": 40,
+		"14_21": 60,
+		"14_22": 40,
 		"14_23": 100,
-		"14_24": 40,
-		"14_25": 50,
+		"14_24": 60,
+		"14_25": 60,
 		"14_26": 40,
-		"14_27": 50,
+		"14_27": 74,
 		"15_16": 100,
-		"15_17": 40,
+		"15_17": 100,
 		"15_18": 40,
-		"15_19": 40,
+		"15_19": 100,
 		"15_20": 60,
-		"15_21": 92,
-		"15_22": 40,
-		"15_23": 40,
-		"15_24": 50,
-		"15_25": 60,
+		"15_21": 100,
+		"15_22": 60,
+		"15_23": 100,
+		"15_24": 100,
+		"15_25": 100,
 		"15_26": 50,
 		"15_27": 60,
-		"16_17": 60,
+		"16_17": 100,
 		"16_18": 100,
-		"16_19": 60,
-		"16_20": 62,
+		"16_19": 100,
+		"16_20": 60,
 		"16_21": 100,
-		"16_22": 100,
-		"16_23": 96,
+		"16_22": 60,
+		"16_23": 100,
 		"16_24": 40,
-		"16_25": 60,
-		"16_26": 40,
+		"16_25": 100,
+		"16_26": 60,
 		"16_27": 60,
-		"17_18": 60,
+		"17_18": 100,
 		"17_19": 100,
-		"17_20": 100,
-		"17_21": 60,
-		"17_22": 60,
-		"17_23": 60,
-		"17_24": 100,
+		"17_20": 60,
+		"17_21": 100,
+		"17_22": 62,
+		"17_23": 100,
+		"17_24": 31,
 		"17_25": 100,
-		"17_26": 100,
-		"17_27": 70,
-		"18_19": 60,
-		"18_20": 50,
+		"17_26": 60,
+		"17_27": 62,
+		"18_19": 40,
+		"18_20": 60,
 		"18_21": 100,
-		"18_22": 100,
+		"18_22": 60,
 		"18_23": 100,
-		"18_24": 50,
-		"18_25": 50,
-		"18_26": 50,
-		"18_27": 50,
-		"19_20": 100,
-		"19_21": 60,
-		"19_22": 60,
-		"19_23": 60,
+		"18_24": 100,
+		"18_25": 40,
+		"18_26": 60,
+		"18_27": 40,
+		"19_20": 50,
+		"19_21": 100,
+		"19_22": 50,
+		"19_23": 100,
 		"19_24": 100,
 		"19_25": 100,
-		"19_26": 100,
-		"19_27": 70,
-		"1_10": 100,
-		"1_11": 40,
-		"1_12": 60,
-		"1_13": 50,
-		"1_14": 100,
-		"1_15": 100,
+		"19_26": 60,
+		"19_27": 60,
+		"1_10": 40,
+		"1_11": 60,
+		"1_12": 50,
+		"1_13": 40,
+		"1_14": 50,
+		"1_15": 40,
 		"1_16": 100,
-		"1_17": 50,
+		"1_17": 100,
 		"1_18": 100,
-		"1_19": 50,
+		"1_19": 40,
 		"1_2": 100,
-		"1_20": 50,
+		"1_20": 60,
 		"1_21": 100,
-		"1_22": 100,
-		"1_23": 50,
-		"1_24": 60,
+		"1_22": 60,
+		"1_23": 100,
+		"1_24": 100,
 		"1_25": 40,
 		"1_26": 60,
-		"1_27": 60,
+		"1_27": 40,
 		"1_3": 100,
 		"1_4": 100,
 		"1_5": 100,
@@ -2602,49 +2653,49 @@
 		"1_8": 100,
 		"1_9": 60,
 		"20_21": 60,
-		"20_22": 50,
-		"20_23": 60,
+		"20_22": 100,
+		"20_23": 100,
 		"20_24": 40,
-		"20_25": 100,
-		"20_26": 59,
-		"20_27": 68,
-		"21_22": 100,
-		"21_23": 100,
-		"21_24": 40,
-		"21_25": 50,
-		"21_26": 40,
+		"20_25": 50,
+		"20_26": 100,
+		"20_27": 80,
+		"21_22": 60,
+		"21_23": 40,
+		"21_24": 100,
+		"21_25": 100,
+		"21_26": 50,
 		"21_27": 50,
 		"22_23": 100,
-		"22_24": 60,
+		"22_24": 40,
 		"22_25": 50,
-		"22_26": 62,
-		"22_27": 50,
-		"23_24": 62,
-		"23_25": 50,
-		"23_26": 60,
-		"23_27": 50,
-		"24_25": 96,
-		"24_26": 100,
-		"24_27": 100,
-		"25_26": 74,
-		"25_27": 38,
-		"26_27": 70,
-		"2_10": 100,
-		"2_11": 60,
-		"2_12": 60,
-		"2_13": 60,
-		"2_14": 100,
+		"22_26": 100,
+		"22_27": 100,
+		"23_24": 100,
+		"23_25": 100,
+		"23_26": 100,
+		"23_27": 76,
+		"24_25": 100,
+		"24_26": 40,
+		"24_27": 62,
+		"25_26": 52,
+		"25_27": 60,
+		"26_27": 80,
+		"2_10": 50,
+		"2_11": 50,
+		"2_12": 40,
+		"2_13": 50,
+		"2_14": 60,
 		"2_15": 100,
 		"2_16": 100,
-		"2_17": 40,
+		"2_17": 100,
 		"2_18": 100,
-		"2_19": 40,
-		"2_20": 50,
+		"2_19": 100,
+		"2_20": 60,
 		"2_21": 100,
-		"2_22": 40,
-		"2_23": 40,
-		"2_24": 50,
-		"2_25": 50,
+		"2_22": 60,
+		"2_23": 76,
+		"2_24": 100,
+		"2_25": 100,
 		"2_26": 50,
 		"2_27": 50,
 		"2_3": 100,
@@ -2654,46 +2705,46 @@
 		"2_7": 60,
 		"2_8": 40,
 		"2_9": 50,
-		"3_10": 100,
-		"3_11": 40,
-		"3_12": 50,
-		"3_13": 50,
-		"3_14": 100,
-		"3_15": 100,
+		"3_10": 40,
+		"3_11": 60,
+		"3_12": 60,
+		"3_13": 40,
+		"3_14": 50,
+		"3_15": 40,
 		"3_16": 100,
-		"3_17": 50,
+		"3_17": 100,
 		"3_18": 100,
-		"3_19": 50,
-		"3_20": 60,
+		"3_19": 40,
+		"3_20": 50,
 		"3_21": 100,
-		"3_22": 100,
-		"3_23": 62,
-		"3_24": 50,
+		"3_22": 50,
+		"3_23": 100,
+		"3_24": 100,
 		"3_25": 40,
-		"3_26": 50,
-		"3_27": 60,
+		"3_26": 60,
+		"3_27": 40,
 		"3_4": 100,
 		"3_5": 100,
 		"3_6": 100,
 		"3_7": 50,
 		"3_8": 100,
 		"3_9": 50,
-		"4_10": 100,
-		"4_11": 60,
-		"4_12": 60,
-		"4_13": 60,
-		"4_14": 100,
+		"4_10": 50,
+		"4_11": 50,
+		"4_12": 40,
+		"4_13": 50,
+		"4_14": 60,
 		"4_15": 100,
 		"4_16": 100,
-		"4_17": 40,
-		"4_18": 40,
-		"4_19": 40,
-		"4_20": 50,
+		"4_17": 100,
+		"4_18": 100,
+		"4_19": 100,
+		"4_20": 60,
 		"4_21": 100,
-		"4_22": 40,
+		"4_22": 60,
 		"4_23": 40,
-		"4_24": 50,
-		"4_25": 50,
+		"4_24": 100,
+		"4_25": 100,
 		"4_26": 50,
 		"4_27": 50,
 		"4_5": 100,
@@ -2701,113 +2752,113 @@
 		"4_7": 60,
 		"4_8": 40,
 		"4_9": 50,
-		"5_10": 100,
-		"5_11": 40,
-		"5_12": 60,
-		"5_13": 50,
-		"5_14": 100,
-		"5_15": 100,
+		"5_10": 40,
+		"5_11": 60,
+		"5_12": 50,
+		"5_13": 40,
+		"5_14": 50,
+		"5_15": 40,
 		"5_16": 100,
-		"5_17": 50,
+		"5_17": 100,
 		"5_18": 100,
-		"5_19": 50,
-		"5_20": 50,
+		"5_19": 40,
+		"5_20": 60,
 		"5_21": 100,
-		"5_22": 100,
-		"5_23": 80,
-		"5_24": 60,
+		"5_22": 60,
+		"5_23": 100,
+		"5_24": 100,
 		"5_25": 40,
 		"5_26": 60,
-		"5_27": 60,
+		"5_27": 40,
 		"5_6": 100,
 		"5_7": 51,
 		"5_8": 100,
 		"5_9": 61,
-		"6_10": 40,
-		"6_11": 50,
-		"6_12": 60,
-		"6_13": 40,
-		"6_14": 36,
+		"6_10": 60,
+		"6_11": 60,
+		"6_12": 51,
+		"6_13": 60,
+		"6_14": 40,
 		"6_15": 100,
-		"6_16": 40,
-		"6_17": 60,
+		"6_16": 100,
+		"6_17": 100,
 		"6_18": 100,
-		"6_19": 60,
-		"6_20": 40,
-		"6_21": 40,
-		"6_22": 78,
-		"6_23": 72,
-		"6_24": 60,
-		"6_25": 50,
+		"6_19": 100,
+		"6_20": 60,
+		"6_21": 100,
+		"6_22": 60,
+		"6_23": 100,
+		"6_24": 40,
+		"6_25": 100,
 		"6_26": 60,
-		"6_27": 50,
+		"6_27": 60,
 		"6_7": 60,
 		"6_8": 100,
 		"6_9": 40,
-		"7_10": 60,
+		"7_10": 100,
 		"7_11": 100,
-		"7_12": 100,
+		"7_12": 40,
 		"7_13": 100,
-		"7_14": 60,
-		"7_15": 60,
+		"7_14": 100,
+		"7_15": 50,
 		"7_16": 60,
-		"7_17": 40,
-		"7_18": 40,
-		"7_19": 40,
+		"7_17": 60,
+		"7_18": 50,
+		"7_19": 50,
 		"7_20": 100,
 		"7_21": 60,
-		"7_22": 40,
+		"7_22": 100,
 		"7_23": 40,
-		"7_24": 72,
-		"7_25": 100,
-		"7_26": 72,
-		"7_27": 58,
+		"7_24": 60,
+		"7_25": 60,
+		"7_26": 100,
+		"7_27": 74,
 		"7_8": 40,
 		"7_9": 100,
-		"8_10": 100,
-		"8_11": 60,
-		"8_12": 40,
+		"8_10": 60,
+		"8_11": 50,
+		"8_12": 60,
 		"8_13": 60,
-		"8_14": 100,
-		"8_15": 40,
+		"8_14": 50,
+		"8_15": 100,
 		"8_16": 100,
-		"8_17": 60,
+		"8_17": 100,
 		"8_18": 100,
-		"8_19": 60,
+		"8_19": 100,
 		"8_20": 60,
-		"8_21": 100,
-		"8_22": 100,
+		"8_21": 40,
+		"8_22": 60,
 		"8_23": 100,
-		"8_24": 50,
-		"8_25": 60,
+		"8_24": 100,
+		"8_25": 100,
 		"8_26": 50,
 		"8_27": 60,
 		"8_9": 51,
-		"9_10": 60,
+		"9_10": 100,
 		"9_11": 100,
 		"9_12": 100,
 		"9_13": 100,
-		"9_14": 60,
+		"9_14": 100,
 		"9_15": 50,
-		"9_16": 60,
-		"9_17": 100,
-		"9_18": 50,
-		"9_19": 100,
-		"9_20": 100,
-		"9_21": 60,
-		"9_22": 60,
-		"9_23": 60,
-		"9_24": 40,
-		"9_25": 100,
+		"9_16": 40,
+		"9_17": 40,
+		"9_18": 60,
+		"9_19": 50,
+		"9_20": 40,
+		"9_21": 50,
+		"9_22": 40,
+		"9_23": 100,
+		"9_24": 60,
+		"9_25": 50,
 		"9_26": 40,
-		"9_27": 58
+		"9_27": 84
 	},
 	"research": {},
 	"resources": {
-		"dati": 5567.40865304,
-		"energia": 1359.14684674986,
-		"fondi": 575,
-		"leghe": 3661.80352788751
+		"dati": 4684.63201607999,
+		"energia": 1385.35002714986,
+		"fondi": 591,
+		"leghe": 2588.16098992501
 	},
 	"robot": {
 		"archetype": 1,
@@ -2816,8 +2867,8 @@
 			1,
 			2
 		],
-		"attacco": 19,
-		"difesa": 19,
+		"attacco": 18,
+		"difesa": 18,
 		"hp": 125,
 		"max_hp": 125,
 		"parts": [
@@ -2838,40 +2889,40 @@
 			}
 		],
 		"pilot_slots": 3,
-		"velocita": 17
+		"velocita": 15
 	},
 	"robot_archetype": 1,
 	"sanita": 100,
 	"schedules": {
 		"0": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		},
 		"1": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		},
 		"2": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		},
 		"3": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		},
 		"4": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		},
 		"5": {
 			"addestramento": 2,
-			"ricreazione": 3,
-			"sonno": 7
+			"ricreazione": 2,
+			"sonno": 6
 		}
 	},
 	"scorie": 0,
@@ -2882,47 +2933,27 @@
 		},
 		{
 			"level": 8,
-			"type": 2
-		},
-		{
-			"level": 9,
-			"type": 2
-		},
-		{
-			"level": 9,
-			"type": 2
+			"type": 1
 		},
 		{
 			"level": 8,
 			"type": 1
 		},
 		{
-			"level": 9,
-			"type": 0
-		},
-		{
-			"level": 10,
-			"type": 2
-		},
-		{
-			"level": 10,
-			"type": 0
-		},
-		{
-			"level": 11,
+			"level": 8,
 			"type": 1
-		},
-		{
-			"level": 10,
-			"type": 1
-		},
-		{
-			"level": 10,
-			"type": 2
 		},
 		{
 			"level": 8,
-			"type": 0
+			"type": 2
+		},
+		{
+			"level": 9,
+			"type": 2
+		},
+		{
+			"level": 9,
+			"type": 1
 		},
 		{
 			"level": 11,
@@ -2930,7 +2961,7 @@
 		},
 		{
 			"level": 11,
-			"type": 0
+			"type": 1
 		},
 		{
 			"level": 11,
@@ -2945,11 +2976,31 @@
 			"type": 2
 		},
 		{
-			"level": 13,
+			"level": 11,
 			"type": 2
 		},
 		{
-			"level": 13,
+			"level": 12,
+			"type": 2
+		},
+		{
+			"level": 12,
+			"type": 2
+		},
+		{
+			"level": 12,
+			"type": 1
+		},
+		{
+			"level": 12,
+			"type": 2
+		},
+		{
+			"level": 12,
+			"type": 0
+		},
+		{
+			"level": 12,
 			"type": 1
 		},
 		{
@@ -2958,15 +3009,7 @@
 		},
 		{
 			"level": 13,
-			"type": 2
-		},
-		{
-			"level": 13,
-			"type": 2
-		},
-		{
-			"level": 13,
-			"type": 0
+			"type": 1
 		},
 		{
 			"level": 14,
@@ -2974,23 +3017,23 @@
 		},
 		{
 			"level": 14,
+			"type": 2
+		},
+		{
+			"level": 13,
 			"type": 1
 		},
 		{
 			"level": 13,
-			"type": 0
-		},
-		{
-			"level": 14,
-			"type": 0
+			"type": 2
 		},
 		{
 			"level": 13,
-			"type": 0
+			"type": 2
 		},
 		{
 			"level": 13,
-			"type": 0
+			"type": 1
 		},
 		{
 			"level": 14,
@@ -3001,32 +3044,28 @@
 			"type": 0
 		},
 		{
-			"level": 15,
-			"type": 2
+			"level": 14,
+			"type": 1
+		},
+		{
+			"level": 14,
+			"type": 1
 		},
 		{
 			"level": 15,
 			"type": 1
 		},
 		{
-			"level": 15,
+			"level": 14,
 			"type": 0
 		},
 		{
-			"level": 15,
-			"type": 2
-		},
-		{
-			"level": 16,
-			"type": 2
-		},
-		{
-			"level": 16,
-			"type": 2
-		},
-		{
-			"level": 15,
+			"level": 14,
 			"type": 1
+		},
+		{
+			"level": 15,
+			"type": 2
 		},
 		{
 			"level": 15,
@@ -3038,41 +3077,29 @@
 		},
 		{
 			"level": 16,
-			"type": 2
-		},
-		{
-			"level": 17,
-			"type": 2
-		},
-		{
-			"level": 17,
 			"type": 0
 		},
 		{
 			"level": 16,
-			"type": 1
-		},
-		{
-			"level": 16,
 			"type": 2
 		},
 		{
-			"level": 17,
+			"level": 15,
 			"type": 2
 		},
 		{
-			"level": 17,
-			"type": 1
+			"level": 15,
+			"type": 2
 		}
 	],
 	"staff": [
 		{
-			"assigned_room_id": 0,
+			"assigned_room_id": 5,
 			"assigned_to_robot": true,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
-			"experience": 20,
+			"experience": 14,
 			"face": 3,
 			"focus": "",
 			"id": 0,
@@ -3080,7 +3107,7 @@
 			"mad": false,
 			"name": "Abigail Calloway",
 			"night_shift": false,
-			"on_break": 0,
+			"on_break": 1,
 			"post_room_id": -1,
 			"primary_trait": 0,
 			"primary_trait_discovered": true,
@@ -3094,26 +3121,24 @@
 			"schedule": {},
 			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 6,
+			"stanchezza": 0,
 			"stats": {
-				"attacco": 8,
+				"attacco": 7,
 				"difesa": 10,
-				"tecnica": 8
+				"tecnica": 7
 			},
-			"stress": 8,
-			"training": {
-				"attacco": 8
-			},
-			"trauma": 5,
-			"work_cycles": 1205
+			"stress": 0,
+			"training": {},
+			"trauma": 2,
+			"work_cycles": 1149
 		},
 		{
-			"assigned_room_id": 1,
+			"assigned_room_id": 5,
 			"assigned_to_robot": true,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
-			"experience": 20,
+			"experience": 14,
 			"face": 15,
 			"focus": "",
 			"id": 1,
@@ -3121,7 +3146,7 @@
 			"mad": false,
 			"name": "Dewi Faleolo",
 			"night_shift": false,
-			"on_break": 0,
+			"on_break": 1,
 			"post_room_id": -1,
 			"primary_trait": 0,
 			"primary_trait_discovered": true,
@@ -3135,26 +3160,24 @@
 			"schedule": {},
 			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 6,
+			"stanchezza": 0,
 			"stats": {
 				"attacco": 10,
 				"difesa": 8,
-				"tecnica": 8
+				"tecnica": 7
 			},
-			"stress": 10,
-			"training": {
-				"difesa": 8
-			},
-			"trauma": 5,
-			"work_cycles": 1205
+			"stress": 0,
+			"training": {},
+			"trauma": 2,
+			"work_cycles": 1149
 		},
 		{
-			"assigned_room_id": 2,
+			"assigned_room_id": 5,
 			"assigned_to_robot": true,
 			"by_hand": false,
 			"catatonic_cycles": 0,
 			"collapsed": false,
-			"experience": 20,
+			"experience": 14,
 			"face": 10,
 			"focus": "",
 			"id": 2,
@@ -3162,7 +3185,7 @@
 			"mad": false,
 			"name": "Odile Marchand",
 			"night_shift": false,
-			"on_break": 0,
+			"on_break": 1,
 			"post_room_id": -1,
 			"primary_trait": 5,
 			"primary_trait_discovered": true,
@@ -3176,21 +3199,19 @@
 			"schedule": {},
 			"secondary_trait": 4,
 			"secondary_trait_discovered": true,
-			"stanchezza": 6,
+			"stanchezza": 0,
 			"stats": {
-				"attacco": 8,
-				"difesa": 8,
-				"tecnica": 8
+				"attacco": 7,
+				"difesa": 7,
+				"tecnica": 7
 			},
-			"stress": 10,
-			"training": {
-				"attacco": 8
-			},
-			"trauma": 5,
-			"work_cycles": 1205
+			"stress": 0,
+			"training": {},
+			"trauma": 2,
+			"work_cycles": 1149
 		},
 		{
-			"assigned_room_id": 3,
+			"assigned_room_id": 5,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3203,7 +3224,7 @@
 			"mad": false,
 			"name": "Daisuke Kimura",
 			"night_shift": false,
-			"on_break": 0,
+			"on_break": 1,
 			"post_room_id": 3,
 			"primary_trait": 0,
 			"primary_trait_discovered": true,
@@ -3211,27 +3232,27 @@
 			"raise_cooldown": 0,
 			"raise_promises": 0,
 			"role": 2,
-			"room_cycles": 6,
+			"room_cycles": 4,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 1,
 			"secondary_trait_discovered": true,
-			"stanchezza": 9,
+			"stanchezza": 1,
 			"stats": {
 				"efficienza": 7,
-				"resistenza": 7,
-				"riparazione": 8
+				"resistenza": 6,
+				"riparazione": 7
 			},
-			"stress": 3,
+			"stress": 0,
 			"training": {
-				"efficienza": 6
+				"resistenza": 2
 			},
 			"trauma": 0,
-			"work_cycles": 1205
+			"work_cycles": 1149
 		},
 		{
-			"assigned_room_id": 4,
+			"assigned_room_id": 6,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3244,7 +3265,7 @@
 			"mad": false,
 			"name": "Harish Bhatt",
 			"night_shift": false,
-			"on_break": 0,
+			"on_break": 1,
 			"post_room_id": 4,
 			"primary_trait": 5,
 			"primary_trait_discovered": true,
@@ -3252,27 +3273,27 @@
 			"raise_cooldown": 0,
 			"raise_promises": 0,
 			"role": 2,
-			"room_cycles": 6,
+			"room_cycles": 4,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 4,
 			"secondary_trait_discovered": true,
-			"stanchezza": 9,
+			"stanchezza": 0,
 			"stats": {
-				"efficienza": 7,
+				"efficienza": 6,
 				"resistenza": 7,
-				"riparazione": 8
+				"riparazione": 7
 			},
-			"stress": 3,
+			"stress": 0,
 			"training": {
-				"efficienza": 5
+				"efficienza": 2
 			},
 			"trauma": 0,
-			"work_cycles": 1204
+			"work_cycles": 1149
 		},
 		{
-			"assigned_room_id": 9,
+			"assigned_room_id": 5,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3285,7 +3306,7 @@
 			"mad": false,
 			"name": "Rohan Singh",
 			"night_shift": false,
-			"on_break": 0,
+			"on_break": 1,
 			"post_room_id": 9,
 			"primary_trait": 0,
 			"primary_trait_discovered": true,
@@ -3299,21 +3320,19 @@
 			"schedule": {},
 			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 12,
+			"stanchezza": 0,
 			"stats": {
-				"analisi": 8,
+				"analisi": 7,
 				"concentrazione": 9,
 				"creativita": 8
 			},
-			"stress": 3,
-			"training": {
-				"analisi": 4
-			},
+			"stress": 0,
+			"training": {},
 			"trauma": 0,
-			"work_cycles": 1204
+			"work_cycles": 1149
 		},
 		{
-			"assigned_room_id": 8,
+			"assigned_room_id": 10,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3326,7 +3345,7 @@
 			"mad": false,
 			"name": "Efua Mwangi",
 			"night_shift": false,
-			"on_break": 0,
+			"on_break": 1,
 			"post_room_id": 8,
 			"primary_trait": 2,
 			"primary_trait_discovered": true,
@@ -3334,27 +3353,25 @@
 			"raise_cooldown": 0,
 			"raise_promises": 0,
 			"role": 2,
-			"room_cycles": 6,
+			"room_cycles": 4,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 3,
 			"secondary_trait_discovered": true,
-			"stanchezza": 9,
+			"stanchezza": 2,
 			"stats": {
 				"efficienza": 6,
-				"resistenza": 6,
+				"resistenza": 5,
 				"riparazione": 9
 			},
-			"stress": 3,
-			"training": {
-				"efficienza": 9
-			},
+			"stress": 0,
+			"training": {},
 			"trauma": 0,
-			"work_cycles": 1204
+			"work_cycles": 1149
 		},
 		{
-			"assigned_room_id": 5,
+			"assigned_room_id": 9,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3367,7 +3384,7 @@
 			"mad": false,
 			"name": "Emilio Adeyemi",
 			"night_shift": true,
-			"on_break": 1,
+			"on_break": 0,
 			"post_room_id": 9,
 			"primary_trait": 5,
 			"primary_trait_discovered": true,
@@ -3375,27 +3392,25 @@
 			"raise_cooldown": 0,
 			"raise_promises": 0,
 			"role": 4,
-			"room_cycles": 1,
+			"room_cycles": 10,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 3,
 			"secondary_trait_discovered": true,
-			"stanchezza": 22,
+			"stanchezza": 20,
 			"stats": {
 				"analisi": 9,
 				"concentrazione": 9,
-				"creativita": 8
+				"creativita": 7
 			},
-			"stress": 0,
-			"training": {
-				"creativita": 6
-			},
+			"stress": 5,
+			"training": {},
 			"trauma": 0,
-			"work_cycles": 1200
+			"work_cycles": 1144
 		},
 		{
-			"assigned_room_id": 9,
+			"assigned_room_id": 10,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3408,7 +3423,7 @@
 			"mad": false,
 			"name": "Saverio Barbieri",
 			"night_shift": false,
-			"on_break": 0,
+			"on_break": 1,
 			"post_room_id": 9,
 			"primary_trait": 4,
 			"primary_trait_discovered": true,
@@ -3416,27 +3431,27 @@
 			"raise_cooldown": 0,
 			"raise_promises": 0,
 			"role": 4,
-			"room_cycles": 6,
+			"room_cycles": 4,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 1,
 			"secondary_trait_discovered": true,
-			"stanchezza": 12,
+			"stanchezza": 6,
 			"stats": {
-				"analisi": 4,
+				"analisi": 3,
 				"concentrazione": 3,
 				"creativita": 3
 			},
-			"stress": 3,
+			"stress": 0,
 			"training": {
-				"creativita": 5
+				"analisi": 1
 			},
 			"trauma": 0,
-			"work_cycles": 1197
+			"work_cycles": 1142
 		},
 		{
-			"assigned_room_id": 5,
+			"assigned_room_id": 9,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3449,7 +3464,7 @@
 			"mad": false,
 			"name": "Beatriz Fonseca",
 			"night_shift": true,
-			"on_break": 1,
+			"on_break": 0,
 			"post_room_id": 9,
 			"primary_trait": 3,
 			"primary_trait_discovered": true,
@@ -3457,27 +3472,222 @@
 			"raise_cooldown": 0,
 			"raise_promises": 0,
 			"role": 4,
-			"room_cycles": 1,
+			"room_cycles": 10,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 22,
+			"stanchezza": 20,
 			"stats": {
-				"analisi": 7,
+				"analisi": 6,
 				"concentrazione": 9,
 				"creativita": 6
 			},
-			"stress": 0,
+			"stress": 5,
 			"training": {
-				"creativita": 6
+				"analisi": 8
 			},
 			"trauma": 0,
-			"work_cycles": 1196
+			"work_cycles": 1140
 		},
 		{
-			"assigned_room_id": 12,
+			"assigned_room_id": 13,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 14,
+			"focus": "",
+			"id": 10,
+			"lealta": 100,
+			"mad": false,
+			"name": "Darlene Grady",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 13,
+			"primary_trait": 1,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 1,
+			"role": 1,
+			"room_cycles": 10,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 2,
+			"secondary_trait_discovered": true,
+			"stanchezza": 15,
+			"stats": {
+				"meccanica": 7,
+				"precisione": 8,
+				"resistenza": 7
+			},
+			"stress": 5,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 1137
+		},
+		{
+			"assigned_room_id": 14,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 13,
+			"focus": "",
+			"id": 11,
+			"lealta": 100,
+			"mad": false,
+			"name": "Yasmin Sabbagh",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 14,
+			"primary_trait": 0,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 5,
+			"room_cycles": 10,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 3,
+			"secondary_trait_discovered": true,
+			"stanchezza": 15,
+			"stats": {
+				"empatia": 6,
+				"medicina": 7,
+				"resistenza": 7
+			},
+			"stress": 5,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 1136
+		},
+		{
+			"assigned_room_id": 8,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 22,
+			"focus": "",
+			"id": 12,
+			"lealta": 100,
+			"mad": false,
+			"name": "Masaru Sasaki",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 8,
+			"primary_trait": 4,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 2,
+			"room_cycles": 10,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 1,
+			"secondary_trait_discovered": true,
+			"stanchezza": 15,
+			"stats": {
+				"efficienza": 7,
+				"resistenza": 7,
+				"riparazione": 10
+			},
+			"stress": 5,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 1099
+		},
+		{
+			"assigned_room_id": 3,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 23,
+			"focus": "",
+			"id": 13,
+			"lealta": 100,
+			"mad": false,
+			"name": "Travis Thompson",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 3,
+			"primary_trait": 1,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 2,
+			"room_cycles": 10,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 3,
+			"secondary_trait_discovered": true,
+			"stanchezza": 16,
+			"stats": {
+				"efficienza": 7,
+				"resistenza": 6,
+				"riparazione": 9
+			},
+			"stress": 5,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 1089
+		},
+		{
+			"assigned_room_id": 8,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 19,
+			"focus": "",
+			"id": 14,
+			"lealta": 100,
+			"mad": false,
+			"name": "Hassan Jang",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 8,
+			"primary_trait": 3,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 2,
+			"room_cycles": 10,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 5,
+			"secondary_trait_discovered": true,
+			"stanchezza": 15,
+			"stats": {
+				"efficienza": 9,
+				"resistenza": 7,
+				"riparazione": 7
+			},
+			"stress": 5,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 1086
+		},
+		{
+			"assigned_room_id": 10,
 			"assigned_to_robot": false,
 			"by_hand": false,
 			"catatonic_cycles": 0,
@@ -3485,78 +3695,37 @@
 			"experience": 0,
 			"face": 17,
 			"focus": "",
-			"id": 10,
+			"id": 15,
 			"lealta": 100,
 			"mad": false,
-			"name": "Calvin McCoy",
+			"name": "Kwame Nkosi",
 			"night_shift": false,
-			"on_break": 0,
-			"post_room_id": 12,
-			"primary_trait": 3,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 1,
-			"room_cycles": 6,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 2,
-			"secondary_trait_discovered": true,
-			"stanchezza": 9,
-			"stats": {
-				"meccanica": 6,
-				"precisione": 5,
-				"resistenza": 6
-			},
-			"stress": 3,
-			"training": {
-				"precisione": 6
-			},
-			"trauma": 0,
-			"work_cycles": 1193
-		},
-		{
-			"assigned_room_id": 5,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 4,
-			"focus": "",
-			"id": 11,
-			"lealta": 100,
-			"mad": false,
-			"name": "Dustin Foster",
-			"night_shift": true,
 			"on_break": 1,
-			"post_room_id": 13,
+			"post_room_id": 8,
 			"primary_trait": 1,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
 			"raise_promises": 0,
-			"role": 5,
-			"room_cycles": 1,
+			"role": 2,
+			"room_cycles": 4,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 4,
 			"secondary_trait_discovered": true,
-			"stanchezza": 17,
+			"stanchezza": 1,
 			"stats": {
-				"empatia": 7,
-				"medicina": 7,
-				"resistenza": 6
+				"efficienza": 4,
+				"resistenza": 6,
+				"riparazione": 10
 			},
 			"stress": 0,
 			"training": {
-				"resistenza": 1
+				"efficienza": 6
 			},
 			"trauma": 0,
-			"work_cycles": 1193
+			"work_cycles": 1085
 		},
 		{
 			"assigned_room_id": 5,
@@ -3567,37 +3736,37 @@
 			"experience": 0,
 			"face": 12,
 			"focus": "",
-			"id": 12,
+			"id": 16,
 			"lealta": 100,
 			"mad": false,
-			"name": "Mathieu Mercier",
-			"night_shift": true,
+			"name": "Hyun-woo Seo",
+			"night_shift": false,
 			"on_break": 1,
-			"post_room_id": 8,
-			"primary_trait": 5,
+			"post_room_id": 15,
+			"primary_trait": 2,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 2,
-			"room_cycles": 1,
+			"raise_promises": 1,
+			"role": 4,
+			"room_cycles": 4,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 2,
+			"secondary_trait": 3,
 			"secondary_trait_discovered": true,
-			"stanchezza": 16,
+			"stanchezza": 6,
 			"stats": {
-				"efficienza": 7,
-				"resistenza": 7,
-				"riparazione": 8
+				"analisi": 2,
+				"concentrazione": 4,
+				"creativita": 10
 			},
 			"stress": 0,
 			"training": {
-				"efficienza": 1
+				"analisi": 2
 			},
 			"trauma": 0,
-			"work_cycles": 1160
+			"work_cycles": 1026
 		},
 		{
 			"assigned_room_id": 5,
@@ -3606,158 +3775,37 @@
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 13,
+			"face": 5,
 			"focus": "",
-			"id": 13,
+			"id": 17,
 			"lealta": 100,
 			"mad": false,
-			"name": "Sunita Nair",
-			"night_shift": true,
+			"name": "Rangi Ramírez",
+			"night_shift": false,
 			"on_break": 1,
-			"post_room_id": 8,
-			"primary_trait": 3,
+			"post_room_id": 16,
+			"primary_trait": 2,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
 			"raise_promises": 1,
-			"role": 2,
-			"room_cycles": 1,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 4,
-			"secondary_trait_discovered": true,
-			"stanchezza": 16,
-			"stats": {
-				"efficienza": 8,
-				"resistenza": 8,
-				"riparazione": 10
-			},
-			"stress": 0,
-			"training": {
-				"efficienza": 6
-			},
-			"trauma": 0,
-			"work_cycles": 1145
-		},
-		{
-			"assigned_room_id": 8,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 7,
-			"focus": "",
-			"id": 14,
-			"lealta": 100,
-			"mad": false,
-			"name": "Jack Brooks",
-			"night_shift": false,
-			"on_break": 0,
-			"post_room_id": 8,
-			"primary_trait": 3,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 2,
-			"room_cycles": 6,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 4,
-			"secondary_trait_discovered": true,
-			"stanchezza": 11,
-			"stats": {
-				"efficienza": 2,
-				"resistenza": 2,
-				"riparazione": 2
-			},
-			"stress": 3,
-			"training": {},
-			"trauma": 0,
-			"work_cycles": 1140
-		},
-		{
-			"assigned_room_id": 14,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 11,
-			"focus": "",
-			"id": 15,
-			"lealta": 100,
-			"mad": false,
-			"name": "Shreya Joshi",
-			"night_shift": false,
-			"on_break": 0,
-			"post_room_id": 14,
-			"primary_trait": 5,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 1,
-			"role": 4,
-			"room_cycles": 6,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 1,
-			"secondary_trait_discovered": true,
-			"stanchezza": 12,
-			"stats": {
-				"analisi": 8,
-				"concentrazione": 10,
-				"creativita": 8
-			},
-			"stress": 3,
-			"training": {
-				"analisi": 4
-			},
-			"trauma": 0,
-			"work_cycles": 1081
-		},
-		{
-			"assigned_room_id": 15,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 22,
-			"focus": "",
-			"id": 16,
-			"lealta": 100,
-			"mad": false,
-			"name": "Arjun Desai",
-			"night_shift": false,
-			"on_break": 0,
-			"post_room_id": 15,
-			"primary_trait": 3,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
 			"role": 3,
 			"room_cycles": 6,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 1,
+			"secondary_trait": 3,
 			"secondary_trait_discovered": true,
-			"stanchezza": 8,
+			"stanchezza": 0,
 			"stats": {
-				"reattivita": 3,
-				"resistenza": 10,
-				"vigilanza": 4
+				"reattivita": 8,
+				"resistenza": 2,
+				"vigilanza": 3
 			},
-			"stress": 3,
+			"stress": 0,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 1075
+			"work_cycles": 1003
 		},
 		{
 			"assigned_room_id": 6,
@@ -3766,80 +3814,37 @@
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 14,
-			"focus": "",
-			"id": 17,
-			"lealta": 100,
-			"mad": false,
-			"name": "Nomvula Abebe",
-			"night_shift": true,
-			"on_break": 1,
-			"post_room_id": 16,
-			"primary_trait": 4,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 2,
-			"room_cycles": 1,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 3,
-			"secondary_trait_discovered": true,
-			"stanchezza": 17,
-			"stats": {
-				"efficienza": 9,
-				"resistenza": 6,
-				"riparazione": 7
-			},
-			"stress": 0,
-			"training": {
-				"resistenza": 1
-			},
-			"trauma": 0,
-			"work_cycles": 1063
-		},
-		{
-			"assigned_room_id": 17,
-			"assigned_to_robot": true,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 4,
-			"face": 5,
+			"face": 9,
 			"focus": "",
 			"id": 18,
 			"lealta": 100,
 			"mad": false,
-			"name": "Kamil Kuznetsov",
+			"name": "Yosuke Okada",
 			"night_shift": false,
-			"on_break": 0,
-			"post_room_id": -1,
-			"primary_trait": 4,
+			"on_break": 1,
+			"post_room_id": 13,
+			"primary_trait": 0,
 			"primary_trait_discovered": true,
-			"promotions": 5,
+			"promotions": 0,
 			"raise_cooldown": 0,
 			"raise_promises": 1,
-			"role": 0,
+			"role": 1,
 			"room_cycles": 6,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 5,
+			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 6,
+			"stanchezza": 0,
 			"stats": {
-				"attacco": 9,
-				"difesa": 8,
-				"tecnica": 8
+				"meccanica": 1,
+				"precisione": 3,
+				"resistenza": 10
 			},
-			"stress": 2,
-			"training": {
-				"difesa": 4
-			},
-			"trauma": 5,
-			"work_cycles": 961
+			"stress": 0,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 909
 		},
 		{
 			"assigned_room_id": 10,
@@ -3848,158 +3853,37 @@
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 23,
+			"face": 6,
 			"focus": "",
 			"id": 19,
 			"lealta": 100,
 			"mad": false,
-			"name": "Murilo Lim",
-			"night_shift": true,
-			"on_break": 1,
-			"post_room_id": 3,
-			"primary_trait": 4,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 1,
-			"role": 2,
-			"room_cycles": 1,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 3,
-			"secondary_trait_discovered": true,
-			"stanchezza": 16,
-			"stats": {
-				"efficienza": 7,
-				"resistenza": 7,
-				"riparazione": 8
-			},
-			"stress": 0,
-			"training": {
-				"efficienza": 8
-			},
-			"trauma": 0,
-			"work_cycles": 896
-		},
-		{
-			"assigned_room_id": 5,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 21,
-			"focus": "",
-			"id": 20,
-			"lealta": 100,
-			"mad": false,
-			"name": "Seiji Ikeda",
-			"night_shift": true,
-			"on_break": 1,
-			"post_room_id": 15,
-			"primary_trait": 3,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 3,
-			"room_cycles": 1,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 1,
-			"secondary_trait_discovered": true,
-			"stanchezza": 18,
-			"stats": {
-				"reattivita": 7,
-				"resistenza": 6,
-				"vigilanza": 6
-			},
-			"stress": 0,
-			"training": {},
-			"trauma": 0,
-			"work_cycles": 842
-		},
-		{
-			"assigned_room_id": 16,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 6,
-			"focus": "",
-			"id": 21,
-			"lealta": 100,
-			"mad": false,
-			"name": "Tunde Ndlovu",
+			"name": "Sanjay Patel",
 			"night_shift": false,
-			"on_break": 0,
-			"post_room_id": 16,
-			"primary_trait": 3,
+			"on_break": 1,
+			"post_room_id": 18,
+			"primary_trait": 1,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
 			"raise_promises": 1,
-			"role": 2,
+			"role": 1,
 			"room_cycles": 6,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 5,
+			"secondary_trait": 0,
 			"secondary_trait_discovered": true,
-			"stanchezza": 9,
+			"stanchezza": 0,
 			"stats": {
-				"efficienza": 10,
-				"resistenza": 7,
-				"riparazione": 2
+				"meccanica": 10,
+				"precisione": 3,
+				"resistenza": 1
 			},
-			"stress": 3,
-			"training": {
-				"riparazione": 2
-			},
-			"trauma": 0,
-			"work_cycles": 722
-		},
-		{
-			"assigned_room_id": 15,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 19,
-			"focus": "",
-			"id": 22,
-			"lealta": 95,
-			"mad": false,
-			"name": "Jürgen Brandt",
-			"night_shift": false,
-			"on_break": 0,
-			"post_room_id": 15,
-			"primary_trait": 4,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 1,
-			"role": 3,
-			"room_cycles": 6,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 2,
-			"secondary_trait_discovered": true,
-			"stanchezza": 9,
-			"stats": {
-				"reattivita": 4,
-				"resistenza": 8,
-				"vigilanza": 8
-			},
-			"stress": 3,
+			"stress": 0,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 483
+			"work_cycles": 858
 		},
 		{
 			"assigned_room_id": 19,
@@ -4008,119 +3892,158 @@
 			"catatonic_cycles": 0,
 			"collapsed": false,
 			"experience": 0,
-			"face": 9,
+			"face": 4,
 			"focus": "",
-			"id": 23,
-			"lealta": 70,
+			"id": 20,
+			"lealta": 100,
 			"mad": false,
-			"name": "Baraka Keita",
-			"night_shift": false,
+			"name": "Ravi Joshi",
+			"night_shift": true,
 			"on_break": 0,
 			"post_room_id": 19,
+			"primary_trait": 2,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 4,
+			"room_cycles": 10,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 4,
+			"secondary_trait_discovered": true,
+			"stanchezza": 20,
+			"stats": {
+				"analisi": 6,
+				"concentrazione": 8,
+				"creativita": 5
+			},
+			"stress": 5,
+			"training": {
+				"creativita": 8
+			},
+			"trauma": 0,
+			"work_cycles": 848
+		},
+		{
+			"assigned_room_id": 5,
+			"assigned_to_robot": true,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 10,
+			"face": 21,
+			"focus": "",
+			"id": 21,
+			"lealta": 100,
+			"mad": false,
+			"name": "Dmitri Sikora",
+			"night_shift": false,
+			"on_break": 1,
+			"post_room_id": -1,
+			"primary_trait": 5,
+			"primary_trait_discovered": true,
+			"promotions": 4,
+			"raise_cooldown": 0,
+			"raise_promises": 1,
+			"role": 0,
+			"room_cycles": 6,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 4,
+			"secondary_trait_discovered": true,
+			"stanchezza": 0,
+			"stats": {
+				"attacco": 6,
+				"difesa": 6,
+				"tecnica": 8
+			},
+			"stress": 0,
+			"training": {},
+			"trauma": 17,
+			"work_cycles": 777
+		},
+		{
+			"assigned_room_id": 16,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 11,
+			"focus": "",
+			"id": 22,
+			"lealta": 95,
+			"mad": false,
+			"name": "Fiona Mamani",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 16,
+			"primary_trait": 2,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 3,
+			"room_cycles": 10,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 4,
+			"secondary_trait_discovered": true,
+			"stanchezza": 18,
+			"stats": {
+				"reattivita": 3,
+				"resistenza": 2,
+				"vigilanza": 7
+			},
+			"stress": 5,
+			"training": {
+				"resistenza": 5
+			},
+			"trauma": 0,
+			"work_cycles": 548
+		},
+		{
+			"assigned_room_id": 12,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 7,
+			"focus": "",
+			"id": 23,
+			"lealta": 92,
+			"mad": false,
+			"name": "Ewan Kendrick",
+			"night_shift": false,
+			"on_break": 0,
+			"post_room_id": 12,
 			"primary_trait": 4,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
 			"raise_promises": 0,
 			"role": 2,
-			"room_cycles": 6,
+			"room_cycles": 447,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
-			"secondary_trait": 3,
+			"secondary_trait": 2,
 			"secondary_trait_discovered": true,
-			"stanchezza": 11,
+			"stanchezza": 8,
 			"stats": {
-				"efficienza": 2,
-				"resistenza": 1,
+				"efficienza": 6,
+				"resistenza": 6,
 				"riparazione": 3
 			},
-			"stress": 19,
+			"stress": 0,
 			"training": {},
 			"trauma": 0,
-			"work_cycles": 243
-		},
-		{
-			"assigned_room_id": 6,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 20,
-			"focus": "",
-			"id": 24,
-			"lealta": 75,
-			"mad": false,
-			"name": "Nathan Grady",
-			"night_shift": true,
-			"on_break": 1,
-			"post_room_id": 19,
-			"primary_trait": 2,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 1,
-			"role": 2,
-			"room_cycles": 1,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 3,
-			"secondary_trait_discovered": true,
-			"stanchezza": 15,
-			"stats": {
-				"efficienza": 10,
-				"resistenza": 9,
-				"riparazione": 5
-			},
-			"stress": 0,
-			"training": {
-				"riparazione": 6
-			},
-			"trauma": 0,
-			"work_cycles": 242
-		},
-		{
-			"assigned_room_id": 10,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 15,
-			"focus": "",
-			"id": 25,
-			"lealta": 70,
-			"mad": false,
-			"name": "Aroha Suwan",
-			"night_shift": true,
-			"on_break": 1,
-			"post_room_id": 12,
-			"primary_trait": 1,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 0,
-			"raise_promises": 0,
-			"role": 1,
-			"room_cycles": 1,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 0,
-			"secondary_trait_discovered": true,
-			"stanchezza": 19,
-			"stats": {
-				"meccanica": 9,
-				"precisione": 7,
-				"resistenza": 4
-			},
-			"stress": 0,
-			"training": {
-				"resistenza": 7
-			},
-			"trauma": 0,
-			"work_cycles": 239
+			"work_cycles": 453
 		},
 		{
 			"assigned_room_id": 6,
@@ -4131,113 +4054,188 @@
 			"experience": 0,
 			"face": 3,
 			"focus": "",
-			"id": 26,
-			"lealta": 70,
+			"id": 24,
+			"lealta": 100,
 			"mad": false,
-			"name": "Keiko Hasegawa",
-			"night_shift": true,
+			"name": "Amina Keita",
+			"night_shift": false,
 			"on_break": 1,
-			"post_room_id": 15,
-			"primary_trait": 2,
+			"post_room_id": 16,
+			"primary_trait": 3,
 			"primary_trait_discovered": true,
 			"promotions": 0,
 			"raise_cooldown": 0,
 			"raise_promises": 0,
 			"role": 3,
-			"room_cycles": 1,
-			"salary_bonus": 0,
-			"salute": 100,
-			"schedule": {},
-			"secondary_trait": 3,
-			"secondary_trait_discovered": true,
-			"stanchezza": 26,
-			"stats": {
-				"reattivita": 9,
-				"resistenza": 3,
-				"vigilanza": 3
-			},
-			"stress": 0,
-			"training": {
-				"vigilanza": 1
-			},
-			"trauma": 0,
-			"work_cycles": 124
-		},
-		{
-			"assigned_room_id": 6,
-			"assigned_to_robot": false,
-			"by_hand": false,
-			"catatonic_cycles": 0,
-			"collapsed": false,
-			"experience": 0,
-			"face": 1,
-			"focus": "",
-			"id": 27,
-			"lealta": 53,
-			"mad": false,
-			"name": "Qiang Chen",
-			"night_shift": true,
-			"on_break": 1,
-			"post_room_id": 19,
-			"primary_trait": 0,
-			"primary_trait_discovered": true,
-			"promotions": 0,
-			"raise_cooldown": 19,
-			"raise_promises": 0,
-			"role": 2,
-			"room_cycles": 1,
+			"room_cycles": 6,
 			"salary_bonus": 0,
 			"salute": 100,
 			"schedule": {},
 			"secondary_trait": 1,
 			"secondary_trait_discovered": true,
-			"stanchezza": 19,
+			"stanchezza": 0,
 			"stats": {
-				"efficienza": 6,
+				"reattivita": 4,
 				"resistenza": 3,
-				"riparazione": 4
+				"vigilanza": 10
 			},
 			"stress": 0,
-			"training": {
-				"resistenza": 4
-			},
+			"training": {},
 			"trauma": 0,
-			"work_cycles": 41
+			"work_cycles": 425
+		},
+		{
+			"assigned_room_id": 10,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 7,
+			"focus": "",
+			"id": 25,
+			"lealta": 70,
+			"mad": false,
+			"name": "Stefano Conti",
+			"night_shift": false,
+			"on_break": 1,
+			"post_room_id": 22,
+			"primary_trait": 1,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 65,
+			"raise_promises": 1,
+			"role": 2,
+			"room_cycles": 6,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 5,
+			"secondary_trait_discovered": true,
+			"stanchezza": 0,
+			"stats": {
+				"efficienza": 3,
+				"resistenza": 5,
+				"riparazione": 10
+			},
+			"stress": 11,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 187
+		},
+		{
+			"assigned_room_id": 22,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 8,
+			"focus": "",
+			"id": 26,
+			"lealta": 65,
+			"mad": false,
+			"name": "Cem Liu",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 22,
+			"primary_trait": 2,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 2,
+			"room_cycles": 10,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 0,
+			"secondary_trait_discovered": true,
+			"stanchezza": 19,
+			"stats": {
+				"efficienza": 5,
+				"resistenza": 1,
+				"riparazione": 5
+			},
+			"stress": 5,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 187
+		},
+		{
+			"assigned_room_id": 16,
+			"assigned_to_robot": false,
+			"by_hand": false,
+			"catatonic_cycles": 0,
+			"collapsed": false,
+			"experience": 0,
+			"face": 23,
+			"focus": "",
+			"id": 27,
+			"lealta": 55,
+			"mad": false,
+			"name": "Javier Carter",
+			"night_shift": true,
+			"on_break": 0,
+			"post_room_id": 16,
+			"primary_trait": 1,
+			"primary_trait_discovered": true,
+			"promotions": 0,
+			"raise_cooldown": 0,
+			"raise_promises": 0,
+			"role": 3,
+			"room_cycles": 10,
+			"salary_bonus": 0,
+			"salute": 100,
+			"schedule": {},
+			"secondary_trait": 2,
+			"secondary_trait_discovered": true,
+			"stanchezza": 15,
+			"stats": {
+				"reattivita": 3,
+				"resistenza": 8,
+				"vigilanza": 3
+			},
+			"stress": 5,
+			"training": {},
+			"trauma": 0,
+			"work_cycles": 68
 		}
 	],
 	"stats": {
-		"ally_cities": 2,
-		"cycles": 1205,
-		"defeats": 0,
+		"ally_cities": 1,
+		"cycles": 1149,
+		"defeats": 1,
 		"machine_raids": 3,
-		"mission_calma_ok": 3,
+		"mission_calma_ok": 2,
 		"mission_cattura_ko": 1,
-		"mission_cattura_ok": 3,
-		"mission_proteggi_ok": 6,
-		"raid_escaped": 3,
-		"raid_killed": 36,
+		"mission_cattura_ok": 2,
+		"mission_proteggi_ok": 5,
+		"mission_vinci_ok": 4,
+		"raid_escaped": 17,
+		"raid_killed": 28,
 		"raids": 8,
-		"raids_stopped": 5,
-		"regions_saved": 20,
+		"raids_stopped": 4,
+		"regions_saved": 18,
 		"staff_lost": 0,
-		"vanguards": 1,
-		"victories": 20
+		"victories": 18
 	},
 	"storm_countdown": -1,
 	"story": {
 		"act": 3,
 		"act2_combats": 8,
 		"black_robot": "Yamiou",
-		"countdown": 5,
+		"countdown": 6,
 		"duel_pending": false,
 		"ending": "",
 		"fight": 0,
 		"fight_weight": 2,
-		"glory": 0,
+		"glory": 10,
 		"had_pilot": true,
 		"intro_pending": false,
+		"last_city": "sud_america",
 		"reactor_built": true,
-		"risk": 16,
+		"risk": 28,
 		"rival": "ally",
 		"rival_name": "Dr.ssa Valeria Strand",
 		"rival_surname": "Strand",
@@ -4253,7 +4251,7 @@
 			"refrigerante"
 		],
 		"launcher": "",
-		"pilot": 18,
+		"pilot": 21,
 		"stock": {
 			"arma": 1,
 			"caricatore": 1,
@@ -4266,42 +4264,44 @@
 		{
 			"arma_a_chiamata": 1,
 			"colpo_finale": 1,
-			"lama_stellare": 2
+			"salva_missili": 1,
+			"trivella": 1
 		},
 		{
 			"arma_a_chiamata": 1,
-			"lama_stellare": 1,
 			"maglio_perforante": 1
 		},
 		{
 			"arma_a_chiamata": 1,
-			"colpo_finale": 1,
-			"maglio_perforante": 1
+			"attacca": 3,
+			"concentra_fuoco": 3,
+			"maglio_perforante": 1,
+			"sbarramento": 2
 		}
 	],
 	"techs": [
-		"corazza",
 		"generatori_ottimizzati",
 		"neurostimolanti",
 		"terapia_avanzata",
+		"corazza",
 		"lanciarazzi",
 		"cavi_schermati",
-		"sincronia",
-		"rigenerazione",
 		"arma_chiamata",
 		"ascensori",
-		"telaio",
-		"automazione"
+		"sincronia",
+		"rigenerazione",
+		"automazione",
+		"telaio"
 	],
 	"tutorial_completed": true,
 	"version": 3,
 	"world": {
 		"attack": {},
-		"attack_timer": 55,
+		"attack_timer": 51,
 		"base_travel": {},
 		"home_region": "africa",
 		"mission": {},
-		"mission_timer": 43,
+		"mission_timer": 51,
 		"regions": {
 			"africa": {
 				"panic": 0,

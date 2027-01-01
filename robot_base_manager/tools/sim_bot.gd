@@ -105,6 +105,8 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 		if trace > 0:
 			print("  [%4d] incursione %s: %s" % [cycle, report["goal"], raids[-1]]))
 	view.raid_manager.guard_down.connect(func(_s): guards_down += 1)
+	view.raid_manager.finished.connect(func(report): spares["rubati"] += report["stolen"] if report["res"] == RaidManager.PARTS else 0)
+	view.resource_manager.part_ready.connect(func(): spares["fatti"] += 1)
 	if start_from == "":
 		_build_starting_base()
 	else:
@@ -114,6 +116,9 @@ func play(scene_tree: SceneTree, energy: int, base: int, archetype: int, pilots:
 	var outcome := "timeout"
 	while cycle < MAX_CYCLES:
 		cycle += 1
+		if canteen_at < 0 and not Canteen.rooms().is_empty():
+			canteen_at = cycle
+		left_out += GameState.staff.filter(func(s): return s.on_break == ShiftManager.Break.PASTO and Canteen.is_needed() and not Canteen.serves(GameState.base_graph.nodes.get(s.assigned_room_id))).size()
 		var before := GameState.diverbi.duplicate()
 		var act := StoryManager.act()
 		minutes_by_act[act] = minutes_by_act.get(act, 0.0) + ResourceManager.BASE_PRODUCTION_INTERVAL / 60.0
@@ -195,6 +200,13 @@ var with_raids := true           # raids=no: si gioca senza, per confronto
 var with_support := true         # supporto=no: senza la navicella di supporto
 var with_armory := true          # armeria=no: senza Armeria, e senza il Radar che serve a scegliere le armi
 var forged: Array = []           # quando è finita ogni arma: ["arpione al 412", …]
+var with_canteen := true         # mensa=no: tutti mangiano in camera
+var with_store := true           # magazzino=no: niente ricambi
+var launch_hp: Array = []        # com'è messo il Robot a ogni partenza, da 0 a 1
+## Ricambi fatti, montati sul Robot, spesi per la base e rubati; quando è nata la Mensa e quanti ci sono rimasti fuori
+var spares := { "fatti": 0, "robot": 0, "base": 0, "rubati": 0 }
+var canteen_at := -1
+var left_out := 0
 var stop_at_act3 := ""           # file in cui salvare la partita appena comincia l'Atto III, e poi si smette
 var stop_when_ready := ""        # lo stesso, quando tutto è pronto per l'assalto finale
 var stop_when_armed := ""        # lo stesso, nell'Atto II con l'Armeria, le sue armi e il Radar
@@ -587,6 +599,7 @@ func _defend() -> void:
 			and ScrambleTime.compute()["pilots"].any(func(p): return "crollato" in p["grounded"]):
 		return
 	if WorldManager.is_alarm() or (StoryManager.can_launch_final() and _ready_for_final()):
+		launch_hp.append(GameState.robot.integrity())
 		view._on_launch()
 		_handle_overlays()
 		if view._combat_view == null and WorldManager.is_alarm():
@@ -698,7 +711,7 @@ func _robot_command(cm: CombatManager, turn: int) -> String:
 	return "maglio_perforante"
 
 
-func _on_combat_ended(victory: bool, _rewards: Dictionary) -> void:
+func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	var robot: RobotData = GameState.robot
 	fights.append({ "act": StoryManager.act(), "victory": victory, "level": view.combat_manager.encounter.get("level", 0),
 		"cycle": cycle, "sortie_s": view.combat_manager.sortie_time, "final": _fight_kind.get("final", false), "duel": _fight_kind.get("duel", false), "general": _fight_kind.get("general", false),
@@ -709,12 +722,12 @@ func _on_combat_ended(victory: bool, _rewards: Dictionary) -> void:
 		"forged_for": Armory.made_for(view.combat_manager.encounter.get("family", "")) != "", "place": view.combat_manager.encounter.get("place", "") })
 	if trace_fights:
 		var cm: CombatManager = view.combat_manager
-		print("    ciclo %d  %s %s liv %d  %s  sortita %.0f s navicelle %s  Boss %d%%  Robot %d%% (%d/%d/%d)  mosse %s" % [
+		print("    ciclo %d  %s %s liv %d  %s  sortita %.0f s navicelle %s  Boss %d%%  Robot %d%% (%d/%d/%d) partito al %d%%  mosse %s" % [
 			cycle, "VINTO" if victory else "perso", "%s%s%s" % ["GENERALE " if _fight_kind.get("general", false) else "", cm.encounter.get("family", ""),
 				" (con l'arma adatta)" if fights[-1]["right_arm"] else ""], cm.encounter.get("level", 0),
 			"rapido" if cm.plan != null and cm.plan.quick else "per intero", cm.sortie_time, cm.navicelle.map(func(n): return n["hp"]),
-			100 * cm.boss.get("hp", 0) / maxi(1, cm.boss.get("max_hp", 1)), 100 * robot.hp / robot.max_hp,
-			robot.attacco, robot.difesa, robot.velocita, cm.command_log])
+			100 * cm.boss.get("hp", 0) / maxi(1, cm.boss.get("max_hp", 1)), 100 * rewards["robot_hp"] / robot.max_hp,
+			robot.attacco, robot.difesa, robot.velocita, 100.0 * launch_hp.back() if not launch_hp.is_empty() else 100.0, cm.command_log])
 
 
 # --- Gestione della base, un'azione per ciclo ---
@@ -731,6 +744,7 @@ func _manage_base() -> void:
 	if sala_giochi:
 		_care_for_pilots()
 	_loadout()
+	_use_parts()
 	_ensure_launch_crew()
 	_assign_maintainers()
 	if _staff_rooms():
@@ -745,6 +759,8 @@ func _manage_base() -> void:
 	# della crescita della base, e se le risorse non bastano si mette da parte invece
 	# di costruire (come farebbe un giocatore che perde metà degli scontri)
 	if _project():
+		return
+	if _canteen() or _workshop():
 		return
 	var behind := _robot_behind()
 	if behind and _upgrade_robot():
@@ -962,7 +978,8 @@ func _emergencies() -> bool:
 	if GameState.robot.integrity() < 0.6 and _rooms(RoomData.RoomType.OFFICINA).is_empty():
 		return _build_or_upgrade(RoomData.RoomType.OFFICINA)
 	if view.nuclear_manager.is_active():
-		if GameState.scorie >= 80 and view.nuclear_manager.emergency_disposal():
+		# Oltre la soglia il personale si irradia, e a tutti sale lo Stress: un giocatore non lo lascia succedere
+		if GameState.scorie >= NuclearManager.RADIATION_THRESHOLD and view.nuclear_manager.emergency_disposal():
 			return true
 		if view.nuclear_manager.get_production() > _per_hour(RoomData.RoomType.DEPOSITO_SCORIE, NuclearManager.DISPOSAL_PER_LEVEL) + 0.5:
 			return _build_or_upgrade(RoomData.RoomType.DEPOSITO_SCORIE)
@@ -1414,6 +1431,49 @@ func _grow() -> bool:
 	return false
 
 
+## La Mensa quando si è in tanti, e più grande se qualcuno resta in piedi.
+func _canteen() -> bool:
+	if not with_canteen or GameState.staff.size() < Canteen.FEW:
+		return false
+	var rooms := _rooms(RoomData.RoomType.MENSA)
+	if rooms.is_empty():
+		return _build_or_upgrade(RoomData.RoomType.MENSA)
+	return Canteen.left_out() > 0 and _upgrade(rooms[0])
+
+
+## L'Officina al passo coi danni (un Tecnico per turno, poi un livello in più, poi altri due Tecnici), e il
+## Magazzino.
+func _workshop() -> bool:
+	var shops := _rooms(RoomData.RoomType.OFFICINA)
+	if shops.is_empty():
+		return false
+	if GameState.robot.is_damaged() and view.resource_manager.repaired_by_next_attack() < 0.85:
+		if StaffRules.posted_count(shops[0]) < 2 and _can_pay_one_more():
+			if view.staff_manager.get_current_count() >= view.staff_manager.get_max_capacity():
+				return _build_or_upgrade(RoomData.RoomType.ALLOGGI)
+			var tech: StaffData = view.staff_manager.recruit("TECNICO_HANGAR")
+			if tech != null:
+				view.staff_manager.assign_to_room(tech, shops[0].id)
+				return true
+		if shops[0].level < 3 and _upgrade(shops[0]):
+			return true
+		if StaffRules.posted_count(shops[0]) < StaffRules.MAX_WORKERS and FightPlan.fights_fought() >= 8 and _can_pay_one_more() and _hire_for(shops[0]):
+			return true
+	if not with_store or FightPlan.fights_fought() < 4 or _metal() < 2 * METAL_RESERVE:
+		return false
+	if SpareParts.room() == null:
+		return _build_or_upgrade(RoomData.RoomType.MAGAZZINO)
+	return SpareParts.stock() >= SpareParts.capacity() and _metal() >= 3 * METAL_RESERVE and _upgrade(SpareParts.room())
+
+
+## I ricambi per la base: un pozzo crollato subito, una stanza molto rovinata se al Robot ne restano.
+func _use_parts() -> void:
+	for room: RoomData in GameState.base_graph.nodes.values():
+		if SpareParts.fix_error(room) == "" and (LaunchBays.is_broken(room) or room.hp < room.max_hp * 0.4 and SpareParts.stock() > 2):
+			if view.damage_manager.fix_with_part(room):
+				spares["base"] += 1
+
+
 ## La navicella di supporto: l'hangar, un Pilota in più, i carichi, e col tempo una stiva più grande.
 func _support_ship() -> bool:
 	if not with_support or not LaunchBays.required or FightPlan.fights_fought() < 4 or _metal() < 2 * METAL_RESERVE:
@@ -1638,6 +1698,9 @@ func _report(outcome: String) -> Dictionary:
 		"staff_events": staff_events,
 		"fight_log": fights,
 		"forged": forged,
+		"launch_hp": launch_hp,
+		"spares": spares.merged({ "robot": spares["fatti"] - spares["base"] - spares["rubati"] - SpareParts.stock(), "restano": SpareParts.stock() }, true),
+		"canteen": [canteen_at, left_out],
 		"panic_flow": panic_flow,
 		"missions": _mission_stats(),
 		"launch_refusals": launch_refusals, "launches": launches.merged({ "avanguardia": GameState.stats.get("vanguards", 0) }, true),

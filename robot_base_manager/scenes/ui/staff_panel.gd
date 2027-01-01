@@ -175,7 +175,7 @@ func _create_staff_entry(staff: StaffData) -> VBoxContainer:
 	if GameState.patrols.has(staff.id):
 		assign_label.text += " — di ronda"
 	if ShiftManager.describe(staff) != "":
-		assign_label.text += " — %s %s" % ["💤" if staff.on_break == ShiftManager.Break.RIPOSO else "🎯" if staff.on_break == ShiftManager.Break.STUDIO else "☕", ShiftManager.describe(staff)]
+		assign_label.text += " — %s %s" % ["💤" if staff.on_break == ShiftManager.Break.RIPOSO else "🎯" if staff.on_break == ShiftManager.Break.STUDIO else "🍜" if staff.on_break == ShiftManager.Break.PASTO else "☕", ShiftManager.describe(staff)]
 		assign_label.add_theme_color_override("font_color", UiPalette.INFO)
 	if staff.is_on_strike():
 		assign_label.text += " — ✊ IN SCIOPERO (stipendio non pagato)"

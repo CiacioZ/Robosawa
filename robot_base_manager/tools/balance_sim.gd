@@ -19,6 +19,7 @@
 #   raids=no                       niente incursioni nella base, per confronto
 #   supporto=no                    niente navicella di supporto, per confronto
 #   armeria=no                     niente Armeria, per confronto
+#   mensa=no, magazzino=no         lo stesso per la Mensa e per il Magazzino
 #   boss=pilota                    contro il Boss le mosse le sceglie il Pilota (default: ordini del bot)
 #   boss=attento|casuale           negli scontri che contano si gioca il duello a decisioni, difendendosi
 #                                  bene o a caso; quelli rapidi li fa il Pilota automatico
@@ -60,6 +61,8 @@ func _initialize() -> void:
 					_bot.with_raids = opts.get("raids", "si") == "si"
 					_bot.with_support = opts.get("supporto", "si") == "si"
 					_bot.with_armory = opts.get("armeria", "si") == "si"
+					_bot.with_canteen = opts.get("mensa", "si") == "si"
+					_bot.with_store = opts.get("magazzino", "si") == "si"
 					_bot.network = opts.get("rete", "no") == "si"
 					if opts.get("da", "") == "atto3":
 						_bot.start_from = "res://tools/prove/atto3_%s.json" % String(GameData.EnergyType.keys()[energy]).to_lower()
@@ -155,6 +158,10 @@ func _project_summary(rows: Array) -> void:
 		var armed: Array = apt.filter(func(f): return f["right_arm"])
 		print("   armeria: %s | l'arma adatta a bordo in %d scontri su %d, vinti %d; senza, vinti %d" % [", ".join(r["forged"]) if not r["forged"].is_empty() else "niente",
 			armed.size(), apt.size(), armed.filter(func(f): return f["victory"]).size(), apt.filter(func(f): return f["victory"] and not f["right_arm"]).size()])
+		var whole: Array = r["launch_hp"]
+		print("   officina: Robot alla partenza in media %d%%, sotto l'80%% %d volte su %d (la peggiore %d%%) | ricambi %s | mensa dal ciclo %d, pasti in camera %d" % [
+			100.0 * whole.reduce(func(sum, x): return sum + x, 0.0) / maxi(whole.size(), 1), whole.filter(func(x): return x < 0.8).size(), whole.size(),
+			100.0 * (whole.min() if not whole.is_empty() else 1.0), r["spares"], r["canteen"][0], r["canteen"][1]])
 
 
 func _options() -> Dictionary:

@@ -22,11 +22,13 @@ static func all() -> Array:
 		{ "id": "difese", "title": "👾 Incursioni e difese", "text": _raids() },
 		{ "id": "personale", "title": "👥 Personale", "text": _staff() },
 		{ "id": "orari", "title": "🌙 Orari e addestramento", "text": _schedule() },
+		{ "id": "mensa", "title": "🍜 Mensa", "text": _canteen() },
 		{ "id": "morale", "title": "🙂 Morale", "text": _morale() },
 		{ "id": "allarmi", "title": "🌍 Allarmi e mappa", "text": _alarms() },
 		{ "id": "hangar", "title": "🚀 Hangar e lanci", "text": _hangars() },
 		{ "id": "supporto", "title": "📦 Navicella di supporto", "text": _support() },
 		{ "id": "robot", "title": "🤖 Robot", "text": _robot() },
+		{ "id": "officina", "title": "🔧 Officina e ricambi", "text": _workshop() },
 		{ "id": "armeria", "title": "⚔ Armi e Armeria", "text": _armory() },
 		{ "id": "scontri", "title": "🎯 Gli scontri", "text": _fights() },
 		{ "id": "mostri", "title": "👹 Le famiglie dei mostri", "text": _families() },
@@ -69,6 +71,9 @@ static func live(id: String, resources: ResourceManager, grid: Dictionary) -> St
 			var idle: Array = GameState.base_graph.nodes.values().filter(func(r): return StaffRules.is_idle(r))
 			return "Adesso sono le %s. %s" % [Schedule.clock(), "Tutte le stanze con un addetto stanno lavorando." if idle.is_empty() else
 				"Ferme fino al prossimo turno: %s." % ", ".join(idle.map(func(r): return StaffRules.room_name(r.type)))]
+		"mensa":
+			return "Adesso: siete in %d. %s" % [GameState.staff.size(), "Non c'è una Mensa%s." % (", e servirebbe" if Canteen.is_needed() else "") if Canteen.rooms().is_empty() else
+				"La Mensa ha %d posti. %s" % [Canteen.seats(), Canteen.describe()]]
 		"morale":
 			return "Adesso: Sanità Mentale %d, Armonia %d." % [GameState.sanita, GameState.armonia]
 		"hangar":
@@ -88,6 +93,15 @@ static func live(id: String, resources: ResourceManager, grid: Dictionary) -> St
 			var robot: RobotData = GameState.robot
 			return "" if robot == null else "Adesso: HP %d su %d — Attacco %d, Difesa %d, Velocità %d." % [
 				robot.hp, robot.max_hp, robot.attacco, robot.difesa, robot.velocita]
+		"officina":
+			var lines: Array[String] = []
+			if GameState.robot != null:
+				var ready := resources.repaired_by_next_attack()
+				lines.append("il Robot è intero" if not GameState.robot.is_damaged() else
+					"il Robot è al %d%%; al prossimo attacco sarà circa al %d%%" % [int(GameState.robot.integrity() * 100), int(ready * 100)])
+			if SpareParts.room() != null:
+				lines.append("in Magazzino %s" % SpareParts.describe())
+			return "" if lines.is_empty() else "Adesso: %s." % "; ".join(lines)
 		"armeria":
 			var making: String = Armory.state()["making"]
 			return "Adesso sul Robot: %s.%s" % [", ".join(Armory.mounted().map(func(w): return DuelData.NAMES[w])),
@@ -169,6 +183,7 @@ static func _alloys() -> String:
 		"",
 		"Dove vanno:",
 		"• Riparare il Robot costa 1 ⚙️ ogni %d HP: tienine sempre una scorta prima di un attacco." % int(1.0 / ResourceManager.REPAIR_METAL_PER_HP),
+		"• I ricambi per il Magazzino, %d ⚙️ l'uno: l'Officina li fa da sola, ma non tocca le ultime %d." % [SpareParts.METAL, SpareParts.KEEP],
 		"• Le stanze tecniche (Hangar, Generatore, Officina) chiedono soprattutto Leghe; quelle per le persone (Bar, Infermeria, Biblioteca) soprattutto Fondi."])
 
 
@@ -256,7 +271,7 @@ static func _raids() -> String:
 		"",
 		"Che cosa fanno:",
 		"• sabotano una stanza importante: arrivati lì gli servono circa %d secondi, poi la stanza perde almeno %d HP;" % [RaidManager.JOB_TIME, RaidManager.SABOTAGE],
-		"• oppure rubano Leghe o Dati, e scappano verso la trivella: chi cade restituisce il bottino.",
+		"• oppure rubano, e scappano verso la trivella: chi cade restituisce il bottino. Cercano prima di tutto i ricambi del Magazzino; se non ce ne sono, Leghe o Dati.",
 		"Finché ci sono intrusi in una stanza, quella non lavora e chi ci sta dentro si fa male.",
 		"",
 		"Chi li ferma:",
@@ -325,19 +340,32 @@ static func _schedule() -> String:
 		"Un turno sono 12 ore di lavoro: di giorno dalle 6 alle 18, di notte dalle 18 alle 6. Un nuovo addetto prende da solo il turno scoperto; lo cambi con «🌙 Orario» nella sua scheda. Con un addetto solo una stanza si ferma per mezza giornata, con due non si ferma mai.",
 		"Generatori, Serra e Deposito Scorie non si fermano mai: quando non c'è nessuno di turno rendono solo un po' meno. Anche Radar, Stabilizzatore e Hangar funzionano mentre il loro addetto dorme.",
 		"",
-		"Le altre 12 ore si dividono in tre, per ruolo o per una persona sola:",
+		"Finito il turno si mangia: %d ore, uguali per tutti (vedi «🍜 Mensa»). Le altre %d si dividono in tre, per ruolo o per una persona sola:" % [Schedule.MEAL_HOURS, Schedule.SPLIT_HOURS],
 		"• 💤 Sonno, di solito %d ore: toglie la Stanchezza. Vuole un letto negli Alloggi, accesi." % usual[Schedule.SLEEP],
 		"• ☕ Ricreazione, di solito %d: toglie lo Stress. Bar (il più rapido, ma dopo %d ore di fila fa male), Biblioteca (lenta, e riposa un po'), Sala Giochi (alza l'Armonia, ma chi non si sopporta litiga), Giardino Zen (attenua i traumi)." % [
 			usual[Schedule.PLAY], WellbeingManager.BAR_SAFE_CYCLES],
 		"• 🎯 Addestramento, di solito %d: migliora le abilità, nella stanza Addestramento." % usual[Schedule.STUDY],
 		"Senza la stanza giusta quelle ore si dormono. Chi è molto stressato e non è stanco non prende sonno: si svaga anche nelle ore di letto.",
 		"",
-		"Se la somma non arriva a 12, quello che manca sono straordinari: si lavora di più, ma ogni ora in più stanca il doppio e stressa il triplo. Qualche giorno si regge, poi la gente crolla dal sonno.",
+		"Se la somma non arriva a %d, quello che manca sono straordinari: si lavora di più, ma ogni ora in più stanca il doppio e stressa il triplo. Qualche giorno si regge, poi la gente crolla dal sonno." % Schedule.SPLIT_HOURS,
 		"",
 		"L'Addestramento va bene per tutti: simulatore per i Piloti, poligono per le guardie, banco di prova per i tecnici, lavagna per chi studia. Al livello 1 porta un'abilità fino a %d, e ogni livello una più su. Per un punto servono da %d a %d ore: più uno è bravo, più ce ne vuole. Quale abilità allenare si sceglie persona per persona. Chi non ha un lavoro ed è assegnato alla stanza ci passa tutto il giorno." % [
 			Schedule.cap_of(1), Schedule.hours_needed(1), Schedule.hours_needed(StaffData.MAX_STAT - 1)],
 		"",
 		"Quando suona l'allarme i Tecnici Hangar si svegliano e corrono al loro posto. I Piloti partono da dove si trovano: di turno aspettano accanto alla loro navicella, di notte dormono, quindi tieni gli Alloggi vicini agli hangar. Le guardie si alzano se arriva una trivella, e un Manutentore mandato a riparare una stanza non stacca finché non ha finito. Gli altri dormono: ne hanno bisogno."])
+
+
+static func _canteen() -> String:
+	return "\n".join([
+		"Finito il turno si va tutti a mangiare, per %d ore. Poi vengono la ricreazione, l'addestramento e il sonno." % Schedule.MEAL_HOURS,
+		"",
+		"• A tavola si stacca un po': ogni pasto toglie %d di Stress e %d di Stanchezza." % [Canteen.RELIEF * Schedule.MEAL_HOURS, Canteen.REST * Schedule.MEAL_HOURS],
+		"• Chi mangia insieme fa amicizia più in fretta. Chi non si sopporta invece ogni tanto litiga: se sono sempre gli stessi due, dai a uno l'altro turno.",
+		"• Contano i posti: %d, e %d in più per ogni livello. Chi fa lo stesso turno arriva tutto insieme, alle 18 o alle 6; chi fa gli straordinari arriva dopo. Se metà del personale lavora di notte, basta la metà dei posti." % [Canteen.SEATS, Canteen.SEATS_PER_LEVEL],
+		"• Chi non trova posto, o trova la Mensa al buio, mangia in camera, e lo Stress gli sale di %d. Ogni giorno tocca a persone diverse." % (Canteen.ALONE * Schedule.MEAL_HOURS),
+		"• Se l'allarme suona all'ora di cena, i Piloti partono da lì: vicino agli hangar sta bene.",
+		"",
+		"Finché siete meno di %d non serve: in pochi ci si arrangia. Il pannello degli orari, cliccando l'orologio in alto, dice a che ora ci si va e se c'è posto per tutti." % Canteen.FEW])
 
 
 static func _morale() -> String:
@@ -426,13 +454,29 @@ static func _robot() -> String:
 	return "\n".join([
 		"I danni restano: il Robot non torna nuovo da solo.",
 		"",
-		"• Lo ripara l'Officina, tra uno scontro e l'altro. Ogni Tecnico Hangar lavora a un elemento per volta (una navicella, un braccio, il corpo del Titano): circa %d HP al minuto per livello della stanza, di più se è bravo in Meccanica, al costo di 1 ⚙️ ogni %d HP. Con due Tecnici di turno si riparano due elementi insieme." % [
-			ResourceManager.REPAIR_HP_PER_LEVEL * PER_MINUTE, int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
+		"• Lo ripara l'Officina, tra uno scontro e l'altro. Ci mette un po': se torna malridotto può non essere pronto per il prossimo allarme, a meno di avere dei ricambi. Vedi «🔧 Officina e ricambi».",
 		"• Si potenzia nel pannello «🤖 Robot»: Attacco (danni), Difesa (danni subiti), Velocità (armi rapide e precisione). Ogni passo costa Leghe, Fondi e Dati.",
 		"• Il limite è 5 per ogni livello dell'Hangar. Se il Robot si forma in volo conta la media degli hangar delle navicelle: ognuno che potenzi lo alza un po'.",
 		"• I nemici crescono a ogni scontro: se resti fermo, ti superano.",
 		"",
 		"Conta anche chi lo guida: Attacco e Tecnica dei Piloti, quanto sono riposati e quanto vanno d'accordo."])
+
+
+static func _workshop() -> String:
+	return "\n".join([
+		"L'Officina rimette in piedi il Robot. Ci lavorano i Tecnici Hangar, che fanno una cosa per volta, in quest'ordine:",
+		"1. Riparano il Robot: circa il %d%% degli HP al minuto, 1 ⚙️ ogni %d HP. Vanno più in fretta se sono bravi in Meccanica, e un decimo in più per ogni livello della stanza. Ogni Tecnico lavora a un elemento per volta (una navicella, un braccio, il corpo del Titano): due nello stesso turno ne riparano due insieme. Finché il Robot è sotto la metà si va il doppio più in fretta, perché i pezzi si cambiano interi." % [
+			roundi(ResourceManager.REPAIR_PER_MINUTE), int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
+		"2. Preparano i carichi della navicella di supporto e, nell'Atto III, i blocchi per il Cantiere.",
+		"3. Se non c'è altro da fare, fanno ricambi per il Magazzino.",
+		"",
+		"Dopo uno scontro andato male il Robot può ripartire ancora ammaccato: il pannello «🤖 Robot» ti dice come sarà al prossimo attacco. Per fare prima servono più Tecnici: il secondo fa l'altro turno, e dal terzo in poi si lavora in due per volta. La Meccanica e il livello della stanza aiutano un po'. Ma ogni Tecnico vuole lo stipendio: i ricambi no.",
+		"",
+		"Il Magazzino (%s) tiene %d ricambi per livello, e ne basta uno. L'Officina li fa da sola, più in fretta se è di livello alto: %d ⚙️ l'uno, ma le ultime %d Leghe non le tocca." % [
+			_cost_text(RoomData.RoomType.MAGAZZINO), SpareParts.PER_LEVEL, SpareParts.METAL, SpareParts.KEEP],
+		"• Se il Robot torna rotto si montano subito, da soli: ognuno gli ridà il %d%% degli HP. Se preferisci decidere tu, togli la spunta nel riquadro del Magazzino." % roundi(SpareParts.SHARE * 100),
+		"• Oppure ne spendi uno per la base: clicca una stanza rovinata e premi «📦 Usa un ricambio». Torna a posto all'istante, col suo pozzo di lancio, anche con l'allarme che suona.",
+		"• I ladri cercano quelli, e chi ci arriva ne porta via metà: metti il Magazzino in fondo alla base, dietro una porta blindata."])
 
 
 static func _armory() -> String:
@@ -576,7 +620,7 @@ Una stanza ridotta sotto metà degli HP si allaga: non lavora e fa ammalare chi 
 	GameData.BaseType.GEOFRONT: "Nessun bonus e nessun guaio particolare: il posto migliore per imparare.",
 	GameData.BaseType.FORTEZZA_ITINERANTE: "La base cammina: dalla 🌍 Mappa puoi spostarla vicino alle regioni in pericolo.
 
-Lo spazio però è poco, 15 stanze al massimo: scegli bene, e quando è piena potenzia.",
+Lo spazio però è poco, 15 stanze al massimo: scegli bene, e quando è piena potenzia. Gli hangar delle navicelle, la Mensa e il Cantiere non contano.",
 	GameData.BaseType.STAZIONE_SPAZIALE: "Il sole non manca mai: +20% Energia con la Fotonica. Le pareti però sono fragili: gli attacchi alla base fanno il 25% di danni in più.
 
 Una stanza ridotta molto male si squarcia, e chi è dentro rischia la vita. Ripara presto.",

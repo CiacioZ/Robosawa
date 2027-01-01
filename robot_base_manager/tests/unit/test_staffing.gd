@@ -184,7 +184,8 @@ func test_workshop_needs_a_technician_to_repair():
 	assert_eq(GameState.robot.hp, 50)
 	assert_true(_rm.repair_workshops().is_empty())
 	_hire("TECNICO_HANGAR", workshop)
-	_rm._produce_all_rooms()
+	for hour in 3:
+		_rm._produce_all_rooms()
 	assert_gt(GameState.robot.hp, 50)
 
 

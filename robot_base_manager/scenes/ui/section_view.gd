@@ -550,6 +550,8 @@ func _gui_input(event: InputEvent) -> void:
 				raider_clicked.emit(_raider_at(event.position))
 			else:
 				var id: int = BaseLayout.room_cells().get(cell, -1)
+				if id == -1 and not GameState.base_graph.passages.has(cell):
+					id = LaunchBays.shaft_cells().get(cell, -1)      # un pozzo di lancio porta al suo hangar
 				if id != -1:
 					room_clicked.emit(id)
 				else:
@@ -654,7 +656,7 @@ func _shaft_tooltip(room: RoomData) -> String:
 		"della navicella di supporto" if room.type == RoomData.RoomType.HANGAR_SUPPORTO else
 		"di %s" % pilot.name if pilot != null else "di un hangar", room.shaft["hp"], room.shaft["max_hp"]]
 	if room.shaft["hp"] <= 0:
-		return text + "\nCROLLATO: di qui non si parte finché un Manutentore non lo sgombera"
+		return text + "\nCROLLATO: di qui non si parte finché un Manutentore non lo sgombera" + _part_tip(room)
 	if LaunchBays.delay(room) > 0.0:
 		text += "\nRovinato: si parte con %d s di ritardo" % int(LaunchBays.delay(room))
 	return text + "\nLo si può attraversare solo con un corridoio"
@@ -744,6 +746,11 @@ func _electric_room(room: RoomData) -> String:
 	return "%s: chiede %s kW · %s" % [title, PowerArt.kw(room.get_load_kw()), why]
 
 
+## Con un ricambio in Magazzino non c'è da aspettare.
+static func _part_tip(room: RoomData) -> String:
+	return "\n📦 Clicca: con un ricambio torna a posto subito" if SpareParts.fix_error(room) == "" else ""
+
+
 func _room_tooltip(room: RoomData) -> String:
 	var parts: Array[String] = [_name_and_level(room)]
 	for key: String in signs.get(room.id, []):
@@ -752,7 +759,7 @@ func _room_tooltip(room: RoomData) -> String:
 	var text := " · ".join(parts)
 	if room.hp < room.max_hp:
 		text += "\nRovinata%s.\nLa ripara un Manutentore libero, piano; uno assegnato qui fa prima" % (
-			" da: %s" % room.damage_text() if not room.damage_by.is_empty() else "")
+			" da: %s" % room.damage_text() if not room.damage_by.is_empty() else "") + _part_tip(room)
 	if room.type == FinalProject.SITE_TYPE:
 		text += "\n☄ " + ProjectText.summary()
 	return text
@@ -874,6 +881,7 @@ func _paint_front(layer: SectionLayer) -> void:
 	if graph == null:
 		return
 	for id in graph.nodes:
+		SectionArt.draw_front(layer, graph.nodes[id])
 		SectionArt.draw_flood(layer, graph.nodes[id], _anim_time)
 	raid_art.draw_falls(layer, _anim_time)
 	for id in _places:

@@ -9,6 +9,8 @@ const RobotScene := preload("res://scenes/combat/combat_phase_robot.tscn")
 const BUILD_TYPES := {
 	"site": RoomData.RoomType.CANTIERE,
 	"armory": RoomData.RoomType.ARMERIA,
+	"store": RoomData.RoomType.MAGAZZINO,
+	"canteen": RoomData.RoomType.MENSA,
 	"lab": RoomData.RoomType.LABORATORIO,
 	"generator": RoomData.RoomType.GENERATORE,
 	"hangar": RoomData.RoomType.HANGAR,
@@ -195,6 +197,8 @@ func _ready() -> void:
 	%BuildPanel/Grid/BuildGuardhouse.pressed.connect(func(): _build_room("guardhouse"))
 	%BuildPanel/Grid/BuildTraining.pressed.connect(func(): _build_room("training"))
 	%BuildPanel/Grid/BuildArmory.pressed.connect(func(): _build_room("armory"))
+	%BuildPanel/Grid/BuildStore.pressed.connect(func(): _build_room("store"))
+	%BuildPanel/Grid/BuildCanteen.pressed.connect(func(): _build_room("canteen"))
 	%BuildPanel/Grid/BuildBar.pressed.connect(func(): _build_room("bar"))
 	%BuildPanel/Grid/BuildInfirmary.pressed.connect(func(): _build_room("infirmary"))
 	%BuildPanel/Grid/BuildBattery.pressed.connect(func(): _build_room("battery"))
@@ -221,6 +225,10 @@ func _ready() -> void:
 	polarity_button.pressed.connect(_on_flip_polarity)
 	pest_control_button.pressed.connect(_on_pest_control)
 	pump_button.pressed.connect(_on_pump)
+	part_button.name = "PartButton"
+	part_button.pressed.connect(_on_use_part)
+	info_label.get_parent().add_child(part_button)      # in cima: con l'allarme che suona non si va a cercarlo
+	info_label.get_parent().move_child(part_button, 0)
 	demolish_button.pressed.connect(_on_demolish)
 	demolish_confirm.confirmed.connect(_on_demolish_confirmed)
 	%BuildPanel/Grid/BuildGreenhouse.pressed.connect(func(): _build_room("greenhouse"))
@@ -567,6 +575,9 @@ func _connect_signals() -> void:
 	resource_manager.load_ready.connect(func(id):
 		_log_event("🚀 %s pronto: l'Officina l'ha caricato sulla navicella di supporto." % SupportShip.load_name(id)
 			if SupportShip.slots().any(func(s): return s["id"] == id and s["ready"]) else "🚀 %s pronto, in magazzino." % SupportShip.load_name(id)))
+	resource_manager.part_ready.connect(func():
+		if SpareParts.stock() >= SpareParts.capacity():
+			_log_event("📦 Il Magazzino è pieno: %s." % SpareParts.describe()))
 	resource_manager.weapon_ready.connect(func(id):
 		Audio.play("squillo_potenzia")
 		_log_event("⚔ L'Armeria ha finito %s: si monta dal pannello del Robot." % Armory.article(id)))
@@ -619,6 +630,9 @@ func _connect_signals() -> void:
 	forge_box.requested.connect(_on_forge)
 	info_label.get_parent().add_child(forge_box)
 	info_label.get_parent().move_child(forge_box, 0)
+	parts_box.resource_manager = resource_manager
+	info_label.get_parent().add_child(parts_box)
+	info_label.get_parent().move_child(parts_box, 0)
 	resource_manager.project_moved.connect(_on_project_moved)
 
 	# CombatManager → cambio fase e fine combattimento
@@ -648,7 +662,7 @@ const _BUILD_BUTTONS := {
 	"BuildSite": "site", "BuildLab": "lab", "BuildGenerator": "generator", "BuildHangar": "hangar", "BuildShipHangar": "ship_hangar",
 	"BuildSupportHangar": "support_hangar",
 	"BuildQuarters": "quarters", "BuildWorkshop": "workshop", "BuildFoundry": "foundry", "BuildRadar": "radar", "BuildGuardhouse": "guardhouse",
-	"BuildTraining": "training", "BuildBar": "bar", "BuildArmory": "armory",
+	"BuildTraining": "training", "BuildBar": "bar", "BuildArmory": "armory", "BuildStore": "store", "BuildCanteen": "canteen",
 	"BuildInfirmary": "infirmary", "BuildLibrary": "library", "BuildGameRoom": "game_room",
 	"BuildZenGarden": "zen_garden", "BuildBattery": "battery", "BuildWaste": "waste",
 	"BuildGreenhouse": "greenhouse", "BuildStabilizer": "stabilizer"
@@ -1475,6 +1489,7 @@ func _on_fight_report_closed() -> void:
 
 func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 	resource_manager.robot_away = false
+	var fitted := _fit_parts()
 	_robot_was_damaged = GameState.robot.is_damaged()
 	GameState.resources_changed.emit()
 	sanity_manager.on_combat_ended(victory)
@@ -1501,7 +1516,7 @@ func _on_combat_ended(victory: bool, rewards: Dictionary) -> void:
 		_pending_story = [story_scene, victory]
 	else:
 		_play_story_scene.call_deferred(story_scene, victory)
-	var notes: Array[String] = [_robot_damage_text()]
+	var notes: Array[String] = [fitted, _robot_damage_text()]
 	var injured := wellbeing_manager.injured_pilots()
 	if not injured.is_empty():
 		notes.append("Piloti feriti: %s." % ", ".join(injured.map(func(s): return s.name)))
@@ -1556,9 +1571,11 @@ func _robot_damage_text() -> String:
 	if robot == null or not robot.is_damaged():
 		return ""
 	var text := " Robot al %d%% (%d/%d HP): " % [int(robot.integrity() * 100), robot.hp, robot.max_hp]
-	if resource_manager.repair_workshops().is_empty():
-		return text + "serve un'Officina accesa e alimentata per ripararlo."
-	return text + "l'Officina lo sta riparando."
+	var ready := resource_manager.repaired_by_next_attack()
+	if ready <= robot.integrity() + 0.01:
+		var idle := ProjectText.workshop_problem(resource_manager, _last_grid_report)
+		return text + (idle if idle != "" else "l'Officina adesso ha altro da fare") + "."
+	return text + ("l'Officina farà in tempo a ripararlo." if ready >= 1.0 else "con l'Officina di adesso, al prossimo attacco sarà circa al %d%%." % int(ready * 100))
 
 
 ## Com'è andata alla navicella di supporto, se è caduta.
@@ -1612,6 +1629,8 @@ func _on_power_cycle() -> void:
 
 var project_box := ProjectBox.new()
 var forge_box := ForgeBox.new()
+var parts_box := PartsBox.new()
+var part_button := Button.new()
 ## Scene della trama che aspettano: durante uno scontro, o con un'altra finestra aperta, non si mostrano
 var _waiting_scenes: Array[String] = []
 
@@ -1652,6 +1671,26 @@ func _on_feed_line() -> void:
 		_refuse(plan["error"])
 	else:
 		power_board.lay(plan["kind"], plan["path"])
+
+
+## Un ricambio del Magazzino per la stanza selezionata.
+func _on_use_part() -> void:
+	var room: RoomData = GameState.base_graph.nodes.get(_selected_room_id)
+	var why := SpareParts.fix_error(room)
+	if not damage_manager.fix_with_part(room):
+		_refuse(why)
+		return
+	Audio.play("costruisci")
+	_log_event("📦 %s: rimessa a posto con un ricambio. In Magazzino %s." % [StaffRules.room_name(room.type), SpareParts.describe()])
+	_update_info_panel()
+
+
+## Il Robot è rientrato: i ricambi si montano da soli, se non si è scelto di tenerli.
+func _fit_parts() -> String:
+	if not GameState.parts["auto"]:
+		return ""
+	var used := SpareParts.fit_robot()
+	return "" if used == 0 else "📦 %s dal Magazzino: il Robot è già al %d%%." % ["Montato un ricambio" if used == 1 else "Montati %d ricambi" % used, int(GameState.robot.integrity() * 100)]
 
 
 ## L'Armeria comincia un'arma.
@@ -2325,7 +2364,7 @@ func _on_payroll(paid: bool) -> void:
 	loyalty_manager.on_cycle(paid)
 	var quarrels := relations_manager.on_cycle()
 	if not quarrels.is_empty():
-		_log_event("💢 Rancore: %s litigano" % ", ".join(quarrels))
+		_log_event("💢 Rancore: %s" % ", ".join(quarrels))
 	# Gli orari: ognuno va dove deve essere a quest'ora
 	shift_manager.on_cycle()
 	var social := wellbeing_manager.on_cycle(paid)
@@ -2607,6 +2646,7 @@ func _update_info_panel() -> void:
 		polarity_button.visible = false
 		pest_control_button.visible = false
 		pump_button.visible = false
+		part_button.visible = false
 		demolish_button.disabled = true
 		return
 
@@ -2698,6 +2738,8 @@ func _update_info_panel() -> void:
 	# Personale minimo e massimo (o posti, nelle stanze di cura)
 	if room.type == RoomData.RoomType.GUARDIOLA:
 		power_text += "\n" + PatrolManager.describe(room)
+	if room.type == RoomData.RoomType.MENSA:
+		power_text += "\n" + Canteen.describe()
 	if StaffRules.describe(room) != "":
 		power_text += "\n" + StaffRules.describe(room)
 	if not StaffRules.is_staffed(room):
@@ -2735,6 +2777,9 @@ func _update_info_panel() -> void:
 	forge_box.visible = room.type == RoomData.RoomType.ARMERIA
 	if forge_box.visible:
 		forge_box.refresh()
+	parts_box.visible = room.type == RoomData.RoomType.MAGAZZINO
+	if parts_box.visible:
+		parts_box.refresh()
 	_place_room_box()
 	_fit_room_box.call_deferred()
 
@@ -2756,8 +2801,11 @@ const _ROOM_EFFECTS := {
 	RoomData.RoomType.BIBLIOTECA: "Ricreazione: −3 Stress e −1 Stanchezza all'ora, senza controindicazioni",
 	RoomData.RoomType.SALA_GIOCHI: "Ricreazione: −3 Stress all'ora, +1 Armonia con 2 o più persone · +1 Stanchezza, gli incompatibili litigano",
 	RoomData.RoomType.GIARDINO_ZEN: "Ricreazione: −2 Stress e −2 Stanchezza all'ora, attenua i traumi · solo 2 persone per livello",
-	RoomData.RoomType.OFFICINA: "Ripara il Robot, un elemento per volta: ogni Tecnico Hangar di turno ne prende uno e gli ridà %d HP all'ora per livello (di più se è bravo in Meccanica), 1⚙️ ogni %d HP. Con più Tecnici si riparano più elementi insieme. Prepara anche i carichi della navicella di supporto e, nell'Atto III, i blocchi per il Cantiere" % [
-		int(ResourceManager.REPAIR_HP_PER_LEVEL), int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
+	RoomData.RoomType.OFFICINA: "Ripara il Robot, un elemento per volta: ogni Tecnico Hangar di turno ne prende uno e gli ridà circa il %d%% degli HP al minuto, 1⚙️ ogni %d HP. Fa più in fretta se è bravo in Meccanica, e solo un po' se la stanza è di livello alto. Con più Tecnici si riparano più elementi insieme. Prepara anche i carichi della navicella di supporto e, nell'Atto III, i blocchi per il Cantiere; se non ha altro da fare, i ricambi per il Magazzino" % [
+		roundi(ResourceManager.REPAIR_PER_MINUTE), int(1.0 / ResourceManager.REPAIR_METAL_PER_HP)],
+	RoomData.RoomType.MENSA: "Finito il turno ci vanno tutti, %d ore: −%d Stress e −%d Stanchezza all'ora. Chi mangia insieme fa amicizia, ma chi non si sopporta può litigare" % [
+		Schedule.MEAL_HOURS, Canteen.RELIEF, Canteen.REST],
+	RoomData.RoomType.MAGAZZINO: "I ricambi li prepara l'Officina, quando non ha altro da fare. I ladri vengono qui per primi",
 	RoomData.RoomType.ARMERIA: "I Tecnici Hangar costruiscono armi nuove per il Robot, una alla volta. Più Tecnici, o più livelli, e si fa prima",
 	RoomData.RoomType.FONDERIA: "Trasforma l'Energia in Leghe",
 	RoomData.RoomType.RADAR: "Rapporto d'intelligence (nel pannello del Robot), solo se acceso e alimentato\n" + EnemyManager.RADAR_HELP,
@@ -2791,6 +2839,11 @@ func _update_power_buttons(room: RoomData) -> void:
 	demolish_button.text = "🧨 Demolisci (−%d💰 +%d⚙️)" % [room.demolition_cost(), room.demolition_refund()]
 	demolish_button.tooltip_text = no_demolition if no_demolition != "" else \
 		"Toglie la stanza e libera lo spazio: rende il 30% delle Leghe spese, meno se è danneggiata. Le canaline restano"
+	part_button.visible = SpareParts.is_broken(room) and SpareParts.room() != null
+	part_button.disabled = SpareParts.fix_error(room) != ""
+	part_button.text = "📦 Usa un ricambio (%d)" % SpareParts.stock()
+	part_button.tooltip_text = SpareParts.fix_error(room) if part_button.disabled else \
+		"La stanza%s torna a posto subito, anche con l'allarme che suona" % (", col suo pozzo di lancio," if not room.shaft.is_empty() else "")
 	pump_button.visible = room.flooded
 	pump_button.text = "🌊 Pompe (%d💰)" % BiomeManager.PUMP_COST
 	pest_control_button.text = "🐛 Disinfesta (%d💰)" % XenoManager.PEST_CONTROL_COST

@@ -3,7 +3,8 @@
 # entrerà e quanto manca, e con un Radar in funzione anche che cosa cercano. Poi la squadra entra e
 # cammina nei corridoi e nelle stanze fino al suo obiettivo:
 #   - sabotaggio: rovina una stanza importante;
-#   - furto: porta via Leghe o Dati, e per tenerseli deve tornare all'uscita.
+#   - furto: porta via Leghe o Dati, o i ricambi se nel Magazzino ce n'è, e per tenerseli deve tornare
+#     all'uscita.
 # Li fermano gli Addetti Sicurezza (accorrono da soli; quelli della Guardiola si appostano prima,
 # vedi PatrolManager), le torrette e le porte blindate (Defenses).
 # Le stanze che attraversano smettono di lavorare e chi ci sta dentro si fa male.
@@ -106,6 +107,8 @@ const KILL_DATA := 4
 const KILL_METAL := 3
 const WIN_SANITY := 2
 const LOSS_SANITY := -3
+
+const PARTS := "ricambi"
 
 ## Che cosa vengono a fare: [«vogliono…», «stanno…»]
 const GOAL_NAMES := { "sabotaggio": ["sabotare", "sabotando"], "furto": ["svaligiare", "svaligiando"],
@@ -286,6 +289,11 @@ func _plan(goal: String, target: int) -> Dictionary:
 		var way := _pick_entry(room) if graph.nodes.has(room) else {}
 		return {} if way.is_empty() else { "target": room, "goal": _machine_goal(room), "res": "", "entry": way["cell"], "side": way["side"] }
 	var choices := []
+	var others := []
+	# Se ci sono ricambi da parte i ladri vanno lì: chi li tiene in fondo alla base se li tiene
+	var store: RoomData = SpareParts.room() if SpareParts.stock() > 0 and target in [-1, SpareParts.room().id] else null
+	if store != null and target == store.id and goal in ["", "furto"]:
+		choices.append([store.id, "furto", PARTS])
 	for id: int in graph.nodes:
 		var room: RoomData = graph.nodes[id]
 		if target != -1 and id != target:
@@ -293,9 +301,11 @@ func _plan(goal: String, target: int) -> Dictionary:
 		if room.type in SABOTAGE_ROOMS and goal in ["", "sabotaggio"]:
 			choices.append([id, "sabotaggio", ""])
 		if LOOT_ROOMS.has(room.type) and goal in ["", "furto"]:
-			choices.append([id, "furto", LOOT_ROOMS[room.type]])
+			(choices if store == null else others).append([id, "furto", LOOT_ROOMS[room.type]])
+			if store != null:
+				choices.append([store.id, "furto", PARTS])
 	choices.shuffle()
-	for choice: Array in choices:
+	for choice: Array in choices + others:
 		var gate := _pick_entry(choice[0])
 		if not gate.is_empty():
 			return { "target": choice[0], "goal": choice[1], "res": choice[2], "entry": gate["cell"], "side": gate["side"] }
@@ -608,9 +618,13 @@ func _work(unit: Dictionary, dt: float) -> void:
 		job_done.emit("💥 Gli intrusi hanno sabotato %s: −%d HP. %sOra scappano." % [name, maxi(damage, 0),
 			FinalProject.sabotage() + " " if on_machine() else ""])
 	else:
-		var there: int = GameState.resources[raid["res"]]
-		var loot := mini(LOOT + LOOT_PER_LEVEL * raid["level"] + int(there * LOOT_SHARE), int(there * LOOT_MAX))
-		GameState.resources[raid["res"]] -= loot
+		var loot := 0
+		if raid["res"] == PARTS:                       # metà della scorta
+			loot = SpareParts.take(ceili(SpareParts.stock() / 2.0))
+		else:
+			var there: int = GameState.resources[raid["res"]]
+			loot = mini(LOOT + LOOT_PER_LEVEL * raid["level"] + int(there * LOOT_SHARE), int(there * LOOT_MAX))
+			GameState.resources[raid["res"]] -= loot
 		raid["stolen"] = loot
 		var hands: Array = first.duplicate()
 		for i in hands.size():
@@ -644,7 +658,7 @@ static func room_name(type: int) -> String:
 
 
 static func resource_icon(res: String) -> String:
-	return "⚙️" if res == "leghe" else "💾"
+	return { "leghe": "⚙️", PARTS: "📦" }.get(res, "💾")
 
 
 func _escape(unit: Dictionary) -> void:
@@ -663,7 +677,10 @@ func hurt_unit(unit: Dictionary, amount: float) -> void:
 	raid["units"].erase(unit)
 	raid["killed"] += 1
 	if unit["loot"] > 0:
-		GameState.resources[raid["res"]] += unit["loot"]
+		if raid["res"] == PARTS:
+			SpareParts.put_back(unit["loot"])
+		else:
+			GameState.resources[raid["res"]] += unit["loot"]
 		raid["stolen"] -= unit["loot"]
 	GameState.resources["dati"] += KILL_DATA
 	GameState.resources["leghe"] += KILL_METAL

@@ -127,6 +127,8 @@ static func _strolling(s: StaffData, act: String, from: float, to: float, y: flo
 		pose = "guardia" if s.role == StaffData.Role.ADDETTO_SICUREZZA else "attesa"
 	elif act == "rilassa":
 		pose = "brinda"
+	elif act == "mangia":
+		pose = StaffVisuals.STANDING_MEAL
 	return _person(s, pose, pose if act != "attesa" else "", move["pos"],
 		1 if _chance(s.id, move["stop"] + 1) >= _chance(s.id, move["stop"]) else -1, now)
 

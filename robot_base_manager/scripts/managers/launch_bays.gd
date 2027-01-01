@@ -28,7 +28,7 @@ const VANGUARD_DAMAGE := Vector2(25, 75)
 ## Gli hangar piccoli
 const SHIP_BAYS := [RoomData.RoomType.HANGAR_NAVICELLA, RoomData.RoomType.HANGAR_SUPPORTO]
 ## Le stanze che non contano nel limite della Fortezza: non si scelgono, servono e basta
-const UNCOUNTED := [RoomData.RoomType.HANGAR_NAVICELLA, RoomData.RoomType.HANGAR_SUPPORTO, RoomData.RoomType.CANTIERE]
+const UNCOUNTED := [RoomData.RoomType.HANGAR_NAVICELLA, RoomData.RoomType.HANGAR_SUPPORTO, RoomData.RoomType.CANTIERE, RoomData.RoomType.MENSA]
 ## La superficie, e nello spazio o sulla Fortezza anche gli altri lati
 const OPEN_BASES := [GameData.BaseType.STAZIONE_SPAZIALE, GameData.BaseType.FORTEZZA_ITINERANTE]
 
@@ -36,7 +36,7 @@ const OPEN_BASES := [GameData.BaseType.STAZIONE_SPAZIALE, GameData.BaseType.FORT
 static var required := true
 
 
-## Le stanze che contano per il limite della Fortezza: hangar delle navicelle e Cantiere sono fuori conto.
+## Le stanze che contano per il limite della Fortezza (tutte, tranne UNCOUNTED).
 static func counted_rooms() -> int:
 	return GameState.base_graph.nodes.values().filter(func(r): return r.type not in UNCOUNTED).size()
 

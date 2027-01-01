@@ -101,7 +101,7 @@ func possible_events() -> Array:
 			var a: StaffData = GameState.staff[i]
 			var b: StaffData = GameState.staff[j]
 			if a.assigned_room_id == -1 or a.assigned_room_id != b.assigned_room_id \
-					or ShiftManager.Break.RIPOSO in [a.on_break, b.on_break] \
+					or ShiftManager.Break.RIPOSO in [a.on_break, b.on_break] or ShiftManager.Break.PASTO in [a.on_break, b.on_break] \
 					or _fight_cooldowns.has(RelationsManager._key(a.id, b.id)):
 				continue
 			var relation := RelationsManager.get_relation(a.id, b.id)

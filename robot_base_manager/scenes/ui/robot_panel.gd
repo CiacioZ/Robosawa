@@ -25,6 +25,8 @@ var resource_manager: ResourceManager:
 		support_box.resource_manager = value
 var support_box := SupportBox.new()
 var arms_box := ArmsBox.new()
+## I ricambi del Magazzino, quando il Robot è rotto e ce n'è
+var part_button := Button.new()
 var ally_button := Button.new()
 
 
@@ -35,6 +37,10 @@ func _ready() -> void:
 	$VBox.add_child(ally_button)
 	$VBox.move_child(ally_button, launch_button.get_index() + 1)
 	support_box.pilot_chosen.connect(func(s): support_pilot_chosen.emit(s))
+	part_button.name = "PartButton"
+	part_button.pressed.connect(_on_fit_part)
+	$VBox.add_child(part_button)
+	$VBox.move_child(part_button, stats_label.get_index() + 1)
 	$VBox.add_child(arms_box)
 	$VBox.move_child(arms_box, upgrade_container.get_index())      # subito sotto il rapporto sul nemico
 	arms_box.swapped.connect(_refresh)
@@ -60,6 +66,7 @@ func _refresh() -> void:
 	var scramble := ScrambleTime.compute()
 	support_box.refresh(scramble)
 	arms_box.refresh()
+	_refresh_parts(robot)
 	if robot == null:
 		stats_label.text = "Nessun Robot assemblato"
 		pilots_label.text = ""
@@ -155,6 +162,23 @@ func _refresh_picture(robot: RobotData) -> void:
 		(UiPalette.WARNING if robot.integrity() >= 0.33 else UiPalette.DANGER)))
 
 
+## Un ricambio per volta, dall'elemento più malridotto.
+func _on_fit_part() -> void:
+	if SpareParts.fit_robot(1) > 0:
+		Audio.play("costruisci")
+		GameState.resources_changed.emit()
+
+
+func _refresh_parts(robot: RobotData) -> void:
+	part_button.visible = robot != null and robot.is_damaged() and SpareParts.stock() > 0 and not (resource_manager != null and resource_manager.robot_away)
+	if not part_button.visible:
+		return
+	part_button.disabled = SpareParts.is_shut() or SpareParts.needed(robot) == 0
+	part_button.text = "📦 Monta un ricambio: +%d HP (%d)" % [mini(SpareParts.part_hp(robot), robot.max_hp - robot.hp), SpareParts.stock()]
+	part_button.tooltip_text = SpareParts.why_shut() if SpareParts.is_shut() else "Manca così poco che ci pensa l'Officina" if part_button.disabled \
+		else "Dal Magazzino, all'istante e senza spendere altro. In Magazzino %s" % SpareParts.describe()
+
+
 ## Danni del Robot e riparazione in corso (GDD §3.3).
 func _repair_text(robot: RobotData) -> String:
 	if not robot.is_damaged():
@@ -164,24 +188,25 @@ func _repair_text(robot: RobotData) -> String:
 		return text + "si ripara in Officina"
 	if resource_manager.robot_away:
 		return text + "in combattimento"
-	var workshops := resource_manager.repair_workshops()
-	if workshops.is_empty():
-		return text + "serve un'Officina accesa e alimentata"
-	if resource_manager.blocks_first():
+	var idle := ProjectText.workshop_problem(resource_manager)
+	if idle == "" and resource_manager.blocks_first():
 		return text + "aspetta, l'Officina fa prima i blocchi per il Cantiere"
 	var jobs := resource_manager.repair_jobs()
-	var rate := 0
+	var rate := 0.0
 	for job: Dictionary in jobs:
-		rate += roundi(job["rate"])
-	if GameState.resources["leghe"] < ResourceManager.REPAIR_METAL_PER_HP:
+		rate += job["rate"]
+	if idle != "":
+		text += idle
+	elif GameState.resources["leghe"] < ResourceManager.REPAIR_METAL_PER_HP:
 		return text + "mancano le Leghe per ripararlo"
-	if rate <= 0:
+	elif rate <= 0.0:
 		text += "in Officina a quest'ora non c'è nessuno di turno"
 	else:
-		var cycles := ceili(float(robot.max_hp - robot.hp) / rate)
-		text += "+%d HP a ciclo, pronto tra circa %d s (%d⚙️)" % [rate,
-			cycles * int(ResourceManager.BASE_PRODUCTION_INTERVAL),
-			ceili((robot.max_hp - robot.hp) * ResourceManager.REPAIR_METAL_PER_HP)]
+		text += "+%d HP al minuto, gliene mancano %d (%d⚙️)" % [roundi(rate * 60.0 / ResourceManager.BASE_PRODUCTION_INTERVAL),
+			robot.max_hp - robot.hp, ceili((robot.max_hp - robot.hp) * ResourceManager.REPAIR_METAL_PER_HP)]
+	var ready := resource_manager.repaired_by_next_attack()
+	if ready < 1.0 and not WorldManager.is_alarm():
+		text += "\n⚠ Al prossimo attacco sarà circa al %d%%" % int(ready * 100)
 	# Un elemento per volta: chi ci sta lavorando, e quelli che aspettano
 	for part: Dictionary in robot.damaged_elements():
 		var on_it := jobs.filter(func(j): return j["element"]["name"] == part["name"])

@@ -68,14 +68,18 @@ func test_a_day_in_the_life_of_a_worker():
 		_at(hour)
 		assert_eq(w.assigned_room_id, _gen, "Working at %s" % Schedule.clock(hour))
 	_at(12)
+	assert_eq(w.on_break, Break.PASTO)
+	assert_eq(_room(w.assigned_room_id).type, Type.ALLOGGI, "No Canteen: he eats in his room")
+	assert_eq(ShiftManager.describe(w), "mangia, poi torna a Generatore")
+	_at(14)
 	assert_eq(w.assigned_room_id, bar.id)
 	assert_eq(w.on_break, Break.RELAX)
 	assert_eq(w.post_room_id, _gen, "The post is still his")
 	assert_eq(ShiftManager.describe(w), "si svaga, poi torna a Generatore")
-	_at(15)
+	_at(16)
 	assert_eq(w.assigned_room_id, gym.id)
 	assert_eq(w.on_break, Break.STUDIO)
-	for hour in range(17, 24):
+	for hour in range(18, 24):
 		_at(hour)
 		assert_eq(_room(w.assigned_room_id).type, Type.ALLOGGI)
 	assert_eq(w.on_break, Break.RIPOSO)
@@ -115,10 +119,10 @@ func test_no_seat_no_fun_to_bed():
 	var bar := _build(Type.BAR)
 	var w := _worker()
 	bar.is_active = false
-	_at(12)
+	_at(14)
 	assert_eq(w.on_break, Break.RIPOSO, "The Bar is closed: he goes to sleep")
 	bar.is_active = true
-	_at(13)
+	_at(15)
 	assert_eq(w.assigned_room_id, bar.id, "It opens again")
 
 

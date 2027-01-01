@@ -193,8 +193,11 @@ func _make_row(i: int) -> Dictionary:
 
 ## Perché nessuno sta preparando un carico.
 func _why_waiting(id: String) -> String:
-	if resource_manager == null or resource_manager.repair_workshops().is_empty():
-		return "Serve un'Officina accesa, alimentata e con un Tecnico Hangar"
+	if resource_manager == null:
+		return "Lo prepara l'Officina"
+	var idle := ProjectText.workshop_problem(resource_manager)
+	if idle != "":
+		return UiBits.sentence(idle)
 	if GameState.resources["leghe"] < SupportShip.LOADS[id]["metal"] and not GameState.support["work"].has(id):
 		return "Mancano le Leghe: ne servono %d" % SupportShip.LOADS[id]["metal"]
 	if resource_manager.workshop_crew().is_empty():

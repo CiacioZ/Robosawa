@@ -1,6 +1,6 @@
 # schedule_panel.gd - Gli orari del personale: le ore di sonno, ricreazione e addestramento
-# Si apre in due modi: per tutti (una riga per ruolo, e sotto le ore coperte delle stanze) o per una
-# persona sola (person), con il turno, le sue ore e l'abilità da allenare.
+# Si apre in due modi: per tutti (una riga per ruolo, e sotto i posti in Mensa e le ore coperte delle
+# stanze) o per una persona sola (person), con il turno, le sue ore e l'abilità da allenare.
 class_name SchedulePanel
 extends ColorRect
 
@@ -54,7 +54,7 @@ func _init() -> void:
 	box.add_child(_intro)
 	_presets.add_theme_constant_override("separation", 8)
 	box.add_child(_presets)
-	box.add_child(DayStrip.legend(["lavoro", "straordinari", Schedule.PLAY, Schedule.STUDY, Schedule.SLEEP]))
+	box.add_child(DayStrip.legend(["lavoro", "straordinari", Schedule.EAT, Schedule.PLAY, Schedule.STUDY, Schedule.SLEEP]))
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(_scroll)
@@ -75,7 +75,8 @@ func refresh() -> void:
 	UiBits.clear(_content)
 	UiBits.clear(_presets)
 	_title.text = "🌙 Orari di lavoro e di riposo" if person == null else "🌙 Orario di %s" % person.name
-	_intro.text = "La giornata dura 24 ore, due minuti veri; adesso sono le %s. Un turno sono 12 ore di lavoro, dalle 6 alle 18 o dalle 18 alle 6. Le altre 12 si dividono qui: quelle che avanzano diventano straordinari, che rendono ma stancano e stressano." % Schedule.clock()
+	_intro.text = "La giornata dura 24 ore, due minuti veri; adesso sono le %s. Un turno sono 12 ore di lavoro, dalle 6 alle 18 o dalle 18 alle 6; poi si mangia, %d ore per tutti. Le altre %d si dividono qui: quelle che avanzano diventano straordinari, che rendono ma stancano e stressano." % [
+		Schedule.clock(), Schedule.MEAL_HOURS, Schedule.SPLIT_HOURS]
 	var label := Label.new()
 	label.text = "Per tutti:" if person == null else "Ore già pronte:"
 	_presets.add_child(label)
@@ -84,12 +85,13 @@ func refresh() -> void:
 		button.text = preset
 		var hours: Dictionary = Schedule.PRESETS[preset]
 		button.tooltip_text = "%d h di sonno, %d di ricreazione, %d di addestramento%s" % [hours[Schedule.SLEEP], hours[Schedule.PLAY],
-			hours[Schedule.STUDY], "" if Schedule.total(hours) == Schedule.FREE_HOURS else " e %d di straordinari" % (Schedule.FREE_HOURS - Schedule.total(hours))]
+			hours[Schedule.STUDY], "" if Schedule.total(hours) == Schedule.SPLIT_HOURS else " e %d di straordinari" % (Schedule.SPLIT_HOURS - Schedule.total(hours))]
 		button.pressed.connect(_use_preset.bind(hours))
 		_presets.add_child(button)
 	if person == null:
 		for role: int in StaffRules.ROLE_NAMES:
 			_content.add_child(_role_row(role))
+		_content.add_child(_meals())
 		_content.add_child(_rooms())
 	else:
 		_content.add_child(_person_box())
@@ -129,7 +131,7 @@ func _hours_row(title: String, facts: String, sample: StaffData, hours: Callable
 	row.add_theme_constant_override("separation", 14)
 	frame.add_child(row)
 	var who := VBoxContainer.new()
-	who.custom_minimum_size = Vector2(190, 0)
+	who.custom_minimum_size = Vector2(172, 0)
 	row.add_child(who)
 	var name_label := Label.new()
 	name_label.text = title
@@ -145,7 +147,7 @@ func _hours_row(title: String, facts: String, sample: StaffData, hours: Callable
 	var sum := Label.new()
 	for task: String in [Schedule.SLEEP, Schedule.PLAY, Schedule.STUDY]:
 		var cell := VBoxContainer.new()
-		cell.custom_minimum_size = Vector2(156, 0)
+		cell.custom_minimum_size = Vector2(116, 0)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(cell)
 		var label := Label.new()
@@ -153,7 +155,7 @@ func _hours_row(title: String, facts: String, sample: StaffData, hours: Callable
 		cell.add_child(label)
 		var slider := HSlider.new()
 		slider.name = task.capitalize()
-		slider.max_value = Schedule.FREE_HOURS
+		slider.max_value = Schedule.SPLIT_HOURS
 		slider.step = 1
 		slider.ticks_on_borders = true
 		slider.editable = Schedule.has_room_for(task)
@@ -196,6 +198,30 @@ func _hours_row(title: String, facts: String, sample: StaffData, hours: Callable
 	return frame
 
 
+# --- A tavola ---
+
+## Quando ci si va, e se c'è posto per tutti.
+func _meals() -> Control:
+	var box := VBoxContainer.new()
+	box.name = "Meals"
+	var title := Label.new()
+	title.text = "IN MENSA"
+	title.theme_type_variation = RobosawaTheme.HEADER_LABEL
+	box.add_child(title)
+	var text := Label.new()
+	text.name = "Text"
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if Canteen.rooms().is_empty():
+		text.text = "⚠ Non c'è una Mensa: si mangia in camera%s" % (", e a tutti sale lo Stress. Costruiscila da «🏗 Costruisci»." if Canteen.is_needed() \
+			else ". In %d ci si arrangia; da %d in su a tutti salirebbe lo Stress." % [GameState.staff.size(), Canteen.FEW])
+	elif Canteen.seats() == 0:
+		text.text = "⚠ La Mensa è chiusa: senza corrente, o fuori uso."
+	else:
+		text.text = "%d posti a tavola. %s" % [Canteen.seats(), Canteen.describe()]
+	box.add_child(text)
+	return box
+
+
 # --- Le stanze ---
 
 ## Le ore coperte di ogni stanza che va avanti solo con qualcuno di turno.
@@ -221,12 +247,12 @@ func _rooms() -> Control:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		var label := Label.new()
-		label.custom_minimum_size = Vector2(250, 0)
+		label.custom_minimum_size = Vector2(200, 0)
 		var posted := StaffRules.posted_count(room)
 		label.text = "%s Lv%d · %s" % [StaffRules.room_name(room.type), room.level,
 			"🚷 nessuno" if posted == 0 else "1 addetto" if posted == 1 else "%d addetti" % posted]
 		row.add_child(label)
-		var strip := DayStrip.new(216.0, 10.0)
+		var strip := DayStrip.new(192.0, 10.0)
 		strip.hours = DayStrip.day_of_room(room)
 		row.add_child(strip)
 		grid.add_child(row)
